@@ -1,0 +1,40 @@
+# Heat Index — source snapshot r2.1.5b (review copy)
+
+Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** (plus its own WebP art). Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. This repository is a **read-only snapshot for independent review**; development continues elsewhere. See `BUILD-IDENTITY.md` for the exact version.
+
+## Layout
+```
+hi/src/          game-data.js, engine.js, io.js, art.js, ui.js, ui.css, shell.html, build.js
+hi/qa/           run-qa.js (gate: tests + mutation harness + safety probes + save-compat),
+                 flow sims, prompt/size measurements, screenshot scripts, save fixtures,
+                 last-gate.json (result of the last release gate)
+hi/releases/     heat-index-r2.1.5b.html (live) and heat-index-r2.1.5.html (rollback/baseline)
+tools/           art_build.py (art pipeline, Python), prepare-art.js (placeholder art for builds)
+art-manifest.json  all 414 art files with size and sha256
+art-maps/        the 3 real map images (needed for map screenshots)
+docs/            DEV-NOTES (status, architecture, roadmap), ENGINE-BASELINE (architecture rules),
+                 CANON-GUIDE, CANON-INDEX (every binding rule by ID), QA-AUDIT-2026-11 (audit of r2.0.13)
+AGENTS.md        instructions for automated reviewers
+```
+
+## Build and test (Node 18+)
+```
+node tools/prepare-art.js        # creates hi/art/: real maps + zero-byte placeholders (build needs file names only)
+cd hi
+npm install                      # jsdom 24
+npm run build                    # → dist/heat-index-r2.1.5b.html; prints sha256 (must equal BUILD-IDENTITY)
+npm run check                    # node --check on the page's script
+npm run gate:quick               # all tests + save compatibility with r2.1.5 (~1 min)
+npm run gate                     # full gate incl. 279 mutants (~1.5–3 min)
+```
+`build.js` strips comments from the shipped page. The gate loads the page headless in jsdom with a scripted fake model and fake storage.
+
+Optional: `qa/shots-*.js` take phone-size screenshots with Playwright/Chromium; they `require` Playwright from `/opt/npm-tools/node_modules/playwright` (the original build machine). Install Playwright and adjust that path locally if you want them; they are not part of the gate. `tools/art_build.py` needs Python with rembg, pillow and numpy and the original PNG sheets (not included).
+
+## Not included
+- The 411 character/place images (~41 MB). The build and tests only need their names (`art-manifest.json`); placeholders are created by `prepare-art.js`. Drop the real files into `hi/art/` to view the game with art.
+- The full canon pack (files 00–33, kept in a separate private project). `docs/CANON-INDEX.md` lists every binding rule by ID.
+- Credentials, player saves, caches and build output. `hi/qa/fixture-*.json` are QA test saves used by the compatibility tests.
+
+## Running the page
+The page expects the Claude artifact runtime (`sample`, `db`, `user`, `downloads` capabilities). Opened in a plain browser it loads but cannot write scenes; the QA harness provides stand-ins.
