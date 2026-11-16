@@ -1,12 +1,12 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.1.5b** (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.1.6** (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
 ## Verify first
-`node tools/prepare-art.js && cd hi && npm install && npm run build` must print sha256 `368c67aa8a0a368bbc30218f4c0a548dd57761ef379e1630bc38d7704e0a680b`. If not, stop and report.
+`node tools/prepare-art.js && cd hi && npm install && npm run build` must print sha256 `02e2d7251b87d4b4917a5d236c2cf42c1512a8898e4cb0e4e707c0b1308e7842`. Then run `npm run check` and `npm run gate` (expect 289/289 tests, 305/305 mutants, baseline r2.1.5b PASS both ways) on Node 22 and Node 24. If not, stop and report.
 
 ## Architecture constraints (from docs/02-ENGINE-BASELINE.md — judge the code against these)
 1. **One self-contained HTML page** plus its own art. Nothing loaded from outside (no CDN, fonts, remote images).
@@ -21,7 +21,10 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## Useful priorities for this review
+## This pass (r2.1.6): re-check your own findings only
+Read `docs/REVIEW-r2.1.6.md`. For each finding ID from your r2.1.5b audit, report one of: **FIXED** (your original reproduction now fails as intended; say which test covers it), **PARTIAL** (a variant still gets through: give the new input), **NOT FIXED**, or **DEFERRED** (listed as such in REVIEW-r2.1.6; just confirm it is unchanged). Re-run your original reproduction scripts against `hi/dist/heat-index-r2.1.6.html`; the harness API is unchanged except that assertions now throw `QAFail` and `settle` throws on timeout. Also check that the new checks do not reject ordinary neutral prose (list any false positives with the input). Do not hunt for new issues outside these IDs, except a regression the r2.1.6 changes introduced.
+
+## Useful priorities for a full review (not this pass)
 Correctness of the rule engine and save compatibility; ways a check can be skipped; dead or duplicated code; test/mutant coverage gaps (`hi/qa/run-qa.js`); performance on long saves; anything that would block r2.2 "Bonds and growth" (DEV-NOTES §10).
 
 ## Content note
