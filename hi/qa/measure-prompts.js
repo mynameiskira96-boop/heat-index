@@ -1,0 +1,12 @@
+const fs=require('fs'),{JSDOM}=require('jsdom');const html=fs.readFileSync(process.argv[2],'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://hi.test/',beforeParse(w){w.scrollTo=()=>{};w.claude={use:async()=>null};}});const w=dom.window;
+setTimeout(()=>{const E=w.eval('E');const S=E.fresh(1);S.clock.day=31;S.clock.min=760;S.arc='B';S.pace='week';
+for(const id of ['airi','mio','saki','akari','haruka','kaede'])Object.assign(S.rel[id],{met:true,status:'active',T:2,D:2,R:2,X:1,lastSeen:29});
+for(let i=0;i<300;i++)S.mem.push({id:'m'+i,d:1+i%30,scene:i,text:'A remembered fact number '+i+' about something that happened in April at Tamayura.',who:['yash','mio','airi'],thread:i%40?null:'open'});
+for(let d=1;d<=30;d++)S.chronicle.push({d,line:'Day '+d+': a full line of chronicle about what happened that day in Hongo and Asagaya.'});
+S.log.push({kind:'scene',prose:'x '.repeat(1200)});S.flags.a24='mio';
+E.openHub(S);const hub=E.buildPrompt(S,'hub',{choice:'open the hub'});
+E.openScene(S,{event:'B-02'});S.clock.day=35;const sc=E.buildPrompt(S,'scene',{choice:'begin the scene'});
+const mon=E.buildPrompt(S,'montage',{plan:{from:41,to:43,picks:[{k:'companion',who:'airi',stat:'T'},{k:'family'}],msgs:[{from:'koji',text:'hi'}],notes:[]}});
+const wi=E.buildPrompt(S,'interlude',{who:'haruka',world:true,about:'haruka'});const pi=E.buildPrompt(S,'interlude',{who:'airi'});
+console.log(JSON.stringify({hub_B01:hub.tokens,scene_B02:sc.tokens,montage:mon.tokens,world_interlude:wi.tokens,interlude:pi.tokens,budgets:E.BUDGET}));process.exit(0)},200);
