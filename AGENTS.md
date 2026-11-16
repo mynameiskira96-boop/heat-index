@@ -22,6 +22,8 @@ Every sexual participant is an adult and freely, currently willing, shown on the
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
 ## This pass (r2.2.1d): recheck of your production check
+(Snapshot is now **r2.2.1e** = r2.2.1d + rendered icons and stickers: the `ic()` wrapper `span.ri2` and CSS only; build `npm run build`, gate baseline is r2.2.1d. Include the icon wrapper and its failure fallback in step 3.)
+
 Your second report (GO WITH NOTES on r2.2.1c) raised PC-02…PC-07. All six are fixed in **r2.2.1d** (this snapshot; `git diff HEAD~1 -- hi/src` shows the change). Each fix has a test (H12-PC02…PC07) that fails on `hi/releases/heat-index-r2.2.1c.html` and passes on the build, and a mutant per safeguard (M426–M434).
 1. Verify as before: the build sha256 matches `BUILD-IDENTITY.md`; `npm run check`, then `npm run gate` on Node 22 and 24 (expect 356/356, 414/414, baseline r2.2.1c PASS both ways); `npm run sims` prints `SIMS PASS`.
 2. Rerun your `prod2-browser.js` against `dist/heat-index-r2.2.1d.html` (Chromium and WebKit). For each of PC-02…PC-07, report **FIXED / PARTIAL / NOT FIXED**, with the evidence.

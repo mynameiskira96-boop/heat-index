@@ -34,6 +34,21 @@ def key_out(im):
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
+def drop_slivers(cell):
+    """Remove small fragments touching the cell edge (bits of the neighbouring object)."""
+    import numpy as np
+    from scipy import ndimage
+    a = np.asarray(cell).copy(); lab, n = ndimage.label(a[..., 3] > 12)
+    if n < 2:
+        return cell
+    sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1)); big = sizes.max()
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    for i in edge:
+        if sizes[i - 1] < 0.08 * big:
+            a[lab == i, 3] = 0
+    return Image.fromarray(a, 'RGBA')
+
+
 def sheet(path, cols, rows, kind, names):
     im = key_out(Image.open(path)); W, H = im.size; cw, ch = W / cols, H / rows; out = SIZE[kind]
     for k, name in enumerate(names):
@@ -41,6 +56,7 @@ def sheet(path, cols, rows, kind, names):
             continue
         c, r = k % cols, k // cols
         cell = im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+        cell = drop_slivers(cell)
         box = cell.getbbox()
         if not box:
             print('empty cell', k, name); continue

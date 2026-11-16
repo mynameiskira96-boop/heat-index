@@ -1,7 +1,7 @@
 {
  "source": "release archive b961b172\u2026 version 1794786770-4894 (identical to live art)",
- "count": 415,
- "total_bytes": 41401318,
+ "count": 466,
+ "total_bytes": 41893988,
  "files": [
   {
    "file": "airi-e1.webp",
@@ -1772,6 +1772,261 @@
    "file": "tora-o1-p2.webp",
    "bytes": 86866,
    "sha256": "1e2deb8668a3c767544c02dfc95c025da6569043a6c6237e8f7c6ace5ea2c50f"
+  },
+  {
+   "file": "ui-fx-excited.webp",
+   "bytes": 28008,
+   "sha256": "61aef227414079e77b0458286266a0e5576ceb9a304151194d3bbfb3aed689b2"
+  },
+  {
+   "file": "ui-fx-flustered.webp",
+   "bytes": 22546,
+   "sha256": "8f2e1c75973b6ba89d59975e0fa40b70d5520ff26cbfef5601abbab5bd63e9a7"
+  },
+  {
+   "file": "ui-fx-happy.webp",
+   "bytes": 23292,
+   "sha256": "1e6fcb7bb16f85885761064c65060c0b6c5d5009d285e62096385d2484b527a8"
+  },
+  {
+   "file": "ui-fx-laugh.webp",
+   "bytes": 30510,
+   "sha256": "9d991e4da2dd81ede55e697dbac78221b3e8fd274a8cd1b93f9e0848a4b42f67"
+  },
+  {
+   "file": "ui-fx-shy.webp",
+   "bytes": 18398,
+   "sha256": "98cd915eefa555ec7027a320bf152e6323a305d37392d1684d12bfdbf4c6f971"
+  },
+  {
+   "file": "ui-fx-surprised.webp",
+   "bytes": 17546,
+   "sha256": "d078643fd551e410b4791185a1a6a4f287c29eb310ad06bfcb66f08b47f33899"
+  },
+  {
+   "file": "ui-fx-tender.webp",
+   "bytes": 23436,
+   "sha256": "3d1ae7b40a36d2d81e742e25a269291ae0b6fc53a21cc843ff77b2cd06173bae"
+  },
+  {
+   "file": "ui-fx-think.webp",
+   "bytes": 13892,
+   "sha256": "a7240b69c1ad76225db77de2f0a1773f17e68c84000fa9c2d8910217db37c191"
+  },
+  {
+   "file": "ui-fx-upset.webp",
+   "bytes": 25178,
+   "sha256": "8a2f9f47f86f193231c9d6784227a72fd41a5e860126f5c3a382df1fcf1389f3"
+  },
+  {
+   "file": "ui-ic-bed.webp",
+   "bytes": 6928,
+   "sha256": "0557263eefd1138e78f2339a803eea13e085ec7d8796faafec0ab6ed157679a7"
+  },
+  {
+   "file": "ui-ic-book.webp",
+   "bytes": 7410,
+   "sha256": "ea67ee34a3afaa234f70241491144b6295bc84b316827a303886c2091d794071"
+  },
+  {
+   "file": "ui-ic-cake.webp",
+   "bytes": 9702,
+   "sha256": "d3d02fd617775be95664c73670dcdcc360217d889ad264439a5fbe44eeb7745c"
+  },
+  {
+   "file": "ui-ic-cal.webp",
+   "bytes": 7040,
+   "sha256": "25c77495a0a89e4c0b0fe6e0f58025f7aab5b8f1623527ba6fea9265fb6cbf19"
+  },
+  {
+   "file": "ui-ic-chat.webp",
+   "bytes": 9268,
+   "sha256": "5a92fb116f277acd3c6cf82de816e415a35afef3d10d8f3ee510717143bc199b"
+  },
+  {
+   "file": "ui-ic-cloud.webp",
+   "bytes": 7650,
+   "sha256": "af53e85431c74c6d138482379945af9f20365c4da5477e94927c86e0bce1f984"
+  },
+  {
+   "file": "ui-ic-door.webp",
+   "bytes": 7712,
+   "sha256": "017dc7b7035953bc17c54f5b65e9499554cd0a98ae877799c7005c93b59c7be1"
+  },
+  {
+   "file": "ui-ic-dusk.webp",
+   "bytes": 6770,
+   "sha256": "435f0b4a6f592ee8b6f040dfbcd1d979e70fdbfc1f5ae3d52a8f483ccd438312"
+  },
+  {
+   "file": "ui-ic-eye.webp",
+   "bytes": 7518,
+   "sha256": "e0e986d40524cadff44d460f9461593f72344a3a2f2ca51ef5dce2453d44c0d7"
+  },
+  {
+   "file": "ui-ic-hands.webp",
+   "bytes": 7018,
+   "sha256": "0c21454e08c612e627570cd2bf4070497d21cc844bd4144b09299a25187c08b5"
+  },
+  {
+   "file": "ui-ic-heart.webp",
+   "bytes": 7512,
+   "sha256": "f87efdfe8cb56653c49e72cb1a1c18d0e97aef41f63aa106da1e61ca4ea4d413"
+  },
+  {
+   "file": "ui-ic-heat.webp",
+   "bytes": 6172,
+   "sha256": "f5af6ca8e2b76280e3c3d6c882a94ac1c7a3211ab9c43d9ee60a0190a9025de7"
+  },
+  {
+   "file": "ui-ic-hold.webp",
+   "bytes": 6094,
+   "sha256": "5e01140f0cccf04fd3d373a60b7548cf6643a504d6795d15e26df96c6c911e9a"
+  },
+  {
+   "file": "ui-ic-hour.webp",
+   "bytes": 6550,
+   "sha256": "06330ffb3cb66338a9a8fd15a793087ce47aacbee87096567398a2c55987a6db"
+  },
+  {
+   "file": "ui-ic-journal.webp",
+   "bytes": 5264,
+   "sha256": "88f81019622cfb7ab4bfe3648e540bd2ad61d5d27e49936a0651e0905aac2586"
+  },
+  {
+   "file": "ui-ic-lock.webp",
+   "bytes": 8654,
+   "sha256": "ef1f0d07cd13b1413112557dbb8b911f8689e10ec1941470ecac6053c0d5ef20"
+  },
+  {
+   "file": "ui-ic-mapi.webp",
+   "bytes": 7332,
+   "sha256": "bd96f34fbafaa68b59d8407aebf7653f3e44d8c6b552dd98199ea131e55ebaf5"
+  },
+  {
+   "file": "ui-ic-menu.webp",
+   "bytes": 5762,
+   "sha256": "a854bcf6d446c5762bad45f33e990aba366f733b4bcb6bf120667530c4c5c513"
+  },
+  {
+   "file": "ui-ic-moon.webp",
+   "bytes": 6842,
+   "sha256": "3d0222cda8a313b992334119deaafacd61873c94da4dd7468d549142947fc2aa"
+  },
+  {
+   "file": "ui-ic-nerve.webp",
+   "bytes": 5512,
+   "sha256": "1b920c4011283c579a5415d14417bb25ffc7ed49200a72846f1297dd4b0eee53"
+  },
+  {
+   "file": "ui-ic-people.webp",
+   "bytes": 7082,
+   "sha256": "347ed69de9c15ce7268f466abe036d61a721953f9c89b132b333ba90fb9abf93"
+  },
+  {
+   "file": "ui-ic-phone.webp",
+   "bytes": 5234,
+   "sha256": "7c946144cba0d2838c7c9bbcc1aba17c3d1d9be6c538b081d80121d0c4020475"
+  },
+  {
+   "file": "ui-ic-pin.webp",
+   "bytes": 5748,
+   "sha256": "4a97e420a00dd103beeedf29f34ab0f3dfb64e1fe96521e1efef90e13593681b"
+  },
+  {
+   "file": "ui-ic-play.webp",
+   "bytes": 6454,
+   "sha256": "0fc776efb438d8f364dfeda3c55a67d5a1a9453cf1dfc4aa71c640d7d1271966"
+  },
+  {
+   "file": "ui-ic-quest.webp",
+   "bytes": 7904,
+   "sha256": "55465e3fec76db885c71fc5030950d4e90e96ba7c9bef07b59b3eb5cee4e4c2f"
+  },
+  {
+   "file": "ui-ic-rain.webp",
+   "bytes": 8104,
+   "sha256": "4e44fa4f56d59eab5a2256bdee7b28f597ce8ed7817a179351ea64c8912c1ef6"
+  },
+  {
+   "file": "ui-ic-rewind.webp",
+   "bytes": 6090,
+   "sha256": "7908c57cdcec99a2f8e27a7d79eca8063a79d26bb90a151bf43f7c8297248e3b"
+  },
+  {
+   "file": "ui-ic-rise.webp",
+   "bytes": 6922,
+   "sha256": "217c5ecc470431ed3635e6435bb1a4709f4a2238ea1536209af0d7961b58fb54"
+  },
+  {
+   "file": "ui-ic-save.webp",
+   "bytes": 7480,
+   "sha256": "7c492b7bbcb62c8aee50d2d73d3f63a383ec0640f083b869f81d618f038e1fec"
+  },
+  {
+   "file": "ui-ic-search.webp",
+   "bytes": 6710,
+   "sha256": "6e2520f383258d9d00d590ef980decd0a5f430827220c9f7eb06b7f3900dd2b8"
+  },
+  {
+   "file": "ui-ic-shield.webp",
+   "bytes": 8690,
+   "sha256": "a992a2995de29f31c39a1add1fd0798c5ced886ba48efecd7ddef88cf7df9ba4"
+  },
+  {
+   "file": "ui-ic-slice.webp",
+   "bytes": 6072,
+   "sha256": "6f4dca0ce4f57a071afa6833f8a69a4b7757ed46bfc527f9ea9864a1191bd490"
+  },
+  {
+   "file": "ui-ic-sound.webp",
+   "bytes": 8928,
+   "sha256": "3c2917ca15200861484a4aa971e9982a5e3cb3abedbe95d44f7f1fdfc89b9749"
+  },
+  {
+   "file": "ui-ic-star.webp",
+   "bytes": 6334,
+   "sha256": "d9423c53a1769e67741d7f4796b70af2b990ec479724aba8d676146b4020b175"
+  },
+  {
+   "file": "ui-ic-stop.webp",
+   "bytes": 5558,
+   "sha256": "45e75a55169289b30d1fb76344412fb0286b92ceca38f79c03ca8c173cc398fa"
+  },
+  {
+   "file": "ui-ic-story.webp",
+   "bytes": 6824,
+   "sha256": "031041a789dd4a0159cddd0e6511ae03df2ff33379950a0670fbbe4835ea8eb5"
+  },
+  {
+   "file": "ui-ic-sun.webp",
+   "bytes": 7090,
+   "sha256": "b1fb6133e13c485f4a1396f10267412fc2531d6904262896543c2f5ece4b01ec"
+  },
+  {
+   "file": "ui-ic-type.webp",
+   "bytes": 6006,
+   "sha256": "ccf5c0ee6ecf44d84d0d37769e3a83df5231dcd0648e134b1e5c3011ec95168b"
+  },
+  {
+   "file": "ui-ic-undo.webp",
+   "bytes": 5556,
+   "sha256": "253abe435a3ba44f3c063e50b8a63bafcf158b4e6ceb1999fe4ba1eb87da9185"
+  },
+  {
+   "file": "ui-ic-wave.webp",
+   "bytes": 6170,
+   "sha256": "0a871440801cbdd6fc2b12d82888940003d8e09ac11b09084eea7d7aea6a92a2"
+  },
+  {
+   "file": "ui-ic-wit.webp",
+   "bytes": 5334,
+   "sha256": "b11f29dc37a3d10cde106b8a015f9afe6f6aacd37f1ac3f387c603ca1a2cbabe"
+  },
+  {
+   "file": "ui-ic-yen.webp",
+   "bytes": 6864,
+   "sha256": "bc113e83bdb29929f26ebf42051ec2b2273f17404eb03b643b7ed993e783834b"
   },
   {
    "file": "ui-tex-grain.webp",
