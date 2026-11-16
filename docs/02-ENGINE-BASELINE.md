@@ -1,11 +1,12 @@
-# ENGINE BASELINE (game-agnostic, v1.1)
+# ENGINE BASELINE (game-agnostic, v1.2)
 
 Architecture rules for a live-written interactive-fiction game delivered as one HTML page. Derived from Level Zero (r1–r9), including its known weak spots, which are fixed here from day one. "MUST" = do it unless you tell the user why not.
 
 v1.1 (2026-11-13, owner-approved): §1 allows the page's own image files next to it (character art), still nothing from outside.
+v1.2 (2026-11-16, owner-approved: "use Sora more is a yes for videos"): §1 allows the page's own **video** files as well (short muted loops for ambience, living places and transitions). Still nothing from outside. Video is decoration only: it never carries story information, and it is off under Reduce Motion and the Motion setting.
 
 ## 1. Shape of the page
-- One HTML page (CSS, then one script) plus, where needed, its own image files published beside it in the same artifact and loaded by relative path. Nothing from outside: no network fonts, libraries or remote images. The page must still work, with drawn fallbacks, if an image fails to load.
+- One HTML page (CSS, then one script) plus, where needed, its own image and video files published beside it in the same artifact and loaded by relative path. Nothing from outside: no network fonts, libraries, remote images or remote video. The page must still work, with fallbacks (a still image or the drawn art), if an image or video fails to load. Video is muted, loops, pauses when the page is hidden, and is off under Reduce Motion and the in-game Motion setting.
 - **Engine and game data are separate from day one.** One `GAME` object holds everything story-specific: characters, places, routines, fixed points (scripted beats), gates, canon library, event tables, intimate notes, UI words. The engine code never names a character or place directly. (Level Zero mixed them; extraction was put off as backlog.) Image tables are generated from the art folder at build time, never hand-kept.
 - A version marker `const APPV='rN'` that matches the release number.
 - Mobile first: check at 393×852 (and 393×739, the Claude app's play area). Contrast ≥ 4.5:1.
