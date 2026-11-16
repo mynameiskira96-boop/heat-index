@@ -1051,7 +1051,18 @@ t('H10-3 owner ruling: "Chai-boy" is Mio\'s; others use it only once they have h
   S.scene.here = ['mio', 'koji']; ok(ap8(E, S, '{mio} "Two minutes late, Chai-boy."').ok, 'Mio coined it'); ok((S.knows['nick:chai-boy'] || []).includes('koji'), 'Koji heard it');
   S.scene.here = ['koji']; ok(ap8(E, S, '{koji} "Morning, Chai-boy!"').ok, 'now he may tease him with it'); ok(/NICKNAMES:[\s\S]*Koji may use it/.test(E.buildPrompt(S, 'scene', { choice: 'x' }).prompt), 'the writer is told who may');
   S.scene.here = ['sumire']; ok(!ap8(E, S, '{sumire} "Ah, Chai-boy."').ok, 'Sumire was not there'); });
+/* ---------- r2.2.1c Polish: keys, the choice echo, rendered icons with a drawn fallback ---------- */
+t('H11-UI1 number keys pick a choice only with nothing open over the story; the writing card echoes the choice', async (W) => { await W.IO.init(); withArt(W.G); const S = stateWith(W.E, { place: 'PL-JIMBOCHO', min: 1140 }); S.set.read = 'vn';
+  S.log = [{ n: 0, d: 14, min: 1140, kind: 'scene', choice: 'begin the scene', prose: '{airi} "Hi."', menu: { kind: 'beat', opts: [{ k: '1', text: '[Slice] Sit with her' }, { k: '2', text: '[Wit] Tell her the coffee is on you' }], extra: [] } }]; S.flow = 'menu'; W.UI.S = S; W.UI.render(); W.UI.showFlow();
+  const d = W.w.document; const key = (k) => d.dispatchEvent(new W.w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); ok(d.querySelectorAll('.vchoices .vopt').length >= 2, 'two choices');
+  W.UI.statusSheet(); ok(d.querySelector('.sheet'), 'sheet open'); key('1'); ok(!d.querySelector('.vwait') && W.sample.calls.length === 0, 'a key never chooses behind an open sheet');
+  d.querySelector('.sheet').remove(); for (const el of d.body.children) el.inert = false; key('2'); const pk = d.querySelector('.vwait .wpick'); ok(pk && /Tell her the coffee is on you/.test(pk.textContent) && !/Wit/.test(pk.textContent), 'echo ' + (pk && pk.textContent)); await settle(W, 6000); ok(W.sample.calls.length === 1, 'one call'); }, { script: [{ text: R('She smiles.', ['@CLOCK 19:10']) }] });
+t('H11-UI2 a rendered icon that fails to load is replaced by the drawn icon', async (W) => { await W.IO.init(); W.G.uiArt = { 'ic-people': 'webp' }; const S = stateWith(W.E); W.UI.S = S; W.UI.render(); const d = W.w.document;
+  const img = d.querySelector('[data-tab=people] img.ri'); ok(img && /art\/ui-ic-people\.webp$/.test(img.getAttribute('src')), 'rendered icon used'); img.dispatchEvent(new W.w.Event('error')); ok(d.querySelector('[data-tab=people] svg.i') && !d.querySelector('[data-tab=people] img.ri'), 'drawn fallback'); W.G.uiArt = {}; });
 const MUT = [
+  ["M423 keys choose behind an open sheet", "if (!vn || !$('.vn') || $('.sheet') || $('.cardov')", "if (!vn || !$('.vn') || $('.cardov')", "H11-UI1"],
+  ["M424 the choice echo is dropped", "lastPick ? h('div', { class: 'wpick' }", "null ? h('div', { class: 'wpick' }", "H11-UI1"],
+  ["M425 a failed rendered icon stays broken", "if (t && t.dataset && t.dataset.ic && t.parentNode) t.replaceWith(icSvg(", "if (false) t.replaceWith(icSvg(", "H11-UI2"],
   ["M418 a date is unknowable before a kiss", "function romExists(S, w) { return romFact(S, w) || datedOnRecord(S, w); }", "function romExists(S, w) { return romFact(S, w); }", "H10-2"],
   ["M419 knowing of a date allows talk of a kiss", "&& !(mile && e && e.scope === 'date')) return true;", ") return true;", "H10-2"],
   ["M420 a calendar date counts as a date", "const DATEW = /\\b(our|a|first|second|next|last|real|proper) date\\b", "const DATEW = /\\b(our|a|the|first|second|next|last|real|proper) date\\b|\\bdate of\\b", "H10-2"],

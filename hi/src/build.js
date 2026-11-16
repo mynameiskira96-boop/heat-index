@@ -2,11 +2,12 @@
 const fs = require('fs'), crypto = require('crypto'); const v = process.argv[2] || 'r1';
 const VARIANTS = ['night', 'beach', 'summer', 'autumn', 'winter'];
 const files = fs.existsSync('art') ? fs.readdirSync('art').filter((f) => !f.startsWith('.')).sort() : [];
-const sprites = {}, bgs = {}, maps = {}, bad = [];
+const sprites = {}, bgs = {}, maps = {}, uiArt = {}, bad = [];
 for (const f of files) {
   let m;
   if ((m = /^([a-z]+)-o(\d)-p(\d+)\.webp$/.exec(f))) { const A = sprites[m[1]] = sprites[m[1]] || { outfits: {}, close: [], face: [] }; (A.outfits['o' + m[2]] = A.outfits['o' + m[2]] || []).push(+m[3]); }
   else if ((m = /^([a-z]+)-([ef])(\d+)\.webp$/.exec(f))) { const A = sprites[m[1]] = sprites[m[1]] || { outfits: {}, close: [], face: [] }; (m[2] === 'e' ? A.close : (A.face = A.face || [])).push(+m[3]); }
+  else if ((m = /^ui-([a-z0-9-]+)\.(webp|mp4)$/.exec(f))) uiArt[m[1]] = m[2]; /* r2.2.1c: rendered UI art (icons, stickers, textures, video loops) */
   else if ((m = /^map-([a-z]+)\.webp$/.exec(f))) maps[m[1]] = 1; /* r2.1: the owner's map images */
   else if ((m = /^bg-([a-z0-9-]+?)(?:-(night|beach|summer|autumn|winter))?\.webp$/.exec(f))) (bgs[m[1]] = bgs[m[1]] || []).push(m[2] || 'day');
   else bad.push(f);
@@ -15,7 +16,7 @@ if (bad.length) { console.error('art files that match no naming rule:', bad.join
 for (const A of Object.values(sprites)) { for (const k in A.outfits) A.outfits[k].sort((a, b) => a - b); A.close.sort((a, b) => a - b); (A.face = A.face || []).sort((a, b) => a - b); }
 for (const k in bgs) bgs[k].sort((a, b) => (a === 'day' ? -1 : b === 'day' ? 1 : VARIANTS.indexOf(a) - VARIANTS.indexOf(b)));
 const strip = (src) => src.replace(/\/\*(?![\s\S]*?['"`][\s\S]*?\*\/)[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/[^\n]*\n/gm, '').replace(/([;,{}()\[\]]) \/\/ [^'"`\n]*$/gm, '$1').replace(/[ \t]+$/gm, '');
-const js = `"use strict";\nconst APPV='${v}';\n` + ['game-data.js', 'engine.js', 'io.js', 'art.js', 'ui.js'].map((f) => strip(fs.readFileSync('src/' + f, 'utf8')) + (f === 'game-data.js' ? `\nGAME.sprites=${JSON.stringify(sprites)};GAME.bgs=${JSON.stringify(bgs)};GAME.maps=${JSON.stringify(maps)};\n` : '')).join('\n');
+const js = `"use strict";\nconst APPV='${v}';\n` + ['game-data.js', 'engine.js', 'io.js', 'art.js', 'ui.js'].map((f) => strip(fs.readFileSync('src/' + f, 'utf8')) + (f === 'game-data.js' ? `\nGAME.sprites=${JSON.stringify(sprites)};GAME.bgs=${JSON.stringify(bgs)};GAME.maps=${JSON.stringify(maps)};GAME.uiArt=${JSON.stringify(uiArt)};\n` : '')).join('\n');
 const html = fs.readFileSync('src/shell.html', 'utf8').replace('/*CSS*/', () => strip(fs.readFileSync('src/ui.css', 'utf8'))).replace('/*JS*/', () => js);
 fs.mkdirSync('dist/art', { recursive: true }); for (const f of files) fs.copyFileSync('art/' + f, 'dist/art/' + f);
 const out = `dist/heat-index-${v}.html`; fs.writeFileSync(out, html);

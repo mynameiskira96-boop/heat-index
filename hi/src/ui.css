@@ -807,3 +807,158 @@ svg.i.dn{transform:rotate(-90deg)}
 
 .tabseg button{min-height:44px}
 .pact{gap:.5rem;margin-top:.2rem}
+
+/* ==================== r2.2.1c Polish: a lit, tactile game HUD over photographic scenes ====================
+   Hairline gold edges, a lit accent per speaker or choice type, springy entrances, press ripples, rendered art slots.
+   Everything here is presentation only; motion follows the in-game Motion setting and the phone's Reduce Motion. */
+:root{--hair:rgba(255,226,180,.16);--hair2:rgba(255,226,180,.28);--snap:cubic-bezier(.16,1,.3,1);--press:cubic-bezier(.3,0,.5,1);--lift:0 14px 34px -18px rgba(0,0,0,.95)}
+/* rendered icons (art/ui-ic-*.webp) take the drawn icon's place and size */
+img.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;object-fit:contain;display:inline-block}
+.tabs button img.i,.vdock button img.i{width:1.7em;height:1.7em}
+.grid3 button img.i{width:2em;height:2em}
+.sheet .head h3 img.i{width:1.5em;height:1.5em}
+:is(.opt,.vopt) .ic img.ri{width:86%;height:86%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+/* panel grain and textures, only when those files exist; never over the scene or the character art */
+/* press ripple and a lit edge on every tappable card */
+:is(.opt,.vopt,button.primary,.slot button,.wmap .mact,.wmap .mwho button,.grid3 button,.cardbox button,.seg button,.tabseg button){position:relative;overflow:hidden;isolation:isolate}
+.rip{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--c,#ffe4b8) 42%,transparent) 0,transparent 62%);transform:scale(0);opacity:1;animation:rip .65s var(--snap) forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+button{transition:transform .14s var(--press),background .2s,border-color .2s,box-shadow .25s,color .2s}
+button.primary{background:linear-gradient(180deg,#ffd788,#ffb93f);border-color:#ffcf73;box-shadow:0 10px 26px -12px rgba(255,176,56,.75),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(120,60,0,.25);text-shadow:0 1px 0 rgba(255,255,255,.3)}
+button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px 4px rgba(120,60,0,.3)}
+:is(.resume,.cardbox button.primary)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-140%);animation:shine 5s var(--snap) 1s infinite}
+@keyframes shine{0%{transform:translateX(-140%)}24%,100%{transform:translateX(140%)}}
+/* ---------- VN dialogue box: lit corners, nameplate, a light sweep on every new speaker ---------- */
+.vbox{border-radius:20px;border-color:rgba(255,236,210,.11);background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(255,255,255,.075),transparent 42%),var(--tex-panel,none) center/cover,rgba(15,10,17,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(0,0,0,.25),0 -14px 44px -26px var(--c),0 18px 40px -20px rgba(0,0,0,.9)}
+.vbox::after{content:"";position:absolute;inset:8px;pointer-events:none;opacity:.55;--k:color-mix(in srgb,var(--c) 80%,#fff);
+  background:linear-gradient(var(--k),var(--k)) top left/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) top left/1.5px 14px no-repeat,linear-gradient(var(--k),var(--k)) top right/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) top right/1.5px 14px no-repeat,linear-gradient(var(--k),var(--k)) bottom left/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) bottom left/1.5px 14px no-repeat,linear-gradient(var(--k),var(--k)) bottom right/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) bottom right/1.5px 14px no-repeat}
+.vbox.swap{animation:boxswap .36s var(--snap) both}
+@keyframes boxswap{from{transform:translateY(7px);filter:brightness(1.18)}to{transform:none;filter:none}}
+.vbox.swap::before{animation:lsweep .7s var(--snap) both}
+@keyframes lsweep{from{transform:scaleX(0);opacity:0}40%{opacity:1}to{transform:none;opacity:.85}}
+.vname{display:inline-flex;align-items:center;gap:7px;padding:1px 14px 1px 0;background:linear-gradient(90deg,transparent,transparent) bottom left/100% 1px no-repeat,linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent),transparent) bottom left/100% 1px no-repeat;text-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.vname::before{content:"";flex:none;width:6px;height:6px;transform:rotate(45deg);background:var(--c);box-shadow:0 0 8px var(--c)}
+.vbox.swap .vname{animation:nameIn .45s var(--snap) both}
+@keyframes nameIn{from{opacity:0;transform:translateX(-12px);letter-spacing:.32em}to{opacity:1;transform:none}}
+.vface{box-shadow:0 0 0 2px var(--c),0 0 0 5px color-mix(in srgb,var(--c) 18%,transparent),0 0 22px -4px var(--c);transition:box-shadow .3s,transform .2s var(--press)}
+.vface:active{transform:scale(.94)}
+.vbox.swap .vface{animation:faceIn .5s var(--spring) both}
+@keyframes faceIn{from{transform:scale(.7) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.vbrow{color:rgba(255,226,180,.7)}
+.vbrow::after{content:"";flex:1;height:1px;margin-left:6px;background:linear-gradient(90deg,var(--hair2),transparent)}
+.vpips i.on{box-shadow:0 0 8px var(--c)}
+.vnext{filter:drop-shadow(0 0 6px var(--c))}
+.vbox.last .vnext{display:none}
+.vctrl{gap:0;padding:2px;border-radius:999px;background:rgba(12,8,14,.5);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.13);box-shadow:0 8px 22px -12px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
+.vctrl .x{background:none;border:0;border-radius:999px;font-weight:650;font-size:.74rem;letter-spacing:.02em;padding:.2rem .7rem;color:rgba(244,236,239,.88)}
+.vctrl .x+.x{box-shadow:-1px 0 0 rgba(255,255,255,.1)}
+.vctrl .x:hover{background:rgba(255,255,255,.07)}
+.vctrl .x:active{transform:scale(.93)}
+/* writing card: your choice echoed, and a scanning line while the page is written */
+.wpick{display:flex;align-items:baseline;gap:.55rem;padding:.45rem .7rem;border-radius:12px;background:linear-gradient(90deg,rgba(143,208,255,.14),rgba(143,208,255,.02));border:1px solid rgba(143,208,255,.22);animation:pickIn .5s var(--snap) both}
+.wpick .wpk{flex:none;font-size:.62rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--c-yash)}
+.wpick .wpt{font-size:.9rem;line-height:1.35;color:#eaf4ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@keyframes pickIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.vwait::after{content:"";display:block;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--honey),transparent) no-repeat;background-size:38% 100%;animation:scan 1.5s linear infinite;opacity:.8}
+@keyframes scan{from{background-position:-60% 0}to{background-position:160% 0}}
+/* ---------- choices: lit rail per type, springy stagger, shine on hover, number keys on desktop ---------- */
+.vchoices{background:linear-gradient(180deg,rgba(18,13,20,.84),rgba(12,9,14,.97) 46px);border-top:1px solid var(--hair);box-shadow:0 -24px 40px -22px rgba(0,0,0,.9);counter-reset:opt}
+.vchoices .vopt{animation:vin .5s var(--snap) both;box-shadow:var(--lift),inset 0 1px 0 rgba(255,255,255,.06)}
+.vchoices .vopt:nth-of-type(2){animation-delay:.05s}.vchoices .vopt:nth-of-type(3){animation-delay:.1s}.vchoices .vopt:nth-of-type(4){animation-delay:.15s}.vchoices .vopt:nth-of-type(5){animation-delay:.2s}.vchoices .vopt:nth-of-type(6){animation-delay:.25s}
+.vxrow .vopt{animation-delay:.28s}
+@keyframes vin{from{opacity:0;transform:translateX(22px) scale(.98)}to{opacity:1;transform:none}}
+.vchoices .vopt:not(.vx){counter-increment:opt;padding-left:.95rem}
+.vchoices .vopt:not(.vx)::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--c);box-shadow:0 0 12px var(--c);opacity:.8;transition:top .3s var(--snap),bottom .3s var(--snap),opacity .2s}
+.vchoices .vopt:not(.vx)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.09) 50%,transparent 62%);transform:translateX(-130%)}
+.vchoices .vopt:not(.vx):is(:hover,:focus-visible)::before{top:0;bottom:0;opacity:1}
+.vchoices .vopt:not(.vx):is(:hover,:focus-visible)::after{transform:translateX(130%);transition:transform .8s var(--snap)}
+.vchoices .vopt:not(.vx):is(:hover,:focus-visible){border-color:color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 70%),linear-gradient(180deg,var(--glass-hi),transparent 60%),rgba(24,18,28,.78)}
+.vchoices .vopt:active{transform:scale(.982)}
+.vopt .ic{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent),0 0 16px -6px var(--c)}
+.vopt.off{counter-increment:none}.vopt.off::before{display:none}
+@media (hover:hover) and (pointer:fine){.vchoices .vopt:not(.vx):not(.off) .body::after{content:counter(opt);position:absolute;right:10px;bottom:8px;min-width:18px;text-align:center;font-size:.64rem;font-weight:700;color:var(--muted);border:1px solid var(--hair);border-bottom-width:2px;border-radius:5px;padding:0 4px;line-height:1.5}}
+/* the same on the scroll-mode menu */
+#menu .opt{box-shadow:var(--lift),inset 0 1px 0 rgba(255,255,255,.06)}
+#menu .opt:is(:hover,:focus-visible){background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 70%),linear-gradient(180deg,var(--glass-hi),transparent 60%),var(--glass)}
+/* ---------- dock and tab bar ---------- */
+.vdock{border-color:rgba(255,236,210,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px -12px rgba(0,0,0,.9)}
+:is(.vdock,.tabs) button .i{transition:transform .3s var(--spring),filter .25s}
+:is(.vdock,.tabs) button:active .i{transform:scale(.8)}
+@media (hover:hover){:is(.vdock,.tabs) button:hover .i{transform:translateY(-2px);filter:drop-shadow(0 0 6px rgba(255,214,150,.55))}}
+:is(.vdock,.tabs) button:active{transform:none;color:#fff}
+.badge{box-shadow:0 0 0 2px rgba(18,13,20,.95),0 0 12px var(--t2);animation:badge .55s var(--spring) both}
+@keyframes badge{from{transform:scale(0)}to{transform:none}}
+/* ---------- sheets: drag the handle or header down to close; the backdrop lifts as you drag ---------- */
+.sheet{background:rgba(8,6,14,calc(.55 - var(--drag,0) * .45))}
+.sheet-in{box-shadow:0 -24px 70px -24px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,236,210,.12);transition:transform .32s var(--snap)}
+.grab{width:46px;height:5px;margin:.35rem auto .2rem;background:rgba(255,255,255,.24);cursor:grab}
+.sheet .head{border-bottom:1px solid transparent;background:linear-gradient(180deg,rgba(22,17,26,.96),rgba(22,17,26,.9))}
+.sheet .head h3{letter-spacing:.005em}
+.sheet .head h3 .i{color:var(--honey);filter:drop-shadow(0 0 8px rgba(255,195,90,.45))}
+.sheet .head button{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+.sheet:not(.fresh):not(.out),.sheet:not(.fresh):not(.out) .sheet-in{animation:none}
+.sheet.fresh .sheet-in > :nth-child(n+3){animation:sIn .5s var(--snap) both}
+.sheet.fresh .sheet-in > :nth-child(4){animation-delay:.04s}.sheet.fresh .sheet-in > :nth-child(5){animation-delay:.08s}.sheet.fresh .sheet-in > :nth-child(6){animation-delay:.12s}.sheet.fresh .sheet-in > :nth-child(7){animation-delay:.16s}.sheet.fresh .sheet-in > :nth-child(n+8){animation-delay:.2s}
+@keyframes sIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card,.list li{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.grid3 button{background:linear-gradient(180deg,rgba(255,255,255,.06),transparent),var(--panel);border-color:rgba(255,255,255,.09)}
+.grid3 button svg.i{filter:drop-shadow(0 0 8px rgba(255,195,90,.4))}
+/* ---------- cards and toasts ---------- */
+.cardov{-webkit-backdrop-filter:blur(10px) saturate(120%);backdrop-filter:blur(10px) saturate(120%)}
+.cardbox{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 50%),rgba(30,22,34,.92);border-color:rgba(255,236,210,.14);box-shadow:0 30px 70px -24px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.08);animation:pop .4s var(--spring) both}
+.cardbox::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--honey),transparent)}
+.toast{display:flex;align-items:center;gap:.55rem;border-color:rgba(255,236,210,.14);box-shadow:0 14px 36px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);animation:toastin .45s var(--spring) both,toastout .35s ease 3.85s forwards}
+.toast::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--honey);box-shadow:0 0 10px var(--honey)}
+@keyframes toastout{to{opacity:0;transform:translate(-50%,8px) scale(.97)}}
+/* scene wrap chips pop in one after another */
+.wrap-card .chip{animation:chipIn .45s var(--spring) both}
+.wrap-card .chip:nth-child(2){animation-delay:.06s}.wrap-card .chip:nth-child(3){animation-delay:.12s}.wrap-card .chip:nth-child(4){animation-delay:.18s}.wrap-card .chip:nth-child(n+5){animation-delay:.24s}
+@keyframes chipIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+/* ---------- scene card: cinema bars around the place title ---------- */
+.vcard .lb{position:absolute;left:0;right:0;height:10%;background:#000;z-index:1;animation:lbIn 1.6s var(--snap) forwards}
+.vcard .lb.t{top:0;transform-origin:top}.vcard .lb.b{bottom:0;transform-origin:bottom}
+@keyframes lbIn{0%{transform:scaleY(0)}22%,74%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+.vcard .ptitle{z-index:3}
+.vcard .n{text-shadow:0 2px 24px rgba(255,190,120,.35)}
+/* ---------- rendered loops: filmed on black, blended so only the light shows ---------- */
+.vvid,.vcard .cvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;mix-blend-mode:screen}
+.vvid{z-index:1;opacity:.85}
+.vcard .cvid{z-index:2}
+.hero{position:relative}
+.hero .kimg,.hero .tvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .kimg.kb{object-position:50% 62%;filter:saturate(.9) brightness(.82);animation:kb 30s ease-in-out infinite alternate}
+.hero{height:min(46vh,340px)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(20,15,23,.25),transparent 30%,transparent 55%,var(--ink)),radial-gradient(120% 80% at 50% 40%,transparent 50%,rgba(20,15,23,.6))}
+.title .mark{margin-top:-4.2rem;position:relative;z-index:1}
+.title .tagline{position:relative;z-index:1}
+.vfx .stk{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+/* ---------- map ---------- */
+.wmap .mapbox{box-shadow:0 22px 50px -22px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.07)}
+.wmap .mapbox::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(130% 100% at 50% 45%,transparent 60%,rgba(8,6,10,.45))}
+.wmap .mpin .dot{transition:scale .3s var(--spring)}
+.wmap .mpin:active .dot{scale:.8}
+.wmap .mpin.sel .dot{scale:1.3;box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 14px rgba(255,236,200,.9)}
+.wmap .mpin.here .dot{animation:hereP 2.2s ease-out infinite}
+@keyframes hereP{0%{box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 0 0 rgba(255,195,90,.75)}100%{box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 0 16px rgba(255,195,90,0)}}
+.wmap .mpin .who i{box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 8px var(--c);animation:whoBob 2.6s ease-in-out infinite}
+.wmap .mpin .who i:nth-child(2){animation-delay:.4s}.wmap .mpin .who i:nth-child(3){animation-delay:.8s}
+@keyframes whoBob{0%,100%{translate:0 0}50%{translate:0 -2px}}
+.wmap .mtabs button.on{background:linear-gradient(180deg,rgba(255,195,90,.2),rgba(255,195,90,.06));box-shadow:inset 0 0 0 1px var(--honey),0 8px 20px -10px var(--honey);opacity:1}
+.wmap .mcard{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border-color:rgba(255,236,210,.1);box-shadow:var(--lift);animation:cardUp .42s var(--snap) both}
+@keyframes cardUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.wmap .mact{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent),var(--panel);border-color:rgba(255,255,255,.09)}
+.wmap .mwho button.primary{min-width:92px}
+/* ---------- title ---------- */
+.mark{filter:drop-shadow(0 6px 30px rgba(255,107,148,.28))}
+.slot{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 60%),var(--panel);border-color:rgba(255,236,210,.1);box-shadow:var(--lift);transition:border-color .25s,transform .25s var(--snap)}
+.slot.full{border-color:rgba(255,195,90,.28)}
+.slot .num{box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.slots > *{animation:sIn .55s var(--snap) both}.slots > :nth-child(2){animation-delay:.07s}.slots > :nth-child(3){animation-delay:.14s}.slots > :nth-child(4){animation-delay:.21s}
+/* motion off: the in-game setting and the phone's Reduce Motion */
+body.nomotion :is(.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.rip,.vcard .lb),body.nomotion :is(.resume,.cardbox button.primary)::after,body.nomotion .vwait::after,.vn.rm :is(.vbox,.vname,.vface,.vopt,.wpick){animation:none!important}
+@media (prefers-reduced-motion: reduce){.hero .kimg.kb,.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.vcard .lb,:is(.resume,.cardbox button.primary)::after,.vwait::after{animation:none!important}}
+/* panel grain layers (art/ui-tex-grain.webp, generated; UI panels only) */
+.vchoices{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(18,13,20,.84),rgba(12,9,14,.97) 46px)}
+.vdock{background:var(--tex-grain,none) 0 0/128px,rgba(18,13,20,.74)}
+.sheet-in{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,var(--glass-hi),transparent 120px),rgba(22,17,26,.86)}
+.cardbox{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(255,255,255,.07),transparent 50%),rgba(30,22,34,.92)}

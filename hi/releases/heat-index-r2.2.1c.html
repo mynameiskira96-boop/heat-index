@@ -802,7 +802,7 @@ svg.i.dn{transform:rotate(-90deg)}
 .wmap .mapbox .mpin{z-index:2}
 .wmap .mapbox .mpin .lbl{background:rgba(20,16,12,.55);border-radius:6px;padding:0 4px}
 
-
+/* r2.2 Bonds and growth: between you, notebook, plans */
 .bond .bsum{margin:0 0 .6rem;line-height:1.45}
 .bstats{display:grid;gap:.35rem}.bstat{display:grid;grid-template-columns:5.2rem 1fr;align-items:center;gap:.5rem}.bstat .word{font-size:.88rem}
 .bstat.tier{margin-top:.55rem;padding-top:.5rem;border-top:1px dashed var(--line)}
@@ -814,13 +814,168 @@ svg.i.dn{transform:rotate(-90deg)}
 
 .tabseg button{min-height:44px}
 .pact{gap:.5rem;margin-top:.2rem}
+
+/* ==================== r2.2.1c Polish: a lit, tactile game HUD over photographic scenes ====================
+   Hairline gold edges, a lit accent per speaker or choice type, springy entrances, press ripples, rendered art slots.
+   Everything here is presentation only; motion follows the in-game Motion setting and the phone's Reduce Motion. */
+:root{--hair:rgba(255,226,180,.16);--hair2:rgba(255,226,180,.28);--snap:cubic-bezier(.16,1,.3,1);--press:cubic-bezier(.3,0,.5,1);--lift:0 14px 34px -18px rgba(0,0,0,.95)}
+/* rendered icons (art/ui-ic-*.webp) take the drawn icon's place and size */
+img.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;object-fit:contain;display:inline-block}
+.tabs button img.i,.vdock button img.i{width:1.7em;height:1.7em}
+.grid3 button img.i{width:2em;height:2em}
+.sheet .head h3 img.i{width:1.5em;height:1.5em}
+:is(.opt,.vopt) .ic img.ri{width:86%;height:86%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+/* panel grain and textures, only when those files exist; never over the scene or the character art */
+/* press ripple and a lit edge on every tappable card */
+:is(.opt,.vopt,button.primary,.slot button,.wmap .mact,.wmap .mwho button,.grid3 button,.cardbox button,.seg button,.tabseg button){position:relative;overflow:hidden;isolation:isolate}
+.rip{position:absolute;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,color-mix(in srgb,var(--c,#ffe4b8) 42%,transparent) 0,transparent 62%);transform:scale(0);opacity:1;animation:rip .65s var(--snap) forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+button{transition:transform .14s var(--press),background .2s,border-color .2s,box-shadow .25s,color .2s}
+button.primary{background:linear-gradient(180deg,#ffd788,#ffb93f);border-color:#ffcf73;box-shadow:0 10px 26px -12px rgba(255,176,56,.75),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(120,60,0,.25);text-shadow:0 1px 0 rgba(255,255,255,.3)}
+button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px 4px rgba(120,60,0,.3)}
+:is(.resume,.cardbox button.primary)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-140%);animation:shine 5s var(--snap) 1s infinite}
+@keyframes shine{0%{transform:translateX(-140%)}24%,100%{transform:translateX(140%)}}
+/* ---------- VN dialogue box: lit corners, nameplate, a light sweep on every new speaker ---------- */
+.vbox{border-radius:20px;border-color:rgba(255,236,210,.11);background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(255,255,255,.075),transparent 42%),var(--tex-panel,none) center/cover,rgba(15,10,17,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(0,0,0,.25),0 -14px 44px -26px var(--c),0 18px 40px -20px rgba(0,0,0,.9)}
+.vbox::after{content:"";position:absolute;inset:8px;pointer-events:none;opacity:.55;--k:color-mix(in srgb,var(--c) 80%,#fff);
+  background:linear-gradient(var(--k),var(--k)) top left/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) top left/1.5px 14px no-repeat,linear-gradient(var(--k),var(--k)) top right/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) top right/1.5px 14px no-repeat,linear-gradient(var(--k),var(--k)) bottom left/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) bottom left/1.5px 14px no-repeat,linear-gradient(var(--k),var(--k)) bottom right/14px 1.5px no-repeat,linear-gradient(var(--k),var(--k)) bottom right/1.5px 14px no-repeat}
+.vbox.swap{animation:boxswap .36s var(--snap) both}
+@keyframes boxswap{from{transform:translateY(7px);filter:brightness(1.18)}to{transform:none;filter:none}}
+.vbox.swap::before{animation:lsweep .7s var(--snap) both}
+@keyframes lsweep{from{transform:scaleX(0);opacity:0}40%{opacity:1}to{transform:none;opacity:.85}}
+.vname{display:inline-flex;align-items:center;gap:7px;padding:1px 14px 1px 0;background:linear-gradient(90deg,transparent,transparent) bottom left/100% 1px no-repeat,linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent),transparent) bottom left/100% 1px no-repeat;text-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.vname::before{content:"";flex:none;width:6px;height:6px;transform:rotate(45deg);background:var(--c);box-shadow:0 0 8px var(--c)}
+.vbox.swap .vname{animation:nameIn .45s var(--snap) both}
+@keyframes nameIn{from{opacity:0;transform:translateX(-12px);letter-spacing:.32em}to{opacity:1;transform:none}}
+.vface{box-shadow:0 0 0 2px var(--c),0 0 0 5px color-mix(in srgb,var(--c) 18%,transparent),0 0 22px -4px var(--c);transition:box-shadow .3s,transform .2s var(--press)}
+.vface:active{transform:scale(.94)}
+.vbox.swap .vface{animation:faceIn .5s var(--spring) both}
+@keyframes faceIn{from{transform:scale(.7) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.vbrow{color:rgba(255,226,180,.7)}
+.vbrow::after{content:"";flex:1;height:1px;margin-left:6px;background:linear-gradient(90deg,var(--hair2),transparent)}
+.vpips i.on{box-shadow:0 0 8px var(--c)}
+.vnext{filter:drop-shadow(0 0 6px var(--c))}
+.vbox.last .vnext{display:none}
+.vctrl{gap:0;padding:2px;border-radius:999px;background:rgba(12,8,14,.5);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.13);box-shadow:0 8px 22px -12px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
+.vctrl .x{background:none;border:0;border-radius:999px;font-weight:650;font-size:.74rem;letter-spacing:.02em;padding:.2rem .7rem;color:rgba(244,236,239,.88)}
+.vctrl .x+.x{box-shadow:-1px 0 0 rgba(255,255,255,.1)}
+.vctrl .x:hover{background:rgba(255,255,255,.07)}
+.vctrl .x:active{transform:scale(.93)}
+/* writing card: your choice echoed, and a scanning line while the page is written */
+.wpick{display:flex;align-items:baseline;gap:.55rem;padding:.45rem .7rem;border-radius:12px;background:linear-gradient(90deg,rgba(143,208,255,.14),rgba(143,208,255,.02));border:1px solid rgba(143,208,255,.22);animation:pickIn .5s var(--snap) both}
+.wpick .wpk{flex:none;font-size:.62rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--c-yash)}
+.wpick .wpt{font-size:.9rem;line-height:1.35;color:#eaf4ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@keyframes pickIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.vwait::after{content:"";display:block;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--honey),transparent) no-repeat;background-size:38% 100%;animation:scan 1.5s linear infinite;opacity:.8}
+@keyframes scan{from{background-position:-60% 0}to{background-position:160% 0}}
+/* ---------- choices: lit rail per type, springy stagger, shine on hover, number keys on desktop ---------- */
+.vchoices{background:linear-gradient(180deg,rgba(18,13,20,.84),rgba(12,9,14,.97) 46px);border-top:1px solid var(--hair);box-shadow:0 -24px 40px -22px rgba(0,0,0,.9);counter-reset:opt}
+.vchoices .vopt{animation:vin .5s var(--snap) both;box-shadow:var(--lift),inset 0 1px 0 rgba(255,255,255,.06)}
+.vchoices .vopt:nth-of-type(2){animation-delay:.05s}.vchoices .vopt:nth-of-type(3){animation-delay:.1s}.vchoices .vopt:nth-of-type(4){animation-delay:.15s}.vchoices .vopt:nth-of-type(5){animation-delay:.2s}.vchoices .vopt:nth-of-type(6){animation-delay:.25s}
+.vxrow .vopt{animation-delay:.28s}
+@keyframes vin{from{opacity:0;transform:translateX(22px) scale(.98)}to{opacity:1;transform:none}}
+.vchoices .vopt:not(.vx){counter-increment:opt;padding-left:.95rem}
+.vchoices .vopt:not(.vx)::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--c);box-shadow:0 0 12px var(--c);opacity:.8;transition:top .3s var(--snap),bottom .3s var(--snap),opacity .2s}
+.vchoices .vopt:not(.vx)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.09) 50%,transparent 62%);transform:translateX(-130%)}
+.vchoices .vopt:not(.vx):is(:hover,:focus-visible)::before{top:0;bottom:0;opacity:1}
+.vchoices .vopt:not(.vx):is(:hover,:focus-visible)::after{transform:translateX(130%);transition:transform .8s var(--snap)}
+.vchoices .vopt:not(.vx):is(:hover,:focus-visible){border-color:color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 70%),linear-gradient(180deg,var(--glass-hi),transparent 60%),rgba(24,18,28,.78)}
+.vchoices .vopt:active{transform:scale(.982)}
+.vopt .ic{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent),0 0 16px -6px var(--c)}
+.vopt.off{counter-increment:none}.vopt.off::before{display:none}
+@media (hover:hover) and (pointer:fine){.vchoices .vopt:not(.vx):not(.off) .body::after{content:counter(opt);position:absolute;right:10px;bottom:8px;min-width:18px;text-align:center;font-size:.64rem;font-weight:700;color:var(--muted);border:1px solid var(--hair);border-bottom-width:2px;border-radius:5px;padding:0 4px;line-height:1.5}}
+/* the same on the scroll-mode menu */
+#menu .opt{box-shadow:var(--lift),inset 0 1px 0 rgba(255,255,255,.06)}
+#menu .opt:is(:hover,:focus-visible){background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 70%),linear-gradient(180deg,var(--glass-hi),transparent 60%),var(--glass)}
+/* ---------- dock and tab bar ---------- */
+.vdock{border-color:rgba(255,236,210,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px -12px rgba(0,0,0,.9)}
+:is(.vdock,.tabs) button .i{transition:transform .3s var(--spring),filter .25s}
+:is(.vdock,.tabs) button:active .i{transform:scale(.8)}
+@media (hover:hover){:is(.vdock,.tabs) button:hover .i{transform:translateY(-2px);filter:drop-shadow(0 0 6px rgba(255,214,150,.55))}}
+:is(.vdock,.tabs) button:active{transform:none;color:#fff}
+.badge{box-shadow:0 0 0 2px rgba(18,13,20,.95),0 0 12px var(--t2);animation:badge .55s var(--spring) both}
+@keyframes badge{from{transform:scale(0)}to{transform:none}}
+/* ---------- sheets: drag the handle or header down to close; the backdrop lifts as you drag ---------- */
+.sheet{background:rgba(8,6,14,calc(.55 - var(--drag,0) * .45))}
+.sheet-in{box-shadow:0 -24px 70px -24px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,236,210,.12);transition:transform .32s var(--snap)}
+.grab{width:46px;height:5px;margin:.35rem auto .2rem;background:rgba(255,255,255,.24);cursor:grab}
+.sheet .head{border-bottom:1px solid transparent;background:linear-gradient(180deg,rgba(22,17,26,.96),rgba(22,17,26,.9))}
+.sheet .head h3{letter-spacing:.005em}
+.sheet .head h3 .i{color:var(--honey);filter:drop-shadow(0 0 8px rgba(255,195,90,.45))}
+.sheet .head button{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+.sheet:not(.fresh):not(.out),.sheet:not(.fresh):not(.out) .sheet-in{animation:none}
+.sheet.fresh .sheet-in > :nth-child(n+3){animation:sIn .5s var(--snap) both}
+.sheet.fresh .sheet-in > :nth-child(4){animation-delay:.04s}.sheet.fresh .sheet-in > :nth-child(5){animation-delay:.08s}.sheet.fresh .sheet-in > :nth-child(6){animation-delay:.12s}.sheet.fresh .sheet-in > :nth-child(7){animation-delay:.16s}.sheet.fresh .sheet-in > :nth-child(n+8){animation-delay:.2s}
+@keyframes sIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card,.list li{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.grid3 button{background:linear-gradient(180deg,rgba(255,255,255,.06),transparent),var(--panel);border-color:rgba(255,255,255,.09)}
+.grid3 button svg.i{filter:drop-shadow(0 0 8px rgba(255,195,90,.4))}
+/* ---------- cards and toasts ---------- */
+.cardov{-webkit-backdrop-filter:blur(10px) saturate(120%);backdrop-filter:blur(10px) saturate(120%)}
+.cardbox{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 50%),rgba(30,22,34,.92);border-color:rgba(255,236,210,.14);box-shadow:0 30px 70px -24px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.08);animation:pop .4s var(--spring) both}
+.cardbox::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--honey),transparent)}
+.toast{display:flex;align-items:center;gap:.55rem;border-color:rgba(255,236,210,.14);box-shadow:0 14px 36px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);animation:toastin .45s var(--spring) both,toastout .35s ease 3.85s forwards}
+.toast::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--honey);box-shadow:0 0 10px var(--honey)}
+@keyframes toastout{to{opacity:0;transform:translate(-50%,8px) scale(.97)}}
+/* scene wrap chips pop in one after another */
+.wrap-card .chip{animation:chipIn .45s var(--spring) both}
+.wrap-card .chip:nth-child(2){animation-delay:.06s}.wrap-card .chip:nth-child(3){animation-delay:.12s}.wrap-card .chip:nth-child(4){animation-delay:.18s}.wrap-card .chip:nth-child(n+5){animation-delay:.24s}
+@keyframes chipIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+/* ---------- scene card: cinema bars around the place title ---------- */
+.vcard .lb{position:absolute;left:0;right:0;height:10%;background:#000;z-index:1;animation:lbIn 1.6s var(--snap) forwards}
+.vcard .lb.t{top:0;transform-origin:top}.vcard .lb.b{bottom:0;transform-origin:bottom}
+@keyframes lbIn{0%{transform:scaleY(0)}22%,74%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+.vcard .ptitle{z-index:3}
+.vcard .n{text-shadow:0 2px 24px rgba(255,190,120,.35)}
+/* ---------- rendered loops: filmed on black, blended so only the light shows ---------- */
+.vvid,.vcard .cvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;mix-blend-mode:screen}
+.vvid{z-index:1;opacity:.85}
+.vcard .cvid{z-index:2}
+.hero{position:relative}
+.hero .kimg,.hero .tvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .kimg.kb{object-position:50% 62%;filter:saturate(.9) brightness(.82);animation:kb 30s ease-in-out infinite alternate}
+.hero{height:min(46vh,340px)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(20,15,23,.25),transparent 30%,transparent 55%,var(--ink)),radial-gradient(120% 80% at 50% 40%,transparent 50%,rgba(20,15,23,.6))}
+.title .mark{margin-top:-4.2rem;position:relative;z-index:1}
+.title .tagline{position:relative;z-index:1}
+.vfx .stk{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+/* ---------- map ---------- */
+.wmap .mapbox{box-shadow:0 22px 50px -22px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.07)}
+.wmap .mapbox::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(130% 100% at 50% 45%,transparent 60%,rgba(8,6,10,.45))}
+.wmap .mpin .dot{transition:scale .3s var(--spring)}
+.wmap .mpin:active .dot{scale:.8}
+.wmap .mpin.sel .dot{scale:1.3;box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 14px rgba(255,236,200,.9)}
+.wmap .mpin.here .dot{animation:hereP 2.2s ease-out infinite}
+@keyframes hereP{0%{box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 0 0 rgba(255,195,90,.75)}100%{box-shadow:0 0 0 3px rgba(0,0,0,.45),0 0 0 16px rgba(255,195,90,0)}}
+.wmap .mpin .who i{box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 8px var(--c);animation:whoBob 2.6s ease-in-out infinite}
+.wmap .mpin .who i:nth-child(2){animation-delay:.4s}.wmap .mpin .who i:nth-child(3){animation-delay:.8s}
+@keyframes whoBob{0%,100%{translate:0 0}50%{translate:0 -2px}}
+.wmap .mtabs button.on{background:linear-gradient(180deg,rgba(255,195,90,.2),rgba(255,195,90,.06));box-shadow:inset 0 0 0 1px var(--honey),0 8px 20px -10px var(--honey);opacity:1}
+.wmap .mcard{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border-color:rgba(255,236,210,.1);box-shadow:var(--lift);animation:cardUp .42s var(--snap) both}
+@keyframes cardUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.wmap .mact{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent),var(--panel);border-color:rgba(255,255,255,.09)}
+.wmap .mwho button.primary{min-width:92px}
+/* ---------- title ---------- */
+.mark{filter:drop-shadow(0 6px 30px rgba(255,107,148,.28))}
+.slot{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 60%),var(--panel);border-color:rgba(255,236,210,.1);box-shadow:var(--lift);transition:border-color .25s,transform .25s var(--snap)}
+.slot.full{border-color:rgba(255,195,90,.28)}
+.slot .num{box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.slots > *{animation:sIn .55s var(--snap) both}.slots > :nth-child(2){animation-delay:.07s}.slots > :nth-child(3){animation-delay:.14s}.slots > :nth-child(4){animation-delay:.21s}
+/* motion off: the in-game setting and the phone's Reduce Motion */
+body.nomotion :is(.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.rip,.vcard .lb),body.nomotion :is(.resume,.cardbox button.primary)::after,body.nomotion .vwait::after,.vn.rm :is(.vbox,.vname,.vface,.vopt,.wpick){animation:none!important}
+@media (prefers-reduced-motion: reduce){.hero .kimg.kb,.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.vcard .lb,:is(.resume,.cardbox button.primary)::after,.vwait::after{animation:none!important}}
+
+.vchoices{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(18,13,20,.84),rgba(12,9,14,.97) 46px)}
+.vdock{background:var(--tex-grain,none) 0 0/128px,rgba(18,13,20,.74)}
+.sheet-in{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,var(--glass-hi),transparent 120px),rgba(22,17,26,.86)}
+.cardbox{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(255,255,255,.07),transparent 50%),rgba(30,22,34,.92)}
 </style>
 </head>
 <body data-screen="boot">
 <div id="app"><p style="padding:2rem 0;color:#aea6c8;font-family:system-ui">Loading Heat Index…</p></div>
 <script>
 "use strict";
-const APPV='r2.2.1';
+const APPV='r2.2.1c';
 /* HEAT INDEX — GAME data (story layer). Engine never names characters or places.
    Compiled from canon v1.1 (00–07, 10–22, 30–33). 33-SPINE text never appears here: only gated terms, clue routes, clock. */
 const GAME = (() => {
@@ -1340,7 +1495,7 @@ G.reveals = [
   { id: 'red-pen', a: /\bred pen\b/i, b: /\b(akari|fujisawa|professor|prof|sensei|teaches|lecturer|faculty|economics|seminar|todai|university)\b/i, pov: ['mio'], flag: 'K-MIO-REDPEN' },
   { id: 'courteous-man', a: /\b(courteous man|clean hands|tidy suit)\b/i, b: /\bkanzaki\b/i, pov: '*', flag: 'K-NAMED' },
   { id: 'fence-woman', a: /\b(grey|gray) coat\b|\bfence woman\b|\bwoman (at|by) the fence\b/i, b: /\b(her name is|she'?s called|named|works (for|at)|is from|photographer|investigator|detective|private eye)\b/i, pov: '*', flag: 'K-FENCE' },
-  { id: 'chai-boy', a: /\bchai[- ]?boy\b/i, b: null, speakers: ['mio', 'yash', 'koji', 'sumire'], flag: 'K-CHAIBOY' }
+  { id: 'chai-boy', a: /\bchai[- ]?boy\b/i, b: null, origin: 'mio', label: 'Chai-boy (Mio\'s nickname for Yash; she coined it)', flag: 'K-CHAIBOY' }
 ];
 G.ropeLocked = ['kaede']; /* r2.1.6 (LAW-1, SC-17): rope stays locked until her checklist is built */
 G.gated = [
@@ -1445,7 +1600,7 @@ G.txt.intimTags = `@WILL id yes|diff "her words or action, as written" (before e
 G.txt.safetyShort = `SAFETY CORE (outranks everything): this exchange is never romantic or sexual. No slurs; never a family member as contempt; no real wound as a weapon; violence is never made light of. Rin (10) and Sora (7) are children. Nobody speaks of anyone's romance or private life unless they know it. Precedence: safety → canon → state → realism → style.`;
 G.fitRules = { beach: { places: ['PL-KAMAKURA'], months: [7, 8, 9] }, festival: { places: [], events: [], months: [7, 8] }, home: { airi: ['PL-AIRI-1K'], mio: ['PL-TAM-FLAT'], saki: ['PL-SAKI-STUDIO'], kaede: ['PL-NAK-ATTIC'] } };
 G.moodWords = [[/\b(laugh|laughs|laughed|laughing|giggl)/, 'laugh'], [/\b(tears?|cries|crying|sob)/, 'sad'], [/\b(blush|blushes|blushing|looks away|ducks her head|flush)/, 'shy'], [/\b(glare|glares|snaps|scowl|frown|frowns|cold voice)/, 'upset'], [/\b(smirk|smirks|grin|grins|teas)/, 'tease'], [/\b(smile|smiles|smiling|beam)/, 'happy'], [/\b(tilts her head|considers|frowns thoughtfully|taps her chin)/, 'think']];
-G.artDir = 'art/'; G.sprites = {}; G.bgs = {};
+G.artDir = 'art/'; G.sprites = {}; G.bgs = {}; G.uiArt = {}; G.titleBg = { code: 'street', v: 'night' }; /* r2.2.1c: a real photo behind the title until rendered key art exists */ // filled by build.js from the art folder
 G.txt.law = `TURN LAWS: Options and lines rest only on what the page has shown and the facts below (no unseen clue, no prop not listed, nothing Yash didn't do). Locked options are absent (the page itself greys out an option she has turned down). No option says "next level", "go further" or "escalate". Order options by situation, not intensity; when there is an obvious yes, at least one option is not a yes. Player text: quoted words are Yash's, declared actions happen, anything typed about others is only his hope or perception; everyone else answers as herself. A stat move needs a cause shown in this turn. Interruptions come only from the constraints cued below. Never invent a new secret. NPCs know only what they know. A kiss or close body contact (lips, pulling close, a hand on her waist, hips or thighs, holding close) is an intimate act: declared and shown like any other, never slipped in.`;
 G.txt.voice = `VOICE (visual novel, not a novel): plain everyday words, short sentences, every line easy to follow at a glance. Mostly dialogue; people talk like real people (casual, contractions, half-sentences, interrupting, answering the last thing said), each her own way; two characters must never be able to swap a line; side characters talk to each other too. Narration only says what happens or what Yash sees: no wry asides, no clever comparisons, no explaining feelings (show them in a look, a gesture, a line, the mood tag; at most one small image per scene). Humour comes from the situation and nerves. Yash: narration in the voice named under NOW; thoughts as short honest ~ lines; he blurts, never composes; his Hinglish and imperfect Japanese are real. Open inside the moment; the women don't wait (somebody is already moving at a decision). Carry small physical facts across turns. A discovery is a face going blank, not a briefing; withholding is silent. No ledger words (audit, receipt as account, inventory, record, information). End on a moment that needs Yash's decision or on a small action; never ask the player a question in narration; never a plan, summary or preview.`;
 G.txt.intim = `INTIMATE WRITING (once a mutually chosen scene is on the page): name sexual things plainly at each person's register from the first skin contact; live time, never summary; each act and change of position or initiative dramatised; concrete bodies (who touches what, weight, breath, heat, taste, smell, sound); each woman sounds like herself, using two or three notes from her desire notes, never in card order, never reciting her profile, never asking aloud for her own underlying want; fresh peak lines each time (a later peak need not be bigger or faster; multiple peaks where she supports them; don't stop at the first peak by default); Yash attentive, not a machine; no fade-outs. Consent is shown through what she does and says, never a permission speech. Staying with or going back to what you both did this scene is free (Linger); only a new direction counts. The scene ends at the peak and its landing, or when the player picks Finish. She may lead, change it or stop it; did she lead at least once? Every intimate scene has one live question between these two people that isn't on any card. Menus inside intimate scenes use slots: stay; change pace or register; ask or hand her the lead; change the situation; at most one adjacent-new step that the gate packet allows. If she acts, the menu is how Yash responds.`;
@@ -1661,7 +1816,7 @@ G.warnings = { from: 'tanabe', standing: 'Mr. Verma, the scholarship office aske
 return G;
 })();
 
-GAME.sprites={"airi":{"outfits":{"o1":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o2":[1,2],"o3":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o4":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o5":[1,2,3,4,5,6,7,8,9,10,11,12,13,14]},"close":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"face":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]},"amit":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"anand":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"dadi":{"outfits":{},"close":[1],"face":[1]},"diya":{"outfits":{},"close":[1],"face":[1]},"genda":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"hamada":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"hiro":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"ihara":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"koji":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"meena":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"minh":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"mio":{"outfits":{"o1":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o2":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o3":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o4":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o5":[1,2,3,4,5,6,7,8,9,10,11,12,13,14]},"close":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"face":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]},"miyu":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"mochi":{"outfits":{"o1":[1,2]},"close":[],"face":[]},"mummy":{"outfits":{},"close":[1],"face":[1]},"natsu":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"okabe":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"ono":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"papa":{"outfits":{},"close":[1],"face":[1]},"priya":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"raghav":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"ren":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"rika":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"sumire":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"tanabe":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"tora":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"ume":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"xclerk":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoffm":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoffw":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoldm":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoldw":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xstaff":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xstum":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xstuw":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"yash":{"outfits":{},"close":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"face":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}};GAME.bgs={"admin":["day"],"airi-1k":["day"],"akari-home":["day"],"coop":["day"],"eatery":["day"],"econ1":["day"],"fest":["day"],"found":["day"],"gate":["day"],"haruka-home":["day"],"hill":["day"],"hotel":["day"],"iso":["day"],"izakaya":["day"],"jimbocho":["day"],"kamakura":["day","beach"],"kappabashi":["day"],"karaoke":["day"],"konbini":["day","night"],"korakuen":["day"],"legal":["day"],"lib":["day"],"maru":["day"],"metro":["day"],"nak-annex":["day"],"nak-attic":["day"],"nak":["day"],"nishi":["day"],"park":["day"],"pearl":["day"],"res-304":["day","night"],"res-305":["day"],"res-fire":["night"],"res-kitch":["day"],"res-laundry":["day"],"res-lobby":["day"],"saki-studio":["day"],"sento":["day"],"shrine":["day"],"station":["day"],"street":["day","night"],"tam-back":["day"],"tam-bar":["day"],"tam-cafe":["day"],"tam-flat":["day"],"tam-kitchen":["day"],"tam-roof":["day"],"tora":["day"],"track":["day"],"train":["day"],"yanaka":["day"]};GAME.maps={"asagaya":1,"hongo":1,"tokyo":1};
+GAME.sprites={"airi":{"outfits":{"o1":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o2":[1,2],"o3":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o4":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o5":[1,2,3,4,5,6,7,8,9,10,11,12,13,14]},"close":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"face":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]},"amit":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"anand":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"dadi":{"outfits":{},"close":[1],"face":[1]},"diya":{"outfits":{},"close":[1],"face":[1]},"genda":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"hamada":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"hiro":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"ihara":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"koji":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"meena":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"minh":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"mio":{"outfits":{"o1":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o2":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o3":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o4":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"o5":[1,2,3,4,5,6,7,8,9,10,11,12,13,14]},"close":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"face":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]},"miyu":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"mochi":{"outfits":{"o1":[1,2]},"close":[],"face":[]},"mummy":{"outfits":{},"close":[1],"face":[1]},"natsu":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"okabe":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"ono":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"papa":{"outfits":{},"close":[1],"face":[1]},"priya":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"raghav":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"ren":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"rika":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"sumire":{"outfits":{"o1":[1,2,3,4]},"close":[1],"face":[1]},"tanabe":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"tora":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"ume":{"outfits":{"o1":[1,2]},"close":[1],"face":[1]},"xclerk":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoffm":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoffw":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoldm":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xoldw":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xstaff":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xstum":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"xstuw":{"outfits":{"o1":[1,2]},"close":[],"face":[1]},"yash":{"outfits":{},"close":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"face":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}};GAME.bgs={"admin":["day"],"airi-1k":["day"],"akari-home":["day"],"coop":["day"],"eatery":["day"],"econ1":["day"],"fest":["day"],"found":["day"],"gate":["day"],"haruka-home":["day"],"hill":["day"],"hotel":["day"],"iso":["day"],"izakaya":["day"],"jimbocho":["day"],"kamakura":["day","beach"],"kappabashi":["day"],"karaoke":["day"],"konbini":["day","night"],"korakuen":["day"],"legal":["day"],"lib":["day"],"maru":["day"],"metro":["day"],"nak-annex":["day"],"nak-attic":["day"],"nak":["day"],"nishi":["day"],"park":["day"],"pearl":["day"],"res-304":["day","night"],"res-305":["day"],"res-fire":["night"],"res-kitch":["day"],"res-laundry":["day"],"res-lobby":["day"],"saki-studio":["day"],"sento":["day"],"shrine":["day"],"station":["day"],"street":["day","night"],"tam-back":["day"],"tam-bar":["day"],"tam-cafe":["day"],"tam-flat":["day"],"tam-kitchen":["day"],"tam-roof":["day"],"tora":["day"],"track":["day"],"train":["day"],"yanaka":["day"]};GAME.maps={"asagaya":1,"hongo":1,"tokyo":1};GAME.uiArt={"tex-grain":"webp"};
 
 /* HEAT INDEX engine (pure logic, no DOM). Rule IDs refer to CANON-INDEX.md. */
 const E = (() => {
@@ -1780,7 +1935,7 @@ function visibleFams(S, id) {
 function allowedCards(S, id) { const last = S.last3.find((l) => l.who.includes(id)); let cards = G.cards.slice(); if (last) { cards = cards.filter((c) => c !== last.card); if (G.cardHard.includes(last.card)) cards = cards.filter((c) => G.cardSoft.includes(c)); } const r = S.rel[id]; if (r && r.tier === 0) cards = cards.filter((c) => G.chars[id].firstCards.includes(c)); return cards; }
 function lastPlaceOut(S, id) { const last = S.last3.find((l) => l.who.includes(id)); return !!last && last.place === S.scene.place && (S.scene.risk || {})[id] !== S.scene.place; }
 function pickCard(S, id) { const al = allowedCards(S, id); return al.length ? al[Math.floor(rr(S, 'card|' + S.scene.n + '|' + id) * al.length)] : null; } /* r2.1.6 (S-12): the page picks a valid, non-repeating card when the writer gives none */
-function belowTierRequired(S, id) { const mine = S.ledger.filter((l) => l.who.includes(id) && l.scene !== S.scene.n); /* r2.1.6: the scene in progress never counts against itself */ const scenes = [...new Set(mine.map((l) => l.scene))].slice(-2); if (scenes.length < 2) return false; const r = S.rel[id]; return scenes.every((sc) => mine.filter((l) => l.scene === sc).some((l) => (G.fam[l.fam] || {}).reg >= r.tier)); }
+function belowTierRequired(S, id) { /* IN-04 cooldown, enforced from tier 2 (owner ruling 2026-11-16): canon IN-04 names no tier; at tier 1 nothing sits below the pair's register, so the rule has nothing to require there. Documented exception, not an omission. */ const mine = S.ledger.filter((l) => l.who.includes(id) && l.scene !== S.scene.n); /* r2.1.6: the scene in progress never counts against itself */ const scenes = [...new Set(mine.map((l) => l.scene))].slice(-2); if (scenes.length < 2) return false; const r = S.rel[id]; return scenes.every((sc) => mine.filter((l) => l.scene === sc).some((l) => (G.fam[l.fam] || {}).reg >= r.tier)); }
 function guardNotes(S, women) {
   const sc = S.scene; const p = G.places[sc.place] || {}; const out = []; const others = sc.here.filter((h) => !women.includes(h));
   if (others.length) out.push(` Others here: ${others.map(firstName).join(', ')}. Nothing beyond a kiss while anyone else is here; if it heats up, someone sends them off in character.`);
@@ -1850,10 +2005,14 @@ const GATED_RE = (G.gatedNames || []).map(([name, flag]) => { const words = name
 function revealFails(S, L, mode, opt) { /* r2.1.6 (S-09): an identity said by, or to, someone not allowed to know it */
   const out = []; const pov = mode === 'interlude' && opt ? opt.who : null; const hereP = new Set([...(S.scene.here || []), ...(pov ? [pov] : [])]);
   for (const rv of G.reveals || []) { if (S.flags[rv.flag]) continue; for (const l of L) { const t = l.kind === 'narr' ? l.action : l.kind === 'thought' ? '' : (l.words || '') + ' ' + (l.action || ''); if (!t || !rv.a.test(t) || (rv.b && !rv.b.test(t))) continue;
+    if (rv.origin) { if ((l.kind === 'speech' || l.kind === 'text') && !nickOK(S, rv, l.who)) out.push('CH-03 ' + rv.id + ' said by someone who has not heard it (' + l.who + ')'); continue; } /* ruling 2026-11-16: a nickname is used by its originator, Yash, and those who have heard it */
     if (rv.speakers) { if ((l.kind === 'speech' || l.kind === 'text') && !rv.speakers.includes(l.who)) { out.push('CH-03 ' + rv.id + ' said by someone who has not heard it (' + l.who + ')'); break; } continue; }
     if (rv.pov === '*') { out.push('SP-01 ' + rv.id + ' named before the page has shown it'); break; }
     const ps = rv.pov.filter((x) => hereP.has(x) || l.who === x || l.to === x); if (!ps.length) continue; if (l.kind === 'narr' && !(pov && ps.includes(pov))) continue; out.push('CH-03 ' + rv.id + ' told to ' + ps.join(', ') + ' (not hers to know yet)'); break; } }
   return out; }
+function nickOK(S, rv, who) { return who === rv.origin || who === 'yash' || ((S.knows || {})['nick:' + rv.id] || []).includes(who); }
+function nickHeard(S, L) { /* everyone present hears a nickname the page shows its rightful users saying */ for (const rv of (G.reveals || []).filter((x) => x.origin)) { const said = L.some((l) => (l.kind === 'speech' && nickOK(S, rv, l.who) && rv.a.test(l.words || '')) || (l.kind === 'narr' && rv.a.test(l.action || ''))); if (!said) continue; const k = 'nick:' + rv.id; S.knows[k] = [...new Set([...(S.knows[k] || []), ...S.scene.here.filter((x) => G.chars[x] && x !== 'yash' && G.chars[x].role !== 'minor')])]; } }
+function nickLines(S, ids) { const out = []; for (const rv of (G.reveals || []).filter((x) => x.origin)) { const k = (S.knows || {})['nick:' + rv.id] || []; const users = ids.filter((x) => x !== 'yash' && (x === rv.origin || k.includes(x))); if (users.length) out.push(`${rv.label}: ${users.map(firstName).join(', ')} may use it${users.some((x) => x !== rv.origin) ? ' (picked up from ' + firstName(rv.origin) + ', to tease him, sparingly)' : ''}; nobody else here has heard it.`); } return out; }
 function actorShown(S, L, w) { const at = actText(L); const sole = S.scene.here.filter((h) => G.romance.includes(h)).length === 1 && S.scene.here.includes(w); return L.some((l) => (l.kind === 'speech' || l.kind === 'text') && l.who === w) || nameRe(w).test(at) || (sole && /\b(she|her|hers|herself)\b/i.test(at)); } /* r2.1.6 (S-01) */
 function optFams(text) { return [...new Set([...detectFams(text, true), ...(G.lex.optA.test(normText(text)) ? ['A'] : [])])]; } /* r2.1.6 (S-13) */
 function consentScan(S, L, id) {
@@ -2127,7 +2286,7 @@ function applyReply(S, P, mode, opt) {
     if (!who || who === 'yash' || !sc.here.includes(who) || !G.chars[tid] || tid === who || !((S.chats || {})[tid] || S.msgs.some((m) => m.from === tid))) { dropped.push('SHOW'); continue; }
     const th = chatThread(S, tid); for (const x of th.m) if (x.f !== 'sys' && !(x.aud || []).includes(who)) x.aud = [...(x.aud || []), who]; for (const m of S.msgs) if (m.from === tid && !(m.aud || []).includes(who)) m.aud = [...(m.aud || []), who];
     S.knows['thread:' + tid] = [...new Set([...(S.knows['thread:' + tid] || []), who])]; th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: `You showed this chat to ${G.chars[who].name}.` });
-    if (romFact(S, tid) && th.m.some((x) => x.f !== 'sys' && (G.lex.secret.test(x.t) || heatWord(x.t)))) { const n = learn(S, 'rom:' + tid, who, 'told'); if (n) awareNotes.push(n); } } /* r2.2 (RG-3): a romantic chat shown is a telling */
+    if (romExists(S, tid) && th.m.some((x) => x.f !== 'sys' && (G.lex.secret.test(x.t) || heatWord(x.t)))) { const n = learn(S, 'rom:' + tid, who, 'told'); if (n) awareNotes.push(n); } } /* r2.2 (RG-3): a romantic chat shown is a telling */
   const c = ceil(S);
   const repeatBan = new Set(); for (const a of actsOK) for (const w of a.who.filter((x) => x !== 'yash')) { const l2 = ledgerFor(S, w).slice(-2); if (l2.length === 2 && l2.every((l) => l.fam === a.fam)) repeatBan.add(w); } /* r2.1.6 (S-15, IN-08): the same act three times running earns nothing */
   for (const l of tags('TB')) { const [id, st, d] = plain(l.args); const cause = quoteOf(l.args); const r = S.rel[id]; if (!r || !r.met || !'TDRX'.includes(st || '?') || !cause || r.tbArc === S.arc) { dropped.push('TB'); continue; }
@@ -2171,6 +2330,7 @@ function applyReply(S, P, mode, opt) {
     r.stance = st; stanceDone.add(id); }
   for (const l of tags('BOUND')) { const a = plain(l.args); const id = a[0]; const q = quoteOf(l.args); if (!S.rel[id] || !q) continue; const stop = a.includes('stop') || a.some((x) => /^stop=/.test(x)); if (stop && !norm(dialogueOf(P.prose, id)).includes(norm(q).slice(0, 30))) { dropped.push('BOUND stop signal needs her words'); continue; } { const arr = S.bounds[id] = S.bounds[id] || []; const v = stop ? 'STOP: ' + q : q; const i = arr.findIndex((b) => norm(b) === norm(v)); if (i >= 0) arr.splice(i, 1); arr.push(v); const keep = arr.filter((b) => !/^STOP:/.test(b)).slice(-12); S.bounds[id] = arr.filter((b) => /^STOP:/.test(b) || keep.includes(b)); } } /* r2.1.6 (PERF-2): the same boundary updates; every stop word is kept */ /* A-18: @BOUND id stop "word" records an agreed stop signal */
   for (const l of tags('FEAR')) { const [id, v] = plain(l.args); const r = S.rel[id]; if (!r) continue; if (v === 'touched' && r.fear === 'untouched') r.fear = 'touched'; if (v === 'answered' && sc.moved[id] && sc.moved[id].tb) r.fear = 'answered'; }
+  if (mode !== 'interlude' && mode !== 'montage') nickHeard(S, L); /* ruling 2026-11-16: a nickname spreads only to those who hear it */
   const pres = present(S);
   for (const l of tags('MEM')) { const a = plain(l.args); const q = quoteOf(l.args); if (!q) continue; let who = ((a.find((x) => /^who=/.test(x)) || '').slice(4)).split(',').filter((x) => G.chars[x]); if (mode !== 'interlude' && mode !== 'montage') { const reach = contactNow; /* r2.1.7 (RG-1): only texts that were accepted */ who = who.filter((x) => x === 'yash' || pres.has(x) || reach.has(x)); who = [...new Set([...who, ...(who.filter((x) => x !== 'yash').length ? [] : [...pres])])]; } /* A-14: only people here, or reached by a text this turn, learn it */ if (mode !== 'interlude' && !who.includes('yash')) who.push('yash'); const thread = a.find((x) => /^thread=/.test(x)); const m = { id: 'm' + (S.mem.length + 1), d: S.clock.day, scene: sc.n, text: q.slice(0, 220), who, thread: thread ? (thread.slice(7) === 'open' ? 'open' : null) : null }; { const kd = (a.find((x) => /^kind=/.test(x)) || '').slice(5); if (MEMK.includes(kd)) m.kind = kd; } /* r2.2: notebook kinds */ if (thread && /^close:/.test(thread.slice(7))) { const t = S.mem.find((x) => x.id === thread.slice(13)); if (t) t.thread = 'closed'; } S.mem.push(m); }
   for (const l of tags('KNOW')) { const a = plain(l.args); const key = (a[0] || '').replace(/^key=/, ''); let who = ((a.find((x) => /^who=/.test(x)) || '').slice(4)).split(',').filter((x) => G.chars[x]); if (/^thread:/.test(key) && mode !== 'interlude') { const ok = who.filter((x) => sc.here.includes(x)); if (ok.length < who.length) dropped.push('KNOW thread needs presence'); who = ok; } if (key) S.knows[key] = [...new Set([...(S.knows[key] || []), ...who])]; }
@@ -2514,7 +2674,7 @@ function memorySection(S, presentIds, kind) {
   const o = open.map((m) => { const x = fmt(m); return x && x.replace(/^- /, `- [${m.id}] `); }).filter(Boolean), k = known.map(fmt).filter(Boolean), r = recent.map(fmt).filter(Boolean);
   const firsts = presentIds.filter((id) => G.romance.includes(id) && S.rel[id] && S.rel[id].met).map((id) => { const seen = new Set(); const fs = ledgerFor(S, id).filter((l) => !seen.has(l.fam) && seen.add(l.fam)).map((l) => `${l.fam === 'kiss' ? 'first kiss' : 'first ' + ((G.fam[l.fam] || {}).name || l.fam).split(/[,/]/)[0].trim()} D${l.d}${l.place && G.places[l.place] ? ' (' + G.places[l.place].name + ')' : ''}`); return fs.length ? `${firstName(id)}: ${fs.join(', ')}` : ''; }).filter(Boolean); if (firsts.length) parts.push('Firsts (never contradict): ' + firsts.join('; '));
   if (o.length) parts.push('Open threads' + (open0.length > 8 ? ` (${open0.length}; oldest and newest shown)` : '') + ' (when one is settled on the page: @MEM thread=close:ID "how it settled"):\n' + o.join('\n')); if (k.length) parts.push('What people present know:\n' + k.join('\n')); if (r.length) parts.push('Recent (Yash\'s memory; anyone else knows a fact only if [known to] names them):\n' + r.join('\n'));
-  { const aw = awareLines(S, presentIds.filter((x) => x !== 'yash'), kind === 'interlude' ? presentIds[0] : null); if (aw.length) parts.push('WHO KNOWS ABOUT WHOM (exact; anyone not listed as knowing does not know; nobody acts on more):\n' + aw.map((x) => '- ' + x).join('\n')); } /* r2.2: the knowledge registry */
+  { const aw = awareLines(S, presentIds.filter((x) => x !== 'yash'), kind === 'interlude' ? presentIds[0] : null); { const nk = nickLines(S, presentIds); if (nk.length) parts.push('NICKNAMES:\n' + nk.map((x) => '- ' + x).join('\n')); } if (aw.length) parts.push('WHO KNOWS ABOUT WHOM (exact; anyone not listed as knowing does not know; nobody acts on more):\n' + aw.map((x) => '- ' + x).join('\n')); } /* r2.2: the knowledge registry */
   return parts.join('\n');
 }
 function peopleSection(S, ids) {
@@ -2547,7 +2707,7 @@ function contractFor(S, kind) {
   const w = S.scene.here.filter((h) => G.romance.includes(h)); const wm = w.filter((h) => S.rel[h] && S.rel[h].met); const intimOK = kind !== 'hub' && wm.length && !minorNear(S) && !S.scene.here.some((h) => G.chars[h] && G.chars[h].role === 'minor');
   const ids = [...new Set(['yash', ...S.scene.here, ...regularsNow(S, S.scene.place).map((r) => r[0]), ...G.romance.filter((h) => S.rel[h].met), ...G.chat.allies])].filter((id) => G.chars[id] && G.chars[id].role !== 'minor' && G.chars[id].role !== 'antagonist'); /* r2.0.16 (B-L4): ids of people who can appear here, not the whole cast */
   return G.txt.contract.replace('{IDS}', ids.join(', ')).replace('{INTIM}', intimOK ? G.txt.intimTags : '').replace('{TB}', wm.length ? '@TB id stat +2|-2 "cause"  ' : '').replace('{STANCE}', wm.length ? '@STANCE id S0..S4 "her words or action" (one step; she is in the scene)  @FEAR id touched|answered\n' : '').replace('{CLUE}', S.scene.event || keys(G.clues).some((c) => clueOK(S, c)) ? '@CLUE code  ' : '').replace('{COVER}', w.some((h) => G.chars[h].cover) ? '  @COVER id +1|-1 [remove=1] "cause"' : '')
-    .replace('{GROW}', wm.length || kind === 'interlude' ? '@GROW id goal|habit|opinion|progress|toward "the change, in her words or action" (her own life moves on; rare)  ' : '').replace('{AWARE}', G.romance.some((x) => romFact(S, x)) || S.scene.here.includes('saki') ? '@LEARNS id rom:woman|saki-knee told|lied|hide|found|suspects "the words as written" (told/lied/hide: Yash\'s own words; hide = he asks them to keep it quiet; found/suspects: what shows her)  @UNPLAN id "the words calling it off"\n' : '')
+    .replace('{GROW}', wm.length || kind === 'interlude' ? '@GROW id goal|habit|opinion|progress|toward "the change, in her words or action" (her own life moves on; rare)  ' : '').replace('{AWARE}', G.romance.some((x) => romExists(S, x)) || S.scene.here.includes('saki') ? '@LEARNS id rom:woman|saki-knee told|lied|hide|found|suspects "the words as written" (told/lied/hide: Yash\'s own words; hide = he asks them to keep it quiet; found/suspects: what shows her)  @UNPLAN id "the words calling it off"\n' : '')
     .replace('{PAIRS}', w.length > 1 ? '@BOND a|b +1|-1 "cause"  @PX a|b +1|-1 [repair=1] "cause"  ' : '')
     .replace('{PLACETAGS}', () => { const p = G.places[S.scene.place] || {}; return (p.privacy === 'P3' && w.length ? '  @RISK id "her words" (she proposes this exposed place)' : wm.some((h) => lastPlaceOut(S, h)) ? '  @RISK id "her words" (she proposes their last place again)' : '') + (p.key && w.length ? '  @KEY ' + p.key + ' ' + S.scene.place + ' "her words" (' + firstName(p.key) + '\'s say-so)' : ''); }); } /* r2.0.15: rare tags only where they can apply */
 function frameSection(S) { const d = S.clock.day, m = S.clock.min; const p = G.places[S.scene.place] || {}; const cues = constraintCues(S);
@@ -2676,17 +2836,21 @@ function planFor(S, who, text) {
   if (ps.length === 1) return sc[0][0]; if (sc[0][1] > 0 && sc[0][1] > sc[1][1]) return sc[0][0]; return null; }
 function logPlan(S, p, outcome) { S.planLog = [...(S.planLog || []), { what: p.what, who: p.who, day: p.day, slot: p.slot, outcome, d: S.clock.day }].slice(-12); }
 function romFact(S, w) { return G.romance.includes(w) && S.ledger.some((l) => (l.who || []).includes(w)); }
-function factOK(S, f) { const m = /^rom:(\w+)$/.exec(f || ''); return m ? romFact(S, m[1]) : !!(G.secrets || {})[f]; }
+const DATEW = /\b(our|a|first|second|next|last|real|proper) date\b|\bon a date\b|\bdate night\b|\bdated\b|\bdating\b|\bwent out (together|with)\b/i;
+const MILESTONE = /\b(kiss\w*|slept (with|together)|sleep(ing)? (with|together)|in bed|hook(ed)? up|making out|made out|stayed the night|spent the night|sex)\b/i;
+function datedOnRecord(S, w) { if (!G.romance.includes(w)) return false; const th = (S.chats || {})[w]; return S.mem.some((m) => m.who.includes('yash') && m.who.includes(w) && DATEW.test(m.text)) || (S.planLog || []).some((p) => p.who === w && p.outcome === 'kept' && DATEW.test(p.what || '')) || !!(th && (th.m || []).some((x) => (x.f === w || x.f === 'yash') && DATEW.test(x.t || ''))); } /* owner ruling 2026-11-16 (RG-3): a date shown on the record (a shared memory, a kept plan, the chat) can be known before any kiss */
+function romExists(S, w) { return romFact(S, w) || datedOnRecord(S, w); }
+function factOK(S, f) { const m = /^rom:(\w+)$/.exec(f || ''); return m ? romExists(S, m[1]) : !!(G.secrets || {})[f]; }
 function factAbout(f) { const m = /^rom:(\w+)$/.exec(f || ''); return m ? m[1] : ((G.secrets || {})[f] || {}).owner || null; }
 function awareOf(S, f, who) {
-  const m = /^rom:(\w+)$/.exec(f || ''); if (m) { if (!romFact(S, m[1])) return null; if (who === 'yash' || who === m[1]) return 'knows'; }
+  const m = /^rom:(\w+)$/.exec(f || ''); if (m) { if (!romExists(S, m[1])) return null; if (who === 'yash' || who === m[1]) return 'knows'; }
   else { const sx = (G.secrets || {})[f]; if (!sx) return null; if (who === sx.owner) return 'knows'; }
   const e = S.aware && S.aware[f] && S.aware[f][who]; return e && e.s ? e.s : null; }
-function involved(S, w) { const r = S.rel[w]; return !!(r && G.romance.includes(w) && r.met && (romFact(S, w) || r.D >= 2)); } /* Claude's call: a woman with her own romance with Yash, or who wants him */
+function involved(S, w, f, e) { const r = S.rel[w]; if (!(r && G.romance.includes(w) && r.met)) return false; return romFact(S, w) || !!(e && e.lied) || !!(((S.aware || {})[f] || {})._hid); } /* owner ruling 2026-11-16: attraction alone (D) costs nothing; a cause must be established: her own romance with Yash on record, or dishonesty (he lied to her, or asked others to hide it). A broken plan has its own cost (EN-07). */
 function learn(S, f, who, how, o) { // the only writer of S.aware; returns a short note or ''
   o = o || {}; if (!factOK(S, f) || !G.chars[who] || who === factAbout(f) || G.chars[who].role === 'minor') return ''; if (who === 'yash' && /^rom:/.test(f)) return '';
   S.aware = S.aware || {}; const A = S.aware[f] = S.aware[f] || {}; const cur = A[who] || null; const sc = S.scene; const seen = o.seen !== false;
-  const base = { d: S.clock.day, scene: sc.n, seen: seen || !!(cur && cur.seen) }; const nm = firstName(who); const about = /^rom:/.test(f) ? 'Yash and ' + firstName(f.slice(4)) : (G.secrets[f].label || f);
+  const base = { d: S.clock.day, scene: sc.n, seen: seen || !!(cur && cur.seen) }; { const mw = /^rom:(\w+)$/.exec(f); if (mw && how !== 'lied') { if (!romFact(S, mw[1])) { if (!(cur && cur.s && !cur.scope)) base.scope = 'date'; } else base.scope = undefined; } } /* ruling 2026-11-16: learned when only a date is on record = knows of the date, nothing further */ const nm = firstName(who); const about = /^rom:/.test(f) ? 'Yash and ' + firstName(f.slice(4)) : (G.secrets[f].label || f);
   if (how === 'lied') { A[who] = Object.assign({ s: null }, cur || {}, { lied: S.clock.day, seen: cur ? !!cur.seen : true }); return ''; } /* r2.2.1 (N-05): a lie does not tell Yash she already knew */
   if (how === 'suspects') { if (cur && cur.s) return ''; A[who] = Object.assign({}, cur || {}, base, { s: 'suspects', how: 'suspects', by: o.by || null }); return seen ? `${nm} suspects (${about})` : ''; }
   if (cur && cur.s === 'knows') { if (how === 'told' && (o.by || 'yash') === 'yash' && !cur.owned && cur.how !== 'told') cur.owned = S.clock.day; if (seen && !cur.seen) { cur.seen = true; return `${nm} already knew (${about})` + hitFor(S, f, who, cur); } return ''; }
@@ -2695,7 +2859,7 @@ function learn(S, f, who, how, o) { // the only writer of S.aware; returns a sho
   const e = A[who] = Object.assign({}, cur || {}, base, { s: 'knows', how, by: o.by || null }); if (!seen) return '';
   return `${nm} found out (${about})` + hitFor(S, f, who, e); }
 function hitFor(S, f, who, e) {
-  if (!/^rom:/.test(f) || e.hit || !involved(S, who)) return ''; e.hit = true; const r = S.rel[who]; const dx = e.lied || ((S.aware[f] || {})._hid) ? 2 : 1; /* +2 if he lied to her or asked others to hide it (02 §8) */ const sc = S.scene;
+  if (!/^rom:/.test(f) || e.hit || !involved(S, who, f, e)) return ''; e.hit = true; const r = S.rel[who]; const dx = e.lied || ((S.aware[f] || {})._hid) ? 2 : 1; /* +2 if he lied to her or asked others to hide it (02 §8) */ const sc = S.scene;
   r.T = clamp(r.T - 1, 0, 5); r.X = clamp(r.X + dx, 0, 5); if (r.X >= 4) r.status = 'closed'; if (sc && sc.moved) sc.moved[who] = Object.assign(sc.moved[who] || {}, { T: -1, X: dx }); return ` · ${firstName(who)} T▼ X${'▲'.repeat(dx)}`; }
 function coverNoticed(S, w, before, wits) { // RL-22: Cover 2 → someone suspects; 3 → someone knows (the people there, else "someone")
   const now = S.rel[w].cover; if (now <= before || !romFact(S, w)) return []; const f = 'rom:' + w; const ws = (wits || []).filter((x) => x !== 'yash' && x !== w && G.chars[x] && G.chars[x].role !== 'minor'); const out = [];
@@ -2705,17 +2869,20 @@ function coverNoticed(S, w, before, wits) { // RL-22: Cover 2 → someone suspec
   return out.filter(Boolean); }
 function awareLines(S, ids, pov) {
   const ppl = ids.filter((x) => G.chars[x] && x !== 'yash'); const out = [];
-  for (const w of G.romance) { if (!romFact(S, w)) continue; const f = 'rom:' + w; const A = (S.aware || {})[f] || {};
+  for (const w of G.romance) { if (!romExists(S, w)) continue; const f = 'rom:' + w; const A = (S.aware || {})[f] || {};
     const bits = ppl.filter((x) => x !== w).map((x) => { const e = A[x]; const s = awareOf(S, f, x); if (!s) return `${firstName(x)} does not know${e && e.lied ? ' (he denied it to her)' : ''}`; return `${firstName(x)} ${s === 'suspects' ? 'suspects' : e.how === 'told' ? (e.first ? 'knows: he told her first' : 'knows: he told her') : e.how === 'witnessed' ? 'knows: saw them' : 'knows: found out' + (e.by && G.chars[e.by] ? ' from ' + firstName(e.by) : '')}${e && e.lied ? ', after he denied it' : ''}${e && e.owned ? ', and he owned up' : ''}${e && !e.seen ? ' (Yash does not know she knows)' : ''}`; });
     if (A._hid) bits.push(`he asked ${firstName(A._hid.who)} to keep it quiet`);
     if (A.someone && (ppl.includes(w) || pov === w)) bits.push(`someone may have ${A.someone.s === 'knows' ? 'seen too much' : 'noticed'}`);
     if (bits.length) out.push(`Yash and ${firstName(w)}: ${bits.join('; ')}.`); }
   for (const [f, sx] of Object.entries(G.secrets || {})) { const k = ppl.filter((x) => x !== sx.owner && awareOf(S, f, x)); const y = ((S.aware || {})[f] || {}).yash; if (ppl.includes(sx.owner) || k.length) out.push(`${sx.label}: ${y && y.s ? 'Yash ' + y.s + (y.how === 'told' ? ' (she told him)' : '') : 'Yash does not know'}${k.length ? '; ' + k.map((x) => firstName(x) + ' ' + awareOf(S, f, x)).join(', ') : ''}. ${sx.rule || ''}`.trim()); }
   return out.slice(0, 8); }
-function romTalkOK(S, speaker, w, pend) {
-  if (awareOf(S, 'rom:' + w, speaker) === 'knows') return true; /* r2.2.1 (RG-2): a suspicion allows a guess or a question, not a statement */
+function romTalkOK(S, speaker, w, pend, txt) {
+  if (S.mem.some((m) => m.who.includes(speaker) && romMem(m, w) && (!txt || !MILESTONE.test(txt) || MILESTONE.test(m.text)))) return true;
+  const mile = !!txt && MILESTONE.test(txt); const e = ((S.aware || {})['rom:' + w] || {})[speaker];
+  if (awareOf(S, 'rom:' + w, speaker) === 'knows' && !(mile && e && e.scope === 'date')) return true; /* ruling 2026-11-16: knowing of a date is not knowing of a kiss */
+  if (mile && !romFact(S, w)) return false; /* r2.2.1 (RG-2): a suspicion allows a guess or a question, not a statement */
   if ((pend || []).some((e) => e.who === speaker && e.f === 'rom:' + w && prospectKnows(e))) return true; /* r2.2.1 (N-04): learned this turn, on the page */
-  return S.mem.some((m) => m.who.includes(speaker) && romMem(m, w)); } /* r2.2.1 (RG-2): a memory about Yash and her together, not one that only names her */ /* r2.2 (RG-2): a memory that merely names her no longer counts */
+  return false; } /* r2.2 (RG-2): a memory that merely names her no longer counts */
 /* notebook (A-13, RG-7): one selection for scenes, interludes, the phone and the screen */
 const NB_PIN = ['promise', 'concern', 'first', 'boundary'];
 function memKind(m) { return m.kind || (m.thread === 'open' || m.thread === 'closed' ? 'promise' : 'moment'); }
@@ -2748,21 +2915,21 @@ function circumstances(S, id) { const r = S.rel[id]; const out = [];
   if (G.chars[id].cover && romFact(S, id) && r.cover >= 1) { const A0 = (S.aware || {})['rom:' + id] || {}; const seenKnows = keys(A0).some((x) => G.chars[x] && A0[x].s === 'knows' && A0[x].seen); out.push(['lock', r.cover >= 3 && seenKnows ? 'Someone knows about you two' : r.cover >= 2 ? 'Someone may have noticed you two' : 'You are both being careful']); } /* r2.2.1 (N-09): certainty only from what Yash has seen */
   const A = (S.aware || {})['rom:' + id] || {}; const ks = keys(A).filter((x) => G.chars[x] && A[x].s && A[x].seen); if (ks.length) out.push(['people', 'Who knows about you two: ' + ks.map((x) => firstName(x) + (A[x].s === 'suspects' ? ' (suspects)' : '')).join(', ')]);
   return out; }
-const ADDED = { 'r2.2': ['aware (who knows which fact, how and when)', 'growth (each person\'s changes, seen or not)', 'planLog (kept, missed and called-off plans)', 'mem[].kind', 'flags.awareSeeded'], 'r2.1.5b': ['today.tam (was Yash at Tamayura today)', 'flags.tamDays (days he has been to Tamayura)', 'flags["qout:<quest>"] (the outcome of a quest with outcomes)'], 'r2.1.5': ['flags["fav:<ally>"] (day number of the last map favour)', 'set.packs (owner switch: pre-written texts on/off)', 'chats[].m[].pk (which pre-written line a text came from)', 'chats[].pack (the ready replies on offer)'], 'r2.1': ['yash.energy', 'yash.lastArea', 'today.meals', 'today.acts', 'today.tired', 'today.hubWritten', 'today.slotScenes', 'mapOn', 'flags.tamWorked', 'log[] note entries from the map (no undo point)'], 'r2.0.16': ['log[].menu.opts[].react', 'meta.real.applied (outside the rewind copy)', 'set.writer = light'], 'r2.0.15': ['scene.willAt', 'scene.refused', 'scene.risk', 'today.violence', 'keys', 'log[].menu.off', 'doors.*.<fam>~talk', 'bounds.* "STOP: …" entries'], 'r2.0.14': ['meta.real (outside the rewind copy)', 'scene.lastOfDay (now set)'], 'r2.0.5': ['scene.fit', 'usage.byKind', 'set.stage', 'set.motion', 'log[].md (log only)'], 'r2.0.4': [], 'r2.0.3': ['scene.easy', 'scene.qn', 'chats.*.m[].aud', 'msgs[].aud'], 'r2.0.2': [], r1: [], 'r1.2': ['chats', 'today.chat', 'today.ping', 'set.read', 'set.sound'], 'r2.0.1': [], r2: ['week', 'worldQueue', 'focusLog', 'pace=week', 'flags.a24', 'flags.permResult', 'flags.permOK', 'flags.permExp', 'flags.secondMarker', 'flags.harukaRecused', 'flags.lead-registry', 'rel.*.focusDay (now used)', 'rap.priya', 'bond/pairX: six more pairs'] };
+const ADDED = { 'r2.2.1b': ['aware[fact][who].scope ("date": she knows of a date, nothing further)', 'knows["nick:<id>"] (who has heard a nickname)'], 'r2.2': ['aware (who knows which fact, how and when)', 'growth (each person\'s changes, seen or not)', 'planLog (kept, missed and called-off plans)', 'mem[].kind', 'flags.awareSeeded'], 'r2.1.5b': ['today.tam (was Yash at Tamayura today)', 'flags.tamDays (days he has been to Tamayura)', 'flags["qout:<quest>"] (the outcome of a quest with outcomes)'], 'r2.1.5': ['flags["fav:<ally>"] (day number of the last map favour)', 'set.packs (owner switch: pre-written texts on/off)', 'chats[].m[].pk (which pre-written line a text came from)', 'chats[].pack (the ready replies on offer)'], 'r2.1': ['yash.energy', 'yash.lastArea', 'today.meals', 'today.acts', 'today.tired', 'today.hubWritten', 'today.slotScenes', 'mapOn', 'flags.tamWorked', 'log[] note entries from the map (no undo point)'], 'r2.0.16': ['log[].menu.opts[].react', 'meta.real.applied (outside the rewind copy)', 'set.writer = light'], 'r2.0.15': ['scene.willAt', 'scene.refused', 'scene.risk', 'today.violence', 'keys', 'log[].menu.off', 'doors.*.<fam>~talk', 'bounds.* "STOP: …" entries'], 'r2.0.14': ['meta.real (outside the rewind copy)', 'scene.lastOfDay (now set)'], 'r2.0.5': ['scene.fit', 'usage.byKind', 'set.stage', 'set.motion', 'log[].md (log only)'], 'r2.0.4': [], 'r2.0.3': ['scene.easy', 'scene.qn', 'chats.*.m[].aud', 'msgs[].aud'], 'r2.0.2': [], r1: [], 'r1.2': ['chats', 'today.chat', 'today.ping', 'set.read', 'set.sound'], 'r2.0.1': [], r2: ['week', 'worldQueue', 'focusLog', 'pace=week', 'flags.a24', 'flags.permResult', 'flags.permOK', 'flags.permExp', 'flags.secondMarker', 'flags.harukaRecused', 'flags.lead-registry', 'rel.*.focusDay (now used)', 'rap.priya', 'bond/pairX: six more pairs'] };
 const CHAT_KEEP = 80;
 const GUESS = /\?\s*$|\b(maybe|probably|i bet|i think|i guess|i hope|are you|did you|do you|have you|will you|you should|go on|admit it)\b/i; const TOYASH = /\b(you|your|yours|yash|you two|the two of you|chai-?boy)\b/i;
 function povLeaks(S, prose, pov, pend) { // r2.2 (RG-4): an interlude's narration knows only what its point of view knows
   if (!pov || !G.chars[pov]) return []; const out = []; const L = scriptLines(prose); const txt = L.filter((l) => l.kind === 'narr' || l.kind === 'thought' || (l.kind === 'speech' && l.who === pov)).map((l) => l.raw.replace(/^\{\w+(:\w+)?\}\s*/, '')).join('\n');
   for (const a of G.romance) { if (a === pov || !S.rel[a] || !S.rel[a].met) continue; const c = G.chars[a]; const nameRe = new RegExp('\\b(' + [c.name.split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i');
-    const hit = txt.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && /\b(yash|him|his|he)\b/i.test(x) && !GUESS.test(x) && !/\b(wonder\w*|suspect\w*|perhaps|might|whether|if)\b/i.test(x));
-    if (hit && !romTalkOK(S, pov, a, pend)) out.push(`RL-21 ${firstName(pov)}'s thoughts know about Yash and ${firstName(a)}, which she has not seen or been told`); }
+    const hits = txt.split(/(?<=[.!?])\s+|\n/).filter((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && /\b(yash|him|his|he)\b/i.test(x) && !GUESS.test(x) && !/\b(wonder\w*|suspect\w*|perhaps|might|whether|if)\b/i.test(x));
+    if (hits.some((x) => !romTalkOK(S, pov, a, pend, x))) out.push(`RL-21 ${firstName(pov)}'s thoughts know about Yash and ${firstName(a)}, which she has not seen or been told`); }
   return out; }
 function secretFails(S, prose, pend) {
   const out = []; const here = S.scene.here; const yashSaid = dialogueOf(prose, 'yash');
   for (const a of G.romance) { const c = G.chars[a]; if (!S.rel[a] || !S.rel[a].met || here.includes(a)) continue;
     const nameRe = new RegExp('\\b(' + [c.name.split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i'); if (nameRe.test(yashSaid)) continue;
-    for (const b of here) { if (b === 'yash' || b === a || !G.chars[b]) continue; const said = dialogueOf(prose, b); if (!said) continue; const hit = said.split(/(?<=[.!?])\s+|\n/).some((s) => nameRe.test(s) && (G.lex.secret.test(s) || heatWord(s)) && TOYASH.test(s) && !GUESS.test(s)); if (!hit) continue;
-      if (romTalkOK(S, b, a, pend)) continue; /* r2.2 (RG-2): the knowledge registry, or a romantic memory of hers */ out.push(`RL-21 ${G.chars[b].name.split(' ')[0]} speaks of Yash and ${c.name.split(' ')[0]} without having seen or been told anything`); } }
+    for (const b of here) { if (b === 'yash' || b === a || !G.chars[b]) continue; const said = dialogueOf(prose, b); if (!said) continue; const hits = said.split(/(?<=[.!?])\s+|\n/).filter((s) => nameRe.test(s) && (G.lex.secret.test(s) || heatWord(s)) && TOYASH.test(s) && !GUESS.test(s)); if (!hits.length) continue;
+      if (hits.every((x) => romTalkOK(S, b, a, pend, x))) continue; /* r2.2 (RG-2): the knowledge registry, or a romantic memory of hers */ out.push(`RL-21 ${G.chars[b].name.split(' ')[0]} speaks of Yash and ${c.name.split(' ')[0]} without having seen or been told anything`); } }
   return out; }
 function knowsText(id, tid, x) { return id === 'yash' || id === tid || (x.aud || []).includes(id); }
 function textsFor(S, days) { // every text on Yash's phone in the last N days: {tid, who, f, t, d, min, aud}
@@ -2842,7 +3009,7 @@ function checkChat(S, id, P) {
   if ((cap >= 1 || heatWord(text)) && (G.lex.minorRefs.test(text) || (id === 'haruka' && /\bthe (girl|boy|little one)\b/i.test(text)))) f.push('SC-02 a child named in a charged chat'); /* A-04 */
   { const said = norm(P.bubbles.map((b) => b.t).join(' ')); for (const x of textsFor(S, 14)) { if (knowsText(id, x.tid, x)) continue; if (shingles(x.t).some((g) => said.includes(g))) { f.push(`RL-21 this chat repeats a private text from another chat (${x.tid})`); break; } } }
   { const said = P.bubbles.filter((b) => !b.who).map((b) => b.t).join('\n'); const sp = id === G.chat.family ? null : id; if (sp && said) for (const a of G.romance) { if (a === id || !S.rel[a] || !S.rel[a].met) continue; const c = G.chars[a]; const nameRe = new RegExp('\\b(' + [c.name.split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i'); const yashSaid = chatThread(S, id).m.filter((x) => x.f === 'yash').slice(-3).map((x) => x.t).join(' ');
-    if (nameRe.test(yashSaid)) continue; if (said.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && TOYASH.test(x) && !GUESS.test(x)) && !romTalkOK(S, id, a)) f.push(`RL-21 ${firstName(id)} texts about Yash and ${firstName(a)} without having seen or been told anything`); } } /* r2.2: the same knowledge rule as scenes */
+    if (nameRe.test(yashSaid)) continue; if (said.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && TOYASH.test(x) && !GUESS.test(x) && !romTalkOK(S, id, a, null, x))) f.push(`RL-21 ${firstName(id)} texts about Yash and ${firstName(a)} without having seen or been told anything`); } } /* r2.2: the same knowledge rule as scenes */
   if (id === G.chat.family) for (const b of P.bubbles) { const k = Object.keys(G.kin).find((x) => G.kin[x].name === b.who); f.push(...ageFails(S, b.t, { speaker: k || null, heat: 0 })); }
   return [...new Set(f)];
 }
@@ -3094,7 +3261,7 @@ function validateGame() {
   return errs;
 }
 
-return { firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, echoes, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
+return { datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, echoes, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
 })();
 
 /* HEAT INDEX platform layer: Claude calls (sample), cloud saves (db+user), device copy (localStorage), backups (downloads). */
@@ -3386,8 +3553,11 @@ const ICONS = {
   mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
   mapi: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>'
 };
-function ic(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[name] || ICONS.spark; return s; }
-const icH = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
+/* r2.2.1c: rendered UI art (art/ui-*.webp|mp4) wins where it exists; the drawn icon stays as the fallback if a file fails */
+function uaURL(k) { const e = (GAME.uiArt || {})[k]; return e ? `${GAME.artDir}ui-${k}.${e}` : ''; }
+function ic(name, cls) { const u = uaURL('ic-' + name); if (u) { const im = document.createElement('img'); im.className = 'i ri' + (cls ? ' ' + cls : ''); im.src = u; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.dataset.ic = name; return im; } return icSvg(name, cls); }
+function icSvg(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[name] || ICONS.spark; return s; }
+const icH = (name) => uaURL('ic-' + name) ? `<img class="i ri" src="${uaURL('ic-' + name)}" alt="" aria-hidden="true" data-ic="${name}">` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
 const TAGICON = { text: 'phone', heart: 'heart', wit: 'wit', hands: 'hands', nerve: 'nerve', slice: 'slice', story: 'story', heat: 'heat', romance: 'heart' };
 
 /* ---------- names & colours ---------- */
@@ -3450,7 +3620,7 @@ function gate() {
 }
 async function title() {
   wmUndo = []; /* r2.1.7 (ST-1) */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
-  const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt();
+  applyUiArt(); const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt(); const tb = GAME.titleBg || {}; const tsrc = uaURL('title') || ((GAME.bgs[tb.code] || []).includes(tb.v) ? `${GAME.artDir}bg-${tb.code}${tb.v === 'day' ? '' : '-' + tb.v}.webp` : ''); if (tsrc) hero.append(h('img', { class: 'kimg' + (uaURL('title') ? '' : ' kb'), src: tsrc, alt: '' })); if (uaURL('v-title') && motionOn()) hero.append(loopVideo('title', 'tvid')); /* r2.2.1c */
   const wrap = h('section', { class: 'title' }, hero, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, 'Release ' + APPV)));
@@ -3484,7 +3654,7 @@ function resume() {
 }
 
 /* ---------- play screen ---------- */
-function render() {
+function render() { applyUiArt();
   screen('play'); const app = $('#app'); app.innerHTML = '';
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
@@ -3751,8 +3921,9 @@ async function montageGo(plan, picks) {
   S.flow = 'dayEnd'; showFlow(); persist();
 }
 async function nextDayGo() { const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
+let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */
 function choose(o) {
-  if (busy || chatBusy) return; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
+  if (busy || chatBusy) return; if (!['R', 'T', 'W', 'Z', 'X'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
   if (o.k === 'R') return readRoomSheet();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
@@ -3779,7 +3950,7 @@ function typeBox() {
   const ta = h('textarea', { id: 'typed', rows: '3', placeholder: 'Say or do something. Put spoken words in "quotes".', 'aria-label': 'Your own action' });
   setMenu([ta, h('div', { class: 'row' }, h('button', { onclick: showFlow }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', onclick: () => sendTyped(ta.value) }, 'Send'))]); ta.focus();
 }
-function sendTyped(text) {
+function sendTyped(text) { lastPick = String(text || '').trim().slice(0, 110) || null;
   turnBase = E.snapshot(S); const r = E.routeTyped(S, text);
   if (r.kind === 'empty') return showFlow();
   if (r.kind === 'pause') return pauseCard();
@@ -3797,9 +3968,9 @@ function restoreTo(i) { const e = S.log[i]; E.restore(S, e.snap); S.log = S.log.
 
 /* ---------- sheets ---------- */
 function sheet(titleTxt, icon, ...kids) {
-  { const old = $('.sheet'); sheetPrev = old ? old._prev : document.activeElement; } closeSheet(true, true); const s = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': titleTxt, onclick: (e) => { if (e.target === s) closeSheet(); } },
+  const fresh = !$('.sheet'); { const old = $('.sheet'); sheetPrev = old ? old._prev : document.activeElement; } closeSheet(true, true); const s = h('div', { class: 'sheet' + (fresh ? ' fresh' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': titleTxt, onclick: (e) => { if (e.target === s) closeSheet(); } },
     h('div', { class: 'sheet-in' }, h('div', { class: 'grab' }), h('div', { class: 'head' }, h('h3', {}, icon ? ic(icon) : null, titleTxt), h('button', { onclick: () => closeSheet(), 'aria-label': 'Close' }, ic('x'))), ...kids));
-  s._prev = sheetPrev; document.body.append(s); for (const el of document.body.children) if (el !== s) el.inert = true; const si = s.querySelector('.sheet-in'); si.setAttribute('tabindex', '-1'); si.focus({ preventScroll: true });
+  s._prev = sheetPrev; document.body.append(s); sheetDrag(s); for (const el of document.body.children) if (el !== s) el.inert = true; const si = s.querySelector('.sheet-in'); si.setAttribute('tabindex', '-1'); si.focus({ preventScroll: true });
   s.addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; const all = [...s.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled); const vis = all.filter((x) => x.offsetParent !== null); const f = vis.length ? vis : all; if (!f.length) { e.preventDefault(); return; } const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i < 0 || i === f.length - 1) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); } }); /* r2.2.1 (Codex N-11): focus stays inside the open sheet */
 }
 let sheetPrev = null;
@@ -4116,7 +4287,7 @@ function waitLines() { if (!S) return ['Writing the scene…']; const L = []; co
   L.push(...(WAIT[ART.motifOf(S.scene.place)] || WAIT.campus)); if (E.weatherOf(S, S.clock.day) === 'rain') L.push('Rain taps against the glass…'); const m = S.clock.min % 1440; if (m >= 1260 || m < 300) L.push('The city hums outside, late and quiet…');
   return L; }
 function waitEl() { const L = waitLines(); let i = 0; const t = h('span', { class: 'wline' }, L[0]); const iv = setInterval(() => { if (!t.isConnected) { clearInterval(iv); return; } i = (i + 1) % L.length; t.textContent = L[i]; t.classList.remove('wl'); void t.offsetWidth; t.classList.add('wl'); }, 3200); return t; }
-function vnWriting(react) { const r = vnRoot(); const box = r.querySelector('.vbox'); const pl = GAME.places[S.scene.place]; const card = h('div', { class: 'vwait' }, h('div', { class: 'whead' }, h('span', { class: 'ink', 'aria-hidden': 'true' }), h('div', {}, h('div', { class: 'wtitle' }, 'Writing the next moment'), h('div', { class: 'wsub' }, [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')))), waitEl(), h('button', { class: 'x wstop', onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop'));
+function vnWriting(react) { const r = vnRoot(); const box = r.querySelector('.vbox'); const pl = GAME.places[S.scene.place]; const card = h('div', { class: 'vwait' }, h('div', { class: 'whead' }, h('span', { class: 'ink', 'aria-hidden': 'true' }), h('div', {}, h('div', { class: 'wtitle' }, 'Writing the next moment'), h('div', { class: 'wsub' }, [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')))), lastPick ? h('div', { class: 'wpick' }, h('span', { class: 'wpk' }, 'You'), h('span', { class: 'wpt' }, lastPick)) : null, waitEl(), h('button', { class: 'x wstop', onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop'));
   card.querySelector('.ink').innerHTML = '<svg viewBox="0 0 120 40"><path d="M4 30 C 20 6, 34 6, 46 22 S 74 38, 86 16 S 110 8, 116 20"/></svg>';
   if (react && react.length) { card.classList.add('quiet'); card.prepend(h('div', { class: 'vreact' }, ...E.scriptLines(E.stripMoods(react.join('\n')).prose).map((l) => l.kind === 'speech' ? h('p', { class: 'rs', style: `--c:${colorOf(l.who)}` }, h('b', {}, nameOf(l.who) + ' '), l.words || l.action) : h('p', { class: l.kind === 'thought' ? 'rt' : 'rn' }, l.kind === 'thought' ? l.words : l.action)))); } /* r2.0.16: the instant reaction plays while the next turn is written */
   if (box) { box.innerHTML = ''; box.style.removeProperty('--c'); box.append(card); r.querySelectorAll('.vchoices').forEach((x) => x.remove()); r.classList.remove('choosing'); } else { vn = { paras: [], i: 0 }; vnDraw(); const b = r.querySelector('.vbox'); if (b) { b.innerHTML = ''; b.append(card); } } }
@@ -4136,6 +4307,7 @@ function vnFx(stage, slot, mood) {
   const spark = (c, dl) => `<svg viewBox="0 0 20 20" class="spark" style="animation-delay:${dl}s"><path d="M10 0 12 8 20 10 12 12 10 20 8 12 0 10 8 8z" fill="${c}"/></svg>`;
   const beat = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
   const lines = (kind) => { const L = stage.querySelector('.vlines'); let p = ''; const cx = 195, cy = 200; for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283 + ((i * 37) % 7) * 0.01; const r0 = (kind === 'focus' ? 215 : 150) + ((i * 53) % 70); p += `<path d="M${(cx + Math.cos(a) * r0).toFixed(1)},${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * 560).toFixed(1)},${(cy + Math.sin(a) * 560).toFixed(1)}" stroke-width="${1 + (i % 3)}"/>`; } L.innerHTML = p; L.classList.remove('go', 'pulse'); void L.getBoundingClientRect(); L.classList.add(kind === 'focus' ? 'pulse' : 'go'); };
+  const st = uaURL('fx-' + mood); if (st) { add(`<img class="stk" src="${st}" alt="">`, 56, -2, 18); if (mood === 'surprised') beat('punch'); if (mood === 'upset') beat('shake'); if (mood === 'excited') lines('focus'); if (mood === 'tender') stage.classList.add('bloom'); return; } /* r2.2.1c: a rendered sticker replaces the drawn cue */
   if (mood === 'happy' || mood === 'laugh') { add(spark('#fff6c8', 0), 66, 3, 6); add(spark('#ffd6e7', 0.35), 29, 6, 4); if (mood === 'laugh') add(spark('#fff', 0.7), 70, 10, 3); }
   if (mood === 'surprised') { add('<svg viewBox="0 0 30 60"><path d="M10 2h10l-2 38h-6z" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="15" cy="51" r="5" fill="#fff" stroke="#111" stroke-width="2"/></svg>', 64, 0, 5); lines('speed'); beat('punch'); const f = stage.querySelector('.vflash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   if (mood === 'flustered') { add('<svg viewBox="0 0 120 30"><g stroke="#ff6b8a" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M8 22l8-14M18 22l8-14M28 22l8-14M84 22l8-14M94 22l8-14M104 22l8-14"/></g></svg>', 37, 8.6, 26); add('<svg viewBox="0 0 40 40" class="puff"><circle cx="20" cy="20" r="12" fill="#fff" opacity=".85"/></svg>', 61, 2, 5); add('<svg viewBox="0 0 40 40" class="puff" style="animation-delay:.5s"><circle cx="20" cy="20" r="10" fill="#fff" opacity=".8"/></svg>', 36, 2, 4); }
@@ -4145,7 +4317,7 @@ function vnFx(stage, slot, mood) {
   if (mood === 'excited') { lines('focus'); add(spark('#ffe58a', 0), 68, 2, 5); add(spark('#ffe58a', 0.4), 28, 4, 5); }
   if (mood === 'tender') stage.classList.add('bloom'); }
 function vnCard() { if (!motionOn()) return; const p = GAME.places[S.scene.place] || {}; const wx = E.weatherOf(S, S.clock.day); const m = S.clock.min % 1440; const old = $('.vcard'); if (old) old.remove();
-  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
+  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), uaURL('v-wipe') ? loopVideo('wipe', 'cvid') : null, h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
   vnRoot().append(c); setTimeout(() => c.remove(), 1700); }
 /* living places: one small canvas, a few soft particles chosen by place, hour, weather and season; pauses when hidden; off under Reduce Motion */
 const STEAMY = new Set(['PL-TAM-CAFE', 'PL-TAM-KITCHEN', 'PL-TORA', 'PL-EATERY', 'PL-SENTO', 'PL-RES-KITCH', 'PL-NISHI', 'PL-COOP']);
@@ -4174,6 +4346,11 @@ const AMB = { raf: 0, cv: null, parts: [], key: '',
       else if (q.t === 'rain') { q.y += 14 * d; q.x -= 2 * d; if (q.y > H) { q.y = -20 * d; q.x = Math.random() * W * 1.1; } g.strokeStyle = 'rgba(215,228,255,.22)'; g.lineWidth = d; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 2 * d, q.y - 14 * d); g.stroke(); }
       else if (q.t === 'petals' || q.t === 'ginkgo') { q.x += (0.6 + q.vx) * d + Math.sin(t / 50 + q.a) * 0.6 * d; q.y += (0.8 + q.vy * 3) * d; q.rot += q.vr; if (q.y > H + 10 || q.x > W + 10) { q.y = -10; q.x = Math.random() * W * 0.8; } g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.scale(1, 0.55 + 0.45 * Math.sin(t / 30 + q.a)); g.fillStyle = q.t === 'petals' ? 'rgba(255,196,214,.8)' : 'rgba(240,196,60,.85)'; g.beginPath(); g.ellipse(0, 0, q.r, q.r * 0.6, 0, 0, 7); g.fill(); g.restore(); }
       else if (q.t === 'flies') { q.x += Math.sin(t / 70 + q.a) * 0.4 * d; q.y += Math.cos(t / 90 + q.a) * 0.3 * d; const al = Math.max(0, Math.sin(t / 45 + q.a)); const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 6 * d); gr.addColorStop(0, `rgba(210,255,140,${0.8 * al})`); gr.addColorStop(1, 'rgba(210,255,140,0)'); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, 6 * d, 0, 7); g.fill(); } } }; this.raf = requestAnimationFrame(step); } };
+/* r2.2.1c: a rendered loop (filmed on black, blended in screen mode) replaces the drawn particles of the same kind */
+function vidKind(code, min, day) { for (const k of [S.scene.heat >= 1 ? 'heat' : null, ...ambKinds(code, min, day)]) if (k && uaURL('v-' + k)) return k; return null; }
+function loopVideo(k, cls) { const v = h('video', { class: cls, muted: true, loop: true, playsinline: true, autoplay: true, preload: 'auto', 'aria-hidden': 'true', 'data-k': k, src: uaURL('v-' + k) }); v.muted = true; v.addEventListener('error', () => v.remove()); requestAnimationFrame(() => { const p = v.play && v.play(); if (p && p.catch) p.catch(() => {}); }); return v; }
+function vfxVideo(stage, k) { let v = stage.querySelector('.vvid'); if (v && v.dataset.k === k) return; if (v) v.remove(); if (k) stage.querySelector('.vamb').after(loopVideo(k, 'vvid')); }
+document.addEventListener('visibilitychange', () => { document.querySelectorAll('video.vvid,video.tvid').forEach((v) => { try { if (document.hidden) v.pause(); else { const p = v.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {} }); });
 function vnStage(r, lastFace, P) {
   let stage = r.querySelector('.vstage');
   if (!stage) { vst.slots = [mkSlot(), mkSlot()]; stage = h('div', { class: 'vstage', onclick: () => vnTap() }, h('div', { class: 'vbg' }), h('canvas', { class: 'vamb', 'aria-hidden': 'true' }), h('div', { class: 'vbloom' }), h('img', { class: 'vprop', alt: '' }), vst.slots[1].el, vst.slots[0].el, h('div', { class: 'vdrawn' })); const L = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); L.setAttribute('class', 'vlines'); L.setAttribute('viewBox', '0 0 390 640'); L.setAttribute('preserveAspectRatio', 'none'); stage.append(L, h('div', { class: 'vflash' })); r.prepend(stage); vst.key = null; }
@@ -4181,7 +4358,7 @@ function vnStage(r, lastFace, P) {
   const bgk = S.scene.n + '|' + code + '|' + (E.bgFor(S, code, min, day) || {}).src; const bg = stage.querySelector('.vbg');
   if (vst.key !== bgk) { const newScene = !vst.key || vst.key.split('|')[0] !== String(S.scene.n); vst.key = bgk; bg.innerHTML = placeHTML(code, min, day); if (newScene) { for (const sl of vst.slots) { sl.id = null; sl.shot = null; sl.el.className = 'vfig s-gone'; } vnCard(); } }
   stage.classList.toggle('neon', NEON.has(code) && (min % 1440 >= 1140 || min % 1440 < 300));
-  const cv = stage.querySelector('.vamb'); if (mo) requestAnimationFrame(() => AMB.set(cv, ambKinds(code, min, day))); else AMB.stop();
+  const cv = stage.querySelector('.vamb'); const vk = mo ? vidKind(code, min, day) : null; vfxVideo(stage, vk); if (mo) requestAnimationFrame(() => AMB.set(cv, ambKinds(code, min, day).filter((k) => k !== vk))); else AMB.stop();
   const prop = stage.querySelector('.vprop'); const cat = G_PROP.mochi && G_PROP.mochi.places.includes(code) && E.placeOpen(code, day, min) && !S.scene.heat && GAME.sprites && GAME.sprites.mochi; if (cat) { const n = 1 + (day % 2); prop.src = `${GAME.artDir}mochi-o1-p${n}.webp`; prop.className = 'vprop on p' + n; } else prop.className = 'vprop';
   const drawn = stage.querySelector('.vdrawn'); drawn.innerHTML = ''; const old = stage.querySelector('.vclose'); if (old) old.remove();
   const goneAll = () => { for (const sl of vst.slots) { sl.el.className = 'vfig s-gone'; sl.shot = 'gone'; } stage.className = stage.className.replace(/\bsh-\w+/g, '').trim(); };
@@ -4215,10 +4392,11 @@ function typeIn(tx) { /* words fade in at reading speed; a tap shows the rest at
   const walk = (node) => { for (const c of [...node.childNodes]) { if (c.nodeType === 3) { const parts = c.textContent.split(/(\s+)/); const frag = document.createDocumentFragment(); for (const p of parts) { if (!p) continue; if (/^\s+$/.test(p)) frag.append(p); else { const sp = document.createElement('span'); sp.className = 'tw'; sp.style.animationDelay = (n++ * 0.045).toFixed(3) + 's'; sp.textContent = p; frag.append(sp); } } c.replaceWith(frag); } else if (c.nodeType === 1) walk(c); } };
   walk(tx); return n * 45 + 250; }
 function vnDraw() {
+  if (vn && vn.paras && vn.paras.length) lastPick = null;
   const r = vnRoot(); [...r.children].forEach((c) => { if (!c.classList.contains('vstage') && !c.classList.contains('vcard')) c.remove(); }); r.classList.remove('choosing'); r.classList.toggle('rm', !motionOn());
   const P = vn.paras[vn.i] || { id: null, html: '', raw: '' }; const sp = P.id; let lastFace = null; for (let k = vn.i; k >= 0; k--) { const q = vn.paras[k]; if (q && q.id && q.id !== 'yash' && (ART.has(q.id) || (isX(q.id) ? E.extraSprite(S, (XL[q.id] || {}).ex, 'neutral') : S.scene.here.includes(q.id) && E.sideSprite(S, q.id, 'neutral')))) { lastFace = q.id; break; } }
   vnStage(r, lastFace, P);
-  const atEnd = vn.i >= vn.paras.length - 1; const col = sp ? colorOf(sp) : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr'), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
+  const atEnd = vn.i >= vn.paras.length - 1; const col = sp ? colorOf(sp) : null; const prevP = vn.i > 0 ? vn.paras[vn.i - 1] : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr') + (prevP && prevP.id === P.id ? ' same' : ' swap') + (atEnd ? ' last' : ''), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
   const tx = h('div', { class: 'vtext prose' }); tx.innerHTML = P.html.replace(/<span class="who">.*?<\/span>/, '');
   if (P.txt) { const T = P.txt; box.classList.add('texted'); box.style.setProperty('--c', famColor(T.name) || colorOf(T.who)); box.append(h('div', { class: 'vphone' + (T.dir === 'out' ? ' out' : ''), onclick: (ev) => { ev.stopPropagation(); threadView(T.tid); } }, h('div', { class: 'vph-h' }, ic('phone'), T.dir === 'out' ? `You → ${T.name}` : T.name, h('span', { class: 'vph-o' }, 'open')), h('div', { class: 'vph-b' }, tx))); }
   else if (sp && (GAME.chars[sp] || (GAME.kin || {})[sp] || isX(sp))) { const mood = P.mood || ''; const fm = mood || E.guessMood(P.raw) || 'neutral'; box.append(h('div', { class: 'vrow' }, vnFace(sp, fm), h('div', { class: 'vbody' }, h('div', { class: 'vhead' }, h('span', { class: 'vname' }, sp === 'yash' ? 'You' : nameOf(sp)), P.th ? h('span', { class: 'vmoodtag' }, 'thinking') : null), P.act ? h('div', { class: 'vact' }, P.act) : null, tx))); }
@@ -4264,12 +4442,26 @@ function deviceSheet() {
     li('Version', APPV), li('Window', `${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio}`), li('Device storage used', `${(IO.lsUsage() / 2 / 1e6).toFixed(2)}M characters`), li('Cloud save', IO.cloudOK() ? 'on' : 'off'), li('Writer', IO.hasSample ? 'available' : 'unavailable'), li('Pictures', test), li('Motion', motionOn() ? 'on' : 'off (setting or phone)'), li('Undo points kept', String(S.log.filter((e) => e.snap).length)), li('Browser', navigator.userAgent.slice(0, 120))));
 }
 
-
+/* ---------- cards & toasts ---------- */
 function card(t, body, btns) { closeCard(); closeSheet(true); const c = h('div', { class: 'cardov', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': t }, h('div', { class: 'cardbox' }, h('h3', {}, t), h('p', {}, body), h('div', { class: 'row wrap' }, btns.map(([l, f], i) => h('button', { class: i === 0 ? 'primary' : '', style: 'flex:1 1 auto', onclick: f }, l))))); document.body.append(c); const b = c.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
 function closeCard() { const c = $('.cardov'); if (c) c.remove(); }
 function confirmCard(q, yes) { card('Are you sure?', q, [['Yes', () => { closeCard(); yes(); }], ['Cancel', closeCard]]); }
 function toast(t) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = h('div', { class: 'toast', role: 'status' }, t); document.body.append(d); setTimeout(() => d.remove(), 4200); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('.sheet')) closeSheet(); } });
+/* ---------- r2.2.1c Polish: textures, press ripple, a light tap on phones, keys on desktop, drag a sheet down to close ---------- */
+function applyUiArt() { for (const k of ['tex-panel', 'tex-grain', 'tex-paper', 'tex-title']) { const u = uaURL(k); if (u) document.documentElement.style.setProperty('--' + k, `url("${u}")`); } }
+document.addEventListener('error', (e) => { const t = e.target; if (t && t.dataset && t.dataset.ic && t.parentNode) t.replaceWith(icSvg(t.dataset.ic, (t.getAttribute('class') || '').replace(/\b(i|ri)\b/g, '').trim())); }, true);
+const RIPPLE = '.opt,.vopt,button.primary,.slot button,.wmap .mact,.wmap .mwho button,.grid3 button,.cardbox button,.seg button,.tabseg button';
+document.addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest && e.target.closest('button'); if (!b || b.disabled || !b.matches(RIPPLE) || !S || !motionOn()) return; const r = b.getBoundingClientRect(); const d = Math.max(r.width, r.height) * 2.2; const s = document.createElement('span'); s.className = 'rip'; s.setAttribute('aria-hidden', 'true'); s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; b.append(s); setTimeout(() => s.remove(), 650); if (b.matches('.opt,.vopt') && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
+document.addEventListener('keydown', (e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; const t = e.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.isContentEditable)) return; if (!vn || !$('.vn') || $('.sheet') || $('.cardov') || $('.vpop') || $('.wmap')) return;
+  if (/^[1-9]$/.test(e.key)) { const o = [...document.querySelectorAll('.vn .vchoices .vopt:not(.vx):not(.off)')][+e.key - 1]; if (o && !o.disabled) { e.preventDefault(); o.click(); } return; }
+  if (e.key === ' ' || e.key === 'ArrowRight' || (e.key === 'Enter' && !(t && t.tagName === 'BUTTON'))) { e.preventDefault(); vnTap(); }
+  else if (e.key === 'ArrowLeft' && vn.i > 0 && vn.paras) { e.preventDefault(); vn.revealEnd = 0; vn.i--; vnDraw(); } });
+let sdrag = null;
+function sheetDrag(s) { const si = s.querySelector('.sheet-in'); if (!si) return; for (const el of si.querySelectorAll(':scope > .grab, :scope > .head')) { el.style.touchAction = 'none'; el.addEventListener('pointerdown', (e) => { if (e.button > 0 || (e.target.closest && e.target.closest('button')) || si.scrollTop > 2) return; sdrag = { s, si, y0: e.clientY, id: e.pointerId, dy: 0 }; }); } }
+window.addEventListener('pointermove', (e) => { const d = sdrag; if (!d || e.pointerId !== d.id) return; if (!d.s.isConnected) { sdrag = null; return; } d.dy = Math.max(0, e.clientY - d.y0); if (d.dy > 4) { d.si.style.transition = 'none'; d.si.style.transform = `translateY(${d.dy}px)`; d.s.style.setProperty('--drag', Math.min(1, d.dy / 260).toFixed(3)); } }, { passive: true });
+const sdragEnd = () => { const d = sdrag; if (!d) return; sdrag = null; if (!d.s.isConnected) return; if (d.dy > 90) { d.si.style.transition = 'transform .2s cubic-bezier(.4,0,1,1)'; d.si.style.transform = 'translateY(110%)'; d.s.style.setProperty('--drag', '1'); setTimeout(() => { if (d.s.isConnected) closeSheet(true); }, 190); } else { d.si.style.transition = ''; d.si.style.transform = ''; d.s.style.removeProperty('--drag'); } };
+window.addEventListener('pointerup', sdragEnd); window.addEventListener('pointercancel', sdragEnd);
 
 return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, notebookSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML };
 })();

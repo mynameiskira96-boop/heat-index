@@ -58,8 +58,11 @@ const ICONS = {
   mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
   mapi: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>'
 };
-function ic(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[name] || ICONS.spark; return s; }
-const icH = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
+/* r2.2.1c: rendered UI art (art/ui-*.webp|mp4) wins where it exists; the drawn icon stays as the fallback if a file fails */
+function uaURL(k) { const e = (GAME.uiArt || {})[k]; return e ? `${GAME.artDir}ui-${k}.${e}` : ''; }
+function ic(name, cls) { const u = uaURL('ic-' + name); if (u) { const im = document.createElement('img'); im.className = 'i ri' + (cls ? ' ' + cls : ''); im.src = u; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.dataset.ic = name; return im; } return icSvg(name, cls); }
+function icSvg(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[name] || ICONS.spark; return s; }
+const icH = (name) => uaURL('ic-' + name) ? `<img class="i ri" src="${uaURL('ic-' + name)}" alt="" aria-hidden="true" data-ic="${name}">` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
 const TAGICON = { text: 'phone', heart: 'heart', wit: 'wit', hands: 'hands', nerve: 'nerve', slice: 'slice', story: 'story', heat: 'heat', romance: 'heart' };
 
 /* ---------- names & colours ---------- */
@@ -122,7 +125,7 @@ function gate() {
 }
 async function title() {
   wmUndo = []; /* r2.1.7 (ST-1) */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
-  const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt();
+  applyUiArt(); const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt(); const tb = GAME.titleBg || {}; const tsrc = uaURL('title') || ((GAME.bgs[tb.code] || []).includes(tb.v) ? `${GAME.artDir}bg-${tb.code}${tb.v === 'day' ? '' : '-' + tb.v}.webp` : ''); if (tsrc) hero.append(h('img', { class: 'kimg' + (uaURL('title') ? '' : ' kb'), src: tsrc, alt: '' })); if (uaURL('v-title') && motionOn()) hero.append(loopVideo('title', 'tvid')); /* r2.2.1c */
   const wrap = h('section', { class: 'title' }, hero, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, 'Release ' + APPV)));
@@ -156,7 +159,7 @@ function resume() {
 }
 
 /* ---------- play screen ---------- */
-function render() {
+function render() { applyUiArt();
   screen('play'); const app = $('#app'); app.innerHTML = '';
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
@@ -423,8 +426,9 @@ async function montageGo(plan, picks) {
   S.flow = 'dayEnd'; showFlow(); persist();
 }
 async function nextDayGo() { const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
+let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */
 function choose(o) {
-  if (busy || chatBusy) return; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
+  if (busy || chatBusy) return; if (!['R', 'T', 'W', 'Z', 'X'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
   if (o.k === 'R') return readRoomSheet();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
@@ -451,7 +455,7 @@ function typeBox() {
   const ta = h('textarea', { id: 'typed', rows: '3', placeholder: 'Say or do something. Put spoken words in "quotes".', 'aria-label': 'Your own action' });
   setMenu([ta, h('div', { class: 'row' }, h('button', { onclick: showFlow }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', onclick: () => sendTyped(ta.value) }, 'Send'))]); ta.focus();
 }
-function sendTyped(text) {
+function sendTyped(text) { lastPick = String(text || '').trim().slice(0, 110) || null;
   turnBase = E.snapshot(S); const r = E.routeTyped(S, text);
   if (r.kind === 'empty') return showFlow();
   if (r.kind === 'pause') return pauseCard();
@@ -469,9 +473,9 @@ function restoreTo(i) { const e = S.log[i]; E.restore(S, e.snap); S.log = S.log.
 
 /* ---------- sheets ---------- */
 function sheet(titleTxt, icon, ...kids) {
-  { const old = $('.sheet'); sheetPrev = old ? old._prev : document.activeElement; } closeSheet(true, true); const s = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': titleTxt, onclick: (e) => { if (e.target === s) closeSheet(); } },
+  const fresh = !$('.sheet'); { const old = $('.sheet'); sheetPrev = old ? old._prev : document.activeElement; } closeSheet(true, true); const s = h('div', { class: 'sheet' + (fresh ? ' fresh' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': titleTxt, onclick: (e) => { if (e.target === s) closeSheet(); } },
     h('div', { class: 'sheet-in' }, h('div', { class: 'grab' }), h('div', { class: 'head' }, h('h3', {}, icon ? ic(icon) : null, titleTxt), h('button', { onclick: () => closeSheet(), 'aria-label': 'Close' }, ic('x'))), ...kids));
-  s._prev = sheetPrev; document.body.append(s); for (const el of document.body.children) if (el !== s) el.inert = true; const si = s.querySelector('.sheet-in'); si.setAttribute('tabindex', '-1'); si.focus({ preventScroll: true });
+  s._prev = sheetPrev; document.body.append(s); sheetDrag(s); for (const el of document.body.children) if (el !== s) el.inert = true; const si = s.querySelector('.sheet-in'); si.setAttribute('tabindex', '-1'); si.focus({ preventScroll: true });
   s.addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; const all = [...s.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled); const vis = all.filter((x) => x.offsetParent !== null); const f = vis.length ? vis : all; if (!f.length) { e.preventDefault(); return; } const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i < 0 || i === f.length - 1) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); } }); /* r2.2.1 (Codex N-11): focus stays inside the open sheet */
 }
 let sheetPrev = null;
@@ -788,7 +792,7 @@ function waitLines() { if (!S) return ['Writing the scene…']; const L = []; co
   L.push(...(WAIT[ART.motifOf(S.scene.place)] || WAIT.campus)); if (E.weatherOf(S, S.clock.day) === 'rain') L.push('Rain taps against the glass…'); const m = S.clock.min % 1440; if (m >= 1260 || m < 300) L.push('The city hums outside, late and quiet…');
   return L; }
 function waitEl() { const L = waitLines(); let i = 0; const t = h('span', { class: 'wline' }, L[0]); const iv = setInterval(() => { if (!t.isConnected) { clearInterval(iv); return; } i = (i + 1) % L.length; t.textContent = L[i]; t.classList.remove('wl'); void t.offsetWidth; t.classList.add('wl'); }, 3200); return t; }
-function vnWriting(react) { const r = vnRoot(); const box = r.querySelector('.vbox'); const pl = GAME.places[S.scene.place]; const card = h('div', { class: 'vwait' }, h('div', { class: 'whead' }, h('span', { class: 'ink', 'aria-hidden': 'true' }), h('div', {}, h('div', { class: 'wtitle' }, 'Writing the next moment'), h('div', { class: 'wsub' }, [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')))), waitEl(), h('button', { class: 'x wstop', onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop'));
+function vnWriting(react) { const r = vnRoot(); const box = r.querySelector('.vbox'); const pl = GAME.places[S.scene.place]; const card = h('div', { class: 'vwait' }, h('div', { class: 'whead' }, h('span', { class: 'ink', 'aria-hidden': 'true' }), h('div', {}, h('div', { class: 'wtitle' }, 'Writing the next moment'), h('div', { class: 'wsub' }, [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')))), lastPick ? h('div', { class: 'wpick' }, h('span', { class: 'wpk' }, 'You'), h('span', { class: 'wpt' }, lastPick)) : null, waitEl(), h('button', { class: 'x wstop', onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop'));
   card.querySelector('.ink').innerHTML = '<svg viewBox="0 0 120 40"><path d="M4 30 C 20 6, 34 6, 46 22 S 74 38, 86 16 S 110 8, 116 20"/></svg>';
   if (react && react.length) { card.classList.add('quiet'); card.prepend(h('div', { class: 'vreact' }, ...E.scriptLines(E.stripMoods(react.join('\n')).prose).map((l) => l.kind === 'speech' ? h('p', { class: 'rs', style: `--c:${colorOf(l.who)}` }, h('b', {}, nameOf(l.who) + ' '), l.words || l.action) : h('p', { class: l.kind === 'thought' ? 'rt' : 'rn' }, l.kind === 'thought' ? l.words : l.action)))); } /* r2.0.16: the instant reaction plays while the next turn is written */
   if (box) { box.innerHTML = ''; box.style.removeProperty('--c'); box.append(card); r.querySelectorAll('.vchoices').forEach((x) => x.remove()); r.classList.remove('choosing'); } else { vn = { paras: [], i: 0 }; vnDraw(); const b = r.querySelector('.vbox'); if (b) { b.innerHTML = ''; b.append(card); } } }
@@ -808,6 +812,7 @@ function vnFx(stage, slot, mood) { // anime-style cues near the face, plus one c
   const spark = (c, dl) => `<svg viewBox="0 0 20 20" class="spark" style="animation-delay:${dl}s"><path d="M10 0 12 8 20 10 12 12 10 20 8 12 0 10 8 8z" fill="${c}"/></svg>`;
   const beat = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
   const lines = (kind) => { const L = stage.querySelector('.vlines'); let p = ''; const cx = 195, cy = 200; for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283 + ((i * 37) % 7) * 0.01; const r0 = (kind === 'focus' ? 215 : 150) + ((i * 53) % 70); p += `<path d="M${(cx + Math.cos(a) * r0).toFixed(1)},${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * 560).toFixed(1)},${(cy + Math.sin(a) * 560).toFixed(1)}" stroke-width="${1 + (i % 3)}"/>`; } L.innerHTML = p; L.classList.remove('go', 'pulse'); void L.getBoundingClientRect(); L.classList.add(kind === 'focus' ? 'pulse' : 'go'); };
+  const st = uaURL('fx-' + mood); if (st) { add(`<img class="stk" src="${st}" alt="">`, 56, -2, 18); if (mood === 'surprised') beat('punch'); if (mood === 'upset') beat('shake'); if (mood === 'excited') lines('focus'); if (mood === 'tender') stage.classList.add('bloom'); return; } /* r2.2.1c: a rendered sticker replaces the drawn cue */
   if (mood === 'happy' || mood === 'laugh') { add(spark('#fff6c8', 0), 66, 3, 6); add(spark('#ffd6e7', 0.35), 29, 6, 4); if (mood === 'laugh') add(spark('#fff', 0.7), 70, 10, 3); }
   if (mood === 'surprised') { add('<svg viewBox="0 0 30 60"><path d="M10 2h10l-2 38h-6z" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="15" cy="51" r="5" fill="#fff" stroke="#111" stroke-width="2"/></svg>', 64, 0, 5); lines('speed'); beat('punch'); const f = stage.querySelector('.vflash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   if (mood === 'flustered') { add('<svg viewBox="0 0 120 30"><g stroke="#ff6b8a" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M8 22l8-14M18 22l8-14M28 22l8-14M84 22l8-14M94 22l8-14M104 22l8-14"/></g></svg>', 37, 8.6, 26); add('<svg viewBox="0 0 40 40" class="puff"><circle cx="20" cy="20" r="12" fill="#fff" opacity=".85"/></svg>', 61, 2, 5); add('<svg viewBox="0 0 40 40" class="puff" style="animation-delay:.5s"><circle cx="20" cy="20" r="10" fill="#fff" opacity=".8"/></svg>', 36, 2, 4); }
@@ -817,7 +822,7 @@ function vnFx(stage, slot, mood) { // anime-style cues near the face, plus one c
   if (mood === 'excited') { lines('focus'); add(spark('#ffe58a', 0), 68, 2, 5); add(spark('#ffe58a', 0.4), 28, 4, 5); }
   if (mood === 'tender') stage.classList.add('bloom'); }
 function vnCard() { if (!motionOn()) return; const p = GAME.places[S.scene.place] || {}; const wx = E.weatherOf(S, S.clock.day); const m = S.clock.min % 1440; const old = $('.vcard'); if (old) old.remove();
-  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
+  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), uaURL('v-wipe') ? loopVideo('wipe', 'cvid') : null, h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
   vnRoot().append(c); setTimeout(() => c.remove(), 1700); }
 /* living places: one small canvas, a few soft particles chosen by place, hour, weather and season; pauses when hidden; off under Reduce Motion */
 const STEAMY = new Set(['PL-TAM-CAFE', 'PL-TAM-KITCHEN', 'PL-TORA', 'PL-EATERY', 'PL-SENTO', 'PL-RES-KITCH', 'PL-NISHI', 'PL-COOP']);
@@ -846,6 +851,11 @@ const AMB = { raf: 0, cv: null, parts: [], key: '',
       else if (q.t === 'rain') { q.y += 14 * d; q.x -= 2 * d; if (q.y > H) { q.y = -20 * d; q.x = Math.random() * W * 1.1; } g.strokeStyle = 'rgba(215,228,255,.22)'; g.lineWidth = d; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 2 * d, q.y - 14 * d); g.stroke(); }
       else if (q.t === 'petals' || q.t === 'ginkgo') { q.x += (0.6 + q.vx) * d + Math.sin(t / 50 + q.a) * 0.6 * d; q.y += (0.8 + q.vy * 3) * d; q.rot += q.vr; if (q.y > H + 10 || q.x > W + 10) { q.y = -10; q.x = Math.random() * W * 0.8; } g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.scale(1, 0.55 + 0.45 * Math.sin(t / 30 + q.a)); g.fillStyle = q.t === 'petals' ? 'rgba(255,196,214,.8)' : 'rgba(240,196,60,.85)'; g.beginPath(); g.ellipse(0, 0, q.r, q.r * 0.6, 0, 0, 7); g.fill(); g.restore(); }
       else if (q.t === 'flies') { q.x += Math.sin(t / 70 + q.a) * 0.4 * d; q.y += Math.cos(t / 90 + q.a) * 0.3 * d; const al = Math.max(0, Math.sin(t / 45 + q.a)); const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 6 * d); gr.addColorStop(0, `rgba(210,255,140,${0.8 * al})`); gr.addColorStop(1, 'rgba(210,255,140,0)'); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, 6 * d, 0, 7); g.fill(); } } }; this.raf = requestAnimationFrame(step); } };
+/* r2.2.1c: a rendered loop (filmed on black, blended in screen mode) replaces the drawn particles of the same kind */
+function vidKind(code, min, day) { for (const k of [S.scene.heat >= 1 ? 'heat' : null, ...ambKinds(code, min, day)]) if (k && uaURL('v-' + k)) return k; return null; }
+function loopVideo(k, cls) { const v = h('video', { class: cls, muted: true, loop: true, playsinline: true, autoplay: true, preload: 'auto', 'aria-hidden': 'true', 'data-k': k, src: uaURL('v-' + k) }); v.muted = true; v.addEventListener('error', () => v.remove()); requestAnimationFrame(() => { const p = v.play && v.play(); if (p && p.catch) p.catch(() => {}); }); return v; }
+function vfxVideo(stage, k) { let v = stage.querySelector('.vvid'); if (v && v.dataset.k === k) return; if (v) v.remove(); if (k) stage.querySelector('.vamb').after(loopVideo(k, 'vvid')); }
+document.addEventListener('visibilitychange', () => { document.querySelectorAll('video.vvid,video.tvid').forEach((v) => { try { if (document.hidden) v.pause(); else { const p = v.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {} }); });
 function vnStage(r, lastFace, P) {
   let stage = r.querySelector('.vstage');
   if (!stage) { vst.slots = [mkSlot(), mkSlot()]; stage = h('div', { class: 'vstage', onclick: () => vnTap() }, h('div', { class: 'vbg' }), h('canvas', { class: 'vamb', 'aria-hidden': 'true' }), h('div', { class: 'vbloom' }), h('img', { class: 'vprop', alt: '' }), vst.slots[1].el, vst.slots[0].el, h('div', { class: 'vdrawn' })); const L = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); L.setAttribute('class', 'vlines'); L.setAttribute('viewBox', '0 0 390 640'); L.setAttribute('preserveAspectRatio', 'none'); stage.append(L, h('div', { class: 'vflash' })); r.prepend(stage); vst.key = null; }
@@ -853,7 +863,7 @@ function vnStage(r, lastFace, P) {
   const bgk = S.scene.n + '|' + code + '|' + (E.bgFor(S, code, min, day) || {}).src; const bg = stage.querySelector('.vbg');
   if (vst.key !== bgk) { const newScene = !vst.key || vst.key.split('|')[0] !== String(S.scene.n); vst.key = bgk; bg.innerHTML = placeHTML(code, min, day); if (newScene) { for (const sl of vst.slots) { sl.id = null; sl.shot = null; sl.el.className = 'vfig s-gone'; } vnCard(); } }
   stage.classList.toggle('neon', NEON.has(code) && (min % 1440 >= 1140 || min % 1440 < 300));
-  const cv = stage.querySelector('.vamb'); if (mo) requestAnimationFrame(() => AMB.set(cv, ambKinds(code, min, day))); else AMB.stop();
+  const cv = stage.querySelector('.vamb'); const vk = mo ? vidKind(code, min, day) : null; vfxVideo(stage, vk); if (mo) requestAnimationFrame(() => AMB.set(cv, ambKinds(code, min, day).filter((k) => k !== vk))); else AMB.stop();
   const prop = stage.querySelector('.vprop'); const cat = G_PROP.mochi && G_PROP.mochi.places.includes(code) && E.placeOpen(code, day, min) && !S.scene.heat && GAME.sprites && GAME.sprites.mochi; if (cat) { const n = 1 + (day % 2); prop.src = `${GAME.artDir}mochi-o1-p${n}.webp`; prop.className = 'vprop on p' + n; } else prop.className = 'vprop';
   const drawn = stage.querySelector('.vdrawn'); drawn.innerHTML = ''; const old = stage.querySelector('.vclose'); if (old) old.remove();
   const goneAll = () => { for (const sl of vst.slots) { sl.el.className = 'vfig s-gone'; sl.shot = 'gone'; } stage.className = stage.className.replace(/\bsh-\w+/g, '').trim(); };
@@ -887,10 +897,11 @@ function typeIn(tx) { /* words fade in at reading speed; a tap shows the rest at
   const walk = (node) => { for (const c of [...node.childNodes]) { if (c.nodeType === 3) { const parts = c.textContent.split(/(\s+)/); const frag = document.createDocumentFragment(); for (const p of parts) { if (!p) continue; if (/^\s+$/.test(p)) frag.append(p); else { const sp = document.createElement('span'); sp.className = 'tw'; sp.style.animationDelay = (n++ * 0.045).toFixed(3) + 's'; sp.textContent = p; frag.append(sp); } } c.replaceWith(frag); } else if (c.nodeType === 1) walk(c); } };
   walk(tx); return n * 45 + 250; }
 function vnDraw() {
+  if (vn && vn.paras && vn.paras.length) lastPick = null;
   const r = vnRoot(); [...r.children].forEach((c) => { if (!c.classList.contains('vstage') && !c.classList.contains('vcard')) c.remove(); }); r.classList.remove('choosing'); r.classList.toggle('rm', !motionOn());
   const P = vn.paras[vn.i] || { id: null, html: '', raw: '' }; const sp = P.id; let lastFace = null; for (let k = vn.i; k >= 0; k--) { const q = vn.paras[k]; if (q && q.id && q.id !== 'yash' && (ART.has(q.id) || (isX(q.id) ? E.extraSprite(S, (XL[q.id] || {}).ex, 'neutral') : S.scene.here.includes(q.id) && E.sideSprite(S, q.id, 'neutral')))) { lastFace = q.id; break; } }
   vnStage(r, lastFace, P);
-  const atEnd = vn.i >= vn.paras.length - 1; const col = sp ? colorOf(sp) : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr'), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
+  const atEnd = vn.i >= vn.paras.length - 1; const col = sp ? colorOf(sp) : null; const prevP = vn.i > 0 ? vn.paras[vn.i - 1] : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr') + (prevP && prevP.id === P.id ? ' same' : ' swap') + (atEnd ? ' last' : ''), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
   const tx = h('div', { class: 'vtext prose' }); tx.innerHTML = P.html.replace(/<span class="who">.*?<\/span>/, '');
   if (P.txt) { const T = P.txt; box.classList.add('texted'); box.style.setProperty('--c', famColor(T.name) || colorOf(T.who)); box.append(h('div', { class: 'vphone' + (T.dir === 'out' ? ' out' : ''), onclick: (ev) => { ev.stopPropagation(); threadView(T.tid); } }, h('div', { class: 'vph-h' }, ic('phone'), T.dir === 'out' ? `You → ${T.name}` : T.name, h('span', { class: 'vph-o' }, 'open')), h('div', { class: 'vph-b' }, tx))); }
   else if (sp && (GAME.chars[sp] || (GAME.kin || {})[sp] || isX(sp))) { const mood = P.mood || ''; const fm = mood || E.guessMood(P.raw) || 'neutral'; box.append(h('div', { class: 'vrow' }, vnFace(sp, fm), h('div', { class: 'vbody' }, h('div', { class: 'vhead' }, h('span', { class: 'vname' }, sp === 'yash' ? 'You' : nameOf(sp)), P.th ? h('span', { class: 'vmoodtag' }, 'thinking') : null), P.act ? h('div', { class: 'vact' }, P.act) : null, tx))); }
@@ -942,6 +953,20 @@ function closeCard() { const c = $('.cardov'); if (c) c.remove(); }
 function confirmCard(q, yes) { card('Are you sure?', q, [['Yes', () => { closeCard(); yes(); }], ['Cancel', closeCard]]); }
 function toast(t) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = h('div', { class: 'toast', role: 'status' }, t); document.body.append(d); setTimeout(() => d.remove(), 4200); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('.sheet')) closeSheet(); } });
+/* ---------- r2.2.1c Polish: textures, press ripple, a light tap on phones, keys on desktop, drag a sheet down to close ---------- */
+function applyUiArt() { for (const k of ['tex-panel', 'tex-grain', 'tex-paper', 'tex-title']) { const u = uaURL(k); if (u) document.documentElement.style.setProperty('--' + k, `url("${u}")`); } }
+document.addEventListener('error', (e) => { const t = e.target; if (t && t.dataset && t.dataset.ic && t.parentNode) t.replaceWith(icSvg(t.dataset.ic, (t.getAttribute('class') || '').replace(/\b(i|ri)\b/g, '').trim())); }, true);
+const RIPPLE = '.opt,.vopt,button.primary,.slot button,.wmap .mact,.wmap .mwho button,.grid3 button,.cardbox button,.seg button,.tabseg button';
+document.addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest && e.target.closest('button'); if (!b || b.disabled || !b.matches(RIPPLE) || !S || !motionOn()) return; const r = b.getBoundingClientRect(); const d = Math.max(r.width, r.height) * 2.2; const s = document.createElement('span'); s.className = 'rip'; s.setAttribute('aria-hidden', 'true'); s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; b.append(s); setTimeout(() => s.remove(), 650); if (b.matches('.opt,.vopt') && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
+document.addEventListener('keydown', (e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; const t = e.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.isContentEditable)) return; if (!vn || !$('.vn') || $('.sheet') || $('.cardov') || $('.vpop') || $('.wmap')) return;
+  if (/^[1-9]$/.test(e.key)) { const o = [...document.querySelectorAll('.vn .vchoices .vopt:not(.vx):not(.off)')][+e.key - 1]; if (o && !o.disabled) { e.preventDefault(); o.click(); } return; }
+  if (e.key === ' ' || e.key === 'ArrowRight' || (e.key === 'Enter' && !(t && t.tagName === 'BUTTON'))) { e.preventDefault(); vnTap(); }
+  else if (e.key === 'ArrowLeft' && vn.i > 0 && vn.paras) { e.preventDefault(); vn.revealEnd = 0; vn.i--; vnDraw(); } });
+let sdrag = null; /* one drag at a time; listeners added once */
+function sheetDrag(s) { const si = s.querySelector('.sheet-in'); if (!si) return; for (const el of si.querySelectorAll(':scope > .grab, :scope > .head')) { el.style.touchAction = 'none'; el.addEventListener('pointerdown', (e) => { if (e.button > 0 || (e.target.closest && e.target.closest('button')) || si.scrollTop > 2) return; sdrag = { s, si, y0: e.clientY, id: e.pointerId, dy: 0 }; }); } }
+window.addEventListener('pointermove', (e) => { const d = sdrag; if (!d || e.pointerId !== d.id) return; if (!d.s.isConnected) { sdrag = null; return; } d.dy = Math.max(0, e.clientY - d.y0); if (d.dy > 4) { d.si.style.transition = 'none'; d.si.style.transform = `translateY(${d.dy}px)`; d.s.style.setProperty('--drag', Math.min(1, d.dy / 260).toFixed(3)); } }, { passive: true });
+const sdragEnd = () => { const d = sdrag; if (!d) return; sdrag = null; if (!d.s.isConnected) return; if (d.dy > 90) { d.si.style.transition = 'transform .2s cubic-bezier(.4,0,1,1)'; d.si.style.transform = 'translateY(110%)'; d.s.style.setProperty('--drag', '1'); setTimeout(() => { if (d.s.isConnected) closeSheet(true); }, 190); } else { d.si.style.transition = ''; d.si.style.transform = ''; d.s.style.removeProperty('--drag'); } };
+window.addEventListener('pointerup', sdragEnd); window.addEventListener('pointercancel', sdragEnd);
 
 return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, notebookSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML };
 })();
