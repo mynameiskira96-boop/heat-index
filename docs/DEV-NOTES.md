@@ -75,7 +75,8 @@ As v28. **r2.1.6 and r2.1.7 add no top-level field** (`ADDED` unchanged). r2.1.7
 - Reader: one extra quick call (~700 tokens) only when its answer is unclear. No other new calls.
 
 ## 6. Enforcement
-As v28, plus **r2.1.6:** H6-S01…S17, H6-LAW1/2, H6-PERF1/2/3 (24 tests built from the Codex reproductions; all 24 failed on r2.1.5b). Mutants **M300–M325** (one per new safeguard, each names its test). **r2.1.7:** H7-ST1/3/4/5/6/7, H7-R01/R03/R04/R04b/R05/R06/R07/R08/R09/R10/R11/R12, H7-RG1/RG8 (21 tests; all failed on r2.1.6). Mutants **M326–M357**. Adjusted to intended behaviour: PB-03 (+ presence case for M187), R2-08, J25c, J26c. Patterns moved: M07, M21b, M22, M37, M53. Adjusted to intended behaviour: J21h (incomplete reader answer = failure), SC-11b ("Tested last month" affirms), SC-01a (asserts the named reason), F3 (charged-only world interlude, named reason), J20c (a quote she never said), V-05 (assertion, not TypeError), J22b (QA-0).
+As v28, plus **r2.1.6:** H6-S01…S17, H6-LAW1/2, H6-PERF1/2/3 (24 tests built from the Codex reproductions; all 24 failed on r2.1.5b). Mutants **M300–M325** (one per new safeguard, each names its test). Adjusted to intended behaviour: J21h (incomplete reader answer = failure), SC-11b ("Tested last month" affirms), SC-01a (asserts the named reason), F3 (charged-only world interlude, named reason), J20c (a quote she never said), V-05 (assertion, not TypeError), J22b (QA-0).
+**r2.1.7:** H7-ST1/3/4/5/6/7, H7-R01/R03/R04/R04b/R05/R06/R07/R08/R09/R10/R11/R12, H7-RG1/RG8 (21 tests; all failed on r2.1.6). Mutants **M326–M357**. Adjusted to intended behaviour: PB-03 (+ presence case for M187), R2-08, J25c, J26c. Patterns moved: M07, M21b, M22, M37, M53.
 
 ## 7. Content built / not built
 As v28.
