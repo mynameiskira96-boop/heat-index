@@ -21,28 +21,13 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.2.1c): independent production check
-The owner is about to play r2.2.1c on a phone. Decide whether it is fit to play, and say so on the report's first line: **GO**, **GO WITH NOTES** or **NO-GO**, with the reasons.
-
-**Rerun after PC-01 (your first report, NO-GO):** confirmed, and the game itself was not stuck. The May simulator predated the r2.1 map: at the first free-map turn (Day 31, 13:50, map open with Talk / Study / Wait) it found no menu button and stopped. r2.2.1b stops the same way. Fixed in the simulator only (`qa/flow-sim-may.js`: on the map it sleeps when it can, otherwise waits, like a player letting the day pass). The April simulator now exits 1 on errors. `npm run sims` runs all three and prints `SIMS PASS`. The game page did not change (same sha256). Please re-check that the fix is a fair stand-in for a player and doesn't hide a real stall, then do Parts 1–2 in full.
-
-**Part 1. Release integrity (confirm by running):**
-- `node tools/prepare-art.js && cd hi && npm install && npm run build` prints the sha256 in `BUILD-IDENTITY.md` (`c1bc8d57…`); `hi/releases/heat-index-r2.2.1c.html` is byte-identical to the build.
-- `npm run check`, then `npm run gate` on Node 22 **and** Node 24: expect 351/351 tests, 405/405 mutants, baseline r2.2.1b PASS both ways. Quote `env` and any `mutantProblems` from `hi/qa/last-gate.json` on failure.
-- `npm run sims` (April + May weekly + May daily) exits 0 and prints `SIMS PASS`; both May runs end at `releaseEnd` (Day 61).
-
-**Part 2. The r2.2.1c change (UI only; `git show HEAD -- hi/src`).** The claim is that the engine, the safety checks, prompts and the save format are untouched. Verify:
-- No engine, safety or save path changed, except `G.uiArt = {}` and `G.titleBg` in `game-data.js` and the `ui-*` rule in `build.js`.
-- **Input paths cannot bypass anything.** Number keys 1–9, Space/Enter/arrow keys (`keydown` near the end of `ui.js`), the press ripple and the sheet drag must not choose a greyed-out (`.off`) or disabled option. They must not act behind an open sheet, card, popup or the map, must not fire twice for one press, and must not start a turn while one is running (`busy`). Check that typing in the phone or the type box never triggers them.
-- **Choice echo** (`lastPick`): it shows only the player's own choice or typed text; it never shows text the checks rejected; it is cleared when new story text plays.
-- **Rendered-art slots** (`uaURL`, `ic`/`icSvg`, `vidKind`/`vfxVideo`/`loopVideo`, `applyUiArt`): file names come only from the build's art folder. A missing or failing file falls back cleanly (icons to the drawn icon, videos removed). Nothing loads from outside the page (ENGINE-BASELINE §1). Videos are muted, pause when the page is hidden, and are off under Reduce Motion and the in-game Motion setting.
-- **Leaks and cost on long sessions:** global listeners are added once (`sdrag`, pointer, key, visibility). Sheets, ripples, stickers and videos are removed. No timers or animation loops survive closing the VN. Note anything that would get slower after hours of play.
-- **Mobile:** iPhone Safari and Android Chrome at 393×739 and 360×740. Check `:has()`, individual `scale`/`translate`, `backdrop-filter`, `color-mix`, the pointer-capture-free drag (with `touch-action:none` on the sheet header), `inert` + the focus trap, and safe-area insets. List what would break or look wrong, by browser version.
-- **Accessibility:** contrast ≥ 4.5:1 for the new text (nameplate, `.wpick`, number hints, capsule labels), focus visible on choices, `aria` on new controls. Reduce Motion leaves no running decorative animation.
-
-**Part 3 (optional, if time):** the earlier r2.2.1 recheck. Read `docs/REVIEW-r2.2.1.md` and mark each r2.2-review ID FIXED / PARTIAL / NOT FIXED / DEFERRED, as before.
-
-List false positives with the input. Mark each finding **confirmed** (you ran it) or **suspected** (from reading only).
+## This pass (r2.2.1d): recheck of your production check
+Your second report (GO WITH NOTES on r2.2.1c) raised PC-02…PC-07. All six are fixed in **r2.2.1d** (this snapshot; `git diff HEAD~1 -- hi/src` shows the change). Each fix has a test (H12-PC02…PC07) that fails on `hi/releases/heat-index-r2.2.1c.html` and passes on the build, and a mutant per safeguard (M426–M434).
+1. Verify as before: the build sha256 matches `BUILD-IDENTITY.md`; `npm run check`, then `npm run gate` on Node 22 and 24 (expect 356/356, 414/414, baseline r2.2.1c PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. Rerun your `prod2-browser.js` against `dist/heat-index-r2.2.1d.html` (Chromium and WebKit). For each of PC-02…PC-07, report **FIXED / PARTIAL / NOT FIXED**, with the evidence.
+3. Look for regressions the fixes could cause: anything left `inert` after a card or popup closes, by any path (card replaced by a card, card + sheet, popup + Auto, popup + VN close, a turn finishing while the popup is open). Any key that no longer works when it should. Video handling when motion comes back on.
+4. If you have time, do the parts of your previous pass you didn't reach (anything not covered above).
+Report's first line: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)
 Correctness of the rule engine and save compatibility; ways a check can be skipped; dead or duplicated code; test/mutant coverage gaps (`hi/qa/run-qa.js`); performance on long saves; anything that would block r2.2 "Bonds and growth" (DEV-NOTES §10).

@@ -849,8 +849,8 @@ button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px
 .vpips i.on{box-shadow:0 0 8px var(--c)}
 .vnext{filter:drop-shadow(0 0 6px var(--c))}
 .vbox.last .vnext{display:none}
-.vctrl{gap:0;padding:2px;border-radius:999px;background:rgba(12,8,14,.5);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.13);box-shadow:0 8px 22px -12px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
-.vctrl .x{background:none;border:0;border-radius:999px;font-weight:650;font-size:.74rem;letter-spacing:.02em;padding:.2rem .7rem;color:rgba(244,236,239,.88)}
+.vctrl{gap:0;padding:2px;border-radius:999px;background:rgba(12,8,14,.74);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.13);box-shadow:0 8px 22px -12px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)}
+.vctrl .x{background:none;border:0;border-radius:999px;font-weight:650;font-size:.74rem;letter-spacing:.02em;padding:.2rem .7rem;color:#f7f0f3}
 .vctrl .x+.x{box-shadow:-1px 0 0 rgba(255,255,255,.1)}
 .vctrl .x:hover{background:rgba(255,255,255,.07)}
 .vctrl .x:active{transform:scale(.93)}
@@ -955,7 +955,7 @@ button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px
 .slot .num{box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 .slots > *{animation:sIn .55s var(--snap) both}.slots > :nth-child(2){animation-delay:.07s}.slots > :nth-child(3){animation-delay:.14s}.slots > :nth-child(4){animation-delay:.21s}
 /* motion off: the in-game setting and the phone's Reduce Motion */
-body.nomotion :is(.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.rip,.vcard .lb),body.nomotion :is(.resume,.cardbox button.primary)::after,body.nomotion .vwait::after,.vn.rm :is(.vbox,.vname,.vface,.vopt,.wpick){animation:none!important}
+body.nomotion :is(.hero .kimg.kb,.rain,.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.rip,.vcard .lb),body.nomotion :is(.resume,.cardbox button.primary)::after,body.nomotion .vwait::after,.vn.rm :is(.vbox,.vname,.vface,.vopt,.wpick){animation:none!important}
 @media (prefers-reduced-motion: reduce){.hero .kimg.kb,.vbox,.vbox::before,.vname,.vface,.vopt,.wpick,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.vcard .lb,:is(.resume,.cardbox button.primary)::after,.vwait::after{animation:none!important}}
 /* panel grain layers (art/ui-tex-grain.webp, generated; UI panels only) */
 .vchoices{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(18,13,20,.84),rgba(12,9,14,.97) 46px)}
