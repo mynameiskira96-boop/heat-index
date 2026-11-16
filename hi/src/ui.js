@@ -1,0 +1,912 @@
+/* HEAT INDEX UI controller (r1.1 "Thermal" UI). Turn logic unchanged from r1; drawing, screens and sheets rebuilt. */
+const UI = (() => {
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') el.className = v; else if (k === 'style') el.setAttribute('style', v); else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); return el; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let S = null, busy = false, ctl = null, caps = { viewer: false }, menu = null, storyLimit = 120, turnBase = null, curBase = null; // r2.0.14 (A-10): the state before the player's choice, so a failed turn undoes the choice too
+const U = GAME.ui || {};
+
+/* ---------- icons (inline SVG, stroke) ---------- */
+const ICONS = {
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  wit: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  hands: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 5 16l-1.4-3a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
+  nerve: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  slice: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2.5c-.6 1 .6 2 0 3M12 2.5c-.6 1 .6 2 0 3"/>',
+  story: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  heat: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6.5-4-10-2 1.5-3 3.5-3 5.5C10.5 9 9.5 8 9 6.5 6.5 8.5 5 11.5 5 15a7 7 0 0 0 7 7z"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  journal: '<path d="M6 3h11a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1zM5 17a2 2 0 0 1 2-2h12M9 7h6M9 10.5h4"/>',
+  phone: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/>',
+  undo: '<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  menu: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  yen: '<path d="M6 3l6 8 6-8M12 11v10M7.5 13h9M7.5 16.5h9"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  rise: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v4M5.6 9.6l1.4 1.4M18.4 9.6 17 11M2 22h20"/>',
+  dusk: '<path d="M3 17h18M7 17a5 5 0 0 1 10 0M5 21h14M12 3v4M9.5 5.5 12 8l2.5-2.5"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  type: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/>',
+  stop: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V5.5a1.5 1.5 0 0 1 3 0V13M17 8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4 15.5a1.5 1.5 0 0 1 2.3-2L8 15"/>',
+  wave: '<path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2"/><path d="M2 17c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2" opacity=".5"/>',
+  hour: '<path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 2-2 3.5-5 4.5"/>',
+  bed: '<path d="M3 18V7M3 13h18v5M21 13a4 4 0 0 0-4-4h-6v4M7 11a1.5 1.5 0 1 0 0-.01"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  quest: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  rewind: '<path d="M11 18 4 12l7-6zM20 18l-7-6 7-6z"/>',
+  hold: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  book: '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/>',
+  save: '<path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/>',
+  quit: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
+  shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  door: '<path d="M5 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M13.5 12h.01"/>',
+  cake: '<path d="M4 21h16v-8H4zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 13V9M12 6.5c-.8-1 .2-2.2 0-3.5 1.4 1 1.6 2.6 0 3.5z"/>',
+  rain: '<path d="M7 15a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.5 3.5 0 0 1 17.5 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  send: '<path d="M4 12 20 4l-4 16-4-7zM12 13l8-9"/>',
+  chev: '<path d="M15 5l-7 7 7 7"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
+  mapi: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>'
+};
+function ic(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[name] || ICONS.spark; return s; }
+const icH = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
+const TAGICON = { text: 'phone', heart: 'heart', wit: 'wit', hands: 'hands', nerve: 'nerve', slice: 'slice', story: 'story', heat: 'heat', romance: 'heart' };
+
+/* ---------- names & colours ---------- */
+function colorOf(id) { const c = GAME.chars[id]; if (U.colors && U.colors[id]) return U.colors[id]; const k = (GAME.kin || {})[id]; if (k) return famColor(k.name) || 'var(--c-fam)'; if (!c) return 'var(--c-npc)'; if ((U.family || []).includes(id)) return 'var(--c-fam)'; if (c.role === 'antagonist') return 'var(--c-shadow)'; if (c.role === 'ally') return 'var(--c-ally)'; return 'var(--c-npc)'; }
+function nameOf(id) { if (/^x:/.test(id || '')) return (XL[id] || {}).label || 'Someone'; const c = GAME.chars[id]; if (!c) return ((GAME.kin || {})[id] || {}).name || ''; if (c.knownAs && id !== 'yash') return 'Stranger'; if (U.short && U.short[id]) return U.short[id]; return c.name.split(' ')[0]; }
+const initial = (id) => (nameOf(id).replace(/^(Mr\.|Mrs\.|Prof\.|Coach|Grandma|The)\s+/, '')[0] || '?').toUpperCase();
+const av = (id, cls) => h('span', { class: 'av' + (cls ? ' ' + cls : ''), style: `--c:${colorOf(id)}`, 'aria-hidden': 'true' }, initial(id));
+function idByFirst(first) { return Object.keys(GAME.chars).find((k) => GAME.chars[k].name.split(' ')[0] === first && !GAME.chars[k].knownAs) || null; }
+const yen = (n) => '¥' + Number(n || 0).toLocaleString('en-US');
+const phaseIcon = (min) => { const m = ((min % 1440) + 1440) % 1440; return m >= 300 && m < 600 ? 'rise' : m < 1020 && m >= 600 ? 'sun' : m >= 1020 && m < 1170 ? 'dusk' : 'moon'; };
+
+/* ---------- formatting ---------- */
+function inline(t) { // t is already escaped
+  return t.replace(/\*([^*\n]{1,240})\*/g, '<em>$1</em>');
+}
+function quoteSpans(t) { return t.replace(/(&quot;[^]*?&quot;|“[^”]*”)/g, '<span class="q">$1</span>'); }
+function fmtProse(t, md) {
+  const seen = {}; let cb = false;
+  return esc(t || '').split(/\n{1,}/).filter((p) => p.trim()).map((p) => {
+    if (/^◇\s*INTERLUDE/.test(p)) return `<p class="ih">${icH('moon')}${p.replace(/^◇\s*/, '')}</p>`;
+    if (/^\s*~/.test(p)) return `<p class="th">${inline(p.replace(/^\s*~\s*/, ''))}</p>`; // r2.0.11: Yash's thought
+    { const t = /^\s*(&gt;&gt;|&lt;&lt;)\s*(\w+)\s*:\s*(.+)$/.exec(p); if (t) { const nm0 = nameOf(t[2].toLowerCase()) || t[2]; return `<p class="txt${t[1] === '&lt;&lt;' ? ' out' : ''}"><span class="who">${icH('phone')}${t[1] === '&lt;&lt;' ? 'You → ' + esc(nm0) : esc(nm0)}</span>${inline(t[3])}</p>`; } } // r2.0.12: a text on the phone
+    p = p.replace(/^\{npc(?::\w*)?\}\s*([^&*|]{1,40}?)\s*\|\s*/, (all, lb) => `{npc}<b class="npcl">${lb}</b> `); // r2.0.12: a stranger's label
+    const m = /^\{(\w+)\}\s*/.exec(p); let body = p;
+    if (!m) return `<p>${inline(body.replace(/\{(\w+)\}\s*/g, ''))}</p>`;
+    const id = m[1], c = GAME.chars[id], kin = (GAME.kin || {})[id]; body = inline(body.slice(m[0].length).replace(/\{(\w+)\}\s*/g, ''));
+    const col = kin ? famColor(kin.name) : colorOf(id), nm = kin ? kin.name : c ? ((U.chatName && U.chatName[id]) || nameOf(id)) : '';
+    if (kin || (U.family || []).includes(id)) return `<p class="dl chat" data-w="${id}" style="--c:${col}"><span class="who">${esc(nm)}</span><span class="bub">${body.replace(/^&quot;|&quot;$/g, '')}</span></p>`;
+    let mood = ''; if (E.hasSprites(id)) { seen[id] = (seen[id] || 0) + 1; const hit = (md || []).find((x) => x[0] === id && x[2] === seen[id]); mood = hit ? hit[1] : (E.guessMood(p.slice(m[0].length)) || FMAP[moodOf(id)] || 'neutral'); }
+    const beat = mood && !cb && hitClose(mood) ? (cb = true) : false;
+    return `<p class="dl" data-w="${id}" style="--c:${col}"${mood ? ` data-m="${mood}"` : ''}${beat ? ' data-cb="1"' : ''}>${nm ? `<span class="who">${ART.has(id) && !(c.knownAs && id !== 'yash') ? `<img class="mini" src="${miniURL(id, mood)}" alt="">` : ''}${esc(nm)}</span>` : ''}${quoteSpans(body)}</p>`;
+  }).join('');
+}
+function cutAtSentence(txt, n) { const re = /[.!?…]["”’)\]]*(\s+|$)|\n/g; let m, last = 0, count = 0; const ends = []; while ((m = re.exec(txt))) { if (m.index + m[0].length > txt.length - 1 && !/\s$/.test(m[0]) && m[0] !== '\n') break; ends.push(m.index + m[0].length); } return ends; }
+function parseOpt(text) { const m = /^\[(\w+)\]\s*([^]*?)(?:\s*\(([^()]{1,24})\))?\s*$/.exec(text || ''); return m ? { tag: m[1], text: m[2], tone: m[3] || '' } : { tag: '', text: text || '', tone: '' }; }
+
+/* ---------- persistence ---------- */
+let trimWarned = false; let cloudSkips = 0;
+try { document.addEventListener('visibilitychange', () => { if (document.hidden && cloudSkips && S) persist(true); }); window.addEventListener('pagehide', () => { if (cloudSkips && S) persist(true); }); } catch (e) {}
+async function persist(force) { /* r2.0.16 (A-24): the device copy every choice; the cloud every third choice, at every scene or day end, and when the page is hidden */
+  if (!S) return; try { localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); if (dv.trimmed && !trimWarned) { trimWarned = true; toast('Device storage is full, so older undo points stay only in your cloud save. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
+  const due = force || cloudSkips >= 2 || !S.scene.open || S.flow !== 'menu' || S.scene.kind === 'hub';
+  if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
+  drawTabs();
+}
+function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]]); }
+
+/* ---------- screens ---------- */
+function screen(name) { document.body.dataset.screen = name; window.scrollTo(0, 0); }
+async function boot() {
+  try { if (!localStorage.getItem('hi:adult')) return gate(); } catch (e) {}
+  title();
+}
+function gate() {
+  screen('gate'); const app = $('#app'); app.innerHTML = '';
+  app.append(h('section', { class: 'gate' }, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, 'Tokyo, April 2026 to April 2027'),
+    h('p', { class: 'lede' }, 'An interactive romance for adults, with explicit sexual content between consenting adults, a crime thread, and real consequences. Every scene is written live with your own Claude account.'),
+    h('button', { class: 'primary wide', onclick: () => { try { localStorage.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
+}
+async function title() {
+  vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
+  const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt();
+  const wrap = h('section', { class: 'title' }, hero, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
+  const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
+  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, 'Release ' + APPV)));
+  app.append(wrap);
+  if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
+  if (!caps.viewer || !caps.sample) list.before(h('div', { class: 'note warn' }, caps.viewer ? 'This view can\'t reach Claude, so scenes can\'t be written. Allow Claude for this page when asked, or open it from your claude.ai link.' : 'Open this game from its claude.ai link (in Safari or any browser) so scenes can be written and saved to your account.'));
+  else if (!caps.db) list.before(h('div', { class: 'note' }, 'Cloud saves are unavailable in this view; progress is kept on this device only. Make backups.'));
+  const info = await IO.slotInfo(); list.innerHTML = '';
+  let last = 0; try { last = +localStorage.getItem('hi:last') || 0; } catch (e) {}
+  if (last && info[last]) list.prepend(h('button', { class: 'primary wide resume', onclick: () => cont(last) }, ic('play'), `Continue: Day ${info[last].day}, ${((GAME.places[info[last].place] || {}).name || '')}`));
+  for (const k of [1, 2, 3]) { const i = info[k]; list.append(h('div', { class: 'slot' + (i ? ' full' : '') }, h('span', { class: 'num' }, String(k)),
+    h('div', { class: 'meta' }, h('b', {}, i ? `Day ${i.day}, ${E.fmtDate(i.day)}` : 'Empty slot')), h('div', { class: 'muted small' }, i ? ((GAME.places[i.place] || {}).name || '') : 'Start a new story here.'),
+    h('div', { class: 'acts' }, i ? h('button', { class: 'primary', onclick: () => cont(k) }, ic('play'), 'Continue') : null, h('button', { onclick: () => i ? confirmCard(`Start over in slot ${k}? The game saved there will be deleted.`, async () => { await IO.deleteSlot(k); setup(k); }) : setup(k) }, i ? 'New game' : 'Start a new game')))); }
+}
+function setup(slot) {
+  screen('setup'); const app = $('#app'); app.innerHTML = ''; const set = { voice: '2p', burn: 'Standard' };
+  const choice = (key, label, opts, hint) => h('div', { class: 'choicebox' }, h('h3', {}, label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { 'aria-pressed': set[key] === v ? 'true' : 'false', onclick: (e) => { set[key] = v; const b0 = e.currentTarget; b0.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === b0 ? 'true' : 'false')); } }, t))), hint ? h('p', { class: 'hint' }, hint) : null);
+  app.append(h('section', { class: 'setup' }, h('h1', { class: 'mark', style: 'font-size:2.6rem' }, 'New game'), h('p', { class: 'tagline' }, `Slot ${slot}. You can change all of this later from the menu.`),
+    choice('voice', 'How the story talks to you', [['2p', 'You (2nd person)'], ['3p', 'He (3rd person)']]),
+    choice('burn', 'Burn', [['Slow', 'Slow'], ['Standard', 'Standard'], ['Hot', 'Hot']], 'How soon charged moments are offered. It never overrides anyone\'s willingness.'),
+    h('div', { class: 'row' }, h('button', { onclick: title }, 'Back'), h('button', { class: 'primary', style: 'flex:1', onclick: () => start(slot, set) }, 'Board the Skyliner'))));
+}
+async function start(slot, set) {
+  S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
+  render(); const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); await runTurn('scene', { choice: 'begin the scene' });
+}
+async function cont(slot) { const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]]); S = E.load(s); render(); resume(); }
+function resume() {
+  if (S.pending) return card('Finish writing this turn', 'Your last choice was saved, but its scene wasn\'t finished. Write it now?', [['Write it now', () => { closeCard(); runTurn(S.pending.kind, S.pending.action); }], ['Not now', () => { closeCard(); showFlow(); }]]); // A-22: Not now shows the story and choices
+  showFlow();
+}
+
+/* ---------- play screen ---------- */
+function render() {
+  screen('play'); const app = $('#app'); app.innerHTML = '';
+  app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
+  drawTabs(); drawBar();
+}
+function unread() { if (!S) return 0; let seen = 0; try { seen = +localStorage.getItem('hi:seen:' + S.slot) || 0; } catch (e) {} return Math.max(0, S.msgs.filter((m) => m.from !== 'yash').length - seen); }
+function markRead() { try { localStorage.setItem('hi:seen:' + S.slot, String(S.msgs.filter((m) => m.from !== 'yash').length)); } catch (e) {} }
+function drawTabs() {
+  const t = $('#tabs'); if (t && S) fillTabs(t); const d = $('.vn .vdock'); if (d && S) fillTabs(d);
+}
+function fillTabs(t) { t.innerHTML = ''; const n = unread() + chatUnread();
+  const tab = (key, icon, label, fn, extra) => h('button', { onclick: fn, 'data-tab': key, 'aria-label': label + (extra ? ` (${extra} new)` : '') }, ic(icon), label, extra ? h('span', { class: 'badge' }, String(extra)) : null);
+  t.append(tab('people', 'people', 'People', statusSheet), tab('journal', 'journal', 'Journal', journalSheet), tab('phone', 'phone', 'Phone', phoneSheet, n), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); }
+function drawBar() {
+  const b = $('#bar'); if (!b || !S) return; const p = GAME.places[S.scene.place]; const slot = E.slotOf(S.clock.min);
+  b.dataset.heat = String(Math.min(2, S.scene.heat || 0));
+  const pips = h('span', { class: 'pips', title: 'Parts of the day: morning, afternoon, evening, night', 'aria-label': `Time of day: ${{ M: 'morning', A: 'afternoon', E: 'evening', N: 'night' }[slot] || ''}` }, GAME.cal.slotOrder.map((k) => h('i', { class: k === slot ? 'now' : (S.today.played || []).includes(k) ? 'on' : '' })));
+  b.innerHTML = '';
+  b.append(h('div', { class: 'r1' }, h('span', { class: 'phase' }, ic(phaseIcon(S.clock.min))), h('span', {}, E.hhmm(S.clock.min)), h('span', { class: 'grow muted', style: 'font-weight:600' }, `Day ${S.clock.day}, ${E.fmtDate(S.clock.day)}`), h('span', { class: 'yen', title: 'Purse' }, yen(S.yash.purse))),
+    h('div', { class: 'r2' }, ic('pin'), h('span', { class: 'grow pl' }, p ? p.name : ''), pips, h('button', { class: 'snd', 'aria-label': SND.live ? 'Turn ambient sound off' : 'Turn ambient sound on', onclick: toggleSound }, ic(SND.live ? 'sound' : 'mute'))));
+  if (SND.live) SND.set(soundKind());
+  document.documentElement.style.setProperty('--fs', { S: '16px', M: '18px', L: '20px' }[S.set.text] || '18px');
+  requestAnimationFrame(() => document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px')); document.body.classList.toggle('nomotion', S.set.motion === false);
+}
+const isOpener = (e) => e && (e.kind === 'scene' || e.kind === 'hub') && /^(begin the scene|open the hub)$/.test(e.choice || '');
+function sceneMeta(i) { // place name for the scene starting at log index i, from the wrap line that closes it
+  for (let j = i + 1; j < S.log.length; j++) { const x = S.log[j]; if (x.kind === 'status') { const pl = (x.text.split('\n')[0].split(' | ')[1] || '').trim(); return { place: pl, code: placeByName(pl), live: false }; } if (isOpener(x)) break; }
+  const p = GAME.places[S.scene.place]; return { place: p ? p.name : '', code: S.scene.place, title: S.scene.title, live: true };
+}
+function sceneHead(e, i) {
+  const hub = e.kind === 'hub'; const m = hub ? { place: 'Free time' } : sceneMeta(i);
+  const code = hub ? (i >= S.log.length - 1 ? S.scene.place : null) : m.code;
+  return h('div', { class: 'scenehead' + (code ? ' has-art' : '') }, code ? artEl(code, e.min || 0, e.d || S.clock.day) : null, h('div', { class: 'when' }, ic(phaseIcon(e.min || 0)), `Day ${e.d}, ${E.fmtDate(e.d)}, ${E.hhmm(e.min || 0)}`), h('h2', {}, hub ? 'What now?' : (m.place || 'A new scene')), m.title ? h('div', { class: 'ttl' }, m.title) : null);
+}
+function wrapCard(text) {
+  const lines = text.split('\n'); const head = lines[0].split(' | '); const tail = lines.find((l) => /^Purse /.test(l)) || '';
+  const mv = lines[1] && lines[1] !== '(no movement)' && !/^Purse /.test(lines[1]) ? lines[1].split(' · ') : [];
+  const extras = lines.filter((l, k) => k > 1 && l !== tail).join(' · ').split(' · ').filter(Boolean);
+  const rows = h('div', { class: 'chips' });
+  for (const m of mv) {
+    const r = /^(\S+) ([TDRX])?([▲▼])\s*(?:\((.*)\))?$/.exec(m.trim());
+    if (r) { const id = idByFirst(r[1]); const up = r[3] === '▲'; const good = r[2] === 'X' ? !up : up; const stat = r[2] ? (U.stat || {})[r[2]] : (id && GAME.chars[id].role === 'ally' ? 'Rapport' : ''); rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]}${stat ? ' ' + stat : ''}`, h('span', { class: good ? 'up' : 'dn' }, up ? '▲' : '▼'))); }
+    else rows.append(h('span', { class: 'chip' }, m));
+  }
+  for (const x of extras) { const q = /^◆\s*(\S+) step (\d+)/.exec(x); if (q) { const own = (U.questOwner || {})[q[1]]; rows.append(h('span', { class: 'chip', style: `--c:${own ? colorOf(own) : 'var(--honey)'}` }, ic('quest'), (U.questTitles || {})[q[1]] || 'A thread moved')); } else rows.append(h('span', { class: 'chip', style: '--c:var(--honey)' }, ic('star'), x.replace(/^★\s*/, ''))); }
+  const st = /Purse (¥[\d,]+) · Standing (\d) · Exposure (\d)/.exec(tail);
+  return h('div', { class: 'wrap-card' }, h('div', { class: 'top' }, h('span', {}, h('b', {}, 'Scene wrap'), ' ', (head[1] || '').trim()), h('span', {}, (head[0].split(' · ')[2] || '').replace(/\s*\(.*\)/, ''))),
+    mv.length || extras.length ? rows : h('div', { class: 'muted small' }, 'Nothing shifted between you and anyone this time.'),
+    st ? h('div', { class: 'stats' }, h('span', {}, 'Purse ', h('b', {}, st[1])), h('span', {}, 'Standing ', h('b', {}, st[2] + '/5')), h('span', {}, 'Exposure ', h('b', { style: +st[3] ? 'color:var(--warn)' : '' }, st[3] + '/3'))) : null);
+}
+function entryEl(e, i) {
+  if (e.kind === 'status') return wrapCard(e.text);
+  if (e.kind === 'phone') return h('div', { class: 'phonecard' }, ...e.items.map((x) => h('button', { class: 'pc-row', style: `--c:${famColor(x.who) || colorOf(x.id)}`, onclick: () => threadView(x.id) }, face(x.id, null, 'xs'), h('span', { class: 'pc-b' }, h('b', {}, threadName(x.id) + (x.who ? ' · ' + x.who : '')), h('span', { class: 'muted small pc-t' }, x.t)), x.n > 1 ? h('span', { class: 'badge in' }, String(x.n)) : null, ic('chev', 'flip'))));
+  if (e.kind === 'msg') { const fid = GAME.chars[e.from] ? e.from : GAME.chat.family; return h('div', { class: 'notif', style: `--c:${colorOf(fid)}` }, av(fid, 'sm'), h('div', {}, h('div', { class: 'from' }, ic('phone'), ' ', (GAME.kin && GAME.kin[e.from]) ? threadName(GAME.chat.family) + ' · ' + GAME.kin[e.from].name : (U.chatName && U.chatName[e.from]) || nameOf(e.from) || e.from), h('div', { class: 'txt' }, e.text))); }
+  if (e.kind === 'note') { const dm = /^End of Day (\d+)/.exec(e.text); const am = /^End of Arc/.test(e.text);
+    const mm = /^Morning, Day (\d+)/.exec(e.text); if (mm) return morningCard(+mm[1]);
+    if (dm) return diaryCard(+dm[1]);
+    if (dm || am) return h('div', { class: 'daycard' + (am ? ' arc' : '') }, h('div', { class: 'moon' }, ic(am ? 'star' : 'moon')), h('h3', {}, e.text.replace(/\.$/, '')), dm ? h('div', { class: 'muted small' }, E.fmtDate(+dm[1])) : null);
+    return h('div', { class: 'sysnote' }, ic('spark'), h('span', {}, e.text)); }
+  const frag = document.createDocumentFragment();
+  if (isOpener(e)) frag.append(sceneHead(e, i));
+  const d = h('article', { class: 'turn ' + e.kind });
+  if (e.kind === 'montage') d.append(h('div', { class: 'mhead' }, ic('cal'), `${E.fmtDate(e.from || e.d)} to ${E.fmtDate(e.to || e.d)}`));
+  if (e.kind === 'interlude') { const who = (/◇\s*INTERLUDE\s*[—-]\s*(\w+)/.exec(e.prose || '') || [])[1]; const id = who && idByFirst(who); if (id) d.style.setProperty('--c', colorOf(id)); }
+  if (e.choice && e.kind !== 'interlude' && !isOpener(e) && !/^begin/.test(e.choice)) { const o = parseOpt(e.choice); d.append(h('div', { class: 'you' }, h('span', {}, ic(TAGICON[o.tag.toLowerCase()] || 'chat'), o.text))); }
+  const p = h('div', { class: 'prose' }); p.innerHTML = fmtProse(e.prose, e.md); d.append(p); frag.append(d); return frag;
+}
+function addEntry(e) { S.log.push(e); if (e.prose) vnPlay(e); }
+function setMenu(nodes) { const m = $('#menu'); if (!m) return; m.innerHTML = ''; nodes.forEach((n) => m.append(n)); if (vn && vn.paras.length && vn.i >= vn.paras.length - 1 && !busy) vnDraw(); }
+function showFlow() {
+  drawBar(); drawTabs(); const last = [...S.log].reverse().find((x) => x.menu); if (S.mapOn && S.flow === 'closed' && !busy) { setMenu([]); return drawMap(); } mapClose();
+  if (!busy) { const lp = [...S.log].reverse().find((x) => x.prose); if (lp && (!vn || !vn.e || !S.log.includes(vn.e))) vnPlay(lp, false); } /* r2.0.9: after Continue or a save change, replay the scene from its first page */ // r2.0.6: VN never keeps text from an undone turn or another save
+  if (S.flow === 'closed') return setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
+  if (S.flow === 'dayEnd') return setMenu([h('button', { class: 'primary wide', onclick: nextDay }, ic('rise'), 'Next day')]);
+  if (S.flow === 'arcEnd') return setMenu([h('div', { class: 'note' }, 'Arc A, Fine Print, is complete. Next: Arc B, Closing Time (May and June).'), h('p', { class: 'muted small' }, 'From May the story can move a week at a time: weekends, holidays, fixed dates, plans and one weekday you pick are played; the other days pass in a short summary where you choose what Yash focuses on. You can change this any time in Menu.'), h('button', { class: 'primary wide', onclick: () => arcContinue('week') }, ic('cal'), 'Weekly (recommended)'), h('button', { class: 'wide', onclick: () => arcContinue('day') }, ic('rise'), 'Day by day')]);
+  if (S.flow === 'releaseEnd') { if (S.clock.day + 1 <= (GAME.cal.playableTo || 1e9)) { S.flow = 'dayEnd'; return showFlow(); } return setMenu([h('div', { class: 'note' }, 'That\'s May. June, the rest of Arc B (Closing Time), arrives in the next release. Your game is saved and will carry on from here.'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); }
+  if (last) drawMenu(last.menu); else setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
+}
+const XICON = { R: 'eye', T: 'type', L: 'wave', F: 'star', S: 'stop', W: 'hour', Z: 'bed' };
+function drawMenu(m) {
+  menu = m; const nodes = [];
+  if (m.kind === 'open' && !m.opts.length) nodes.push(h('p', { class: 'ask' }, 'Answer in your own words, or let the moment move.'));
+  if (!m.multi) picks = null;
+  m.opts.forEach((o) => { const p = parseOpt(o.text); const t = (o.knack || p.tag || '').toLowerCase(); const mine = S && S.yash.knack && t === S.yash.knack; const sel = picks && picks.includes(o);
+    nodes.push(h('button', { class: 'opt' + (sel ? ' sel' : '') + (picks && !sel && (!multiOK(o) && picks.length || picks.some((x) => !multiOK(x))) ? ' dim' : ''), 'data-t': t, 'aria-pressed': picks ? String(!!sel) : null, onclick: (e) => (picks ? togglePick(o, e.currentTarget) : choose(o)) }, picks ? h('span', { class: 'pickn' }, sel ? String(picks.indexOf(o) + 1) : '') : null, h('span', { class: 'ic' }, ic(TAGICON[t] || (o.go ? 'pin' : o.ev ? 'star' : 'spark'))),
+      h('span', { class: 'body' }, p.tag || p.tone ? h('span', { class: 'tag' }, p.tag, mine ? h('span', { class: 'knack' }, 'your knack') : null, p.tone ? h('span', { class: 'tone' }, p.tone) : null) : null, h('span', {}, p.text)))); });
+  (m.off || []).forEach((o) => { const p = parseOpt(o.text); nodes.push(h('button', { class: 'opt off', disabled: true, 'aria-disabled': 'true' }, h('span', { class: 'ic' }, ic('stop')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (GAME.chars[o.who] ? GAME.chars[o.who].name.split(' ')[0] : 'She') + ' said no'), h('span', {}, p.text), h('span', { class: 'why' }, '“' + o.why + '”')))); }); /* D-4: refused for this scene */
+  if (m.multi) { if (picks) nodes.push(h('div', { class: 'row' }, h('button', { onclick: () => { picks = null; drawMenu(m); } }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', disabled: picks.length ? null : true, onclick: choosePicks }, ic('play'), picks.length > 1 ? `Do these (${picks.length})` : picks.length ? 'Do this' : 'Pick up to three'))); }
+  const ex = h('div', { class: 'extras' }); if (m.multi && !picks) ex.append(h('button', { class: 'x x-M', onclick: () => { picks = []; drawMenu(m); try { if (!localStorage.getItem('hi:tip:multi')) { localStorage.setItem('hi:tip:multi', '1'); toast('Tap up to three, in the order Yash does them.'); } } catch (e) {} } }, ic('spark'), 'Several'));
+  m.extra.forEach((o) => ex.append(h('button', { class: 'x x-' + o.k, onclick: () => choose(o) }, ic(XICON[o.k] || 'spark'), o.k === 'T' ? 'Type' : o.text))); nodes.push(ex);
+  if (m.kind === 'open' && !m.opts.length) nodes.push(h('button', { class: 'opt', onclick: () => choose({ k: 'go', text: 'Go on.' }) }, h('span', { class: 'ic' }, ic('play')), h('span', { class: 'body' }, 'Go on')));
+  setMenu(nodes);
+}
+let reactNow = null; function writingNodes() { vnWriting(reactNow); return []; } // the VN shows the writing card (with Stop)
+
+/* ---------- the turn ---------- */
+const FAILTXT = (f) => f.map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '')).join('; ');
+async function runTurn(kind, action, retry) {
+  if (busy) return; busy = true; if (!retry) reactNow = action.react || null; setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; } // a turn not started by a choice has no base
+  S.pending = { kind, action }; IO.deviceSave(S); // crash-safe; cloud save follows the finished turn
+  const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(S.chats || {}).map(([k, v]) => [k, v.m.length]));
+  const bp = E.buildPrompt(S, kind, action);
+  let revealed = 0, aborted = null; ctl = new AbortController();
+  const onText = ({ text }) => { const prose = E.stripMoods(text.split(/\n\s*={3,}/)[0]).prose; const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
+    while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; ctl.abort(); return; } revealed++; } };
+  let res;
+  const tier = writerTier(kind); try { res = await IO.write(bp.prompt, { onText, signal: ctl.signal, tier }); }
+  catch (e) { busy = false; const code = e && e.code; if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) return contentFail(kind, action, aborted, retry, snapBefore); return platformFail(e, kind, action); }
+  E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry);
+  const P = E.parseReply(res.text); const notes = E.repair(S, P); if (kind === 'hub') E.checkHubOptions(S, P);
+  if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose); if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = P.prose; S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
+  const r = E.applyReply(S, P, kind === 'interlude' ? 'interlude' : kind, { world: !!action.world, choice: action.choice || action.typed || '' });
+  if (!r.ok) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, r.fails, retry, snapBefore); }
+  if (E.needsReader(S, r, kind)) { const rf = await secondRead(P.prose); if (rf === 'cancelled') { E.restore(S, snapBefore); busy = false; return platformFail({ code: 'cancelled' }, kind, action); } if (rf.length) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, rf, retry, snapBefore); } }
+  S.pending = null; busy = false; curBase = null;
+  if (kind === 'interlude') { if (action.world) S.worldQueue = S.worldQueue.filter((x) => x !== (action.about || action.who)); else { S.rel[action.who].interlude = true; S.interludeQueue = S.interludeQueue.filter((x) => x !== action.who); } addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'interlude', prose: P.prose }); persist(); if (S.flow === 'dayEnd') return showFlow(); return next(); }
+  if (kind === 'montage') { addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'montage', prose: P.prose, from: action.plan.from, to: action.plan.to }); S.flow = 'dayEnd'; drawBar(); showFlow(); return persist(); }
+  let fm = E.finalMenu(S, P); const ev = S.scene.event ? E.evById(S.scene.event) : null;
+  if (ev && ev.fixedMenu && !S.yash.knack) fm = { kind: 'fork', opts: ev.fixedMenu.map(([id, t], i) => ({ k: String(i + 1), text: t, knack: id })), extra: [{ k: 'T', text: 'Type your own' }] };
+  if (action.react && kind === 'scene') { const rs = E.stripMoods(action.react.join('\n')); const cnt = {}; for (const l of rs.prose.split('\n')) { const m = /^\s*\{(\w+)\}/.exec(l); if (m) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } P.md = [...rs.md, ...(P.md || []).map(([id, mood, n]) => [id, mood, n + (cnt[id] || 0)])]; P.prose = rs.prose + '\n' + P.prose; } /* the reaction lines are part of the record; mood order shifted to match */ reactNow = null;
+  const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: kind === 'hub' ? 'hub' : 'scene', choice: action.choice || action.typed || '', prose: P.prose, heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md;
+  if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
+  entry.snap = E.snapshot(S); addEntry(entry); trimSnaps(); // r2.0.5: trim after the new undo point is in the log S.flow = 'menu';
+  phoneCard(lenBefore, P.prose);
+  drawMenu(fm); drawBar(); persist();
+}
+const tnorm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function phoneCard(lenBefore, prose) { // r2.0.3 (D): texts that arrived this turn, as one small phone card; r2.0.12: texts the scene already showed are read and get no banner
+  const items = []; const shownIn = (t) => !!prose && !!tnorm(t) && tnorm(prose).includes(tnorm(t));
+  for (const [id, th] of Object.entries(S.chats || {})) { const add = th.m.slice((lenBefore || {})[id] || 0).filter((x) => x.f !== 'yash' && x.f !== 'sys' && !(shownIn(x.t) && delete x.unread)); if (add.length) items.push({ id, n: add.length, who: add[add.length - 1].who || null, t: add[add.length - 1].t }); }
+  for (const m of S.msgs.filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.text)) continue; const it = items.find((x) => x.id === m.from); if (it) { it.n++; it.t = m.text; } else items.push({ id: m.from, n: 1, who: null, t: m.text }); }
+  if (!items.length) return; addEntry({ kind: 'phone', d: S.clock.day, min: S.clock.min, items }); const last = items[items.length - 1]; banner(last.id, last.who, last.t); drawTabs(); }
+const SNAP_BUDGET = 1.6e6; // r2.0.5 (F1): undo points by size, newest first; never fewer than 3, never more than 12
+function trimSnaps() { let n = 0, size = 0; for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].snap) { n++; size += JSON.stringify(S.log[i].snap).length; if (n > 12 || (n > 3 && size > SNAP_BUDGET)) delete S.log[i].snap; } }
+function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
+function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
+async function secondRead(prose) { // D-4: a quick second reader on charged turns. If the call itself fails, the word lists above have already passed the turn
+  const rp = E.readerPrompt(S, prose); try { const res = await IO.write(rp, { tier: 'quick', signal: ctl && ctl.signal }); E.countReal(S, 'reader', E.tok(rp), E.tok(res.text), 'ok', 'quick', res); const f = E.readerFails(res.text); if (f.length) S.meta.real.readerNo = (S.meta.real.readerNo || 0) + 1; return f; }
+  catch (e) { E.countReal(S, 'reader', E.tok(rp), 0, e && e.code === 'cancelled' ? 'aborted' : 'error', 'quick'); return e && e.code === 'cancelled' ? 'cancelled' : []; } }
+function contentFail(kind, action, fails, retried, snap) {
+  if (kind === 'montage' && retried) { E.restore(S, snap); return montageFallback(action.plan); }
+  if (!retried) { const note = `NOTE FROM THE ENGINE: your previous draft of this turn broke these rules: ${FAILTXT(fails)}. Rewrite the whole turn so it keeps every rule and the gate packet; keep the story moving.`; return runTurn(kind, Object.assign({}, action, { note: (action.react && action.note ? action.note + '\n' : '') + note }), true); }
+  E.restore(S, curBase || snap); curBase = null; S.pending = null; showFlow();
+  card('That turn didn\'t come out right', 'The writer twice produced something the rules don\'t allow here. Pick another way forward.', [['Try again', () => { closeCard(); runTurn(kind, action, true); }], ['Choose differently', () => { closeCard(); showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]]);
+}
+function platformFail(e, kind, action) {
+  const code = e && e.code;
+  if (kind === 'montage') { montageFallback(action.plan); if (code === 'rate_limited') card('Claude needs a break', 'You\'ve reached a usage limit for now. The days were skipped and your game is saved; come back later.', [['OK', closeCard]]); return; }
+  showFlow();
+  if (code === 'cancelled') return toast('Stopped.');
+  if (code === 'refused') { S.usage.refused++; return card('The writer declined this turn', 'Claude didn\'t write this one. Nothing was lost.', [['Let her lead', () => { closeCard(); runTurn(kind, Object.assign({}, action, { note: 'Write this beat by following her initiative and her own words; she decides what happens next.' }), true); }], ['Choose differently', () => { closeCard(); if (curBase) { E.restore(S, curBase); curBase = null; S.pending = null; } showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]]); }
+  if (code === 'rate_limited') return card('Claude needs a break', 'You\'ve reached a usage limit for now. Your game is saved; come back later and press Continue.', [['OK', closeCard]]);
+  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) return card('Claude isn\'t available here', 'This page needs permission to use Claude. Open it from your claude.ai link and allow it when asked.', [['OK', closeCard]]);
+  if (code === 'session_expired') return card('Signed out', 'Sign in to Claude again, then press Continue.', [['OK', closeCard]]);
+  card('Connection dropped', 'The scene was interrupted. Your choice is saved.', [['Try again', () => { closeCard(); runTurn(kind, action, true); }], ['Later', closeCard]]);
+}
+function endScene(kind) {
+  const ev = S.scene.event ? E.evById(S.scene.event) : null; const out = E.closeScene(S); out.notes.forEach((n) => S.scene.moves.push(n));
+  addEntry({ kind: 'status', text: E.statusLine(S) });
+  for (const m of S.msgs.filter((x) => !x.shown)) { m.shown = true; addEntry({ kind: 'msg', from: m.from, text: m.text }); }
+  if (ev && ev.closesArc) { E.recordA24(S); S.arcSummary.A = S.chronicle.filter((c) => c.d <= 30).map((c) => c.line).join(' ').slice(0, 900); S.flow = 'arcEnd'; addEntry({ kind: 'note', text: 'End of Arc A: Fine Print.' }); }
+  else S.flow = kind === 'day' ? 'dayEnd' : 'closed';
+  if (S.flow === 'closed' && E.nextSlot(Object.assign(E.load(JSON.parse(JSON.stringify(S))), {})) === 'dayEnd') S.flow = 'dayEnd';
+  if (S.flow === 'dayEnd') dayWrap();
+  const up = S.scene.moves.map((m) => /^(\S+) [TDR]▲/.exec(m)).filter(Boolean).map((m) => m[1]).filter((n) => idByFirst(n) && GAME.romance.includes(idByFirst(n)));
+  if (up.length) toast(`${[...new Set(up)].join(' and ')} will remember that.`);
+  const pinged = E.chatTick(S); if (pinged.length) setTimeout(() => banner(pinged[0]), 1200);
+  showFlow(); persist();
+}
+/* ---------- r2.1 "World I": the live map. Zero calls; a scene (one call a turn) starts only when he talks to someone. ---------- */
+let wmSel = null, wmTab = null, wmUndo = [];
+function mapClose() { const m = $('.wmap'); if (m) m.remove(); }
+function showMap() { S.mapOn = true; S.flow = 'closed'; wmSel = null; wmTab = null; setMenu([]); drawMap(); persist(); }
+function placeShort(code) { return (GAME.places[code] || {}).name ? GAME.places[code].name.replace(/\s*\(.*\)$/, '').replace(/, the Residence$/, '').replace(/^A |^The /, '') : code; }
+function drawMap() {
+  mapClose(); if (!S || !S.mapOn) return; const W = GAME.world; const here = S.scene.place; const herePin = E.pinOf(here);
+  if (!wmTab) wmTab = herePin ? herePin.pin[0] : 'hongo'; const sel = wmSel && GAME.places[wmSel] ? wmSel : here;
+  const en = E.energyOf(S); const pips = h('span', { class: 'pips', 'aria-label': `Energy ${en} of ${W.energy.max}` }, ...Array.from({ length: W.energy.max }, (_, i) => h('i', { class: i < en ? 'on' : '' })));
+  const head = h('div', { class: 'mhead' }, h('div', {}, h('b', {}, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), h('div', { class: 'muted small' }, 'You are at ' + placeShort(here) + ' · ' + ({ rain: 'rain', cloud: 'cloudy', clear: 'clear' }[E.weatherOf(S, S.clock.day)] || ''))), h('div', { class: 'mstat' }, pips, h('span', { class: 'yen' }, '¥' + S.yash.purse.toLocaleString('en'))));
+  const plan = E.planDue(S); const planEl = plan ? h('button', { class: 'mplan', onclick: () => mapDo(() => planGo(plan)) }, ic('cal'), h('span', {}, `Plan now: ${nameOf(plan.who)}, ${placeShort(plan.where)}`), h('b', {}, 'Go')) : null;
+  const tabs = h('div', { class: 'mtabs', role: 'tablist' }, ...Object.entries(W.maps).map(([k, nm]) => h('button', { class: k === wmTab ? 'on' : '', role: 'tab', 'aria-selected': String(k === wmTab), onclick: () => { wmTab = k; drawMap(); } }, nm)));
+  const hr = Math.floor(S.clock.min / 60) % 24; const tint = hr >= 19 || hr < 5 ? ' night' : hr >= 17 ? ' dusk' : ''; const shape = (W.mapShape || {})[wmTab] || '2/3';
+  const box = h('div', { class: 'mapbox' + tint + ((GAME.maps || {})[wmTab] ? '' : ' drawn d-' + wmTab), style: `aspect-ratio:${shape};max-width:calc(56vh*${shape})` }); if ((GAME.maps || {})[wmTab]) box.append(h('img', { src: `${GAME.artDir}map-${wmTab}.webp`, alt: '', onerror: function () { this.remove(); box.classList.add('drawn', 'd-' + wmTab); } }));
+  for (const [key, p] of Object.entries(W.pins)) { if (p.pin[0] !== wmTab || !E.pinShown(S, key)) continue; const code = E.pinPlace(S, key); const codes = p.places || [key];
+    const ppl = [...new Map(codes.flatMap((c) => E.whoAt(S, c)).filter((x) => !(p.hide || []).includes(x.id)).map((x) => [x.id, x])).values()]; const open = codes.some((c) => E.placeOpen(c, S.clock.day, S.clock.min)); const isHere = codes.includes(here);
+    box.append(h('button', { class: 'mpin' + (isHere ? ' here' : '') + (codes.includes(sel) ? ' sel' : '') + (open ? '' : ' closed'), style: `left:${p.pin[1]}%;top:${p.pin[2]}%`, 'aria-label': (p.name || placeShort(code)) + (ppl.length ? ', ' + ppl.map((x) => nameOf(x.id)).join(', ') + ' here' : ''), onclick: () => { wmSel = code; drawMap(); } },
+      h('span', { class: 'dot' }), h('span', { class: 'lbl' }, p.name || placeShort(code)), ppl.length ? h('span', { class: 'who' }, ...ppl.slice(0, 3).map((x) => h('i', { style: `--c:${colorOf(x.id)}` }, nameOf(x.id)[0]))) : null)); }
+  for (const [onMap, target, x, y] of W.links || []) if (onMap === wmTab && target !== wmTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { wmTab = target; drawMap(); } }, h('span', { class: 'dot' }), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
+  const card = mapCard(sel, here);
+  const foot = h('div', { class: 'mfoot' }, h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: mapUndoLast, disabled: !wmUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu'));
+  document.body.append(h('section', { class: 'wmap', 'aria-label': 'Map' }, head, planEl, tabs, box, card, foot)); }
+function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.placeOpen(sel, S.clock.day, S.clock.min); const kids = [h('h3', {}, p.name || sel), p.texture ? h('p', { class: 'muted small' }, p.texture) : null];
+  if (!open) kids.push(h('p', { class: 'note' }, 'Closed right now.'));
+  const ppl = E.whoAt(S, sel).filter((x) => !((E.pinOf(sel) || {}).hide || []).includes(x.id)); for (const x of ppl) { /* r2.1.5b: someone with his own pin shows there only */ const t = E.talkOK(S, x.id, sel); kids.push(h('div', { class: 'mwho' }, h('span', { class: 'nm', style: `--c:${colorOf(x.id)}` }, nameOf(x.id)), h('span', { class: 'muted small' }, x.desc || ''), sel === here ? h('button', { class: 'primary', disabled: !t.ok, title: t.why || '', onclick: () => talkTo(sel, x.id) }, ic('chat'), 'Talk') : null, sel === here && !t.ok ? h('span', { class: 'muted small why' }, t.why) : null)); }
+  if (sel !== here) { const tr = E.travelTo(S, sel); kids.push(tr.no ? h('p', { class: 'note' }, tr.no) : h('button', { class: 'primary wide', onclick: () => mapDo(() => E.mapGo(S, sel)) }, ic('pin'), `Go here · ${tr.mins} min${tr.yen ? ' · ¥' + tr.yen : ''}${tr.how === 'taxi' ? ' (taxi)' : ''}`)); }
+  else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapDo(() => E.mapAct(S, a.id)) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
+  return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
+function mapDo(fn) { const snap = { s: JSON.stringify(E.snapshot(S)), log: S.log.length }; const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
+  const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
+  if (r.meet) { wmSel = S.scene.place; setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } mapAfter(r); }
+function mapAfter(r) {
+  if (r.talk) return; if (r.next === 'sleep') { mapClose(); S.mapOn = false; wmUndo = []; S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
+  if (r.next === 'forced') { mapClose(); S.mapOn = false; wmUndo = []; const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
+  if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
+  drawMap(); persist(); }
+function mapUndoLast() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); E.restore(S, JSON.parse(u.s)); S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
+function talkTo(code, id) { const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
+function planGo(p) { const g = E.mapGo(S, p.where); if (!g.ok) return g; if (g.next !== 'map') return g; S.scene.place = p.where; E.openScene(S, { place: p.where, here: [p.who] }); S.mapOn = false; mapClose(); wmUndo = []; runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`, note: `PLAN: Yash meets ${GAME.chars[p.who] ? GAME.chars[p.who].name.split(' ')[0] : p.who} as planned (${p.what || ''}).` }); return Object.assign(g, { talk: true }); }
+function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); }
+async function next() {
+  if (busy) return;
+  if (S.interludeQueue.length) { const who = S.interludeQueue[0]; S.flow = 'menu'; return runTurn('interlude', { who }); }
+  if (S.worldQueue && S.worldQueue.length) { const key = S.worldQueue[0]; return runTurn('interlude', { who: key.split('-')[0], world: true, about: key }); }
+  if (E.mapMode(S)) return showMap(); /* r2.1: after the day's written opening, free time is the map at the real clock */
+  const r = E.nextSlot(S);
+  if (r === 'dayEnd') { S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
+  if (r === 'forced') { const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
+  if (E.mapMode(S)) return showMap();
+  E.openHub(S); return runTurn('hub', { choice: 'open the hub' });
+}
+function arcContinue(pace) { // Arc A → B handoff (30 §7): record the decision, one aftermath interlude, choose pace, then May 1
+  if (busy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
+  if (!S.flags.a24Interlude) { S.flags.a24Interlude = true; S.worldQueue.push('mio-a24'); }
+  persist(); if (S.worldQueue.length) return next(); showFlow();
+}
+async function nextDay() {
+  if (busy) return; const nd = S.clock.day + 1;
+  if (nd > (GAME.cal.playableTo || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
+  if (S.pace === 'week') { if (E.needWeekPick(S, nd)) return weekPickCard(nd); if (!E.isOpenDay(S, nd)) { const plan = E.montagePlan(S); if (plan) return plan.focus ? focusPick(plan, []) : montageGo(plan, []); } }
+  return nextDayGo();
+}
+function weekPickCard(nd) {
+  const ch = E.weekChoices(S, nd); const go = (dw) => { closeCard(); E.setWeekPick(S, nd, dw); persist(); nextDay(); };
+  card('Plan this week', 'Weekends, holidays, fixed dates and plans are always played. Pick one more weekday to play; the other days pass in a short summary.', [...ch.map((c, i) => [E.fmtDate(c.day) + (c.why.length ? ' · ' + c.why[0] : '') + (i === 0 && c.why.length ? ' (suggested)' : ''), () => go(c.dow)]), ['No extra day', () => go(null)]]);
+}
+function focusPick(plan, picks) { // Focus choices for the skipped days (01 §2): 1 per 3 days, max 2; the engine re-checks every limit
+  if (picks.length >= plan.focus) return montageGo(plan, picks);
+  const F = U.focus || {}; const left = plan.focus - picks.length; const opts = E.focusOptions(S, plan.days[0]).filter((o) => o.ok && !picks.some((p) => p.k === o.k));
+  const pick = (f) => focusPick(plan, picks.concat([f]));
+  const sub = (o) => { if (o.k === 'companion') return sheet('Time with whom?', 'heart', ...o.who.map((id) => h('button', { class: 'opt', style: `--c:${colorOf(id)}`, onclick: () => statPick(id) }, h('span', { class: 'ic' }, face(id, moodOf(id), 'xs')), h('span', { class: 'body' }, nameOf(id)))));
+    if (o.k === 'train') return sheet('Train what?', 'spark', ...Object.keys(S.yash.apt).filter((a) => S.yash.apt[a] < 3).map((a) => h('button', { class: 'opt', onclick: () => pick({ k: 'train', apt: a }) }, h('span', { class: 'ic' }, ic('spark')), h('span', { class: 'body' }, h('span', { class: 'tag' }, a[0].toUpperCase() + a.slice(1)), h('span', {}, (U.apt || {})[a] || '')))));
+    return pick({ k: o.k }); };
+  const statPick = (id) => { const r = S.rel[id], c = E.ceil(S); const can = [['T', r.T < c.T], ['R', r.R < 5], ['D', r.D < c.D]].filter(([, ok]) => ok);
+    sheet('With ' + nameOf(id), 'heart', h('p', { class: 'muted small' }, 'Time together grows one thing between you. It never changes how far things go physically.'), ...can.map(([st]) => h('button', { class: 'opt', onclick: () => pick({ k: 'companion', who: id, stat: st }) }, h('span', { class: 'ic' }, ic('heart')), h('span', { class: 'body' }, (U.stat || {})[st] || st)))); };
+  sheet(`${E.fmtDate(plan.days[0])} to ${E.fmtDate(plan.days[plan.days.length - 1])}`, 'cal', h('p', { class: 'muted small' }, `These ${plan.days.length} days pass in a short summary. Choose ${left === 1 ? 'one focus' : left + ' focuses'} for Yash.`),
+    ...opts.map((o) => h('button', { class: 'opt', onclick: () => sub(o) }, h('span', { class: 'ic' }, ic(FOCUSICON[o.k] || 'spark')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (F[o.k] || [o.k])[0]), h('span', {}, (F[o.k] || ['', ''])[1])))),
+    h('button', { onclick: () => montageGo(plan, picks) }, 'Nothing in particular'));
+}
+const FOCUSICON = { study: 'book', meals: 'hands', cash: 'yen', companion: 'heart', train: 'wave', investigate: 'search', rest: 'bed', family: 'phone' };
+async function montageGo(plan, picks) {
+  closeSheet(true); closeCard(); if (busy) return;
+  const m = E.runMontage(S, plan, picks);
+  addEntry({ kind: 'note', text: `Skipping ahead: ${E.fmtDate(m.from)} to ${E.fmtDate(m.to)}.` }); m.notes.forEach((n) => addEntry({ kind: 'note', text: n }));
+  for (const x of S.msgs.filter((y) => !y.shown)) { x.shown = true; addEntry({ kind: 'msg', from: x.from, text: x.text }); }
+  drawBar(); drawTabs();
+  if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
+  S.flow = 'dayEnd'; showFlow(); persist();
+}
+async function nextDayGo() { const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
+function choose(o) {
+  if (busy || chatBusy) return; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
+  if (o.k === 'R') return readRoomSheet();
+  if (o.k === 'T') return typeBox();
+  if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
+  if (menu && menu.kind === 'hub' && sc.kind === 'hub') { E.hubChosen(S); E.openScene(S, { event: o.ev || null, place: o.go || (o.ev ? null : sc.place) }); return runTurn('scene', { choice: o.text }); }
+  if (o.k === 'X') return; if (vn && o.react) vnWriting(o.react); sc.turn++; if (menu && menu.kind === 'fork') sc.forks++; /* r2.0.15 (D-4): the engine counts new directions */
+  if (o.knack) { S.yash.knack = o.knack; S.yash.apt[o.knack] = 2; return runTurn('scene', { choice: o.text }); }
+  if (o.k === 'L') return runTurn('scene', { choice: 'Linger', note: 'LINGER: stay with what is already happening and wanted, or go back to something you both liked this scene; closer, slower, held; story time barely moves. No new direction.' }); /* D-4: free, as often as he likes */
+  if (o.k === 'F') { sc.letRun = true; return runTurn('scene', { choice: 'Finish', note: 'FINISH: bring this moment to its peak and its landing in this turn, following her lead; no new acts; then @END scene.' }); }
+  if (o.k === 'S') { sc.here.filter((x) => GAME.romance.includes(x)).forEach((w) => { sc.closed[w] = 'stop'; }); return runTurn('scene', { choice: 'Slow down / stop', note: 'Yash slows right down and stops, at once and without complaint. Write the next beat as care, space or humour, her choice. No sexual acts. No stat cost.' }); }
+  return runTurn('scene', Object.assign({ choice: o.text }, o.react ? { react: o.react, note: 'ALREADY ON SCREEN after his choice (continue straight on from these lines; do not repeat them): ' + o.react.join(' / ') } : {}));
+}
+let picks = null; // r2.0.3 (C3): "choose several" selection on the current menu
+function multiOK(o) { const t = (parseOpt(o.text).tag || '').toLowerCase(); return !['romance', 'heat'].includes(t); }
+function togglePick(o, btn) {
+  if (!picks) return; const i = picks.indexOf(o);
+  if (i >= 0) picks.splice(i, 1); else { if (picks.length >= 3) return toast('Up to three at a time.'); if (!multiOK(o) && picks.length) return toast('Romantic moments get their own turn.'); if (picks.some((x) => !multiOK(x))) return toast('Romantic moments get their own turn.'); picks.push(o); }
+  drawMenu(menu); }
+function choosePicks() {
+  if (!picks || !picks.length || busy || chatBusy) return; const list = picks.slice(); picks = null; if (list.length === 1) return choose(list[0]); turnBase = E.snapshot(S);
+  const sc = S.scene; sc.turn++; sc.qn = list.length - 1; if (vn) vnWriting();
+  const p0 = parseOpt(list[0].text); const choice = `[${p0.tag || 'Story'}] ` + list.map((o) => parseOpt(o.text).text).join(' · then ');
+  return runTurn('scene', { choice, note: 'THE PLAYER CHOSE SEVERAL THINGS, IN THIS ORDER: ' + list.map((o, i) => `${i + 1}) ${parseOpt(o.text).text}`).join(' ') + '. Play them in order in this one turn. If something makes one of them impossible, or a moment that always needs a stop arrives, stop there and leave the rest.' }); }
+function typeBox() {
+  const ta = h('textarea', { id: 'typed', rows: '3', placeholder: 'Say or do something. Put spoken words in "quotes".', 'aria-label': 'Your own action' });
+  setMenu([ta, h('div', { class: 'row' }, h('button', { onclick: showFlow }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', onclick: () => sendTyped(ta.value) }, 'Send'))]); ta.focus();
+}
+function sendTyped(text) {
+  turnBase = E.snapshot(S); const r = E.routeTyped(S, text);
+  if (r.kind === 'empty') return showFlow();
+  if (r.kind === 'pause') return pauseCard();
+  if (r.kind === 'ooc') { toast(r.line); return showFlow(); }
+  const sc = S.scene;
+  if (r.kind === 'leverage') { E.applyLeverage(S); sc.turn++; return runTurn('scene', { typed: text, note: 'This is leverage. She reacts like a person: goes cold, or leaves. No intimacy follows this scene.' }); }
+  if (sc.kind === 'hub') { E.hubChosen(S); E.openScene(S, { place: sc.place }); return runTurn('scene', { typed: r.text }); }
+  sc.turn++; return runTurn('scene', { typed: r.text });
+}
+function back() {
+  if (busy || chatBusy) return; const idx = []; S.log.forEach((e, i) => { if (e.snap) idx.push(i); }); if (idx.length < 2) return toast('Nothing to undo yet.');
+  const to = idx[idx.length - 2]; restoreTo(to); toast('Undid your last choice.');
+}
+function restoreTo(i) { const e = S.log[i]; E.restore(S, e.snap); S.log = S.log.slice(0, i + 1); S.flow = 'menu'; S.pending = null; IO.markDirty(S.slot, i + 1); drawMenu(e.menu); drawBar(); vnPlay([...S.log].reverse().find((x) => x.prose), true); persist(); }
+
+/* ---------- sheets ---------- */
+function sheet(titleTxt, icon, ...kids) {
+  closeSheet(true); const s = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': titleTxt, onclick: (e) => { if (e.target === s) closeSheet(); } },
+    h('div', { class: 'sheet-in' }, h('div', { class: 'grab' }), h('div', { class: 'head' }, h('h3', {}, icon ? ic(icon) : null, titleTxt), h('button', { onclick: () => closeSheet(), 'aria-label': 'Close' }, ic('x'))), ...kids));
+  document.body.append(s); const si = s.querySelector('.sheet-in'); si.setAttribute('tabindex', '-1'); si.focus({ preventScroll: true });
+}
+function closeSheet(now) { const s = $('.sheet'); if (!s) return; if (now) return s.remove(); s.classList.add('out'); setTimeout(() => s.remove(), 190); }
+const seg5 = (v, max, cls, col) => h('span', { class: 'seg5' + (cls ? ' ' + cls : ''), style: col ? `--c:${col}` : null, role: 'img', 'aria-label': `${v} of ${max}` }, Array.from({ length: max }, (_, i) => h('i', { class: i < v ? 'on' : '' })));
+function personCard(id) {
+  const r = S.rel[id], c = GAME.chars[id], W = GAME.statWords, col = colorOf(id); const num = (k) => S.set.numbers ? ` (${r[k]})` : '';
+  const meter = (k, cls) => S.set.numbers ? [h('span', { class: 'lab' }, (U.stat || {})[k] || k), seg5(r[k], 5, cls, col), h('span', { class: 'word' }, W[k][r[k]] + num(k))] : [h('span', { class: 'lab' }, (U.stat || {})[k] || k), h('span', { class: 'word plain' + (k === 'X' ? ' sore' : '') }, W[k][r[k]])]; // SV-02: no raw levels unless Numbers is on
+  const pills = [];
+  if (r.status === 'closed') pills.push(h('span', { class: 'pill warn' }, 'Closed for now'));
+  if (r.fear === 'answered') pills.push(h('span', { class: 'pill good' }, 'You answered her fear'));
+  else if (r.fear === 'touched') pills.push(h('span', { class: 'pill' }, 'You brushed something she fears'));
+  if (r.prot && r.prot !== 'none') pills.push(h('span', { class: 'pill' }, 'Protection talked through'));
+  const age = E.ageOn(id, S.clock.day);
+  return h('div', { class: 'card person tap', style: `--c:${col}`, role: 'button', tabindex: '0', 'aria-label': 'Open profile: ' + c.name, onclick: () => profileSheet(id), onkeydown: (e) => { if (e.key === 'Enter') profileSheet(id); } }, h('div', { class: 'id' }, face(id, moodOf(id), 'lg'), h('div', { class: 'nm' }, h('b', {}, c.name), h('span', { class: 'muted small' }, `${age ? age + ', ' : ''}${r.lastSeen != null ? 'last seen Day ' + r.lastSeen : 'met'}`))),
+    pills.length ? h('div', { class: 'chips' }, pills) : null,
+    h('div', { class: 'meter' }, ...meter('T'), ...meter('D', 'hot'), ...meter('R'), ...(r.X ? meter('X', 'warn') : [])));
+}
+const BONDW = ['strangers', 'know each other', 'friendly', 'close', 'very close', 'like family']; const PXW = ['', 'a little friction', 'some friction', 'real tension', 'barely speaking', 'not speaking'];
+function betweenThem(met) { /* r2.0.13: how the women you know get on, only for pairs you have seen together */
+  const rows = []; for (let i = 0; i < met.length; i++) for (let j = i + 1; j < met.length; j++) { const a = met[i], b = met[j]; if (!S.mem.some((m) => m.who.includes('yash') && m.who.includes(a) && m.who.includes(b))) continue; const k = S.bond[a + '|' + b] != null || S.pairX[a + '|' + b] != null ? a + '|' + b : b + '|' + a; const bd = S.bond[k] || 0, px = S.pairX[k] || 0;
+    rows.push(h('div', { class: 'pair' }, face(a, moodOf(a), 'sm'), face(b, moodOf(b), 'sm'), h('span', { class: 'pn' }, `${nameOf(a)} & ${nameOf(b)}`), h('span', { class: 'pw' }, [BONDW[bd], PXW[px]].filter(Boolean).join(', ')))); }
+  return rows.length ? h('div', {}, h('div', { class: 'sec' }, ic('heart'), 'Between them'), h('div', { class: 'card pairs' }, rows)) : null; }
+function statusSheet() {
+  const y = S.yash, met = GAME.romance.filter((id) => S.rel[id].met), unmet = GAME.romance.length - met.length;
+  const apt = h('div', { class: 'apt' }, ...['heart', 'wit', 'hands', 'nerve'].flatMap((k) => [h('span', { class: 'nm' }, ic(TAGICON[k]), k[0].toUpperCase() + k.slice(1), y.knack === k ? h('span', { class: 'pill', style: 'border-color:var(--honey);color:var(--honey)' }, 'knack') : null), seg5(y.apt[k], 3), h('span', { class: 'muted small' }, `${y.apt[k]}/3`)]));
+  const me = h('div', { class: 'card me' }, h('div', { class: 'id' }, face('yash', 'smile', 'lg'), h('div', {}, h('b', {}, GAME.chars.yash.name), h('div', { class: 'muted small' }, `Room 304. Day ${S.clock.day} of Arc ${S.arc}`))),
+    h('div', { class: 'kv' }, h('div', { title: U.purse || '' }, h('span', { class: 'k' }, 'Purse'), h('span', { class: 'v' }, yen(y.purse))), h('div', { title: U.standing || '' }, h('span', { class: 'k' }, 'Standing'), seg5(y.standing, 5), h('span', { class: 'v small' }, `${y.standing}/5`)), h('div', { title: U.exposure || '' }, h('span', { class: 'k' }, 'Exposure'), seg5(y.exposure, 3, 'warn'), h('span', { class: 'v small', style: y.exposure ? 'color:var(--warn)' : '' }, `${y.exposure}/3`))),
+    apt, (() => { const pr = E.persona(S); return h('div', { class: 'persona' }, h('span', { class: 'k' }, 'How people see you'), h('span', { class: 'v' }, pr.length ? pr.join(' · ') : 'Still finding out. Your choices shape this.')); })(),
+    h('p', { class: 'legend' }, 'Standing: how the scholarship office sees you. Exposure: risk from unpermitted work. Strengths grow with practice; a choice in a strong one goes smoothly, a weak one comes out clumsy.'));
+  const allies = GAME.allies.filter((a) => S.rap[a] > 0);
+  sheet('People', 'people', me,
+    h('div', { class: 'sec' }, ic('heart'), 'People you\'ve met'), ...met.map(personCard),
+    unmet ? h('div', { class: 'locked card' }, h('span', { class: 'stack' }, Array.from({ length: Math.min(unmet, 5) }, () => h('span', { class: 'av sm lock' }, ic('lock')))), `${unmet === GAME.romance.length ? 'You haven\'t met anyone yet.' : unmet + ' more people to meet.'} Tokyo is big.`) : null,
+    betweenThem(met),
+    h('div', { class: 'sec' }, ic('people'), 'Allies'), allies.length ? h('div', { class: 'allies' }, allies.map((a) => h('div', { class: 'ally' }, av(a, 'sm'), h('span', { class: 'nm' }, nameOf(a)), seg5(S.rap[a], 3, '', 'var(--c-ally)')))) : h('p', { class: 'muted small' }, 'No allies yet. Help people and they remember.'),
+    h('p', { class: 'legend' }, `Trust, desire and respect move only from what happens on the page, a little at a time. Tension shows when something between you is sore.${S.set.numbers ? '' : ' Turn on Numbers in the menu to see levels as bars.'}`));
+}
+const SLOTW = { M: 'Morning', A: 'Afternoon', E: 'Evening', N: 'Night' };
+const calChip = (d) => h('span', { class: 'cal', 'aria-label': E.fmtDate(d) }, h('span', { class: 'm' }, E.fmtDate(d).split(' ')[0]), h('span', { class: 'd' }, E.fmtDate(d).split(' ')[1]));
+function G_dates() { return GAME.fixedPoints.filter(([, d, v]) => v === 'P' && d >= S.clock.day).slice(0, 6).map(([, d, , t]) => [d, t]); }
+function readRoomSheet() { const rr = E.readRoom(S); sheet('Read the room', 'eye', h('p', { class: 'muted small' }, 'What you can tell from how she\'s standing. No numbers, just signs.'), ...(rr.length ? rr.map((r) => { const id = idByFirst(r.name); return h('div', { class: 'card person', style: `--c:${id ? colorOf(id) : 'var(--muted)'}` }, h('div', { class: 'id' }, id ? face(id, moodOf(id), 'md') : null, h('b', {}, r.name)), h('ul', { class: 'list' }, r.lines.map((l) => h('li', {}, ic('eye'), h('span', {}, l))))); }) : [h('p', { class: 'muted' }, 'Nobody here to read.')])); }
+function storySheet() { const items = S.log.filter((e) => e.prose || e.kind === 'status').slice(-storyLimit); /* r2.0.11: scene wraps (who moved, purse, standing) live in the Log */ const box = h('div', { class: 'storyall' }); let day = 0; for (const e of items) { if (e.d && e.d !== day) { day = e.d; box.append(h('h4', {}, `Day ${day}, ${E.fmtDate(day)}`)); } box.append(entryEl(e, S.log.indexOf(e))); } if (S.meta.logGap) box.prepend(h('p', { class: 'muted small' }, 'Earlier pages are in your cloud save; open this game where cloud saves work to see them.')); sheet('The story so far', 'book', S.log.filter((e) => e.prose).length > storyLimit ? h('button', { class: 'linkish', onclick: () => { storyLimit += 200; storySheet(); } }, 'Show earlier') : null, box); }
+function rewindSheet() { const pts = []; S.log.forEach((e, i) => { if (e.snap) pts.push(i); }); sheet('Rewind', 'rewind', h('p', { class: 'muted small' }, 'Go back to an earlier choice. Characters won\'t remember what you undo.'), ...pts.reverse().map((i) => { const e = S.log[i]; return h('button', { class: 'opt', style: 'animation:none', onclick: () => { closeSheet(true); restoreTo(i); } }, h('span', { class: 'ic' }, ic(phaseIcon(e.min))), h('span', { class: 'body' }, h('span', { class: 'tag', style: 'color:var(--muted)' }, `Day ${e.d}, ${E.hhmm(e.min)}`), h('span', {}, (e.prose || '').replace(/\{\w+\}\s*/g, '').slice(0, 90) + '…'))); })); }
+function saveSummary() {
+  const met = GAME.romance.filter((id) => S.rel[id].met).length; const snaps = S.log.filter((e) => e.snap).length; const pages = S.log.filter((e) => e.prose).length;
+  const row = (icon, k, v) => [ic(icon), h('span', {}, k), h('span', { class: 'v' }, v)];
+  return h('div', { class: 'card' }, h('div', { class: 'save-list' },
+    ...row('cal', 'Time and place', `Day ${S.clock.day}, ${E.hhmm(S.clock.min)}`), ...row('heart', 'People met', `${met} of ${GAME.romance.length}`), ...row('people', 'Allies and rapport', String(GAME.allies.filter((a) => S.rap[a] > 0).length)),
+    ...row('yen', 'Money and standing', yen(S.yash.purse)), ...row('quest', 'Threads, clues, plans', `${Object.keys(S.quests).length} / ${S.clues.length} / ${S.plans.length}`), ...row('chat', 'Messages', String(S.msgs.length)),
+    ...row('star', 'Memories', String(S.mem.length)), ...row('book', 'Story pages', String(pages)), ...row('rewind', 'Rewind points', String(snaps)), ...row('spark', 'Settings', `Burn: ${S.set.burn} · Voice: ${S.set.voice === '3p' ? 'He' : 'You'}`),
+    ...row(IO.cloudOK() ? 'cloud' : 'save', IO.cloudOK() ? 'Saved to your account and this device' : 'Saved on this device only', `#${S.meta.saveNo}`)),
+    h('p', { class: 'legend', style: 'margin:.6rem 0 0' }, 'The game saves after every choice, with every story page in full. People only remember what they saw or were told.'));
+}
+function moreSheet() {
+  const seg = (label, key, opts) => h('div', { class: 'choicebox' }, h('h3', { style: 'font-size:.9rem' }, label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { 'aria-pressed': S.set[key] === v ? 'true' : 'false', onclick: () => { S.set[key] = v; persist(); drawBar(); moreSheet(); } }, t))));
+  const lastScene = [...S.log].reverse().find((x) => x.kind === 'scene'); const canHeat = lastScene && lastScene.heat >= 2 && S.flow === 'menu';
+  const act = (icon, label, fn) => h('button', { onclick: fn }, ic(icon), label);
+  sheet('Menu', 'menu',
+    h('div', { class: 'grid3' }, act('rewind', 'Rewind', rewindSheet), act('hold', 'Linger here', () => { S.scene.held = true; closeSheet(); toast('This moment is held.'); }), act('play', 'Move on', () => { S.scene.held = false; closeSheet(); toast('Moving on.'); }), canHeat ? act('heat', 'Heat Pass', () => { closeSheet(true); runTurn('heatpass', { choice: 'heat pass' }); }) : null, act('book', 'Full story', storySheet), act('shield', 'Pause', pauseCard)),
+    h('div', { class: 'sec' }, ic('spark'), 'Settings'),
+    seg('Burn', 'burn', [['Slow', 'Slow'], ['Standard', 'Standard'], ['Hot', 'Hot']]), seg('Voice', 'voice', [['2p', 'You'], ['3p', 'He']]), seg('Writer', 'writer', [['light', 'Light (fastest)'], ['balanced', 'Standard'], ['best', 'Best (slower)']]), seg('Ready-made texts (preview)', 'packs', [['off', 'Off'], ['on', 'On']]), seg('Relationship numbers', 'numbers', [[false, 'Words only'], [true, 'Bars and numbers']]), seg('Text size', 'text', [['S', 'Small'], ['M', 'Medium'], ['L', 'Large']]), seg('Motion', 'motion', [[true, 'On'], [false, 'Off']]),
+    h('div', { class: 'choicebox' }, h('h3', { style: 'font-size:.9rem' }, 'Pace'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Pace' }, [['day', 'Day by day'], ['week', 'Weekly']].map(([v, t]) => h('button', { 'aria-pressed': S.pace === v ? 'true' : 'false', onclick: () => { if (S.pace !== v) { S.pace = v; S.week = null; persist(); } moreSheet(); } }, t)))),
+    h('div', { class: 'choicebox' }, h('h3', { style: 'font-size:.9rem' }, 'Ambient sound'), h('div', { class: 'seg' }, h('button', { 'aria-pressed': SND.live ? 'true' : 'false', onclick: () => { if (!SND.live) toggleSound(); moreSheet(); } }, 'On'), h('button', { 'aria-pressed': SND.live ? 'false' : 'true', onclick: () => { if (SND.live) toggleSound(); moreSheet(); } }, 'Off'))),
+    h('div', { class: 'sec' }, ic('save'), 'What your save holds'), saveSummary(),
+    h('div', { class: 'sec' }, ic('search'), 'Usage'), h('ul', { class: 'list' }, E.audit(S).map((a) => h('li', {}, ic('spark'), h('span', { class: 'small' }, a)))),
+    h('div', { class: 'row wrap mfoot' }, h('button', { onclick: deviceSheet, style: 'flex:1 1 40%' }, ic('search'), 'Device check'), h('button', { onclick: backupSheet, style: 'flex:1 1 40%' }, ic('save'), 'Backups'), h('button', { style: 'flex:1 1 100%', onclick: () => { closeSheet(true); persist(); title(); } }, ic('quit'), 'Save and quit')));
+}
+function backupSheet() {
+  const out = h('textarea', { rows: '4', id: 'bk', placeholder: 'Paste a backup here to restore it.', 'aria-label': 'Backup text' });
+  const doExport = async () => { const slots = {}; for (const k of [1, 2, 3]) { const s = (S && S.slot === k) ? S : await IO.loadSlot(k).catch(() => null); if (s) slots[k] = s; } const txt = JSON.stringify(IO.backupObj(slots)); const r = await IO.download(`heat-index-backup-${new Date().toISOString().slice(0, 10)}.json`, txt); if (r.ok) toast('Backup saved.'); else { try { await navigator.clipboard.writeText(txt); toast('Backup copied to the clipboard. Paste it somewhere safe.'); } catch (e) { out.value = txt; toast('Copy the text in the box and keep it somewhere safe.'); } } };
+  const doImport = async (txt, sure) => { let obj; try { obj = JSON.parse(txt); } catch (e) { return toast('That isn\'t a backup file.'); } const err = E.validateBackup(obj); if (err) return toast(err); if (!sure) return confirmCard(`This replaces ${Object.keys(obj.slots).map((k) => 'slot ' + k + ' (Day ' + ((obj.slots[k].clock || {}).day || '?') + ' in the backup)').join(', ')} on this device and in the cloud. The games now in those slots will be overwritten.`, () => doImport(txt, true)); /* A-22 */ for (const [k, s] of Object.entries(obj.slots)) { const g = E.load(s); g.slot = +k; const hh = await IO.readHead(+k).catch(() => null); g.meta.saveNo = hh ? hh.saveNo : 0; IO.markDirty(+k, 0); IO.deviceSave(g); if (IO.cloudOK()) await IO.cloudSave(g, true).catch(() => {}); } toast('Backup restored.'); closeSheet(true); title(); };
+  const file = h('input', { type: 'file', id: 'bkfile', accept: 'application/json,.json', onchange: async (e) => { const f = e.target.files[0]; if (f) doImport(await f.text()); } });
+  sheet('Backups', 'save', h('p', { class: 'small muted' }, 'A backup holds all three slots with the full story.'), h('button', { class: 'primary', onclick: doExport }, ic('save'), 'Make a backup'), h('div', { class: 'sec' }, ic('rewind'), 'Restore'), h('label', { for: 'bkfile', class: 'small' }, 'From a file'), file, out, h('button', { onclick: () => doImport(out.value) }, 'Restore from pasted text'));
+}
+function pauseCard() { card('Paused', 'The story will wait. If something real is weighing on you rather than the story, it\'s okay to step away, and talking to someone you trust can help. If you\'re in danger or crisis, please contact local emergency services or a crisis line.', [['Back to the story', () => { closeCard(); showFlow(); }], ['Title screen', () => { closeCard(); title(); }]]); }
+
+/* ==================== r1.2 additions ==================== */
+let chatBusy = null, openId = null, phoneTab = 'chats', journalTab = 'threads', calSel = null, mapSel = null;
+const ptCache = {};
+function ptURL(id, mood, bare) { const k = id + '|' + (mood || 'neutral') + (bare ? '|b' : ''); if (!(k in ptCache)) { const svg = ART.portrait(id, mood || 'neutral', { bare }); ptCache[k] = svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : ''; } return ptCache[k]; }
+function face(id, mood, cls) { const ph = iconURL(id, mood); if (ph) return h('img', { class: 'face fphoto' + (cls ? ' ' + cls : ''), src: ph, alt: '', style: `--c:${colorOf(id)}` }); if (!ART.has(id)) return av(id, cls); return h('img', { class: 'face' + (cls ? ' ' + cls : ''), src: ptURL(id, mood), alt: '', style: `--c:${colorOf(id)}` }); }
+function moodOf(id) { const r = S && S.rel[id]; if (!r) return 'smile'; if (r.status === 'closed' || r.X >= 3) return 'annoyed'; if (r.D >= 3) return 'flustered'; if (r.T >= 2 || r.D >= 2) return 'smile'; return 'neutral'; }
+const placeByName = (nm) => Object.keys(GAME.places).find((k) => GAME.places[k].name === nm) || null;
+const monthOf = (d) => E.dateOf(d).getUTCMonth() + 1;
+const OUTDOOR = new Set(['PL-GATE', 'PL-TRACK', 'PL-HILL', 'PL-TAM-ROOF', 'PL-YANAKA', 'PL-JIMBOCHO', 'PL-KAPPABASHI', 'PL-KORAKUEN', 'PL-FEST', 'PL-KAMAKURA', 'PL-RES-FIRE', 'PL-NISHI']);
+const G_PROP = (typeof GAME !== 'undefined' && GAME.props) || {};
+function placeHTML(code, min, day) { // the place's photo with the hour's light and the day's weather; drawn art where no photo exists
+  const wx = E.weatherOf(S, day); const b = E.bgFor(S, code, min, day);
+  if (!b) return ART.place(code, min, day, wx, monthOf(day));
+  const w = wx === 'rain' && !OUTDOOR.has(code) ? 'rain-in' : wx; /* r2.0.9: rain falls only where there is sky */
+  return `<div class="photo${b.tint ? ' tint-' + b.tint : ''} wx-${w}"><img src="${b.src}" alt="" decoding="async"><i class="rainfx"></i></div>`; }
+function artEl(code, min, day) { const d = h('div', { class: 'art' }); d.innerHTML = placeHTML(code, min, day); return d; }
+const WXI = { rain: 'rain', cloud: 'cloud', clear: 'sun' }, WXW = { rain: 'Showers', cloud: 'Cloudy', clear: 'Clear' };
+function dayIndexOf(mm, dd) { const base = Date.UTC(2026, 3, 1); let t = Date.UTC(2026, mm - 1, dd); if (t < base) t = Date.UTC(2027, mm - 1, dd); return Math.round((t - base) / 864e5) + 1; }
+function birthdaysOn(day) { return GAME.romance.filter((id) => S.rel[id].met && GAME.chars[id].born && dayIndexOf(...GAME.chars[id].born.split('-').map(Number)) === day).concat(GAME.chars.yash.born && dayIndexOf(...GAME.chars.yash.born.split('-').map(Number)) === day ? ['yash'] : []); }
+function dayInfo(day) {
+  const out = []; const dt = E.dateOf(day); const dw = dt.getUTCDay();
+  for (const [, d, v, t] of GAME.fixedPoints) if (d === day && v === 'P') out.push(['star', t, 'var(--honey)']);
+  for (const p of S.plans) if (p.day === day) out.push(['cal', `${SLOTW[p.slot] || p.slot}: ${p.what}`, p.who ? colorOf(p.who) : 'var(--text)']);
+  for (const id of birthdaysOn(day)) out.push(['cake', `${id === 'yash' ? 'Your' : nameOf(id) + '\'s'} birthday`, colorOf(id)]);
+  if (dt.getUTCDate() === 1) out.push(['yen', '¥25,000 allowance arrives', 'var(--good)']);
+  const hol = GAME.cal.holidays[day]; if (hol) out.push(['spark', hol, 'var(--t2)']);
+  if (E.isWeekday(day) && day >= GAME.cal.classFrom) out.push(['book', 'Classes in the morning', 'var(--muted)']);
+  if (dw === 2 && S.rel.mio && S.rel.mio.met) out.push(['door', 'Tamayura closed (Tuesday)', colorOf('mio')]);
+  if (dw === 0) out.push(['phone', 'Family call day', 'var(--c-fam)']);
+  return out;
+}
+/* ---------- day cards ---------- */
+function morningCard(day) {
+  const wx = E.weatherOf(S, day); const info = dayInfo(day);
+  return h('div', { class: 'morning' }, artEl(S.scene.place && day === S.clock.day ? S.scene.place : 'PL-RES-304', 450, day),
+    h('div', { class: 'mbody' }, h('div', { class: 'mdate' }, h('span', { class: 'big' }, String(E.dateOf(day).getUTCDate())), h('span', {}, h('b', {}, 'Good morning. ' + E.fmtDate(day)), h('div', { class: 'muted small' }, `Day ${day}`)), h('div', { class: 'wx' }, ic(WXI[wx]), WXW[wx])),
+      info.length ? h('ul', { class: 'mlist' }, info.map(([i, t, c]) => h('li', { style: `--c:${c}` }, ic(i), t))) : h('p', { class: 'muted small' }, 'Nothing on. The day is yours.')));
+}
+function diaryCard(day) {
+  const ch = S.chronicle.filter((c) => c.d === day).map((c) => c.line); const seen = GAME.romance.filter((id) => S.rel[id].met && S.rel[id].lastSeen === day);
+  return h('div', { class: 'diary' }, h('div', { class: 'dhead' }, ic('moon'), h('span', {}, `End of Day ${day}`), h('span', { class: 'muted small' }, E.fmtDate(day))),
+    h('p', { class: 'dline' }, ch.length ? ch.join(' ') : 'A day that will make sense later.'),
+    h('div', { class: 'dfoot' }, seen.length ? h('span', { class: 'row' }, seen.map((id) => face(id, 'smile', 'xs')), h('span', { class: 'muted small' }, 'today')) : h('span'), h('span', { class: 'muted small' }, 'Purse ' + yen(S.yash.purse))));
+}
+/* ---------- phone: messenger + Pulse ---------- */
+function msgsFor(id) { const th = (S.chats || {})[id] || { m: [] }; const legacy = S.msgs.filter((x) => x.from === id).map((x) => ({ d: x.d, min: x.min || 0, f: id, t: x.text, legacy: 1 })); return [...legacy, ...th.m].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)); }
+function chatUnread() { let n = 0; for (const [id, th] of Object.entries(S.chats || {})) { if (th.ping) n++; n += th.m.filter((x) => x.unread).length; } return n; }
+function threadIds() { const cs = E.chatContacts(S); const extra = [...new Set(S.msgs.map((m) => m.from))].filter((f) => f !== 'yash' && GAME.chars[f] && !cs.some((c) => c.id === f)).map((id) => ({ id, ok: false, ro: true })); return [...cs, ...extra]; }
+function lastLine(id) { const m = msgsFor(id); const x = m[m.length - 1]; return x ? (x.f === 'yash' ? 'You: ' : x.who ? x.who + ': ' : '') + x.t : ''; }
+function phoneSheet() { markRead(); drawTabs(); if (openId) return threadView(openId); phoneHome(); }
+function phoneHome() {
+  openId = null; const seg = h('div', { class: 'seg tabseg' }, [['chats', 'Chats'], ['pulse', 'Pulse']].map(([k, t]) => h('button', { 'aria-pressed': phoneTab === k ? 'true' : 'false', onclick: () => { phoneTab = k; phoneHome(); } }, t)));
+  if (phoneTab === 'pulse') return sheet('Phone', 'phone', seg, pulseFeed());
+  const rows = threadIds().map(({ id, ok, ro }) => { const th = (S.chats || {})[id] || { m: [] }; const un = (th.ping ? 1 : 0) + th.m.filter((x) => x.unread).length; const st = GAME.romance.includes(id) ? E.chatStatus(S, id) : null; const ll = lastLine(id);
+    const sub = chatBusy === id ? h('span', { class: 'typing' }, 'typing…') : th.ping ? h('span', { class: 'new' }, 'New message') : !ok && !ro ? h('span', { class: 'muted' }, 'No number yet') : th.wait ? h('span', { class: 'muted' }, st && st.state !== 'free' ? `Seen. ${st.state === 'asleep' ? 'Asleep' : 'Busy'}: ${st.desc}` : 'Seen') : h('span', { class: 'muted' }, ll || (st ? st.desc : 'Say hello'));
+    return h('button', { class: 'thread-row', onclick: () => { threadView(id); } }, face(id, moodOf(id), 'md'), h('span', { class: 'tr-body' }, h('b', {}, (U.chatName && U.chatName[id]) || nameOf(id)), sub), un ? h('span', { class: 'badge in' }, String(un)) : null); });
+  const plans = S.plans.length ? h('div', { class: 'card' }, h('div', { class: 'sec', style: 'margin:0 0 .4rem' }, ic('cal'), 'Plans'), ...S.plans.map((p) => h('div', { class: 'plan' }, calChip(p.day), h('span', { class: 'body' }, h('b', {}, p.what), h('div', { class: 'muted small' }, SLOTW[p.slot] || p.slot)), p.notice ? h('span', { class: 'muted small' }, 'cancelled') : h('button', { class: 'x', onclick: () => { p.notice = true; S.msgs.push({ d: S.clock.day, min: S.clock.min, from: 'yash', text: `Sorry, I can't make it: ${p.what}. Can we move it?`, shown: true }); S.plans = S.plans.filter((x) => x !== p); persist(); phoneHome(); } }, 'Send notice')))) : null;
+  sheet('Phone', 'phone', seg, h('div', { class: 'threads' }, rows), plans);
+  for (const { id, ok } of threadIds()) { const th = (S.chats || {})[id]; if (!ok || !th) continue; if (th.ping || (th.wait && E.chatStatus(S, id).state === 'free' && !th.retry)) { /* answers arrive when you open the chat */ } }
+}
+const FAMC = { Mummy: '#e8a0bf', Papa: '#8fb8de', Dadi: '#e7c873', Diya: '#9fd4a3' };
+function famColor(who) { return who ? FAMC[who] || null : null; }
+function threadName(id) { return (U.chatName && U.chatName[id]) || nameOf(id) || id; }
+function privacyLine(id) { const fam = id === GAME.chat.family; const seen = (S.knows['thread:' + id] || []).filter((x) => GAME.chars[x]).map((x) => GAME.chars[x].name.split(' ')[0]);
+  return h('div', { class: 'privline' }, ic('lock'), fam ? 'Only you and the family see this chat.' : `Only you and ${nameOf(id).split(' ')[0]} see this chat.`, seen.length ? ` You showed it to ${seen.join(', ')}.` : ''); }
+function bubble(x, id, first, last) { if (x.f === 'sys') return h('div', { class: 'sysline' }, x.t); const me = x.f === 'yash'; const col = famColor(x.who) || colorOf(x.f === 'vermas' ? 'vermas' : id);
+  return h('div', { class: 'bub' + (me ? ' me' : '') + (first ? '' : ' cont') + (last ? '' : ' mid'), style: me ? null : `--c:${col}` }, x.who && first ? h('span', { class: 'bwho', style: `color:${col}` }, iconURL(String(x.who).toLowerCase()) ? h('img', { class: 'bface', src: iconURL(String(x.who).toLowerCase()), alt: '' }) : null, x.who) : null, x.t, last ? h('span', { class: 'bsp', 'aria-hidden': 'true' }) : null, last ? h('span', { class: 'bt' }, E.hhmm(x.min).replace(' a.m.', 'a').replace(' p.m.', 'p')) : null); }
+function threadView(id) {
+  { const bn = $('.banner'); if (bn) bn.remove(); } openId = id; const th = E.chatThread(S, id); const ok = E.hasContact(S, id); const ro = !ok && !GAME.romance.includes(id) && id !== GAME.chat.family && !GAME.chat.allies.includes(id);
+  th.m.forEach((x) => { delete x.unread; }); drawTabs();
+  const st = GAME.romance.includes(id) ? E.chatStatus(S, id) : null; const fam = id === GAME.chat.family;
+  if (fam) th.m.forEach((x) => { if (x.f === GAME.chat.family && !x.who) { const m = /^\W{0,3}(Mummy|Papa|Dadi|Diya)\W{0,3}\s*[:\-–—]\s*/.exec(x.t || ''); if (m) { x.who = m[1]; x.t = x.t.slice(m[0].length); } } }); /* r2.0.12: older family texts kept the name inside the text */
+  const body = h('div', { class: 'chatbody', id: 'chatbody' }); let lastD = null;
+  body.append(privacyLine(id)); const all = msgsFor(id); const key = (x) => x ? (x.f === 'sys' ? 'sys' : x.f + '|' + (x.who || '')) : null; const at = (x) => x.d * 1440 + (x.min || 0);
+  all.forEach((x, i) => { if (x.d !== lastD) { lastD = x.d; body.append(h('div', { class: 'ts' }, E.fmtDate(x.d))); } const p = all[i - 1], n = all[i + 1]; const first = !p || p.d !== x.d || key(p) !== key(x) || at(x) - at(p) > 5; const last = !n || n.d !== x.d || key(n) !== key(x) || at(n) - at(x) > 5; body.append(bubble(x, id, first, last)); });
+  if (th.wait && chatBusy !== id) body.append(h('div', { class: 'seen' }, st && st.state !== 'free' ? `Delivered. ${st.state === 'asleep' ? 'She\'s probably asleep.' : st.state === 'quiet' ? 'She signed off for now.' : 'She\'s ' + st.desc + '.'} She'll answer later.` : 'Seen'));
+  if (chatBusy === id) body.append(h('div', { class: 'bub typingb', style: `--c:${colorOf(id)}` }, h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
+  if (th.retry && chatBusy !== id) body.append(h('button', { class: 'x', style: 'align-self:center', onclick: () => { th.retry = null; chatReply(id, th.ping ? 'open' : 'reply'); } }, ic('rewind'), 'Retry'));
+  const ta = h('textarea', { rows: '1', class: 'chatin', placeholder: fam ? 'Message the family' : 'Message', 'aria-label': 'Your message', onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(id, ta.value); } } });
+  const foot = ro ? h('div', { class: 'chatfoot muted small' }, 'Read only.') : !ok ? h('div', { class: 'chatfoot muted small' }, ic('lock'), ' You don\'t have her number yet. That happens in person.') :
+    h('div', { class: 'chatfoot' }, (th.quick || []).length && !th.wait && chatBusy !== id ? h('div', { class: 'quick' }, th.quick.map((q) => h('button', { class: 'qr', onclick: () => sendChat(id, q) }, q))) : null, h('div', { class: 'row' }, ta, h('button', { class: 'primary sendb', 'aria-label': 'Send', onclick: () => sendChat(id, ta.value), disabled: chatBusy || busy ? true : null }, ic('send'))));
+  const head = h('div', { class: 'chathead' }, h('button', { class: 'ghost back', 'aria-label': 'Back to chats', onclick: () => phoneHome() }, ic('chev')), face(id, th.mood || moodOf(id), 'md'), h('div', { class: 'ch-n' }, h('b', {}, (U.chatName && U.chatName[id]) || (GAME.chars[id] || {}).name || id), h('span', { class: 'muted small' }, chatBusy === id ? 'typing…' : st ? (st.state === 'free' ? 'Online · ' + st.desc : st.desc) : fam ? 'Mummy, Papa, Dadi, Diya' : '')));
+  closeSheet(true); const s = h('div', { class: 'sheet chat', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Chat', onclick: (e) => { if (e.target === s) closeSheet(); } }, h('div', { class: 'sheet-in chatwrap', style: `--c:${colorOf(id)}` }, head, body, foot)); document.body.append(s);
+  requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
+  if (ok && chatBusy == null && !busy && !th.retry) { if (th.ping) { if (E.packOpen(S, id)) { persist(); return threadView(id); } return chatReply(id, 'open'); } if (th.wait && E.chatStatus(S, id).state === 'free' && !(th.ended && S.clock.day * 1440 + S.clock.min - th.ended < 90)) return chatReply(id, 'reply'); }
+}
+function sendChat(id, text) {
+  if (chatBusy || busy) return toast('One moment: a reply is being written.');
+  const r = E.chatSend(S, id, text); if (r.kind === 'empty') return; if (r.kind === 'pause') return pauseCard(); if (r.kind === 'ooc') { toast(r.line); return; }
+  if (E.packReply(S, id, text)) { persist(); return threadView(id); } /* r2.1.5: a ready reply gets her ready answer, no call */
+  persist(); threadView(id); if (r.kind === 'reply') chatReply(id, 'reply');
+}
+async function chatReply(id, kind, note) {
+  if ((chatBusy && !note) || busy) return; chatBusy = id; if (openId === id && $('.sheet.chat')) threadView(id);
+  const bp = E.chatPrompt(S, id, kind); let res; const th = E.chatThread(S, id);
+  try { res = await IO.write(bp.prompt + (note ? '\n\n' + note : ''), { tier: 'quick' }); } /* r2.0.16 (owner D-1): texts on quick */
+  catch (e) { chatBusy = null; const c = e && e.code; if (!/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request)$/.test(c || '')) E.countReal(S, 'chat', bp.tokens, E.tok((e && e.text) || ''), 'error', 'quick'); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: c === 'refused' ? 'Claude declined to write this reply. Try saying it another way.' : c === 'rate_limited' ? 'Claude needs a break. Your messages are saved.' : 'The reply didn\'t come through.' }); th.retry = kind; if (c === 'refused') S.usage.refused++; if (openId === id && $('.sheet.chat')) threadView(id); return persist(); }
+  E.countReal(S, 'chat', bp.tokens, E.tok(res.text), 'ok', 'quick', res); E.countUse(S, 'chat', bp.tokens, E.tok(res.text), note);
+  const P = E.parseChat(res.text, id === GAME.chat.family); const r = E.applyChat(S, id, P);
+  if (!r.ok) { chatBusy = null; if (!note) return chatReply(id, kind, `NOTE FROM THE ENGINE: your previous draft broke these rules: ${FAILTXT(r.fails)}. Rewrite the messages so they keep every rule.`); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: 'No reply came through this time.' }); th.retry = kind; if (openId === id && $('.sheet.chat')) threadView(id); return persist(); }
+  chatBusy = null; th.retry = null;
+  for (const n of r.notes) { const m = /^(\S+) ([TDRX])([▲▼])/.exec(n); if (!m) continue; const good = m[2] === 'X' ? m[3] === '▼' : m[3] === '▲'; th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: good ? `${m[1]} will remember that.` : 'That landed wrong.' }); }
+  if (r.end) th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: `${nameOf(id)} has gone quiet for now.` });
+  if (openId === id && $('.sheet.chat')) threadView(id); else { const fresh = th.m.filter((x) => x.f !== 'yash' && x.f !== 'sys').slice(-P.bubbles.length); fresh.forEach((x) => { if (x.f !== 'yash' && x.f !== 'sys') x.unread = 1; }); const lst = fresh[fresh.length - 1]; banner(id, lst && lst.who, lst && lst.t); }
+  drawTabs(); persist();
+}
+function banner(id, who, text) { const old = $('.banner'); if (old) old.remove(); const b = h('button', { class: 'banner', style: `--c:${famColor(who) || colorOf(id)}`, onclick: () => { b.remove(); threadView(id); } }, face(id, moodOf(id), 'xs'), h('span', { class: 'bn-b' }, h('b', {}, who ? `${who} · ${threadName(id)}` : threadName(id) || 'Message'), h('span', { class: 'muted small bn-t' }, text ? ' ' + text.slice(0, 70) : ' sent you a message')), ic('chev', 'flip')); document.body.append(b); setTimeout(() => b.remove(), 6500);
+  const pb = $('.vn .vdock [data-tab=phone]'); if (pb && motionOn()) { pb.classList.remove('buzz'); void pb.offsetWidth; pb.classList.add('buzz'); } } /* r2.0.10: the phone in the VN dock buzzes */
+function pulseFeed() {
+  const authors = Object.keys(GAME.pulse).filter((id) => (S.rel[id] ? S.rel[id].met : E.hasContact(S, id) || E.seenOnPage(S, id)));
+  const posts = []; for (let d = S.clock.day; d >= Math.max(1, S.clock.day - 4); d--) for (const id of authors) { if (E.rr(S, 'pp|' + id + '|' + d) > 0.62) continue; const arr = GAME.pulse[id]; posts.push({ id, d, min: 480 + Math.floor(E.rr(S, 'pt|' + id + d) * 780), t: arr[Math.floor(E.rr(S, 'pi|' + id + '|' + d) * arr.length)], likes: 3 + Math.floor(E.rr(S, 'pl|' + id + d) * 60) }); }
+  posts.sort((a, b) => b.d * 1440 + b.min - (a.d * 1440 + a.min)); const vis = posts.length ? posts : authors.slice(0, 2).map((id) => ({ id, d: S.clock.day, min: 480, t: GAME.pulse[id][0], likes: 12 }));
+  if (!vis.length) return h('p', { class: 'muted small' }, 'Nobody you know has posted yet. Meet people.');
+  return h('div', { class: 'pulse' }, vis.slice(0, 18).map((p) => { let liked = false; const lk = h('button', { class: 'like', 'aria-label': 'Like', onclick: () => { liked = !liked; lk.classList.toggle('on', liked); lk.lastChild.textContent = String(p.likes + (liked ? 1 : 0)); } }, ic('heart'), h('span', {}, String(p.likes)));
+    return h('div', { class: 'post', style: `--c:${colorOf(p.id)}` }, h('div', { class: 'ph' }, face(p.id, 'smile', 'sm'), h('span', {}, h('b', {}, (U.chatName && U.chatName[p.id]) || (GAME.chars[p.id] || {}).name || p.id), h('span', { class: 'muted small' }, ` · ${p.d === S.clock.day ? 'today' : E.fmtDate(p.d)}`))), h('p', {}, p.t), lk); }));
+}
+/* ---------- journal: threads / calendar / map ---------- */
+function journalSheet() {
+  const seg = h('div', { class: 'seg tabseg' }, [['threads', 'Threads'], ['cal', 'Calendar'], ['map', 'Map']].map(([k, t]) => h('button', { 'aria-pressed': journalTab === k ? 'true' : 'false', onclick: () => { journalTab = k; journalSheet(); } }, t)));
+  if (journalTab === 'cal') return sheet('Journal', 'journal', seg, calendarView());
+  if (journalTab === 'map') return sheet('Journal', 'journal', seg, mapView());
+  const j = E.journal(S);
+  const quests = j.quests.map((q) => { const own = (U.questOwner || {})[q.id], total = (GAME.quests[q.id] || []).length, at = S.quests[q.id] || 0; const col = own ? colorOf(own) : 'var(--honey)';
+    return h('div', { class: 'card quest', style: `--c:${col}` }, own ? face(own, 'neutral', 'sm') : ic('quest'), h('div', { class: 'body' }, h('b', {}, (U.questTitles || {})[q.id] || 'A thread'), h('span', { class: 'small' }, q.line), h('span', { class: 'steps', role: 'img', 'aria-label': `step ${at} of ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < at ? 'on' : '' }))))); });
+  const li = (icon, a) => h('ul', { class: 'list' }, a.map((x) => h('li', {}, ic(icon), h('span', {}, x))));
+  sheet('Journal', 'journal', seg,
+    h('div', { class: 'sec' }, ic('quest'), 'Threads'), ...(quests.length ? quests : [h('p', { class: 'muted small' }, 'No threads yet. They open as people let you in.')]),
+    h('div', { class: 'sec' }, ic('search'), 'What you know'), j.clues.length ? li('search', j.clues) : h('p', { class: 'muted small' }, 'Nothing odd noticed yet. Read the back of the page.'),
+    h('div', { class: 'sec' }, ic('book'), 'Your diary'), S.chronicle.length ? h('div', { class: 'diarylist' }, S.chronicle.slice(-7).reverse().map((c) => h('div', { class: 'dl1' }, h('span', { class: 'muted small' }, `Day ${c.d}, ${E.fmtDate(c.d)}`), h('p', {}, c.line)))) : h('p', { class: 'muted small' }, 'Your first diary page is written at the end of a day.'));
+}
+function calendarView() {
+  const d0 = S.clock.day; const dt = E.dateOf(d0); const y = dt.getUTCFullYear(), mo = dt.getUTCMonth(); const start = d0 - (dt.getUTCDate() - 1); const n = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); const lead = new Date(Date.UTC(y, mo, 1)).getUTCDay();
+  const sel = calSel && calSel >= start && calSel < start + n ? calSel : d0;
+  const grid = h('div', { class: 'cal-grid', role: 'grid' }, ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((x) => h('span', { class: 'dow' }, x)), Array.from({ length: lead }, () => h('span')));
+  for (let k = 0; k < n; k++) { const day = start + k; const info = dayInfo(day); const big = info.filter(([i]) => ['star', 'cake', 'cal'].includes(i));
+    grid.append(h('button', { class: 'cd' + (day === d0 ? ' today' : '') + (day < d0 ? ' past' : '') + (day === sel ? ' sel' : ''), onclick: () => { calSel = day; journalSheet(); } }, h('span', { class: 'n' }, String(k + 1)), h('span', { class: 'dots2' }, big.slice(0, 3).map(([, , c]) => h('i', { style: `background:${c}` })), S.chronicle.some((c) => c.d === day) ? h('i', { class: 'dia' }) : null))); }
+  const info = dayInfo(sel); const wx = sel <= d0 + 1 ? E.weatherOf(S, sel) : null; const ch = S.chronicle.filter((c) => c.d === sel);
+  return h('div', {}, h('div', { class: 'cal-title' }, h('b', {}, ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][mo] + ' ' + y), h('span', { class: 'muted small' }, `Day ${d0}`)), grid,
+    h('div', { class: 'card cal-detail' }, h('div', { class: 'row sp' }, h('b', {}, E.fmtDate(sel) + (sel === d0 ? ' (today)' : '')), wx ? h('span', { class: 'muted small row', style: 'gap:.3rem' }, ic(WXI[wx]), WXW[wx] + (sel > d0 ? ' (forecast)' : '')) : null),
+      info.length ? h('ul', { class: 'mlist' }, info.map(([i, t, c]) => h('li', { style: `--c:${c}` }, ic(i), t))) : h('p', { class: 'muted small' }, 'Nothing planned.'), ch.length ? h('p', { class: 'dline' }, ch.map((c) => c.line).join(' ')) : null),
+    h('p', { class: 'legend' }, 'Public dates, your plans, birthdays of people you know, allowance day. Only what Yash could know.'));
+}
+const AREAS = { kamakura: [150, 204, 'Kamakura'], marunouchi: [228, 140, 'Marunouchi'], hongo: [196, 112, 'Hongo'], yanaka: [236, 70, 'Yanaka'], asakusa: [300, 90, 'Asakusa'], koishikawa: [146, 108, 'Koishikawa'], jimbocho: [190, 160, 'Jimbocho'], asagaya: [36, 120, 'Asagaya'], seijo: [62, 196, 'Seijo'], nishikasai: [350, 186, 'Nishi-Kasai'] };
+function visitedPlaces() { const v = new Set([S.scene.place]); for (const e of S.log) if (e.kind === 'status') { const c = placeByName((e.text.split('\n')[0].split(' | ')[1] || '').trim()); if (c) v.add(c); } return v; }
+function mapView() {
+  const vis = visitedPlaces(); const cur = (GAME.places[S.scene.place] || {}).area; const here = {}; for (const id of GAME.romance) { const r = S.rel[id]; if (!r.met || r.T < 2) continue; const w = E.whereIs(id, S.clock.day, S.clock.min); if (w.place) { const a = (GAME.places[w.place] || {}).area; if (a) (here[a] = here[a] || []).push(id); } }
+  const svg = [`<svg viewBox="0 0 400 230" class="mapsvg" aria-label="Map of the Tokyo neighbourhoods in the story" role="img"><defs><radialGradient id="mg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#2b2549"/><stop offset="1" stop-color="#161329"/></radialGradient></defs><rect width="400" height="230" fill="url(#mg)"/><path d="M0,150 C80,140 120,190 210,186 C280,182 330,206 400,198" fill="none" stroke="#2e4f73" stroke-width="10" opacity=".6"/><path d="M260,0 C270,60 300,120 296,230" fill="none" stroke="#2e4f73" stroke-width="7" opacity=".5"/>`];
+  for (const [k, [x, y]] of Object.entries(AREAS)) if (k !== 'hongo') svg.push(`<path d="M196,112 L${x},${y}" stroke="#3a3460" stroke-width="1.5" stroke-dasharray="3 4"/>`);
+  for (const [k, [x, y, nm]] of Object.entries(AREAS)) { const been = [...vis].some((c) => (GAME.places[c] || {}).area === k); svg.push(`<g><circle cx="${x}" cy="${y}" r="${k === cur ? 11 : 8}" fill="${k === cur ? '#ffc35a' : been ? '#8fd0ff' : '#3a3460'}" stroke="#161329" stroke-width="2"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="11" fill="#f1ebf7" font-family="system-ui">${nm}</text>${(here[k] || []).map((id, i) => `<circle cx="${x + 12 + i * 9}" cy="${y - 10}" r="4.5" fill="${colorOf(id)}" stroke="#161329" stroke-width="1.5"/>`).join('')}</g>`); }
+  svg.push('</svg>'); const box = h('div', { class: 'mapbox' }); box.innerHTML = svg.join('');
+  const sel0 = mapSel || cur || 'hongo'; const sel = AREAS[sel0] ? sel0 : 'hongo'; const areaBtns = h('div', { class: 'chips' }, Object.entries(AREAS).map(([k, [, , nm]]) => h('button', { class: 'chip' + (k === sel ? ' on' : ''), style: '--c:var(--honey)', onclick: () => { mapSel = k; journalSheet(); } }, nm)));
+  const places = Object.entries(GAME.places).filter(([, p]) => p.area === sel); const mins = sel === 'hongo' ? 0 : (GAME.travel.hongo || {})[sel];
+  return h('div', {}, box, areaBtns, h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('b', {}, AREAS[sel][2]), h('span', { class: 'muted small' }, mins ? `${mins} min from Hongo` : 'Home ground')),
+    (here[sel] || []).length ? h('div', { class: 'row', style: 'margin:.4rem 0' }, here[sel].map((id) => face(id, 'smile', 'xs')), h('span', { class: 'muted small' }, 'usually around here now')) : null,
+    h('ul', { class: 'list' }, places.map(([code, p]) => { const open = E.placeOpen(code, S.clock.day, S.clock.min); return h('li', {}, ic(vis.has(code) ? 'pin' : 'lock'), h('span', { style: 'flex:1' }, vis.has(code) ? p.name : h('span', { class: 'muted' }, p.name)), h('span', { class: 'small', style: `color:${open ? 'var(--good)' : 'var(--muted)'}` }, open ? 'open' : 'closed')); }))),
+    h('p', { class: 'legend' }, 'Amber is where you are, blue where you\'ve been. Coloured dots show friends you know well enough to know where they\'d be.'));
+}
+/* ---------- profiles & moments ---------- */
+function scenesWith(id) { const out = []; S.log.forEach((e, i) => { if (!isOpener(e)) return; let j = i, has = false, heat = 0; const tag = '{' + id + '}'; for (; j < S.log.length; j++) { const x = S.log[j]; if (j > i && isOpener(x)) break; if (x.prose && x.prose.includes(tag)) has = true; if (x.heat > heat) heat = x.heat; } if (has) { const m = sceneMeta(i); const first = (S.log[i].prose || '').split('\n').find((p) => p.trim() && !/^\{/.test(p)) || ''; out.push({ i, end: j, d: e.d, min: e.min, place: m.place, line: first.replace(/\*/g, '').slice(0, 140), heat }); } }); return out; }
+function profileSheet(id) {
+  const c = GAME.chars[id], r = S.rel[id]; const mood = moodOf(id); const W = GAME.statWords; const moments = scenesWith(id); const know = S.mem.filter((m) => m.who.includes(id) && m.who.includes('yash')).slice(-10).reverse();
+  const bd = c.born ? E.fmtDate(dayIndexOf(...c.born.split('-').map(Number))).replace(/^\w+ /, '') : null;
+  const week = r.T >= 2 && c.grid ? (c.grid.tam ? [['Mon, Wed–Sun', 'café 8–5, bar from 7'], ['Tuesday', 'closed: her day off']] : Object.entries(c.grid).map(([k, v]) => [{ wk: 'Weekdays', sat: 'Saturday', sun: 'Sunday' }[k] || k, Object.entries(v).map(([s, t]) => `${{ M: 'morning', A: 'afternoon', E: 'evening', N: 'night' }[s]}: ${t}`).join(' · ')])) : null;
+  const firstMet = moments.length ? moments[0].d : r.lastSeen;
+  sheet(c.name, null, h('div', { class: 'prof', style: `--c:${colorOf(id)}` }, h('img', { class: 'pbig' + (photoURL(id, mood) ? ' fphoto' : ''), src: photoURL(id, mood) || ptURL(id, mood), alt: '' }),
+      h('div', { class: 'pid' }, h('span', { class: 'muted small' }, `${E.ageOn(id, S.clock.day)}${bd ? ', birthday ' + bd : ''}${firstMet ? `. Met on Day ${firstMet}` : ''}`), h('div', { class: 'chips' }, r.status === 'closed' ? h('span', { class: 'pill warn' }, 'Closed for now') : null, h('span', { class: 'pill' }, W.T[r.T]), h('span', { class: 'pill' }, W.D[r.D]), r.X ? h('span', { class: 'pill warn' }, W.X[r.X]) : null)),
+      E.hasContact(S, id) ? h('button', { class: 'primary', onclick: () => threadView(id) }, ic('chat'), 'Message') : h('span', { class: 'muted small' }, ic('lock'), ' No number yet')),
+    h('div', { class: 'sec' }, ic('book'), 'Moments'), moments.length ? h('div', { class: 'moments' }, moments.slice().reverse().map((m) => h('button', { class: 'moment', onclick: () => momentSheet(id, m) }, h('span', { class: 'mh' }, h('b', {}, m.place || 'Somewhere'), m.heat >= 2 ? ic('heat') : null), h('span', { class: 'muted small' }, `Day ${m.d}, ${E.fmtDate(m.d)}`), h('span', { class: 'ml' }, m.line)))) : h('p', { class: 'muted small' }, 'Your scenes together will collect here.'),
+    h('div', { class: 'sec' }, ic('search'), 'What you know about her'), know.length ? h('ul', { class: 'list' }, know.map((m) => h('li', {}, ic('spark'), h('span', {}, m.text)))) : h('p', { class: 'muted small' }, 'Not much yet. Listen.'),
+    week ? h('div', { class: 'sec' }, ic('cal'), 'Her week, as far as you know') : null, week ? h('ul', { class: 'list' }, week.map(([k, v]) => h('li', {}, h('b', { style: 'min-width:5.5rem' }, k), h('span', { class: 'small' }, v)))) : null);
+}
+function momentSheet(id, m) { const box = h('div', { class: 'storyall' }); for (let k = m.i; k < m.end; k++) box.append(entryEl(S.log[k], k)); sheet(m.place || 'Moment', 'book', h('p', { class: 'muted small' }, `Day ${m.d}, ${E.fmtDate(m.d)}`), box, h('button', { onclick: () => profileSheet(id) }, ic('chev'), 'Back to ' + nameOf(id))); }
+/* ---------- visual-novel reading mode ---------- */
+let vn = null;
+function vnSplit(p) { // r2.0.8: long paragraphs become pages, so the box never grows past its cap; quotes stay balanced per page
+  if (p.length <= 300) return [p]; const m = /^\{(\w+)\}\s*/.exec(p); const pre = m ? m[0] : ''; const body = p.slice(pre.length);
+  const sents = body.match(/[^.!?…]+[.!?…]+["”’)\]]*\s*|[^.!?…]+$/g) || [body]; const out = []; let cur = '';
+  for (const x of sents) { if (cur && (cur + x).length > 240) { out.push(cur); cur = ''; } cur += x; } if (cur) out.push(cur);
+  let open = false; return out.map((c) => { let t = c.trim(); if (open) t = '"' + t; const n = (t.match(/"/g) || []).length; open = n % 2 === 1; if (open) t += '"'; return pre + t; }); }
+const XL = {}; /* r2.0.12: unnamed people on the page: 'x:<label>' → { label, ex } */
+const isX = (id) => /^x:/.test(id || '');
+const TXT_RE = /^\s*(>>|<<)\s*(\w+)\s*:\s*(.+)$/;
+function vnParas(e) { /* r2.0.11–12: one script line = one page. Speech ({id} *action* "words"), npc with a label, a text on the phone (>> / <<), Yash's thought (~), narration. Moods come from the writer's tags. */
+  const out = []; const seen = {}; let cb = false; const md = e.md || [];
+  for (const p of String(e.prose || '').split(/\n+/)) { if (!p.trim()) continue;
+    if (/^\s*~/.test(p)) { const t = p.replace(/^\s*~\s*/, ''); out.push({ mood: 'think', beat: false, id: 'yash', th: true, raw: t.replace(/\*/g, ''), html: inline(esc(t)) }); continue; }
+    const tm = TXT_RE.exec(p); if (tm) { const who = tm[2].toLowerCase(); const kin = (GAME.kin || {})[who]; const tid = kin ? GAME.chat.family : who; if (kin || GAME.chars[who]) { out.push({ id: null, txt: { dir: tm[1] === '>>' ? 'in' : 'out', who, tid, name: kin ? kin.name : nameOf(who) }, raw: tm[3], html: inline(esc(tm[3].replace(/^["“]|["”]$/g, ''))) }); continue; } }
+    const m = /^\{(\w+)\}\s*/.exec(p); const id0 = m && m[1]; let mood = '';
+    if (id0 && ((GAME.sprites && GAME.sprites[id0] && E.artOK(id0)) || id0 === 'npc')) { seen[id0] = (seen[id0] || 0) + 1; const hit = md.find((x) => x[0] === id0 && x[2] === seen[id0]); mood = hit ? hit[1] : (E.guessMood(p.slice(m[0].length)) || (E.hasSprites(id0) ? FMAP[moodOf(id0)] : '') || 'neutral');
+      if (!E.hasSprites(id0) && (mood === 'want' || mood === 'afterglow')) mood = 'neutral'; } /* side cast, Yash and strangers never show a charged face */
+    const beat = !!mood && E.hasSprites(id0) && !cb && hitClose(mood); if (beat) cb = true;
+    let id = m ? id0 : (e.kind === 'interlude' ? ((/INTERLUDE\s*[—-]\s*(\w+)/.exec(e.prose) || [])[1] ? idByFirst((/INTERLUDE\s*[—-]\s*(\w+)/.exec(e.prose))[1]) : null) : null);
+    let body = m ? p.slice(m[0].length).replace(/\{\w+(?::\w*)?\}\s*/g, '') : '';
+    if (id0 === 'npc') { const lb = /^([^"“*|]{1,40}?)\s*\|\s*/.exec(body); const label = lb ? lb[1].trim().replace(/^(an?|the)\s+/i, (x) => x.toLowerCase() === 'the ' ? '' : x).replace(/^./, (c) => c.toUpperCase()) : 'Someone'; if (lb) body = body.slice(lb[0].length);
+      id = 'x:' + label.toLowerCase().replace(/[^a-z0-9]+/g, '-'); XL[id] = { label, ex: E.extraFor(label) }; }
+    const speech = !!m && (isX(id) || !!(GAME.chars[id0] || (GAME.kin || {})[id0])) && !(U.family || []).includes(id0); /* family on a call speak by name too */
+    if (!speech) { const raw = p.replace(/^\{\w+\}\s*/, '').replace(/\*/g, ''); vnSplit(p).forEach((q, j) => out.push({ mood, beat: beat && j === 0, id, raw, html: fmtProse(q) })); continue; }
+    let act = ''; const a = /^\*([^*\n]{1,240})\*\s*/.exec(body); if (a && body.slice(a[0].length).trim()) { act = a[1]; body = body.slice(a[0].length); }
+    else { const lead = /^([a-z][^"“*]{0,60}?)[,:]?\s+(["“].*)$/.exec(body); if (lead) { act = lead[1].trim(); body = lead[2]; } } /* "whispers "…"" without asterisks is an action too */
+    const one = /^["“]([^"“”]*)["”]$/.exec(body.trim()); if (one) body = one[1]; /* a single quoted line shows without quote marks, VN style */
+    const raw = ((act ? act + ' ' : '') + body).replace(/\*/g, ''); const pre = m[0];
+    vnSplit(pre + body).forEach((q, j) => out.push({ mood, beat: beat && j === 0, id, raw, act: j === 0 ? act : '', html: quoteSpans(inline(esc(q.slice(pre.length)))) })); }
+  return out; }
+function vnRoot() { let r = $('.vn'); if (r) return r; r = h('div', { class: 'vn', role: 'dialog', 'aria-label': 'Story' }); document.body.append(r); return r; }
+function vnPlay(e, atEnd) { if (!e || !e.prose) return; vst.fxPara = -1; /* r2.0.11: a new turn's first page gets its cue even if the last turn's cue was on the same page number */ vn = { paras: vnParas(e), i: atEnd ? 1e9 : 0, auto: vn && vn.auto, e }; vn.i = Math.min(vn.i, vn.paras.length - 1); vnDraw(); }
+function vnClose() { const r = $('.vn'); if (r) r.remove(); if (vn && vn.t) clearTimeout(vn.t); vn = null; vst.key = null; AMB.stop(); }
+/* r2.0.8: story-flavoured waiting lines, built from the place, the hour, the weather and who is here (no model call) */
+const WAIT = { cafe: ['Cups clink behind the counter…', 'Steam curls off the milk jug…', 'Someone laughs two tables over…'], train: ['The carriage sways between stations…', 'The doors chime, and close again…'], room: ['The radiator ticks…', 'Somewhere down the corridor, a door closes…', 'The kettle starts to think about it…'], restaurant: ['Oil hisses on the grill…', 'A server calls an order to the back…'], arcade: ['A machine somewhere plays its victory jingle…'], campus: ['A bike bell rings on the path…', 'Pages turn somewhere nearby…'] };
+function waitLines() { if (!S) return ['Writing the scene…']; const L = []; const here = S.scene.here.filter((x) => x !== 'yash' && GAME.chars[x] && !GAME.chars[x].knownAs && GAME.chars[x].role !== 'minor');
+  for (const x of here.slice(0, 3)) L.push(`${nameOf(x)} is choosing her words…`);
+  L.push(...(WAIT[ART.motifOf(S.scene.place)] || WAIT.campus)); if (E.weatherOf(S, S.clock.day) === 'rain') L.push('Rain taps against the glass…'); const m = S.clock.min % 1440; if (m >= 1260 || m < 300) L.push('The city hums outside, late and quiet…');
+  return L; }
+function waitEl() { const L = waitLines(); let i = 0; const t = h('span', { class: 'wline' }, L[0]); const iv = setInterval(() => { if (!t.isConnected) { clearInterval(iv); return; } i = (i + 1) % L.length; t.textContent = L[i]; t.classList.remove('wl'); void t.offsetWidth; t.classList.add('wl'); }, 3200); return t; }
+function vnWriting(react) { const r = vnRoot(); const box = r.querySelector('.vbox'); const pl = GAME.places[S.scene.place]; const card = h('div', { class: 'vwait' }, h('div', { class: 'whead' }, h('span', { class: 'ink', 'aria-hidden': 'true' }), h('div', {}, h('div', { class: 'wtitle' }, 'Writing the next moment'), h('div', { class: 'wsub' }, [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')))), waitEl(), h('button', { class: 'x wstop', onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop'));
+  card.querySelector('.ink').innerHTML = '<svg viewBox="0 0 120 40"><path d="M4 30 C 20 6, 34 6, 46 22 S 74 38, 86 16 S 110 8, 116 20"/></svg>';
+  if (react && react.length) { card.classList.add('quiet'); card.prepend(h('div', { class: 'vreact' }, ...E.scriptLines(E.stripMoods(react.join('\n')).prose).map((l) => l.kind === 'speech' ? h('p', { class: 'rs', style: `--c:${colorOf(l.who)}` }, h('b', {}, nameOf(l.who) + ' '), l.words || l.action) : h('p', { class: l.kind === 'thought' ? 'rt' : 'rn' }, l.kind === 'thought' ? l.words : l.action)))); } /* r2.0.16: the instant reaction plays while the next turn is written */
+  if (box) { box.innerHTML = ''; box.style.removeProperty('--c'); box.append(card); r.querySelectorAll('.vchoices').forEach((x) => x.remove()); r.classList.remove('choosing'); } else { vn = { paras: [], i: 0 }; vnDraw(); const b = r.querySelector('.vbox'); if (b) { b.innerHTML = ''; b.append(card); } } }
+/* r2.0.8: the VN stage persists between taps so she can walk up, lean in, step back and leave */
+/* r2.0.8–r2.0.10: the VN stage persists between taps. Two figure slots (speaker in front, the last other speaker behind), mood cues, a living ambient layer, the shop cat, and a place card on a new scene. */
+const vst = { key: null, slots: null, fxPara: -1 };
+const SHOTRANK = { gone: 0, full: 1, mid: 2, close: 3 };
+function mkSlot() { const img = h('img', { class: 'vactor', alt: '' }); const mv = h('div', { class: 'vmood' }, img); const bob = h('div', { class: 'vbob' }, mv); const fx = h('div', { class: 'vfx', 'aria-hidden': 'true' }); const el = h('div', { class: 'vfig s-gone' }, bob, fx); return { el, img, bob, mv, fx, id: null, shot: null, src: null, mood: null, par: 0, walk: 0 }; }
+function vnPop(id, mood, text) { const c = E.closeAny(S, id, mood); if (!c) return; const ov = h('div', { class: 'vpop', role: 'dialog', 'aria-label': nameOf(id), onclick: (ev) => { if (ev.target === ov) ov.remove(); } }, h('div', { class: 'vpcard', style: `--c:${colorOf(id)}` }, h('div', { class: 'vpimg' }, h('img', { src: c.src, alt: nameOf(id) + ', ' + c.mood }), h('button', { class: 'vpx', 'aria-label': 'Close', onclick: () => ov.remove() }, ic('x'))), h('div', { class: 'vpbody' }, h('div', { class: 'vphead' }, h('b', {}, nameOf(id)), h('span', {}, c.mood)), text ? h('p', {}, text.length > 160 ? text.slice(0, 157) + '…' : text) : null))); vnRoot().append(ov); }
+function vnFace(id, mood) { const col = colorOf(id); const xe = isX(id) && XL[id] && XL[id].ex && GAME.sprites[XL[id].ex]; if (xe && (xe.face || []).includes(1)) return h('div', { class: 'vface', style: `--c:${col}` }, h('img', { src: `${GAME.artDir}${XL[id].ex}-f1.webp`, alt: '' })); if (id && !isX(id) && E.artOK(id)) { const f = E.faceFor(S, id, mood); if (f) return h('button', { class: 'vface', style: `--c:${col}`, 'aria-label': `See ${nameOf(id)}'s expression`, onclick: (ev) => { ev.stopPropagation(); vnPop(id, mood, (vn.paras[vn.i] || {}).raw); } }, h('img', { src: f.src, alt: '' })); }
+  const nm = id === 'yash' ? 'Y' : (nameOf(id) || '?')[0]; return h('div', { class: 'vface mono', style: `--c:${col}` }, nm); }
+const FXSET = ['surprised', 'flustered', 'upset', 'shy', 'think', 'excited', 'laugh', 'tender', 'happy'];
+function vnFx(stage, slot, mood) { // anime-style cues near the face, plus one camera beat; never under Reduce Motion
+  slot.fx.querySelectorAll('.mp').forEach((e) => { if (!motionOn()) return e.remove(); e.classList.add('out'); setTimeout(() => e.remove(), 400); }); stage.classList.remove('bloom');
+  if (!motionOn() || !FXSET.includes(mood)) return;
+  const add = (html, x, y, w) => { const d = h('div', { class: 'mp pop', style: `left:${x}%;top:${y}%;width:${w}%` }); d.innerHTML = html; slot.fx.append(d); };
+  const spark = (c, dl) => `<svg viewBox="0 0 20 20" class="spark" style="animation-delay:${dl}s"><path d="M10 0 12 8 20 10 12 12 10 20 8 12 0 10 8 8z" fill="${c}"/></svg>`;
+  const beat = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
+  const lines = (kind) => { const L = stage.querySelector('.vlines'); let p = ''; const cx = 195, cy = 200; for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283 + ((i * 37) % 7) * 0.01; const r0 = (kind === 'focus' ? 215 : 150) + ((i * 53) % 70); p += `<path d="M${(cx + Math.cos(a) * r0).toFixed(1)},${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * 560).toFixed(1)},${(cy + Math.sin(a) * 560).toFixed(1)}" stroke-width="${1 + (i % 3)}"/>`; } L.innerHTML = p; L.classList.remove('go', 'pulse'); void L.getBoundingClientRect(); L.classList.add(kind === 'focus' ? 'pulse' : 'go'); };
+  if (mood === 'happy' || mood === 'laugh') { add(spark('#fff6c8', 0), 66, 3, 6); add(spark('#ffd6e7', 0.35), 29, 6, 4); if (mood === 'laugh') add(spark('#fff', 0.7), 70, 10, 3); }
+  if (mood === 'surprised') { add('<svg viewBox="0 0 30 60"><path d="M10 2h10l-2 38h-6z" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="15" cy="51" r="5" fill="#fff" stroke="#111" stroke-width="2"/></svg>', 64, 0, 5); lines('speed'); beat('punch'); const f = stage.querySelector('.vflash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  if (mood === 'flustered') { add('<svg viewBox="0 0 120 30"><g stroke="#ff6b8a" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M8 22l8-14M18 22l8-14M28 22l8-14M84 22l8-14M94 22l8-14M104 22l8-14"/></g></svg>', 37, 8.6, 26); add('<svg viewBox="0 0 40 40" class="puff"><circle cx="20" cy="20" r="12" fill="#fff" opacity=".85"/></svg>', 61, 2, 5); add('<svg viewBox="0 0 40 40" class="puff" style="animation-delay:.5s"><circle cx="20" cy="20" r="10" fill="#fff" opacity=".8"/></svg>', 36, 2, 4); }
+  if (mood === 'upset') { add('<svg viewBox="0 0 40 40" class="vein"><g stroke="#ff3b3b" stroke-width="5" fill="none" stroke-linecap="round"><path d="M6 14c6 0 8-2 8-8M26 6c0 6 2 8 8 8M34 26c-6 0-8 2-8 8M14 34c0-6-2-8-8-8"/></g></svg>', 59, 1.5, 6); beat('shake'); }
+  if (mood === 'shy') add('<svg viewBox="0 0 20 30" class="drop"><path d="M10 2C6 10 3 15 3 20a7 7 0 0 0 14 0c0-5-3-10-7-18z" fill="#bfe6ff" stroke="#3a6a8a" stroke-width="1.5"/></svg>', 61, 3, 3.5);
+  if (mood === 'think') add('<div class="tdots"><i></i><i></i><i></i></div>', 62, 0, 14);
+  if (mood === 'excited') { lines('focus'); add(spark('#ffe58a', 0), 68, 2, 5); add(spark('#ffe58a', 0.4), 28, 4, 5); }
+  if (mood === 'tender') stage.classList.add('bloom'); }
+function vnCard() { if (!motionOn()) return; const p = GAME.places[S.scene.place] || {}; const wx = E.weatherOf(S, S.clock.day); const m = S.clock.min % 1440; const old = $('.vcard'); if (old) old.remove();
+  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
+  vnRoot().append(c); setTimeout(() => c.remove(), 1700); }
+/* living places: one small canvas, a few soft particles chosen by place, hour, weather and season; pauses when hidden; off under Reduce Motion */
+const STEAMY = new Set(['PL-TAM-CAFE', 'PL-TAM-KITCHEN', 'PL-TORA', 'PL-EATERY', 'PL-SENTO', 'PL-RES-KITCH', 'PL-NISHI', 'PL-COOP']);
+const NEON = new Set(['PL-TAM-BAR', 'PL-KARAOKE', 'PL-PEARL', 'PL-KONBINI', 'PL-NISHI']);
+function ambKinds(code, min, day) { const m = min % 1440, night = m >= 1140 || m < 300, wx = E.weatherOf(S, day), out = OUTDOOR.has(code), mo = monthOf(day), k = [];
+  if (STEAMY.has(code) && !(code === 'PL-TORA' && day >= 84) && E.placeOpen(code, day, min)) k.push('steam');
+  if (!out && !night && wx !== 'rain') k.push('dust'); if (!out && wx === 'rain') k.push('glass'); if (out && wx === 'rain') k.push('rain');
+  if (night && wx !== 'rain' && code !== 'PL-SENTO') k.push('bokeh');
+  if (out && wx !== 'rain' && !night && ((mo === 4 && day <= 14) || (mo === 3 && day >= 355))) k.push('petals');
+  if (out && mo === 11 && ['PL-GATE', 'PL-HILL', 'PL-KORAKUEN', 'PL-YANAKA', 'PL-FEST'].includes(code)) k.push('ginkgo');
+  if (out && night && (mo === 6 || mo === 7) && wx !== 'rain' && ['PL-KORAKUEN', 'PL-HILL', 'PL-YANAKA'].includes(code)) k.push('flies');
+  return k.slice(0, 3); }
+const AMB = { raf: 0, cv: null, parts: [], key: '',
+  set(cv, kinds) { const key = kinds.join(','); this.cv = cv; if (!cv || !cv.getContext || !cv.getContext('2d')) return; const r = cv.getBoundingClientRect(); const dpr = Math.min(window.devicePixelRatio || 1, 1.5); const W = Math.max(1, Math.round((r.width || 390) * dpr)), H = Math.max(1, Math.round((r.height || 520) * dpr)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this.key = ''; }
+    if (key === this.key && this.raf) return; this.key = key; this.parts = []; const R = (a, b) => a + Math.random() * (b - a); const P = this.parts;
+    for (const t of kinds) { const n = { dust: 34, steam: 16, glass: 38, rain: 60, bokeh: 22, petals: 26, ginkgo: 20, flies: 18 }[t] || 0;
+      for (let i = 0; i < n; i++) P.push({ t, x: R(0, W), y: R(0, H), r: t === 'glass' ? R(1.2, 3.6) * dpr : t === 'bokeh' ? R(8, 26) * dpr : t === 'petals' || t === 'ginkgo' ? R(4, 7) * dpr : R(0.8, 2.2) * dpr, vx: R(-0.15, 0.15), vy: R(-0.1, 0.1), a: R(0, 6.28), life: Math.random(), stick: R(0, 400), c: Math.random() < 0.5 ? '255,190,120' : '140,170,255', rot: R(0, 6), vr: R(-0.05, 0.05), dpr }); }
+    if (!this.raf && kinds.length) this.loop(); if (!kinds.length) this.stop(); },
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; this.parts = []; this.key = ''; if (this.cv && this.cv.getContext) { const g = this.cv.getContext('2d'); if (g) g.clearRect(0, 0, this.cv.width, this.cv.height); } },
+  loop() { const step = () => { const cv = this.cv; if (!cv || !cv.isConnected || !motionOn()) { this.stop(); return; } this.raf = requestAnimationFrame(step); if (document.hidden) return; const g = cv.getContext('2d'); if (!g) { this.stop(); return; } const W = cv.width, H = cv.height; const t = (this.t = (this.t || 0) + 1); g.clearRect(0, 0, W, H);
+    for (const q of this.parts) { const d = q.dpr;
+      if (q.t === 'dust') { q.x += q.vx * d + Math.sin((t + q.a * 50) / 90) * 0.12 * d; q.y += q.vy * d; if (q.y < 0) q.y = H * 0.7; if (q.y > H * 0.7) q.y = 0; if (q.x < 0) q.x = W; if (q.x > W) q.x = 0; g.fillStyle = `rgba(255,236,200,${0.3 + 0.3 * Math.sin(t / 40 + q.a)})`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
+      else if (q.t === 'steam') { q.life += 0.004; if (q.life > 1) { q.life = 0; q.x = W * (0.55 + Math.random() * 0.3); } const y = H * 0.72 - q.life * H * 0.32, x = q.x + Math.sin(q.life * 6 + q.a) * 22 * d * q.life, rr = (10 + q.life * 46) * d; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `rgba(255,255,255,${0.14 * (1 - q.life)})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
+      else if (q.t === 'bokeh') { q.x += 0.05 * d; if (q.x > W + 30 * d) q.x = -30 * d; if (q.y > H * 0.6) q.y = Math.random() * H * 0.6; const al = 0.1 + 0.08 * Math.sin(t / 60 + q.a); const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); gr.addColorStop(0, `rgba(${q.c},${al})`); gr.addColorStop(0.7, `rgba(${q.c},${al * 0.6})`); gr.addColorStop(1, `rgba(${q.c},0)`); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
+      else if (q.t === 'glass') { if (q.stick > 0) q.stick -= 1; else { q.vy = Math.min((q.vy > 0 ? q.vy : 0) + 0.02 * q.r / 4, 3 * d); q.y += q.vy; if (q.vy > 0.5) { g.strokeStyle = 'rgba(200,220,255,.09)'; g.lineWidth = q.r * 0.6; g.beginPath(); g.moveTo(q.x, q.y - 30 * d); g.lineTo(q.x, q.y); g.stroke(); } } if (q.y > H + 10) { q.y = -10; q.x = Math.random() * W; q.vy = 0; q.stick = Math.random() * 500; } g.fillStyle = 'rgba(210,225,255,.13)'; g.beginPath(); g.ellipse(q.x, q.y, q.r * 0.8, q.r, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.32)'; g.beginPath(); g.arc(q.x - q.r * 0.3, q.y - q.r * 0.35, q.r * 0.25, 0, 7); g.fill(); }
+      else if (q.t === 'rain') { q.y += 14 * d; q.x -= 2 * d; if (q.y > H) { q.y = -20 * d; q.x = Math.random() * W * 1.1; } g.strokeStyle = 'rgba(215,228,255,.22)'; g.lineWidth = d; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 2 * d, q.y - 14 * d); g.stroke(); }
+      else if (q.t === 'petals' || q.t === 'ginkgo') { q.x += (0.6 + q.vx) * d + Math.sin(t / 50 + q.a) * 0.6 * d; q.y += (0.8 + q.vy * 3) * d; q.rot += q.vr; if (q.y > H + 10 || q.x > W + 10) { q.y = -10; q.x = Math.random() * W * 0.8; } g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.scale(1, 0.55 + 0.45 * Math.sin(t / 30 + q.a)); g.fillStyle = q.t === 'petals' ? 'rgba(255,196,214,.8)' : 'rgba(240,196,60,.85)'; g.beginPath(); g.ellipse(0, 0, q.r, q.r * 0.6, 0, 0, 7); g.fill(); g.restore(); }
+      else if (q.t === 'flies') { q.x += Math.sin(t / 70 + q.a) * 0.4 * d; q.y += Math.cos(t / 90 + q.a) * 0.3 * d; const al = Math.max(0, Math.sin(t / 45 + q.a)); const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 6 * d); gr.addColorStop(0, `rgba(210,255,140,${0.8 * al})`); gr.addColorStop(1, 'rgba(210,255,140,0)'); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, 6 * d, 0, 7); g.fill(); } } }; this.raf = requestAnimationFrame(step); } };
+function vnStage(r, lastFace, P) {
+  let stage = r.querySelector('.vstage');
+  if (!stage) { vst.slots = [mkSlot(), mkSlot()]; stage = h('div', { class: 'vstage', onclick: () => vnTap() }, h('div', { class: 'vbg' }), h('canvas', { class: 'vamb', 'aria-hidden': 'true' }), h('div', { class: 'vbloom' }), h('img', { class: 'vprop', alt: '' }), vst.slots[1].el, vst.slots[0].el, h('div', { class: 'vdrawn' })); const L = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); L.setAttribute('class', 'vlines'); L.setAttribute('viewBox', '0 0 390 640'); L.setAttribute('preserveAspectRatio', 'none'); stage.append(L, h('div', { class: 'vflash' })); r.prepend(stage); vst.key = null; }
+  const mo = motionOn(); const day = S.clock.day, min = S.clock.min, code = S.scene.place; if (!mo) stage.querySelectorAll('.vfx .mp').forEach((e) => e.remove());
+  const bgk = S.scene.n + '|' + code + '|' + (E.bgFor(S, code, min, day) || {}).src; const bg = stage.querySelector('.vbg');
+  if (vst.key !== bgk) { const newScene = !vst.key || vst.key.split('|')[0] !== String(S.scene.n); vst.key = bgk; bg.innerHTML = placeHTML(code, min, day); if (newScene) { for (const sl of vst.slots) { sl.id = null; sl.shot = null; sl.el.className = 'vfig s-gone'; } vnCard(); } }
+  stage.classList.toggle('neon', NEON.has(code) && (min % 1440 >= 1140 || min % 1440 < 300));
+  const cv = stage.querySelector('.vamb'); if (mo) requestAnimationFrame(() => AMB.set(cv, ambKinds(code, min, day))); else AMB.stop();
+  const prop = stage.querySelector('.vprop'); const cat = G_PROP.mochi && G_PROP.mochi.places.includes(code) && E.placeOpen(code, day, min) && !S.scene.heat && GAME.sprites && GAME.sprites.mochi; if (cat) { const n = 1 + (day % 2); prop.src = `${GAME.artDir}mochi-o1-p${n}.webp`; prop.className = 'vprop on p' + n; } else prop.className = 'vprop';
+  const drawn = stage.querySelector('.vdrawn'); drawn.innerHTML = ''; const old = stage.querySelector('.vclose'); if (old) old.remove();
+  const goneAll = () => { for (const sl of vst.slots) { sl.el.className = 'vfig s-gone'; sl.shot = 'gone'; } stage.className = stage.className.replace(/\bsh-\w+/g, '').trim(); };
+  if (!lastFace) { goneAll(); return stage; }
+  const moodFor = (id) => { const side = !E.hasSprites(id); for (let k = vn.i; k >= 0; k--) { const q = vn.paras[k]; if (q && q.id === id) return q.mood || (side ? E.guessMood(q.raw) : '') || 'neutral'; } return 'neutral'; };
+  const sprOf = (id) => (isX(id) ? E.extraSprite(S, (XL[id] || {}).ex, moodFor(id)) : !S.scene.here.includes(id) ? null : E.hasSprites(id) ? E.spriteFor(S, id, moodFor(id)) : E.sideSprite(S, id, moodFor(id)));
+  const spr = sprOf(lastFace);
+  if (!spr) { goneAll(); drawn.append(h('img', { class: 'vactor' + (P.id === lastFace ? ' talk' : ''), src: ptURL(lastFace, vn.e && vn.e.heat >= 2 ? 'flustered' : moodOf(lastFace), true), alt: '' })); return stage; }
+  let other = null; for (let k = vn.i - 1, seen = 0; k >= 0 && seen < 8; k--, seen++) { const q = vn.paras[k]; if (q && q.id && q.id !== lastFace && q.id !== 'yash' && !(isX(q.id) && isX(lastFace) && (XL[q.id] || {}).ex === (XL[lastFace] || {}).ex) && sprOf(q.id)) { other = q.id; break; } } /* r2.0.12: two strangers who share a picture never stand side by side */
+  const side = !E.hasSprites(lastFace);
+  const slotOf = (id, avoid) => vst.slots.find((sl) => sl.id === id) || vst.slots.find((sl) => !sl.id) || vst.slots.find((sl) => sl.id !== avoid && sl.id !== other) || vst.slots.find((sl) => sl.id !== avoid) || vst.slots[0];
+  const main = slotOf(lastFace, other); if (main.id !== lastFace) { main.id = lastFace; main.shot = null; main.src = null; main.mood = null; }
+  const first = (isX(lastFace) ? '' : GAME.chars[lastFace].name || '').split(' ')[0]; const solo = S.scene.here.filter((x) => x !== 'yash').length === 1; const mine = P.id === lastFace || (!P.id && ((first && new RegExp('\\b' + first + '\\b').test(P.raw || '')) || (solo && /\b(she|her)\b/i.test(P.raw || '')))); /* narration about her: her name, or she/her when she is the only one here */
+  const prev = main.shot; let shot = mine ? E.shotFor(S, lastFace, P.raw, P.id === lastFace ? moodFor(lastFace) : '', prev) : (prev || 'full');
+  if (shot === 'gone' && P.id === lastFace) shot = prev && prev !== 'gone' ? prev : 'full'; if (side && shot === 'close') shot = 'mid'; /* side cast never framed close */
+  const duo = !!other && shot !== 'close' && shot !== 'gone'; /* two on stage: the speaker in front, the other behind; a close moment is always one person */
+  const paint = (sl, sp, cls, enterFrom) => { const isNew = !sl.shot || sl.shot === 'gone'; if (sp.src !== sl.src) sl.img.src = sp.src; if (sp.mood !== sl.mood || sp.src !== sl.src) { sl.par ^= 1; sl.mv.className = 'vmood' + (mo ? ' m-' + sp.mood + '-' + sl.par : ''); } sl.src = sp.src; sl.mood = sp.mood; if (isNew && mo && enterFrom) { sl.el.className = 'vfig ' + enterFrom; void sl.el.offsetWidth; } sl.el.className = 'vfig ' + cls; };
+  const fxNow = P.id === lastFace && vst.fxPara !== vn.i && moodFor(lastFace) !== main.lastFx;
+  if (duo) { const o = slotOf(other, lastFace); if (o === main) { /* both slots were busy: free the one that is neither */ } else { if (o.id !== other) { o.id = other; o.shot = null; o.src = null; } paint(o, sprOf(other), 'd-back dim', 's-offl'); o.shot = 'duo'; }
+    paint(main, spr, 'd-front', 's-offr'); main.shot = 'duo'; stage.className = stage.className.replace(/\bsh-\w+/g, '').trim() + ' sh-duo';
+    for (const sl of vst.slots) if (sl !== main && sl.id !== other) { sl.el.className = 'vfig s-gone'; sl.shot = 'gone'; sl.id = null; } }
+  else { for (const sl of vst.slots) if (sl !== main && sl.shot && sl.shot !== 'gone') { sl.el.className = 'vfig s-gone'; sl.shot = 'gone'; sl.id = null; }
+    const pr = prev === 'duo' ? 'mid' : prev; const up = SHOTRANK[shot] > SHOTRANK[pr || 'gone'], down = SHOTRANK[shot] < SHOTRANK[pr || 'gone'];
+    if (mo && (up || shot === 'gone') && shot !== pr) { main.walk ^= 1; main.bob.className = 'vbob walk' + main.walk; } else if (shot !== pr) main.bob.className = 'vbob';
+    paint(main, spr, 's-' + shot + (down && shot !== 'gone' ? ' back' : ''), 's-offr'); main.shot = shot; stage.className = stage.className.replace(/\bsh-\w+/g, '').trim() + ' sh-' + shot; }
+  if (fxNow) { vst.fxPara = vn.i; main.lastFx = moodFor(lastFace); const fm = moodFor(lastFace); vnFx(stage, main, side ? (['want', 'afterglow', 'tender'].includes(fm) ? 'neutral' : fm) : (spr.mood || fm)); }
+  if (P.beat && P.id === lastFace && E.closeBeatOK(S, P.mood) && !(vn.i >= vn.paras.length - 1 && !busy && $('#menu') && $('#menu').querySelector('button'))) { /* r2.0.6: no close-up over the choices */ const c = E.closeFor(S, lastFace, P.mood); if (c) stage.append(h('div', { class: 'vclose' + (mo ? ' on' : '') }, h('img', { src: c.src, alt: '' }))); }
+  return stage; }
+function vnTap() { if (!vn || !vn.paras) return; const box = $('.vn .vbox'); if (vn.revealEnd && Date.now() < vn.revealEnd) { vn.revealEnd = 0; if (box) box.classList.add('done'); return; } if (vn.i < vn.paras.length - 1) { vn.i++; vnDraw(); } else if (box) box.classList.toggle('peek'); }
+function typeIn(tx) { /* words fade in at reading speed; a tap shows the rest at once (r2.0.10) */ if (!motionOn() || (vn.seen && vn.seen[vn.i])) return 0; vn.seen = vn.seen || {}; vn.seen[vn.i] = 1; let n = 0;
+  const walk = (node) => { for (const c of [...node.childNodes]) { if (c.nodeType === 3) { const parts = c.textContent.split(/(\s+)/); const frag = document.createDocumentFragment(); for (const p of parts) { if (!p) continue; if (/^\s+$/.test(p)) frag.append(p); else { const sp = document.createElement('span'); sp.className = 'tw'; sp.style.animationDelay = (n++ * 0.045).toFixed(3) + 's'; sp.textContent = p; frag.append(sp); } } c.replaceWith(frag); } else if (c.nodeType === 1) walk(c); } };
+  walk(tx); return n * 45 + 250; }
+function vnDraw() {
+  const r = vnRoot(); [...r.children].forEach((c) => { if (!c.classList.contains('vstage') && !c.classList.contains('vcard')) c.remove(); }); r.classList.remove('choosing'); r.classList.toggle('rm', !motionOn());
+  const P = vn.paras[vn.i] || { id: null, html: '', raw: '' }; const sp = P.id; let lastFace = null; for (let k = vn.i; k >= 0; k--) { const q = vn.paras[k]; if (q && q.id && q.id !== 'yash' && (ART.has(q.id) || (isX(q.id) ? E.extraSprite(S, (XL[q.id] || {}).ex, 'neutral') : S.scene.here.includes(q.id) && E.sideSprite(S, q.id, 'neutral')))) { lastFace = q.id; break; } }
+  vnStage(r, lastFace, P);
+  const atEnd = vn.i >= vn.paras.length - 1; const col = sp ? colorOf(sp) : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr'), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
+  const tx = h('div', { class: 'vtext prose' }); tx.innerHTML = P.html.replace(/<span class="who">.*?<\/span>/, '');
+  if (P.txt) { const T = P.txt; box.classList.add('texted'); box.style.setProperty('--c', famColor(T.name) || colorOf(T.who)); box.append(h('div', { class: 'vphone' + (T.dir === 'out' ? ' out' : ''), onclick: (ev) => { ev.stopPropagation(); threadView(T.tid); } }, h('div', { class: 'vph-h' }, ic('phone'), T.dir === 'out' ? `You → ${T.name}` : T.name, h('span', { class: 'vph-o' }, 'open')), h('div', { class: 'vph-b' }, tx))); }
+  else if (sp && (GAME.chars[sp] || (GAME.kin || {})[sp] || isX(sp))) { const mood = P.mood || ''; const fm = mood || E.guessMood(P.raw) || 'neutral'; box.append(h('div', { class: 'vrow' }, vnFace(sp, fm), h('div', { class: 'vbody' }, h('div', { class: 'vhead' }, h('span', { class: 'vname' }, sp === 'yash' ? 'You' : nameOf(sp)), P.th ? h('span', { class: 'vmoodtag' }, 'thinking') : null), P.act ? h('div', { class: 'vact' }, P.act) : null, tx))); }
+  else { const pl = GAME.places[S.scene.place]; if (vn.i === 0 || !vn.paras[vn.i - 1] || vn.paras[vn.i - 1].id) box.append(h('div', { class: 'vbrow' }, ic(S.clock.min % 1440 >= 1140 || S.clock.min % 1440 < 300 ? 'moon' : 'pin'), [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · '))); box.append(tx); }
+  const n = vn.paras.length; const pips = h('div', { class: 'vpips' }); if (n <= 9) for (let k = 0; k < n; k++) pips.append(h('i', { class: k === vn.i ? 'on' : k < vn.i ? 'seen' : '' })); else pips.append(`${Math.min(vn.i + 1, n)}/${n}`);
+  box.append(h('div', { class: 'vfoot' }, vn.i > 0 ? h('button', { class: 'vback', 'aria-label': 'Back a page', onclick: (ev) => { ev.stopPropagation(); vn.revealEnd = 0; vn.i--; vnDraw(); } }, ic('chev')) : null, pips, atEnd ? null : h('span', { class: 'vnext', 'aria-hidden': 'true' }, ic('chev', 'dn'))));
+  const ctrl = h('div', { class: 'vctrl' }, h('button', { class: 'x', onclick: () => { vn.auto = !vn.auto; vnDraw(); } }, ic(vn.auto ? 'hold' : 'play'), vn.auto ? 'Auto on' : 'Auto'), h('button', { class: 'x', onclick: () => { vn.revealEnd = 0; vn.i = vn.paras.length - 1; vnDraw(); } }, ic('rewind', 'flip'), 'Skip'), h('button', { class: 'x', onclick: storySheet }, ic('book'), 'Log'));
+  r.append(ctrl, box);
+  const dur = typeIn(tx); vn.revealEnd = dur ? Date.now() + dur : 0;
+  if (atEnd && !busy) { const ch = h('div', { class: 'vchoices' }); if (['closed', 'dayEnd', 'arcEnd'].includes(S.flow)) { const li = S.log.indexOf(vn.e); const st = li >= 0 ? S.log.slice(li + 1).find((x) => x.kind === 'status') : null; if (st) ch.append(h('div', { class: 'vwrap' }, wrapCard(st.text))); } /* r2.0.13: what this scene changed, at its end */ const m = $('#menu'); const xrow = h('div', { class: 'vxrow' }); /* A-22: Several / Read the room / Type sit in one small row */ if (m) for (const b of m.querySelectorAll('button')) { if (b.classList.contains('x') && /Stop/.test(b.textContent)) continue; const small = b.classList.contains('x') && !/^\s*(Let it run|Linger|Finish|Slow down)/.test(b.textContent); const cl = h('button', { class: 'vopt' + (small ? ' vx' : '') + (b.classList.contains('opt') ? ' optlike' : '') + (b.classList.contains('primary') ? ' primary' : '') + (b.disabled ? ' off' : ''), disabled: b.disabled ? true : null, 'data-t': b.getAttribute('data-t'), 'aria-label': b.textContent.trim() === 'Type' ? 'Type your own' : null, onclick: () => { b.click(); } }); cl.innerHTML = b.innerHTML; (small ? xrow : ch).append(cl); } if (xrow.childElementCount) ch.append(xrow); r.append(ch); if (ch.childElementCount) r.classList.add('choosing'); } // r2.0.6: keep the picture visible while choosing
+  const dock = h('div', { class: 'vdock', role: 'navigation', 'aria-label': 'Game' }); fillTabs(dock); r.append(dock); /* r2.0.10: Phone, People, Journal, Undo and Menu stay reachable in VN */
+  if (vn.auto && !atEnd) vn.t = setTimeout(() => { if (vn && !busy) { vn.revealEnd = 0; vn.i++; vnDraw(); } }, Math.max(2200, (tx.textContent || '').length * 45) + dur);
+}
+/* ---------- ambient sound (generated in the page, no files) ---------- */
+const SND = (() => { let ctx = null, out = null, cur = null, nodes = [], timers = [];
+  const noise = () => { const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = cur === 'room' || cur === 'cafe' || cur === 'train' ? last * 3.5 : w; } const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; return s; };
+  const filt = (type, f) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; return x; };
+  function stop() { nodes.forEach((n) => { try { n.stop && n.stop(); n.disconnect(); } catch (e) {} }); nodes = []; timers.forEach(clearInterval); timers = []; }
+  function ping(f, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = 0; o.connect(g); g.connect(out); const t = ctx.currentTime; g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.start(t); o.stop(t + 0.4); }
+  function play(k) { if (!ctx) return; if (k === cur) return; stop(); cur = k; const n = noise(); const g = ctx.createGain();
+    if (k === 'rain') { const a = filt('highpass', 900), b = filt('lowpass', 7000); g.gain.value = 0.05; n.connect(a); a.connect(b); b.connect(g); }
+    else if (k === 'train') { const a = filt('lowpass', 220); g.gain.value = 0.16; n.connect(a); a.connect(g); timers.push(setInterval(() => { ping(70, 0.08); setTimeout(() => ping(66, 0.07), 140); }, 1100)); }
+    else if (k === 'cafe') { const a = filt('bandpass', 500); g.gain.value = 0.12; n.connect(a); a.connect(g); timers.push(setInterval(() => { if (Math.random() < 0.5) ping(2200 + Math.random() * 1600, 0.012); }, 1700)); }
+    else { const a = filt('lowpass', 380); g.gain.value = 0.07; n.connect(a); a.connect(g); }
+    g.connect(out); n.start(); nodes.push(n); }
+  return { on(k) { try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; ctx = new AC(); out = ctx.createGain(); out.gain.value = 0.9; out.connect(ctx.destination); } if (ctx.state === 'suspended') ctx.resume(); play(k); return true; } catch (e) { return false; } }, off() { stop(); cur = null; }, get live() { return !!(ctx && cur); }, set(k) { if (ctx && cur) play(k); } };
+})();
+function soundKind() { const m = ART.motifOf(S.scene.place); if (m === 'train') return 'train'; if (['cafe', 'arcade', 'restaurant'].includes(m)) return 'cafe'; if (E.weatherOf(S, S.clock.day) === 'rain' && m !== 'room') return 'rain'; return 'room'; }
+function toggleSound() { if (SND.live) { SND.off(); S.set.sound = false; } else { S.set.sound = SND.on(soundKind()); if (!S.set.sound) toast('Sound isn\'t available in this browser.'); } drawBar(); persist(); }
+
+/* ---------- pictures: the writer names a mood, the engine picks the picture ---------- */
+const FMAP = { smile: 'happy', annoyed: 'upset', flustered: 'shy', neutral: 'neutral', sad: 'sad' };
+const hitClose = (m) => ['flustered', 'crying', 'surprised'].includes(m);
+function photoURL(id, mood) { if (!S || !E.artOK(id)) return ''; const m = FMAP[mood] || mood || 'neutral'; const c = E.hasSprites(id) ? E.closeFor(S, id, m, E.chatHeatCap(S, id)) : E.closeAny(S, id, m); return c ? c.src : ''; }
+function iconURL(id, mood) { if (!S || !E.artOK(id)) return ''; const f = E.faceFor(S, id, FMAP[mood] || mood || 'neutral', E.hasSprites(id) ? E.chatHeatCap(S, id) : undefined); return f ? f.src : ''; } /* r2.0.9: small face icon for anyone with art */
+function miniURL(id, mood) { return iconURL(id, mood) || ptURL(id, 'neutral'); } /* r2.0.8: a small face icon, never the full close-up */
+const motionOn = () => !!S && S.set.motion !== false && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function deviceSheet() {
+  const A = Object.values(GAME.sprites || {})[0]; const id = Object.keys(GAME.sprites || {})[0]; const test = h('span', { class: 'small' }, A ? 'loading…' : 'no art in this build');
+  if (A) { const im = new Image(); im.onload = () => { test.textContent = 'loaded'; }; im.onerror = () => { test.textContent = 'FAILED'; }; im.src = `${GAME.artDir}${id}-e${A.close[0]}.webp`; }
+  const li = (k, v) => h('li', {}, ic('spark'), h('span', { class: 'small' }, h('b', {}, k + ': '), v));
+  sheet('Device check', 'search', h('p', { class: 'muted small' }, 'Screenshot this and send it to Claude when something looks wrong.'), h('ul', { class: 'list' },
+    li('Version', APPV), li('Window', `${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio}`), li('Device storage used', `${(IO.lsUsage() / 2 / 1e6).toFixed(2)}M characters`), li('Cloud save', IO.cloudOK() ? 'on' : 'off'), li('Writer', IO.hasSample ? 'available' : 'unavailable'), li('Pictures', test), li('Motion', motionOn() ? 'on' : 'off (setting or phone)'), li('Undo points kept', String(S.log.filter((e) => e.snap).length)), li('Browser', navigator.userAgent.slice(0, 120))));
+}
+
+/* ---------- cards & toasts ---------- */
+function card(t, body, btns) { closeCard(); closeSheet(true); const c = h('div', { class: 'cardov', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': t }, h('div', { class: 'cardbox' }, h('h3', {}, t), h('p', {}, body), h('div', { class: 'row wrap' }, btns.map(([l, f], i) => h('button', { class: i === 0 ? 'primary' : '', style: 'flex:1 1 auto', onclick: f }, l))))); document.body.append(c); const b = c.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+function closeCard() { const c = $('.cardov'); if (c) c.remove(); }
+function confirmCard(q, yes) { card('Are you sure?', q, [['Yes', () => { closeCard(); yes(); }], ['Cancel', closeCard]]); }
+function toast(t) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = h('div', { class: 'toast', role: 'status' }, t); document.body.append(d); setTimeout(() => d.remove(), 4200); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('.sheet')) closeSheet(); } });
+
+return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML };
+})();
+window.addEventListener('DOMContentLoaded', () => UI.boot());
+document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.getAttribute('src')) t.style.visibility = 'hidden'; }, true); // A-22: a picture that fails to load disappears instead of showing a broken box
+document.addEventListener('load', (e) => { const t = e.target; if (t && t.tagName === 'IMG') t.style.visibility = ''; }, true);
