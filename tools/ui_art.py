@@ -8,16 +8,22 @@
       A white or black backdrop is keyed out if the sheet has no transparency.
   python3 tools/ui_art.py image  <file> <name> [max_px]
       One still (title key art, panel texture) -> hi/art/ui-<name>.webp, q90, longest side <= max_px (default 1400).
-  python3 tools/ui_art.py video  <clip.mp4> <name> [height]
+  python3 tools/ui_art.py video  <clip.mp4> <name> [height] [crush]
       One loop filmed on black -> hi/art/ui-v-<name>.mp4: H.264, no audio, <= height px tall
-      (default 720), blacks crushed to pure black so the page's screen blend shows only the light.
+      (default 720), blacks crushed to pure black (crush = the input level mapped to black, default 0.04;
+      use ~0.02-0.03 for soft light such as dust, steam or haze, which a strong crush erases) so the page's screen blend shows only the light.
       Title loops are not blended; use name 'title' and the blacks are left alone.
+  python3 tools/ui_art.py atlas  <src_dir> <kind>
+      Pack every ui-<kind>-*.webp in src_dir (kind = ic or fx) into one atlas: hi/art/ui-atlas-<kind>.webp plus
+      ui-atlas-<kind>.json ({cell, cols, rows, names}). The build reads the JSON (it is not published); the page
+      draws each icon from the atlas. Keeps the artifact under its 512-file cap and loads one file instead of dozens.
 """
 import subprocess, sys
 from pathlib import Path
 from PIL import Image
 
-ART = Path(__file__).resolve().parent.parent / 'hi' / 'art'
+import os
+ART = Path(os.environ.get('HI_ART') or Path(__file__).resolve().parent.parent / 'hi' / 'art')
 SIZE = {'ic': 128, 'fx': 256}
 
 
@@ -73,14 +79,27 @@ def image(path, name, mx=1400):
     dst = ART / f'ui-{name}.webp'; im.save(dst, quality=90, method=6); print(dst.name, im.size, dst.stat().st_size, 'bytes')
 
 
-def video(path, name, height=720):
+def video(path, name, height=720, crush=0.04):
     vf = [f"scale=-2:'min({height},ih)'", 'format=yuv420p']
-    if name != 'title':
-        vf.insert(1, "curves=all='0/0 0.07/0 1/1'")
+    if name != 'title' and crush > 0:
+        vf.insert(1, f'colorlevels=rimin={crush}:gimin={crush}:bimin={crush}')  # linear black point (curves= bends as a spline and erased faint light)
     dst = ART / f'ui-v-{name}.mp4'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(path), '-an', '-vf', ','.join(vf), '-c:v', 'libx264',
                     '-preset', 'veryfast', '-crf', '28', '-movflags', '+faststart', str(dst)], check=True)
     print(dst.name, dst.stat().st_size, 'bytes')
+
+
+def atlas(src, kind):
+    import json, math
+    names = sorted(p.name[len(f'ui-{kind}-'):-5] for p in Path(src).glob(f'ui-{kind}-*.webp'))
+    cell = SIZE[kind]; cols = max(2, math.ceil(math.sqrt(len(names)))); rows = max(2, math.ceil(len(names) / cols))
+    sheet = Image.new('RGBA', (cols * cell, rows * cell), (0, 0, 0, 0))
+    for i, n in enumerate(names):
+        im = Image.open(Path(src) / f'ui-{kind}-{n}.webp').convert('RGBA').resize((cell, cell), Image.LANCZOS)
+        sheet.paste(im, ((i % cols) * cell, (i // cols) * cell))
+    dst = ART / f'ui-atlas-{kind}.webp'; sheet.save(dst, quality=88, method=6)
+    (ART / f'ui-atlas-{kind}.json').write_text(json.dumps({'cell': cell, 'cols': cols, 'rows': rows, 'names': names}))
+    print(dst.name, sheet.size, len(names), 'cells', dst.stat().st_size, 'bytes')
 
 
 if __name__ == '__main__':
@@ -91,7 +110,9 @@ if __name__ == '__main__':
         sheet(a[1], int(a[2]), int(a[3]), a[4], a[5:])
     elif a[0] == 'image':
         image(a[1], a[2], int(a[3]) if len(a) > 3 else 1400)
+    elif a[0] == 'atlas':
+        atlas(a[1], a[2])
     elif a[0] == 'video':
-        video(a[1], a[2], int(a[3]) if len(a) > 3 else 720)
+        video(a[1], a[2], int(a[3]) if len(a) > 3 else 720, float(a[4]) if len(a) > 4 else 0.04)
     else:
         sys.exit(__doc__)

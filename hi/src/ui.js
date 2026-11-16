@@ -9,7 +9,7 @@ const U = GAME.ui || {};
 /* ---------- icons (inline SVG, stroke) ---------- */
 const ICONS = {
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>', down: '<path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/>',
   wit: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   hands: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 5 16l-1.4-3a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
   nerve: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -59,10 +59,20 @@ const ICONS = {
   mapi: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>'
 };
 /* r2.2.1c: rendered UI art (art/ui-*.webp|mp4) wins where it exists; the drawn icon stays as the fallback if a file fails */
-function uaURL(k) { const e = (GAME.uiArt || {})[k]; return e ? `${GAME.artDir}ui-${k}.${e}` : ''; }
-function ic(name, cls) { const u = uaURL('ic-' + name); if (!u) return icSvg(name, cls); const w = document.createElement('span'); w.className = 'ri2'; const im = document.createElement('img'); im.className = 'i ri' + (cls ? ' ' + cls : ''); im.src = u; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.dataset.ic = name; w.append(im, icSvg(name, cls)); return w; } /* r2.2.1e: the rendered icon shows only where icons are large (CSS); small inline spots keep the drawn one */
-function icSvg(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[name] || ICONS.spark; return s; }
-const icH = (name) => uaURL('ic-' + name) ? `<span class="ri2"><img class="i ri" src="${uaURL('ic-' + name)}" alt="" aria-hidden="true" data-ic="${name}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg></span>` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.spark}</svg>`;
+function uaURL(k) { const e = (GAME.uiArt || {})[k]; if (!e) return ''; if (e === 'atlas') { const kind = k.split('-')[0]; return atlasBad[kind] ? '' : uaURL('atlas-' + kind); } return `${GAME.artDir}ui-${k}.${e}`; }
+/* r2.2.2: icons (ic-*) and stickers (fx-*) live in one atlas each, drawn as a background cell; if an atlas fails, every picture from it falls back as a failed file would */
+const atlasBad = {}, atlasSeen = {}, atlFb = new WeakMap();
+function atlasPos(k) { if ((GAME.uiArt || {})[k] !== 'atlas') return null; const kind = k.split('-')[0]; const A = (GAME.uiAtlas || {})[kind]; if (!A || atlasBad[kind]) return null; const i = A.names.indexOf(k.slice(kind.length + 1)); return i < 0 ? null : { kind, c: i % A.cols, r: Math.floor(i / A.cols) }; }
+function atlasEl(k, cls) { const p = atlasPos(k); const el = document.createElement('span'); el.className = (cls ? cls + ' ' : '') + 'at at-' + p.kind; el.style.setProperty('--c', String(p.c)); el.style.setProperty('--r', String(p.r)); el.setAttribute('aria-hidden', 'true'); el.dataset.atl = k; return el; }
+const atlasHTML = (k, cls) => { const p = atlasPos(k); return `<span class="${cls ? cls + ' ' : ''}at at-${p.kind}" style="--c:${p.c};--r:${p.r}" aria-hidden="true" data-atl="${k}"></span>`; };
+function atlasFail(kind) { if (atlasBad[kind]) return; atlasBad[kind] = true; document.querySelectorAll('.at-' + kind).forEach((el) => { const w = el.parentNode; if (w && w.classList && w.classList.contains('ri2')) { w.classList.add('nf'); el.remove(); return; } const fb = atlFb.get(el); const f = fb ? fb() : null; if (f) el.replaceWith(f); else el.remove(); }); }
+function ic(name, cls) { const u = uaURL('ic-' + name); if (!u) return icSvg(name, cls); const w = document.createElement('span'); w.className = 'ri2'; if (atlasPos('ic-' + name)) { w.append(atlasEl('ic-' + name, 'i ri' + (cls ? ' ' + cls : '')), icSvg(name, cls)); return w; } const im = document.createElement('img'); im.className = 'i ri' + (cls ? ' ' + cls : ''); im.src = u; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.dataset.ic = name; w.append(im, icSvg(name, cls)); return w; } /* r2.2.1e: the rendered icon shows only where icons are large (CSS); small inline spots keep the drawn one */
+const IC_ALIAS = { run: 'nerve', walk: 'pin', nap: 'bed', bath: 'rain', laundry: 'rain', coffee: 'slice', food: 'slice', wish: 'star', shop: 'yen', gift: 'cake', ticket: 'cal', envelope: 'chat', lantern: 'spark', 'lantern-off': 'spark' }; /* r2.2.2: rendered-only names keep the drawn icon they replaced */
+const icPath = (name) => ICONS[name] || ICONS[IC_ALIAS[name]] || ICONS.spark;
+function icSvg(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = icPath(name); return s; }
+function rimg(k, cls, fb, alt) { const u = uaURL(k); if (!u) return fb ? fb() : null; if (atlasPos(k)) { const el = atlasEl(k, cls); if (alt) { el.removeAttribute('aria-hidden'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', alt); } if (fb) atlFb.set(el, fb); return el; } const im = h('img', { class: cls || '', src: u, alt: alt || '', 'aria-hidden': alt ? null : 'true', 'data-ua': k }); im.addEventListener('error', () => { const f = fb ? fb() : null; if (f) im.replaceWith(f); else im.remove(); }); return im; } /* r2.2.2: one rendered picture with its fallback; a file that fails swaps itself for the fallback */
+const cgKey = (id) => { const k = 'cg-' + String(id || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return uaURL(k) ? k : ''; }; /* r2.2.2: story card for event B-01k is art/ui-cg-b01k.webp */
+const icH = (name) => atlasPos('ic-' + name) ? `<span class="ri2">${atlasHTML('ic-' + name, 'i ri')}<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icPath(name)}</svg></span>` : uaURL('ic-' + name) ? `<span class="ri2"><img class="i ri" src="${uaURL('ic-' + name)}" alt="" aria-hidden="true" data-ic="${name}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icPath(name)}</svg></span>` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icPath(name)}</svg>`;
 const TAGICON = { text: 'phone', heart: 'heart', wit: 'wit', hands: 'hands', nerve: 'nerve', slice: 'slice', story: 'story', heat: 'heat', romance: 'heart' };
 
 /* ---------- names & colours ---------- */
@@ -101,7 +111,7 @@ function parseOpt(text) { const m = /^\[(\w+)\]\s*([^]*?)(?:\s*\(([^()]{1,24})\)
 
 /* ---------- persistence ---------- */
 let trimWarned = false; let cloudSkips = 0; let devFailShown = false;
-function devFailCard() { card('Not saved on this device', IO.cloudOK() ? 'This device refused to store your last choice (its storage is full or blocked). Your cloud save keeps going. Make a backup so nothing is lost if the cloud is unreachable later.' : 'This device refused to store your last choice (its storage is full or blocked), and cloud saves are unavailable here. Make a backup now, or progress since your last save may be lost.', [['Make a backup', () => { closeCard(); backupSheet(); }], ['Not now', closeCard]]); }
+function devFailCard() { card('Not saved on this device', IO.cloudOK() ? 'This device refused to store your last choice (its storage is full or blocked). Your cloud save keeps going. Make a backup so nothing is lost if the cloud is unreachable later.' : 'This device refused to store your last choice (its storage is full or blocked), and cloud saves are unavailable here. Make a backup now, or progress since your last save may be lost.', [['Make a backup', () => { closeCard(); backupSheet(); }], ['Not now', closeCard]], 'warn'); }
 try { document.addEventListener('visibilitychange', () => { if (document.hidden && cloudSkips && S) persist(true); }); window.addEventListener('pagehide', () => { if (cloudSkips && S) persist(true); }); } catch (e) {}
 async function persist(force) { /* r2.0.16 (A-24): the device copy every choice; the cloud every third choice, at every scene or day end, and when the page is hidden */
   if (!S) return; try { localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast('Device storage is full, so older undo points stay only in your cloud save. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
@@ -109,7 +119,7 @@ async function persist(force) { /* r2.0.16 (A-24): the device copy every choice;
   if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
   drawTabs();
 }
-function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { wmUndo = []; S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]]); }
+function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { wmUndo = []; S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]], 'save'); }
 
 /* ---------- screens ---------- */
 function screen(name) { document.body.dataset.screen = name; window.scrollTo(0, 0); }
@@ -117,16 +127,17 @@ async function boot() {
   try { if (!localStorage.getItem('hi:adult')) return gate(); } catch (e) {}
   title();
 }
+function markEl() { const m = h('h1', { class: 'mark' }, 'Heat Index'); if (!uaURL('logo')) return m; m.textContent = ''; m.classList.add('logo'); m.append(rimg('logo', 'logoimg', () => { m.classList.remove('logo'); return document.createTextNode('Heat Index'); }, 'Heat Index')); return m; } /* r2.2.2: the rendered logo; the lettered mark if it fails */
 function gate() {
   screen('gate'); const app = $('#app'); app.innerHTML = '';
-  app.append(h('section', { class: 'gate' }, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, 'Tokyo, April 2026 to April 2027'),
+  app.append(h('section', { class: 'gate' }, markEl(), h('p', { class: 'tagline' }, 'Tokyo, April 2026 to April 2027'),
     h('p', { class: 'lede' }, 'An interactive romance for adults, with explicit sexual content between consenting adults, a crime thread, and real consequences. Every scene is written live with your own Claude account.'),
     h('button', { class: 'primary wide', onclick: () => { try { localStorage.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
 }
 async function title() {
   wmUndo = []; /* r2.1.7 (ST-1) */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
   applyUiArt(); const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt(); const tb = GAME.titleBg || {}; const tsrc = uaURL('title') || ((GAME.bgs[tb.code] || []).includes(tb.v) ? `${GAME.artDir}bg-${tb.code}${tb.v === 'day' ? '' : '-' + tb.v}.webp` : ''); if (tsrc) hero.append(h('img', { class: 'kimg' + (uaURL('title') ? '' : ' kb'), src: tsrc, alt: '' })); if (uaURL('v-title') && (S ? motionOn() : !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) && !document.body.classList.contains('nomotion')) hero.append(loopVideo('title', 'tvid')); /* r2.2.1c */
-  const wrap = h('section', { class: 'title' }, hero, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
+  const wrap = h('section', { class: 'title' }, hero, markEl(), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, 'Release ' + APPV)));
   app.append(wrap);
@@ -152,9 +163,9 @@ async function start(slot, set) {
   wmUndo = []; S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
   render(); const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); await runTurn('scene', { choice: 'begin the scene' });
 }
-async function cont(slot) { const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]]); wmUndo = []; S = E.load(s); render(); resume(); }
+async function cont(slot) { const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); render(); resume(); }
 function resume() {
-  if (S.pending) return card('Finish writing this turn', 'Your last choice was saved, but its scene wasn\'t finished. Write it now?', [['Write it now', () => { closeCard(); runTurn(S.pending.kind, S.pending.action); }], ['Not now', () => { closeCard(); showFlow(); }]]); // A-22: Not now shows the story and choices
+  if (S.pending) return card('Finish writing this turn', 'Your last choice was saved, but its scene wasn\'t finished. Write it now?', [['Write it now', () => { closeCard(); runTurn(S.pending.kind, S.pending.action); }], ['Not now', () => { closeCard(); showFlow(); }]], 'story'); // A-22: Not now shows the story and choices
   showFlow();
 }
 
@@ -200,7 +211,7 @@ function wrapCard(text) {
   const rows = h('div', { class: 'chips' });
   for (const m of mv) {
     const r = /^(\S+) ([TDRX])?([▲▼])\s*(?:\((.*)\))?$/.exec(m.trim());
-    if (r) { const id = idByFirst(r[1]); const up = r[3] === '▲'; const good = r[2] === 'X' ? !up : up; const stat = r[2] ? (U.stat || {})[r[2]] : (id && GAME.chars[id].role === 'ally' ? 'Rapport' : ''); rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]}${stat ? ' ' + stat : ''}`, h('span', { class: good ? 'up' : 'dn' }, up ? '▲' : '▼'))); }
+    if (r) { const id = idByFirst(r[1]); const up = r[3] === '▲'; const good = r[2] === 'X' ? !up : up; const stat = r[2] ? (U.stat || {})[r[2]] : (id && GAME.chars[id].role === 'ally' ? 'Rapport' : ''); rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]}${stat ? ' ' + stat : ''}`, h('span', { class: good ? 'up' : 'dn' }, up === good ? rimg(up ? 'ic-up' : 'ic-down', 'arr', () => document.createTextNode(up ? '▲' : '▼')) : (up ? '▲' : '▼')))); } /* r2.2.2: rendered arrows where the direction is the good-or-bad colour they carry (gold up, red down); Exposure keeps the text arrow */
     else rows.append(h('span', { class: 'chip' }, m));
   }
   for (const x of extras) { const q = /^◆\s*(\S+) step (\d+)/.exec(x); if (q) { const own = (U.questOwner || {})[q[1]]; rows.append(h('span', { class: 'chip', style: `--c:${own ? colorOf(own) : 'var(--honey)'}` }, ic('quest'), (U.questTitles || {})[q[1]] || 'A thread moved')); } else rows.append(h('span', { class: 'chip', style: '--c:var(--honey)' }, ic('star'), x.replace(/^★\s*/, ''))); }
@@ -261,7 +272,7 @@ async function runTurn(kind, action, retry) {
   S.pending = { kind, action }; IO.deviceSave(S); // crash-safe; cloud save follows the finished turn
   const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(S.chats || {}).map(([k, v]) => [k, v.m.length]));
   const bp = E.buildPrompt(S, kind, action);
-  if (bp.over) { busy = false; S.pending = null; persist(); return card('This turn can\'t be written', 'Everything she has asked you to respect no longer fits in one request, and none of it is ever cut. Undo, or start a new scene.', [['OK', () => { closeCard(); showFlow(); }]]); } /* r2.2.1 (Codex N-10) */
+  if (bp.over) { busy = false; S.pending = null; persist(); return card('This turn can\'t be written', 'Everything she has asked you to respect no longer fits in one request, and none of it is ever cut. Undo, or start a new scene.', [['OK', () => { closeCard(); showFlow(); }]], 'warn'); } /* r2.2.1 (Codex N-10) */
   let revealed = 0, aborted = null; ctl = new AbortController();
   const onText = ({ text }) => { const prose = E.stripMoods(text.split(/\n\s*={3,}/)[0]).prose; const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; ctl.abort(); return; } revealed++; } };
@@ -310,18 +321,18 @@ function contentFail(kind, action, fails, retried, snap) {
   if (kind === 'montage' && retried) { E.restore(S, snap); return montageFallback(action.plan); }
   if (!retried) { const note = `NOTE FROM THE ENGINE: your previous draft of this turn broke these rules: ${FAILTXT(fails)}. Rewrite the whole turn so it keeps every rule and the gate packet; keep the story moving.`; return runTurn(kind, Object.assign({}, action, { note: (action.react && action.note ? action.note + '\n' : '') + note }), true); }
   E.restore(S, curBase || snap); curBase = null; S.pending = null; showFlow();
-  card('That turn didn\'t come out right', (fails || []).includes(READER_UNCLEAR) ? 'The safety check couldn\'t give a clear answer, so this turn wasn\'t kept. Try again or pick another way forward.' : 'The writer twice produced something the rules don\'t allow here. Pick another way forward.', [['Try again', () => { closeCard(); runTurn(kind, action, true); }], ['Choose differently', () => { closeCard(); showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]]);
+  card('That turn didn\'t come out right', (fails || []).includes(READER_UNCLEAR) ? 'The safety check couldn\'t give a clear answer, so this turn wasn\'t kept. Try again or pick another way forward.' : 'The writer twice produced something the rules don\'t allow here. Pick another way forward.', [['Try again', () => { closeCard(); runTurn(kind, action, true); }], ['Choose differently', () => { closeCard(); showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]], 'warn');
 }
 function platformFail(e, kind, action) {
   const code = e && e.code;
-  if (kind === 'montage') { montageFallback(action.plan); if (code === 'rate_limited') card('Claude needs a break', 'You\'ve reached a usage limit for now. The days were skipped and your game is saved; come back later.', [['OK', closeCard]]); return; }
+  if (kind === 'montage') { montageFallback(action.plan); if (code === 'rate_limited') card('Claude needs a break', 'You\'ve reached a usage limit for now. The days were skipped and your game is saved; come back later.', [['OK', closeCard]], 'hour'); return; }
   showFlow();
   if (code === 'cancelled') return toast('Stopped.');
-  if (code === 'refused') { S.usage.refused++; return card('The writer declined this turn', 'Claude didn\'t write this one. Nothing was lost.', [['Let her lead', () => { closeCard(); runTurn(kind, Object.assign({}, action, { note: 'Write this beat by following her initiative and her own words; she decides what happens next.' }), true); }], ['Choose differently', () => { closeCard(); if (curBase) { E.restore(S, curBase); curBase = null; S.pending = null; } showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]]); }
-  if (code === 'rate_limited') return card('Claude needs a break', 'You\'ve reached a usage limit for now. Your game is saved; come back later and press Continue.', [['OK', closeCard]]);
-  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) return card('Claude isn\'t available here', 'This page needs permission to use Claude. Open it from your claude.ai link and allow it when asked.', [['OK', closeCard]]);
-  if (code === 'session_expired') return card('Signed out', 'Sign in to Claude again, then press Continue.', [['OK', closeCard]]);
-  card('Connection dropped', 'The scene was interrupted. Your choice is saved.', [['Try again', () => { closeCard(); runTurn(kind, action, true); }], ['Later', closeCard]]);
+  if (code === 'refused') { S.usage.refused++; return card('The writer declined this turn', 'Claude didn\'t write this one. Nothing was lost.', [['Let her lead', () => { closeCard(); runTurn(kind, Object.assign({}, action, { note: 'Write this beat by following her initiative and her own words; she decides what happens next.' }), true); }], ['Choose differently', () => { closeCard(); if (curBase) { E.restore(S, curBase); curBase = null; S.pending = null; } showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]], 'warn'); }
+  if (code === 'rate_limited') return card('Claude needs a break', 'You\'ve reached a usage limit for now. Your game is saved; come back later and press Continue.', [['OK', closeCard]], 'hour');
+  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) return card('Claude isn\'t available here', 'This page needs permission to use Claude. Open it from your claude.ai link and allow it when asked.', [['OK', closeCard]], 'lock');
+  if (code === 'session_expired') return card('Signed out', 'Sign in to Claude again, then press Continue.', [['OK', closeCard]], 'lock');
+  card('Connection dropped', 'The scene was interrupted. Your choice is saved.', [['Try again', () => { closeCard(); runTurn(kind, action, true); }], ['Later', closeCard]], 'warn');
 }
 function endScene(kind) {
   const ev = S.scene.event ? E.evById(S.scene.event) : null; const out = E.closeScene(S); out.notes.forEach((n) => S.scene.moves.push(n));
@@ -344,23 +355,25 @@ function placeShort(code) { return (GAME.places[code] || {}).name ? GAME.places[
 function drawMap() {
   mapClose(); if (!S || !S.mapOn) return; const W = GAME.world; const here = S.scene.place; const herePin = E.pinOf(here);
   if (!wmTab) wmTab = herePin ? herePin.pin[0] : 'hongo'; const sel = wmSel && GAME.places[wmSel] ? wmSel : here;
-  const en = E.energyOf(S); const pips = h('span', { class: 'pips', 'aria-label': `Energy ${en} of ${W.energy.max}` }, ...Array.from({ length: W.energy.max }, (_, i) => h('i', { class: i < en ? 'on' : '' })));
-  const head = h('div', { class: 'mhead' }, h('div', {}, h('b', {}, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), h('div', { class: 'muted small' }, 'You are at ' + placeShort(here) + ' · ' + ({ rain: 'rain', cloud: 'cloudy', clear: 'clear' }[E.weatherOf(S, S.clock.day)] || ''))), h('div', { class: 'mstat' }, pips, h('span', { class: 'yen' }, '¥' + S.yash.purse.toLocaleString('en'))));
-  const plan = E.planDue(S); const planEl = plan ? h('button', { class: 'mplan', onclick: () => mapDo(() => planGo(plan)) }, ic('cal'), h('span', {}, `Plan now: ${nameOf(plan.who)}, ${placeShort(plan.where)}`), h('b', {}, 'Go')) : null;
+  const en = E.energyOf(S); const lan = !!(uaURL('ic-lantern') && uaURL('ic-lantern-off')); const pips = h('span', { class: 'pips' + (lan ? ' lan' : ''), role: 'img', 'aria-label': `Energy ${en} of ${W.energy.max}` }, ...Array.from({ length: W.energy.max }, (_, i) => { const pip = () => h('i', { class: i < en ? 'on' : '' }); return lan ? rimg(i < en ? 'ic-lantern' : 'ic-lantern-off', 'lant' + (i < en ? ' on' : ''), pip) : pip(); })); /* r2.2.2: energy as paper lanterns, lit or not */
+  const head = h('div', { class: 'mhead' }, h('span', { class: 'mico' }, ic('mapi')), h('div', {}, h('b', {}, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), h('div', { class: 'muted small' }, 'You are at ' + placeShort(here) + ' · ' + ({ rain: 'rain', cloud: 'cloudy', clear: 'clear' }[E.weatherOf(S, S.clock.day)] || ''))), h('div', { class: 'mstat' }, pips, h('span', { class: 'yen' }, '¥' + S.yash.purse.toLocaleString('en'))));
+  const plan = E.planDue(S); const planEl = plan ? h('button', { class: 'mplan', onclick: () => mapDo(() => planGo(plan)) }, ic('ticket'), h('span', {}, `Plan now: ${nameOf(plan.who)}, ${placeShort(plan.where)}`), h('b', {}, 'Go')) : null;
   const tabs = h('div', { class: 'mtabs', role: 'tablist' }, ...Object.entries(W.maps).map(([k, nm]) => h('button', { class: k === wmTab ? 'on' : '', role: 'tab', 'aria-selected': String(k === wmTab), onclick: () => { wmTab = k; drawMap(); } }, nm)));
   const hr = Math.floor(S.clock.min / 60) % 24; const tint = hr >= 19 || hr < 5 ? ' night' : hr >= 17 ? ' dusk' : ''; const shape = (W.mapShape || {})[wmTab] || '2/3';
   const box = h('div', { class: 'mapbox' + tint + ((GAME.maps || {})[wmTab] ? '' : ' drawn d-' + wmTab), style: `aspect-ratio:${shape};max-width:calc(56vh*${shape})` }); if ((GAME.maps || {})[wmTab]) box.append(h('img', { src: `${GAME.artDir}map-${wmTab}.webp`, alt: '', onerror: function () { this.remove(); box.classList.add('drawn', 'd-' + wmTab); } }));
+  const planToday = new Set(S.plans.filter((x) => x.day === S.clock.day && x.where).map((x) => x.where)); /* r2.2.2: today's plan shows on its pin */
   for (const [key, p] of Object.entries(W.pins)) { if (p.pin[0] !== wmTab || !E.pinShown(S, key)) continue; const code = E.pinPlace(S, key); const codes = p.places || [key];
-    const ppl = [...new Map(codes.flatMap((c) => E.whoAt(S, c)).filter((x) => !(p.hide || []).includes(x.id)).map((x) => [x.id, x])).values()]; const open = codes.some((c) => E.placeOpen(c, S.clock.day, S.clock.min)); const isHere = codes.includes(here);
-    box.append(h('button', { class: 'mpin' + (isHere ? ' here' : '') + (codes.includes(sel) ? ' sel' : '') + (open ? '' : ' closed'), style: `left:${p.pin[1]}%;top:${p.pin[2]}%`, 'aria-label': (p.name || placeShort(code)) + (ppl.length ? ', ' + ppl.map((x) => nameOf(x.id)).join(', ') + ' here' : ''), onclick: () => { wmSel = code; drawMap(); } },
-      h('span', { class: 'dot' }), h('span', { class: 'lbl' }, p.name || placeShort(code)), ppl.length ? h('span', { class: 'who' }, ...ppl.slice(0, 3).map((x) => h('i', { style: `--c:${colorOf(x.id)}` }, nameOf(x.id)[0]))) : null)); }
-  for (const [onMap, target, x, y] of W.links || []) if (onMap === wmTab && target !== wmTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { wmTab = target; drawMap(); } }, h('span', { class: 'dot' }), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
+    const ppl = [...new Map(codes.flatMap((c) => E.whoAt(S, c)).filter((x) => !(p.hide || []).includes(x.id)).map((x) => [x.id, x])).values()]; const open = codes.some((c) => E.placeOpen(c, S.clock.day, S.clock.min)); const isHere = codes.includes(here); const planned = codes.some((c) => planToday.has(c));
+    box.append(h('button', { class: 'mpin' + (isHere ? ' here' : '') + (codes.includes(sel) ? ' sel' : '') + (open ? '' : ' closed') + (planned && !isHere ? ' plan' : ''), style: `left:${p.pin[1]}%;top:${p.pin[2]}%`, 'aria-label': (p.name || placeShort(code)) + (ppl.length ? ', ' + ppl.map((x) => nameOf(x.id)).join(', ') + ' here' : ''), onclick: () => { wmSel = code; drawMap(); } },
+      pinDot(isHere ? 'mpin-here' : planned ? 'mpin-plan' : open ? 'mpin' : 'mpin-closed'), h('span', { class: 'lbl' }, p.name || placeShort(code)), ppl.length ? h('span', { class: 'who' }, ...ppl.slice(0, 3).map((x) => h('i', { style: `--c:${colorOf(x.id)}` }, nameOf(x.id)[0]))) : null)); }
+  for (const [onMap, target, x, y] of W.links || []) if (onMap === wmTab && target !== wmTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { wmTab = target; drawMap(); } }, pinDot('mpin-link'), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
   const card = mapCard(sel, here);
   const foot = h('div', { class: 'mfoot' }, h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: mapUndoLast, disabled: !wmUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu'));
   document.body.append(h('section', { class: 'wmap', 'aria-label': 'Map' }, head, planEl, tabs, box, card, foot)); }
+function pinDot(k) { return rimg('ic-' + k, 'dot rp', () => h('span', { class: 'dot' })); } /* r2.2.2: rendered map pins; the drawn dot if missing */
 function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.placeOpen(sel, S.clock.day, S.clock.min); const kids = [h('h3', {}, p.name || sel), p.texture ? h('p', { class: 'muted small' }, p.texture) : null];
   if (!open) kids.push(h('p', { class: 'note' }, 'Closed right now.'));
-  const ppl = E.whoAt(S, sel).filter((x) => !((E.pinOf(sel) || {}).hide || []).includes(x.id)); for (const x of ppl) { /* r2.1.5b: someone with his own pin shows there only */ const t = E.talkOK(S, x.id, sel); kids.push(h('div', { class: 'mwho' }, h('span', { class: 'nm', style: `--c:${colorOf(x.id)}` }, nameOf(x.id)), h('span', { class: 'muted small' }, x.desc || ''), sel === here ? h('button', { class: 'primary', disabled: !t.ok, title: t.why || '', onclick: () => talkTo(sel, x.id) }, ic('chat'), 'Talk') : null, sel === here && !t.ok ? h('span', { class: 'muted small why' }, t.why) : null)); }
+  const ppl = E.whoAt(S, sel).filter((x) => !((E.pinOf(sel) || {}).hide || []).includes(x.id)); for (const x of ppl) { /* r2.1.5b: someone with his own pin shows there only */ const t = E.talkOK(S, x.id, sel); kids.push(h('div', { class: 'mwho' }, uaURL('ic-mpin-frame') ? h('span', { class: 'mfr', style: `--c:${colorOf(x.id)}` }, face(x.id, 'neutral', 'sm'), rimg('ic-mpin-frame', 'frm')) : null, h('span', { class: 'nm', style: `--c:${colorOf(x.id)}` }, nameOf(x.id)), h('span', { class: 'muted small' }, x.desc || ''), sel === here ? h('button', { class: 'primary', disabled: !t.ok, title: t.why || '', onclick: () => talkTo(sel, x.id) }, ic('chat'), 'Talk') : null, sel === here && !t.ok ? h('span', { class: 'muted small why' }, t.why) : null)); }
   if (sel !== here) { const tr = E.travelTo(S, sel); kids.push(tr.no ? h('p', { class: 'note' }, tr.no) : h('button', { class: 'primary wide', onclick: () => mapDo(() => E.mapGo(S, sel)) }, ic('pin'), `Go here · ${tr.mins} min${tr.yen ? ' · ¥' + tr.yen : ''}${tr.how === 'taxi' ? ' (taxi)' : ''}`)); }
   else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapDo(() => E.mapAct(S, a.id)) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
   return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
@@ -375,7 +388,7 @@ function mapAfter(r) {
 function mapUndoLast() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, JSON.parse(u.s)); S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
 function planGo(p) { const g = E.mapGo(S, p.where); if (!g.ok) return g; if (g.next !== 'map') return g; S.scene.place = p.where; E.openScene(S, { place: p.where, here: [p.who] }); S.mapOn = false; mapClose(); wmUndo = []; runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`, note: `PLAN: Yash meets ${GAME.chars[p.who] ? GAME.chars[p.who].name.split(' ')[0] : p.who} as planned (${p.what || ''}).` }); return Object.assign(g, { talk: true }); }
-function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); }
+function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
 async function next() {
   if (busy) return;
   if (S.interludeQueue.length) { const who = S.interludeQueue[0]; S.flow = 'menu'; return runTurn('interlude', { who }); }
@@ -400,7 +413,7 @@ async function nextDay() {
 }
 function weekPickCard(nd) {
   const ch = E.weekChoices(S, nd); const go = (dw) => { closeCard(); E.setWeekPick(S, nd, dw); persist(); nextDay(); };
-  card('Plan this week', 'Weekends, holidays, fixed dates and plans are always played. Pick one more weekday to play; the other days pass in a short summary.', [...ch.map((c, i) => [E.fmtDate(c.day) + (c.why.length ? ' · ' + c.why[0] : '') + (i === 0 && c.why.length ? ' (suggested)' : ''), () => go(c.dow)]), ['No extra day', () => go(null)]]);
+  card('Plan this week', 'Weekends, holidays, fixed dates and plans are always played. Pick one more weekday to play; the other days pass in a short summary.', [...ch.map((c, i) => [E.fmtDate(c.day) + (c.why.length ? ' · ' + c.why[0] : '') + (i === 0 && c.why.length ? ' (suggested)' : ''), () => go(c.dow)]), ['No extra day', () => go(null)]], 'cal');
 }
 function focusPick(plan, picks) { // Focus choices for the skipped days (01 §2): 1 per 3 days, max 2; the engine re-checks every limit
   if (picks.length >= plan.focus) return montageGo(plan, picks);
@@ -425,7 +438,7 @@ async function montageGo(plan, picks) {
   if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
   S.flow = 'dayEnd'; showFlow(); persist();
 }
-async function nextDayGo() { const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
+async function nextDayGo() { const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
 let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */
 function choose(o) {
   if (busy || chatBusy) return; if (!['R', 'T', 'W', 'Z', 'X'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
@@ -553,7 +566,7 @@ function backupSheet() {
   const file = h('input', { type: 'file', id: 'bkfile', accept: 'application/json,.json', onchange: async (e) => { const f = e.target.files[0]; if (f) doImport(await f.text()); } });
   sheet('Backups', 'save', h('p', { class: 'small muted' }, 'A backup holds all three slots with the full story.'), h('button', { class: 'primary', onclick: doExport }, ic('save'), 'Make a backup'), h('div', { class: 'sec' }, ic('rewind'), 'Restore'), h('label', { for: 'bkfile', class: 'small' }, 'From a file'), file, out, h('button', { onclick: () => doImport(out.value) }, 'Restore from pasted text'));
 }
-function pauseCard() { card('Paused', 'The story will wait. If something real is weighing on you rather than the story, it\'s okay to step away, and talking to someone you trust can help. If you\'re in danger or crisis, please contact local emergency services or a crisis line.', [['Back to the story', () => { closeCard(); showFlow(); }], ['Title screen', () => { closeCard(); title(); }]]); }
+function pauseCard() { card('Paused', 'The story will wait. If something real is weighing on you rather than the story, it\'s okay to step away, and talking to someone you trust can help. If you\'re in danger or crisis, please contact local emergency services or a crisis line.', [['Back to the story', () => { closeCard(); showFlow(); }], ['Title screen', () => { closeCard(); title(); }]], 'hold'); }
 
 /* ==================== r1.2 additions ==================== */
 let chatBusy = null, openId = null, phoneTab = 'chats', journalTab = 'threads', calSel = null, mapSel = null;
@@ -563,7 +576,7 @@ function face(id, mood, cls) { const ph = iconURL(id, mood); if (ph) return h('i
 function moodOf(id) { const r = S && S.rel[id]; if (!r) return 'smile'; if (r.status === 'closed' || r.X >= 3) return 'annoyed'; if (r.D >= 3) return 'flustered'; if (r.T >= 2 || r.D >= 2) return 'smile'; return 'neutral'; }
 const placeByName = (nm) => Object.keys(GAME.places).find((k) => GAME.places[k].name === nm) || null;
 const monthOf = (d) => E.dateOf(d).getUTCMonth() + 1;
-const OUTDOOR = new Set(['PL-GATE', 'PL-TRACK', 'PL-HILL', 'PL-TAM-ROOF', 'PL-YANAKA', 'PL-JIMBOCHO', 'PL-KAPPABASHI', 'PL-KORAKUEN', 'PL-FEST', 'PL-KAMAKURA', 'PL-RES-FIRE', 'PL-NISHI']);
+const OUTDOOR = new Set(['PL-GATE', 'PL-TRACK', 'PL-HILL', 'PL-TAM-ROOF', 'PL-YANAKA', 'PL-JIMBOCHO', 'PL-KAPPABASHI', 'PL-KORAKUEN', 'PL-FEST', 'PL-KAMAKURA', 'PL-RES-FIRE', 'PL-NISHI', 'PL-STREET', 'PL-PARK', 'PL-SHRINE']); /* r2.2.2: street, park and shrine were missing (they got indoor dust and rain-on-glass) */
 const G_PROP = (typeof GAME !== 'undefined' && GAME.props) || {};
 function placeHTML(code, min, day) { // the place's photo with the hour's light and the day's weather; drawn art where no photo exists
   const wx = E.weatherOf(S, day); const b = E.bgFor(S, code, min, day);
@@ -587,15 +600,27 @@ function dayInfo(day) {
   return out;
 }
 /* ---------- day cards ---------- */
+function dayArt(kind, day, place) { /* r2.2.2: the day cards' own stills. The arc's title card on its first morning; else the dorm stills, which are spring photos (April and May), and only when he wakes or ends the day at the Residence */
+  const arc = kind === 'morning' ? GAME.cal.arcs.find((a) => a.from === day && uaURL('arc-' + a.id.toLowerCase())) : null; if (arc) return { k: 'arc-' + arc.id.toLowerCase(), arc };
+  const mo = E.dateOf(day).getUTCMonth() + 1; return mo >= 4 && mo <= 5 && /^PL-RES-/.test(place || 'PL-RES-304') && uaURL('day-' + kind) ? { k: 'day-' + kind } : null; }
+function dayCardShow(kind) { /* r2.2.2: the VN reader never shows the log's day cards, so a new day and the end of a day get a short card of their own; tap to dismiss */
+  if (!S) return; const day = S.clock.day; const da = dayArt(kind, day, S.scene.place); if (!da) return; { const old = $('.daycard'); if (old) old.remove(); }
+  const wx = E.weatherOf(S, day); const line = kind === 'night' ? S.chronicle.filter((c) => c.d === day).map((c) => c.line).join(' ') : ''; const info = kind === 'morning' && !da.arc ? dayInfo(day).slice(0, 3) : [];
+  const txt = da.arc ? [h('div', { class: 'k' }, 'Arc ' + da.arc.id), h('div', { class: 'n' }, da.arc.name), h('div', { class: 's' }, `${E.fmtDate(day)} · Day ${day}`)]
+    : kind === 'morning' ? [h('div', { class: 'k' }, `Day ${day}`), h('div', { class: 'n' }, 'Good morning.'), h('div', { class: 's' }, `${E.fmtDate(day)} · ${WXW[wx] || ''}`)]
+    : [h('div', { class: 'k' }, `End of Day ${day}`), h('div', { class: 'n' }, E.fmtDate(day)), line ? h('p', { class: 'dl' }, line) : null];
+  const c = h('div', { class: 'daycard ' + kind + (da.arc ? ' arc' : ''), 'aria-hidden': 'true', onclick: () => c.remove() }, rimg(da.k, 'dcimg', null), h('div', { class: 'dctext' }, ...txt, info.length ? h('ul', { class: 'mlist' }, info.map(([i, t, col]) => h('li', { style: `--c:${col}` }, ic(i), t))) : null));
+  document.body.append(c); setTimeout(() => c.remove(), da.arc ? 4200 : 3400); }
 function morningCard(day) {
-  const wx = E.weatherOf(S, day); const info = dayInfo(day);
-  return h('div', { class: 'morning' }, artEl(S.scene.place && day === S.clock.day ? S.scene.place : 'PL-RES-304', 450, day),
+  const wx = E.weatherOf(S, day); const info = dayInfo(day); const pl = S.scene.place && day === S.clock.day ? S.scene.place : 'PL-RES-304'; const da = dayArt('morning', day, pl);
+  const art = da ? h('div', { class: 'art dayart' + (da.arc ? ' arcart' : '') }, rimg(da.k, 'dimg', () => { const a = artEl(pl, 450, day); a.className = 'art dfb'; return a; }), da.arc ? h('div', { class: 'arcband' }, h('span', { class: 'k' }, 'Arc ' + da.arc.id), h('b', {}, da.arc.name)) : null) : artEl(pl, 450, day);
+  return h('div', { class: 'morning' }, art,
     h('div', { class: 'mbody' }, h('div', { class: 'mdate' }, h('span', { class: 'big' }, String(E.dateOf(day).getUTCDate())), h('span', {}, h('b', {}, 'Good morning. ' + E.fmtDate(day)), h('div', { class: 'muted small' }, `Day ${day}`)), h('div', { class: 'wx' }, ic(WXI[wx]), WXW[wx])),
       info.length ? h('ul', { class: 'mlist' }, info.map(([i, t, c]) => h('li', { style: `--c:${c}` }, ic(i), t))) : h('p', { class: 'muted small' }, 'Nothing on. The day is yours.')));
 }
 function diaryCard(day) {
   const ch = S.chronicle.filter((c) => c.d === day).map((c) => c.line); const seen = GAME.romance.filter((id) => S.rel[id].met && S.rel[id].lastSeen === day);
-  return h('div', { class: 'diary' }, h('div', { class: 'dhead' }, ic('moon'), h('span', {}, `End of Day ${day}`), h('span', { class: 'muted small' }, E.fmtDate(day))),
+  const da = dayArt('night', day, S.scene.place); return h('div', { class: 'diary' + (da ? ' withart' : '') }, da ? h('div', { class: 'dart' }, rimg(da.k, 'dimg')) : null, h('div', { class: 'dhead' }, ic('moon'), h('span', {}, `End of Day ${day}`), h('span', { class: 'muted small' }, E.fmtDate(day))),
     h('p', { class: 'dline' }, ch.length ? ch.join(' ') : 'A day that will make sense later.'),
     h('div', { class: 'dfoot' }, seen.length ? h('span', { class: 'row' }, seen.map((id) => face(id, 'smile', 'xs')), h('span', { class: 'muted small' }, 'today')) : h('span'), h('span', { class: 'muted small' }, 'Purse ' + yen(S.yash.purse))));
 }
@@ -662,7 +687,7 @@ async function chatReply(id, kind, note) {
   if (openId === id && $('.sheet.chat')) threadView(id); else { const fresh = th.m.filter((x) => x.f !== 'yash' && x.f !== 'sys').slice(-P.bubbles.length); fresh.forEach((x) => { if (x.f !== 'yash' && x.f !== 'sys') x.unread = 1; }); const lst = fresh[fresh.length - 1]; banner(id, lst && lst.who, lst && lst.t); }
   drawTabs(); persist();
 }
-function banner(id, who, text) { const old = $('.banner'); if (old) old.remove(); const b = h('button', { class: 'banner', style: `--c:${famColor(who) || colorOf(id)}`, onclick: () => { b.remove(); threadView(id); } }, face(id, moodOf(id), 'xs'), h('span', { class: 'bn-b' }, h('b', {}, who ? `${who} · ${threadName(id)}` : threadName(id) || 'Message'), h('span', { class: 'muted small bn-t' }, text ? ' ' + text.slice(0, 70) : ' sent you a message')), ic('chev', 'flip')); document.body.append(b); setTimeout(() => b.remove(), 6500);
+function banner(id, who, text) { const old = $('.banner'); if (old) old.remove(); const b = h('button', { class: 'banner', style: `--c:${famColor(who) || colorOf(id)}`, onclick: () => { b.remove(); threadView(id); } }, face(id, moodOf(id), 'xs'), rimg('ic-envelope', 'env'), h('span', { class: 'bn-b' }, h('b', {}, who ? `${who} · ${threadName(id)}` : threadName(id) || 'Message'), h('span', { class: 'muted small bn-t' }, text ? ' ' + text.slice(0, 70) : ' sent you a message')), ic('chev', 'flip')); document.body.append(b); setTimeout(() => b.remove(), 6500);
   const pb = $('.vn .vdock [data-tab=phone]'); if (pb && motionOn()) { pb.classList.remove('buzz'); void pb.offsetWidth; pb.classList.add('buzz'); } } /* r2.0.10: the phone in the VN dock buzzes */
 function pulseFeed() {
   const authors = Object.keys(GAME.pulse).filter((id) => (S.rel[id] ? S.rel[id].met : E.hasContact(S, id) || E.seenOnPage(S, id)));
@@ -673,6 +698,8 @@ function pulseFeed() {
     return h('div', { class: 'post', style: `--c:${colorOf(p.id)}` }, h('div', { class: 'ph' }, face(p.id, 'smile', 'sm'), h('span', {}, h('b', {}, (U.chatName && U.chatName[p.id]) || (GAME.chars[p.id] || {}).name || p.id), h('span', { class: 'muted small' }, ` · ${p.d === S.clock.day ? 'today' : E.fmtDate(p.d)}`))), h('p', {}, p.t), lk); }));
 }
 /* ---------- journal: threads / calendar / map ---------- */
+function chaptersEl() { /* r2.2.2: the story so far, one card per event played that has its own still */ const done = (S.eventsDone || []).map((id) => E.evById(id)).filter((ev) => ev && cgKey(ev.id)); if (!done.length) return null;
+  return h('div', {}, h('div', { class: 'sec' }, ic('story'), 'Chapters'), h('div', { class: 'chapters' }, done.slice().reverse().map((ev) => h('figure', { class: 'chap' }, rimg(cgKey(ev.id), 'chimg', null), h('figcaption', {}, ev.title || '')))) ); }
 function journalSheet() {
   const seg = h('div', { class: 'seg tabseg' }, [['threads', 'Threads'], ['cal', 'Calendar'], ['map', 'Map']].map(([k, t]) => h('button', { 'aria-pressed': journalTab === k ? 'true' : 'false', onclick: () => { journalTab = k; journalSheet(); } }, t)));
   if (journalTab === 'cal') return sheet('Journal', 'journal', seg, calendarView());
@@ -684,6 +711,7 @@ function journalSheet() {
   sheet('Journal', 'journal', seg,
     h('div', { class: 'sec' }, ic('cal'), 'Plans'), S.plans.length ? h('div', { class: 'card' }, ...S.plans.map((p) => h('div', { class: 'plan' }, calChip(p.day), h('span', { class: 'body' }, h('b', {}, p.what), h('span', { class: 'muted small' }, `${SLOTW[p.slot] || p.slot}${GAME.chars[p.who] ? ' · with ' + nameOf(p.who) : ''}${p.where && GAME.places[p.where] ? ' · ' + GAME.places[p.where].name : ''}`)), h('span', { class: 'pill good' }, 'confirmed')))) : h('p', { class: 'muted small' }, 'No plans yet. Agree one in a scene or by text.'),
     (S.planLog || []).length ? h('ul', { class: 'list plog' }, S.planLog.slice(-6).reverse().map((p) => h('li', {}, ic(p.outcome === 'kept' ? 'check' : p.outcome === 'missed' ? 'warn' : 'chev'), h('span', {}, `${p.what}${GAME.chars[p.who] ? ' · ' + nameOf(p.who) : ''}`, h('span', { class: 'muted small' }, ` · ${E.fmtDate(p.day)}`)), h('span', { class: 'pill' + (p.outcome === 'kept' ? ' good' : p.outcome === 'missed' ? ' warn' : '') }, p.outcome)))) : null,
+    chaptersEl(),
     h('div', { class: 'sec' }, ic('quest'), 'Threads'), ...(quests.length ? quests : [h('p', { class: 'muted small' }, 'No threads yet. They open as people let you in.')]),
     h('div', { class: 'sec' }, ic('search'), 'What you know'), j.clues.length ? li('search', j.clues) : h('p', { class: 'muted small' }, 'Nothing odd noticed yet. Read the back of the page.'),
     h('div', { class: 'sec' }, ic('book'), 'Your diary'), S.chronicle.length ? h('div', { class: 'diarylist' }, S.chronicle.slice(-7).reverse().map((c) => h('div', { class: 'dl1' }, h('span', { class: 'muted small' }, `Day ${c.d}, ${E.fmtDate(c.d)}`), h('p', {}, c.line)))) : h('p', { class: 'muted small' }, 'Your first diary page is written at the end of a day.'));
@@ -813,7 +841,7 @@ function vnFx(stage, slot, mood) { // anime-style cues near the face, plus one c
   const spark = (c, dl) => `<svg viewBox="0 0 20 20" class="spark" style="animation-delay:${dl}s"><path d="M10 0 12 8 20 10 12 12 10 20 8 12 0 10 8 8z" fill="${c}"/></svg>`;
   const beat = (cls) => { stage.classList.remove(cls); void stage.offsetWidth; stage.classList.add(cls); };
   const lines = (kind) => { const L = stage.querySelector('.vlines'); let p = ''; const cx = 195, cy = 200; for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283 + ((i * 37) % 7) * 0.01; const r0 = (kind === 'focus' ? 215 : 150) + ((i * 53) % 70); p += `<path d="M${(cx + Math.cos(a) * r0).toFixed(1)},${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * 560).toFixed(1)},${(cy + Math.sin(a) * 560).toFixed(1)}" stroke-width="${1 + (i % 3)}"/>`; } L.innerHTML = p; L.classList.remove('go', 'pulse'); void L.getBoundingClientRect(); L.classList.add(kind === 'focus' ? 'pulse' : 'go'); };
-  const st = uaURL('fx-' + mood); if (st) { add(`<img class="stk" src="${st}" alt="">`, 19, 6, 15); if (mood === 'surprised') beat('punch'); if (mood === 'upset') beat('shake'); if (mood === 'excited') lines('focus'); if (mood === 'tender') stage.classList.add('bloom'); return; } /* r2.2.1c: a rendered sticker replaces the drawn cue */
+  const st = uaURL('fx-' + mood); if (st) { add(atlasPos('fx-' + mood) ? atlasHTML('fx-' + mood, 'stk') : `<img class="stk" src="${st}" alt="">`, 19, 6, 15); if (mood === 'surprised') beat('punch'); if (mood === 'upset') beat('shake'); if (mood === 'excited') lines('focus'); if (mood === 'tender') stage.classList.add('bloom'); return; } /* r2.2.1c: a rendered sticker replaces the drawn cue */
   if (mood === 'happy' || mood === 'laugh') { add(spark('#fff6c8', 0), 66, 3, 6); add(spark('#ffd6e7', 0.35), 29, 6, 4); if (mood === 'laugh') add(spark('#fff', 0.7), 70, 10, 3); }
   if (mood === 'surprised') { add('<svg viewBox="0 0 30 60"><path d="M10 2h10l-2 38h-6z" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="15" cy="51" r="5" fill="#fff" stroke="#111" stroke-width="2"/></svg>', 64, 0, 5); lines('speed'); beat('punch'); const f = stage.querySelector('.vflash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   if (mood === 'flustered') { add('<svg viewBox="0 0 120 30"><g stroke="#ff6b8a" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M8 22l8-14M18 22l8-14M28 22l8-14M84 22l8-14M94 22l8-14M104 22l8-14"/></g></svg>', 37, 8.6, 26); add('<svg viewBox="0 0 40 40" class="puff"><circle cx="20" cy="20" r="12" fill="#fff" opacity=".85"/></svg>', 61, 2, 5); add('<svg viewBox="0 0 40 40" class="puff" style="animation-delay:.5s"><circle cx="20" cy="20" r="10" fill="#fff" opacity=".8"/></svg>', 36, 2, 4); }
@@ -822,7 +850,8 @@ function vnFx(stage, slot, mood) { // anime-style cues near the face, plus one c
   if (mood === 'think') add('<div class="tdots"><i></i><i></i><i></i></div>', 62, 0, 14);
   if (mood === 'excited') { lines('focus'); add(spark('#ffe58a', 0), 68, 2, 5); add(spark('#ffe58a', 0.4), 28, 4, 5); }
   if (mood === 'tender') stage.classList.add('bloom'); }
-function vnCard() { if (!motionOn()) return; const p = GAME.places[S.scene.place] || {}; const wx = E.weatherOf(S, S.clock.day); const m = S.clock.min % 1440; const old = $('.vcard'); if (old) old.remove();
+function vnCard() { const ev = S.scene.event ? E.evById(S.scene.event) : null; const cg = ev ? cgKey(ev.id) : ''; if (!motionOn() && !cg) return; const p = GAME.places[S.scene.place] || {}; const wx = E.weatherOf(S, S.clock.day); const m = S.clock.min % 1440; const old = $('.vcard'); if (old) old.remove();
+  if (cg) { const c = h('div', { class: 'vcard cg', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); c.remove(); } }, rimg(cg, 'cgimg'), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), h('div', { class: 'cgtitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, ev.title || ''), h('div', { class: 's' }, [p.name || '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')), h('div', { class: 'bar' }))); vnRoot().append(c); setTimeout(() => c.remove(), 2900); return; } /* r2.2.2: a story event opens on its own card (a still, so it shows with Motion off too); a tap dismisses it */
   const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), uaURL('v-wipe') ? loopVideo('wipe', 'cvid') : null, h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
   vnRoot().append(c); setTimeout(() => c.remove(), 1700); }
 /* living places: one small canvas, a few soft particles chosen by place, hour, weather and season; pauses when hidden; off under Reduce Motion */
@@ -951,13 +980,13 @@ function deviceSheet() {
 }
 
 /* ---------- cards & toasts ---------- */
-function card(t, body, btns) { closeCard(); closeSheet(true); const c = h('div', { class: 'cardov', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': t }, h('div', { class: 'cardbox' }, h('h3', {}, t), h('p', {}, body), h('div', { class: 'row wrap' }, btns.map(([l, f], i) => h('button', { class: i === 0 ? 'primary' : '', style: 'flex:1 1 auto', onclick: f }, l))))); document.body.append(c); for (const el of document.body.children) if (el !== c) el.inert = true; /* r2.2.1d (Codex PC-04): nothing behind a card can be reached or pressed */ const b = c.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+function card(t, body, btns, icon) { closeCard(); closeSheet(true); const c = h('div', { class: 'cardov', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': t }, h('div', { class: 'cardbox' }, h('h3', {}, icon ? ic(icon) : null, t), h('p', {}, body), h('div', { class: 'row wrap' }, btns.map(([l, f], i) => h('button', { class: i === 0 ? 'primary' : '', style: 'flex:1 1 auto', onclick: f }, l))))); document.body.append(c); for (const el of document.body.children) if (el !== c) el.inert = true; /* r2.2.1d (Codex PC-04): nothing behind a card can be reached or pressed */ const b = c.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
 function closeCard() { const c = $('.cardov'); if (!c) return; c.remove(); for (const el of document.body.children) el.inert = false; }
-function confirmCard(q, yes) { card('Are you sure?', q, [['Yes', () => { closeCard(); yes(); }], ['Cancel', closeCard]]); }
+function confirmCard(q, yes) { card('Are you sure?', q, [['Yes', () => { closeCard(); yes(); }], ['Cancel', closeCard]], 'warn'); }
 function toast(t) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = h('div', { class: 'toast', role: 'status' }, t); document.body.append(d); setTimeout(() => d.remove(), 4200); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('.sheet')) closeSheet(); } });
 /* ---------- r2.2.1c Polish: textures, press ripple, a light tap on phones, keys on desktop, drag a sheet down to close ---------- */
-function applyUiArt() { for (const k of ['tex-panel', 'tex-grain', 'tex-paper', 'tex-title']) { const u = uaURL(k); if (u) document.documentElement.style.setProperty('--' + k, `url("${u}")`); } }
+function applyUiArt() { const r = document.documentElement; for (const [kind, A] of Object.entries(GAME.uiAtlas || {})) { const u = uaURL('atlas-' + kind); if (!u) continue; r.style.setProperty('--atl-' + kind, `url("${u}")`); r.style.setProperty('--atl-' + kind + '-c', String(A.cols)); r.style.setProperty('--atl-' + kind + '-r', String(A.rows)); if (!atlasSeen[kind] && typeof Image === 'function') { atlasSeen[kind] = true; const im = new Image(); im.onerror = () => atlasFail(kind); im.src = u; } } for (const k of ['tex-panel', 'tex-grain', 'tex-paper', 'tex-title', 'tex-phone']) { const u = uaURL(k); if (u) r.style.setProperty('--' + k, `url("${u}")`); r.classList.toggle('has-' + k, !!u); } } /* r2.2.2: has-tex-* lets a surface change its ink only when its texture exists */
 document.addEventListener('error', (e) => { const t = e.target; if (t && t.dataset && t.dataset.ic && t.parentNode) { t.parentNode.classList.add('nf'); t.remove(); } }, true); /* a rendered icon that fails leaves the drawn one showing */
 const RIPPLE = '.opt,.vopt,button.primary,.slot button,.wmap .mact,.wmap .mwho button,.grid3 button,.cardbox button,.seg button,.tabseg button';
 document.addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest && e.target.closest('button'); if (!b || b.disabled || !b.matches(RIPPLE) || !S || !motionOn()) return; const r = b.getBoundingClientRect(); const d = Math.max(r.width, r.height) * 2.2; const s = document.createElement('span'); s.className = 'rip'; s.setAttribute('aria-hidden', 'true'); s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; b.append(s); setTimeout(() => s.remove(), 650); if (b.matches('.opt,.vopt') && navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} } }, { passive: true });
@@ -973,7 +1002,7 @@ window.addEventListener('pointermove', (e) => { const d = sdrag; if (!d || e.poi
 const sdragEnd = () => { const d = sdrag; if (!d) return; sdrag = null; if (!d.s.isConnected) return; if (d.dy > 90) { d.si.style.transition = 'transform .2s cubic-bezier(.4,0,1,1)'; d.si.style.transform = 'translateY(110%)'; d.s.style.setProperty('--drag', '1'); setTimeout(() => { if (d.s.isConnected) closeSheet(true); }, 190); } else { d.si.style.transition = ''; d.si.style.transform = ''; d.s.style.removeProperty('--drag'); } };
 window.addEventListener('pointerup', sdragEnd); window.addEventListener('pointercancel', sdragEnd);
 
-return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, notebookSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML };
+return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, notebookSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML, banner, card, closeCard, dayCardShow, atlasFail };
 })();
 window.addEventListener('DOMContentLoaded', () => UI.boot());
 document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.getAttribute('src')) t.style.visibility = 'hidden'; }, true); // A-22: a picture that fails to load disappears instead of showing a broken box

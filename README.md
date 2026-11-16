@@ -1,4 +1,4 @@
-# Heat Index — source snapshot r2.2 (review copy)
+# Heat Index — source snapshot r2.2.2 (review copy)
 
 Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** (plus its own WebP art). Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. This repository is a **read-only snapshot for independent review**; development continues elsewhere. See `BUILD-IDENTITY.md` for the exact version.
 
@@ -8,12 +8,13 @@ hi/src/          game-data.js, engine.js, io.js, art.js, ui.js, ui.css, shell.ht
 hi/qa/           run-qa.js (gate: tests + mutation harness + safety probes + save-compat),
                  flow sims, prompt/size measurements, screenshot scripts, save fixtures,
                  last-gate.json (result of the last release gate), mutcheck.js (mutant pattern pre-check)
-hi/releases/     heat-index-r2.2.html (live) and heat-index-r2.1.7.html (rollback/baseline)
-tools/           art_build.py (art pipeline, Python), prepare-art.js (placeholder art for builds)
-art-manifest.json  all 414 art files with size and sha256
-art-maps/        the 3 real map images (needed for map screenshots)
+hi/releases/     heat-index-r2.2.2.html (live) and heat-index-r2.2.1f.html (rollback/baseline)
+tools/           art_build.py (character art pipeline), ui_art.py (UI art: sheets, stills, loops, atlas), prepare-art.js (placeholder art for builds)
+art-manifest.json  every art file with size and sha256 (+ the two atlas JSONs, build inputs)
+art-maps/        real map images and every real ui-* file (atlases, stills, loops); place/character photos are placeholders
+art-src/icons/   the single icons and stickers the atlases are packed from
 docs/            DEV-NOTES (status, architecture, roadmap), ENGINE-BASELINE (architecture rules),
-                 CANON-GUIDE, CANON-INDEX (every binding rule by ID), QA-AUDIT-2026-11 (audit of r2.0.13), REVIEW-r2.1.6, REVIEW-r2.1.7 and REVIEW-r2.2 (what each release changed after the Codex audit)
+                 CANON-GUIDE, CANON-INDEX (every binding rule by ID), QA-AUDIT-2026-11 (audit of r2.0.13), REVIEW-r2.1.6, REVIEW-r2.1.7, REVIEW-r2.2, REVIEW-r2.2.1 and REVIEW-r2.2.2 (what each release changed)
 AGENTS.md        instructions for automated reviewers
 ```
 
@@ -22,10 +23,10 @@ AGENTS.md        instructions for automated reviewers
 node tools/prepare-art.js        # creates hi/art/: real maps + zero-byte placeholders (build needs file names only)
 cd hi
 npm install                      # jsdom 24
-npm run build                    # → dist/heat-index-r2.2.html; prints sha256 (must equal BUILD-IDENTITY)
+npm run build                    # → dist/heat-index-r2.2.2.html; prints sha256 (must equal BUILD-IDENTITY)
 npm run check                    # node --check on the page's script
-npm run gate:quick               # all tests + save compatibility with r2.1.7 (~1 min)
-npm run gate                     # full gate incl. 368 mutants (~2–4 min)
+npm run gate:quick               # all tests + save compatibility with r2.2.1f (~1 min)
+npm run gate                     # full gate incl. 427 mutants (~3 min)
 ```
 `build.js` strips comments from the shipped page. The gate loads the page headless in jsdom with a scripted fake model and fake storage.
 

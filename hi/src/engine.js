@@ -1414,7 +1414,7 @@ function bgFor(S, code, min, day) { // photo background: the place's best varian
   let pick = v.includes('day') ? 'day' : v[0];
   if (season && v.includes(season)) pick = season;
   if (v.includes('beach') && F.beach.places.includes(code) && F.beach.months.includes(mo)) pick = 'beach';
-  if (night && v.includes('night')) pick = 'night';
+  if (night && v.includes('night') && !(season && v.includes(season))) pick = 'night'; /* r2.2.2: night photos are spring photos (blossom); a season with its own photo keeps it at night, darkened by the hour's tint */
   return { src: `${G.artDir}bg-${k}${pick === 'day' ? '' : '-' + pick}.webp`, tint: pick === 'night' ? '' : night ? 'night' : m >= 1020 ? 'dusk' : m < 540 ? 'am' : '' }; }
 function faceFor(S, id, mood, chatCap) { const c = closeAny(S, id, mood, chatCap); if (!c) return null; const n = +((/-e(\d+)\.webp$/.exec(c.src) || [])[1]); return (G.sprites[id].face || []).includes(n) ? { src: `${G.artDir}${id}-f${n}.webp`, kind: 'face', mood: c.mood } : c; }
 const NEAR_RE = /\b(lean(s|ed|ing)?\s+(in|closer|over|against)|beside you|next to you|(close|closer) to you|whisper(s|ed|ing)?|inches (from|away)|her breath|shoulder to shoulder|rests? her head|her forehead)\b/i;
