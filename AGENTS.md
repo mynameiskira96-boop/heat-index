@@ -24,10 +24,12 @@ Look especially for paths where these checks can be **bypassed** (untagged turns
 ## This pass (r2.2.1c): independent production check
 The owner is about to play r2.2.1c on a phone. Decide whether it is fit to play, and say so on the report's first line: **GO**, **GO WITH NOTES** or **NO-GO**, with the reasons.
 
+**Rerun after PC-01 (your first report, NO-GO):** confirmed, and the game itself was not stuck. The May simulator predated the r2.1 map: at the first free-map turn (Day 31, 13:50, map open with Talk / Study / Wait) it found no menu button and stopped. r2.2.1b stops the same way. Fixed in the simulator only (`qa/flow-sim-may.js`: on the map it sleeps when it can, otherwise waits, like a player letting the day pass). The April simulator now exits 1 on errors. `npm run sims` runs all three and prints `SIMS PASS`. The game page did not change (same sha256). Please re-check that the fix is a fair stand-in for a player and doesn't hide a real stall, then do Parts 1–2 in full.
+
 **Part 1. Release integrity (confirm by running):**
 - `node tools/prepare-art.js && cd hi && npm install && npm run build` prints the sha256 in `BUILD-IDENTITY.md` (`c1bc8d57…`); `hi/releases/heat-index-r2.2.1c.html` is byte-identical to the build.
 - `npm run check`, then `npm run gate` on Node 22 **and** Node 24: expect 351/351 tests, 405/405 mutants, baseline r2.2.1b PASS both ways. Quote `env` and any `mutantProblems` from `hi/qa/last-gate.json` on failure.
-- `node qa/flow-sim.js dist/heat-index-r2.2.1c.html` and `node qa/flow-sim-may.js dist/heat-index-r2.2.1c.html week|day` report no errors.
+- `npm run sims` (April + May weekly + May daily) exits 0 and prints `SIMS PASS`; both May runs end at `releaseEnd` (Day 61).
 
 **Part 2. The r2.2.1c change (UI only; `git show HEAD -- hi/src`).** The claim is that the engine, the safety checks, prompts and the save format are untouched. Verify:
 - No engine, safety or save path changed, except `G.uiArt = {}` and `G.titleBg` in `game-data.js` and the `ui-*` rule in `build.js`.

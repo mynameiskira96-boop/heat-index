@@ -19,4 +19,4 @@ const w=dom.window;const sl=ms=>new Promise(r=>setTimeout(r,ms));
  for(let step=0;step<14;step++){const m=w.document.querySelector('#menu');const prim=m.querySelector('button.primary');if(prim){prim.click();await sl(80);continue;}const o=m.querySelector('.opt');if(o){o.click();await sl(80);continue;}break;}
  const S=UI.S;console.log('day',S.clock.day,'time',w.eval('E').hm24(S.clock.min),'scenes',S.scene.n,'events',S.eventsDone.join(','),'knack',S.yash.knack,'airi',JSON.stringify({met:S.rel.airi.met,T:S.rel.airi.T,D:S.rel.airi.D,int:S.rel.airi.interlude}));
  console.log('log kinds',S.log.map(e=>e.kind[0]).join(''));console.log('calls',replies.map(r=>r.kind[0]+(r.ev?':'+r.ev:'')).join(' '));console.log('plans',JSON.stringify(S.plans));console.log('cloud saveNo',JSON.parse(JSON.stringify(db.get('data/users/u1/s1-head')||{})).saveNo);
- console.log('errors',errs.slice(0,5));process.exit(0);})().catch(e=>{console.log('THREW',e.message,errs);process.exit(1)});
+ console.log('errors',errs.slice(0,5));process.exit(errs.length?1:0);})().catch(e=>{console.log('THREW',e.message,errs);process.exit(1)});

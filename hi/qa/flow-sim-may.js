@@ -27,17 +27,19 @@ const w = dom.window; const sl = (ms) => new Promise((r) => setTimeout(r, ms));
   S.log.push({ kind: 'scene', d: 30, min: 1300, choice: 'begin the scene', prose: 'The table.' }, { kind: 'scene', d: 30, min: 1320, choice: '[Heart] Ask Mio what she wants to do', prose: 'She decides.' });
   UI.S = S; UI.render(); UI.showFlow();
   const btn = [...w.document.querySelectorAll('#menu button')].find((b) => (pace === 'week' ? /Weekly/ : /Day by day/).test(b.textContent)); btn.click(); await sl(80);
-  let steps = 0; const flows = {};
-  while (steps++ < 2500) {
+  let steps = 0, mapSteps = 0; const flows = {};
+  while (steps++ < 4000) {
     if (UI.S.flow === 'releaseEnd') break;
     const card = w.document.querySelector('.cardov'); if (card) { card.querySelector('button').click(); await sl(30); continue; }
     const sheetOpt = w.document.querySelector('.sheet .opt'); if (sheetOpt) { sheetOpt.click(); await sl(30); continue; }
     const m = w.document.querySelector('#menu'); const prim = m.querySelector('button.primary'); if (prim) { flows[UI.S.flow] = (flows[UI.S.flow] || 0) + 1; prim.click(); await sl(40); continue; }
     const o = m.querySelector('.opt'); if (o) { o.click(); await sl(40); continue; }
     const go = [...m.querySelectorAll('button')].find((b) => /Go on|Continue|Let this time pass|Sleep/.test(b.textContent)); if (go) { go.click(); await sl(40); continue; }
-    console.log('STUCK at day', UI.S.clock.day, UI.S.flow, m.textContent.slice(0, 200)); break;
+    const wm = w.document.querySelector('.wmap'); /* r2.2.1c: since r2.1 the free day is the map; play it like a player who lets the day pass (sleep where possible, else wait) */
+    if (wm) { const acts = [...wm.querySelectorAll('button')]; const b = acts.find((x) => /^Go to sleep/.test(x.textContent.trim())) || acts.find((x) => /^Wait a while/.test(x.textContent.trim())); if (b && !b.disabled) { mapSteps++; b.click(); await sl(20); continue; } }
+    console.log('STUCK at day', UI.S.clock.day, UI.S.flow, wm ? 'map: ' + [...wm.querySelectorAll('.mact,.mwho button')].map((x) => x.textContent.trim()).join(' | ') : m.textContent.slice(0, 200)); break;
   }
   const L = UI.S; const kinds = {}; for (const c of calls) { const k = c.split(':')[0]; kinds[k] = (kinds[k] || 0) + 1; }
-  console.log(JSON.stringify({ pace, endDay: L.clock.day, flow: L.flow, arc: L.arc, steps, calls: calls.length, byKind: kinds, events: L.eventsDone.filter((e) => /^B/.test(e)), montages: L.log.filter((e) => e.kind === 'montage').length, permResult: L.flags.permResult, a24: L.flags.a24, purse: L.yash.purse, standing: L.yash.standing, msgs: L.msgs.map((m) => m.from).join(','), errors: errs.slice(0, 5) }, null, 1));
+  console.log(JSON.stringify({ pace, endDay: L.clock.day, flow: L.flow, arc: L.arc, steps, mapSteps, calls: calls.length, byKind: kinds, events: L.eventsDone.filter((e) => /^B/.test(e)), montages: L.log.filter((e) => e.kind === 'montage').length, permResult: L.flags.permResult, a24: L.flags.a24, purse: L.yash.purse, standing: L.yash.standing, msgs: L.msgs.map((m) => m.from).join(','), errors: errs.slice(0, 5) }, null, 1));
   process.exit(errs.length || L.flow !== 'releaseEnd' ? 1 : 0);
 })().catch((e) => { console.log('THREW', e.stack, errs); process.exit(1); });
