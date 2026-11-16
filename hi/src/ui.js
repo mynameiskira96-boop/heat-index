@@ -9,6 +9,7 @@ const U = GAME.ui || {};
 /* ---------- icons (inline SVG, stroke) ---------- */
 const ICONS = {
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
   wit: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   hands: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 5 16l-1.4-3a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
   nerve: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -270,6 +271,8 @@ async function runTurn(kind, action, retry) {
   if (!r.ok) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, r.fails, retry, snapBefore); }
   if (E.needsReader(S, r, kind)) { const rf = await secondRead(P.prose); if (rf === 'cancelled') { E.restore(S, snapBefore); busy = false; return platformFail({ code: 'cancelled' }, kind, action); } if (rf.length) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore); } } /* r2.1.6 (S-07): an unclear check is not a writing problem: no rewrite call, the try-again card */
   S.pending = null; busy = false; curBase = null;
+  if (r.dropped && r.dropped.length) { const dg = S.meta.diag = S.meta.diag || { dropped: {} }; for (const x of r.dropped) dg.dropped[x] = (dg.dropped[x] || 0) + 1; } /* r2.2: rejected tags counted for the developer (Audit), never shown in the story */
+  if (r.planned && r.planned.length) toast('Plan noted: ' + r.planned.map((p) => `${E.fmtDate(p.day)}, ${(SLOTW[p.slot] || p.slot).toLowerCase()}${GAME.chars[p.who] ? ' with ' + nameOf(p.who) : ''}`).join('; '));
   if (kind === 'interlude') { if (action.world) S.worldQueue = S.worldQueue.filter((x) => x !== (action.about || action.who)); else { S.rel[action.who].interlude = true; S.interludeQueue = S.interludeQueue.filter((x) => x !== action.who); } addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'interlude', prose: P.prose }); persist(); if (S.flow === 'dayEnd') return showFlow(); return next(); }
   if (kind === 'montage') { addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'montage', prose: P.prose, from: action.plan.from, to: action.plan.to }); S.flow = 'dayEnd'; drawBar(); showFlow(); return persist(); }
   let fm = E.finalMenu(S, P); const ev = S.scene.event ? E.evById(S.scene.event) : null;
@@ -482,6 +485,7 @@ function personCard(id) {
   const age = E.ageOn(id, S.clock.day);
   return h('div', { class: 'card person tap', style: `--c:${col}`, role: 'button', tabindex: '0', 'aria-label': 'Open profile: ' + c.name, onclick: () => profileSheet(id), onkeydown: (e) => { if (e.key === 'Enter') profileSheet(id); } }, h('div', { class: 'id' }, face(id, moodOf(id), 'lg'), h('div', { class: 'nm' }, h('b', {}, c.name), h('span', { class: 'muted small' }, `${age ? age + ', ' : ''}${r.lastSeen != null ? 'last seen Day ' + r.lastSeen : 'met'}`))),
     pills.length ? h('div', { class: 'chips' }, pills) : null,
+    (() => { const g = ((S.growth || {})[id] || []).filter((x) => x.seen).slice(-1)[0]; return g ? h('p', { class: 'recent small' }, h('b', {}, 'Recently: '), g.text) : null; })(),
     h('div', { class: 'meter' }, ...meter('T'), ...meter('D', 'hot'), ...meter('R'), ...(r.X ? meter('X', 'warn') : [])));
 }
 const BONDW = ['strangers', 'know each other', 'friendly', 'close', 'very close', 'like family']; const PXW = ['', 'a little friction', 'some friction', 'real tension', 'barely speaking', 'not speaking'];
@@ -670,6 +674,8 @@ function journalSheet() {
     return h('div', { class: 'card quest', style: `--c:${col}` }, own ? face(own, 'neutral', 'sm') : ic('quest'), h('div', { class: 'body' }, h('b', {}, (U.questTitles || {})[q.id] || 'A thread'), h('span', { class: 'small' }, q.line), h('span', { class: 'steps', role: 'img', 'aria-label': `step ${at} of ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < at ? 'on' : '' }))))); });
   const li = (icon, a) => h('ul', { class: 'list' }, a.map((x) => h('li', {}, ic(icon), h('span', {}, x))));
   sheet('Journal', 'journal', seg,
+    h('div', { class: 'sec' }, ic('cal'), 'Plans'), S.plans.length ? h('div', { class: 'card' }, ...S.plans.map((p) => h('div', { class: 'plan' }, calChip(p.day), h('span', { class: 'body' }, h('b', {}, p.what), h('span', { class: 'muted small' }, `${SLOTW[p.slot] || p.slot}${GAME.chars[p.who] ? ' · with ' + nameOf(p.who) : ''}${p.where && GAME.places[p.where] ? ' · ' + GAME.places[p.where].name : ''}`)), h('span', { class: 'pill good' }, 'confirmed')))) : h('p', { class: 'muted small' }, 'No plans yet. Agree one in a scene or by text.'),
+    (S.planLog || []).length ? h('ul', { class: 'list plog' }, S.planLog.slice(-6).reverse().map((p) => h('li', {}, ic(p.outcome === 'kept' ? 'check' : p.outcome === 'missed' ? 'warn' : 'chev'), h('span', {}, `${p.what}${GAME.chars[p.who] ? ' · ' + nameOf(p.who) : ''}`), h('span', { class: 'pill' + (p.outcome === 'kept' ? ' good' : p.outcome === 'missed' ? ' warn' : '') }, p.outcome)))) : null,
     h('div', { class: 'sec' }, ic('quest'), 'Threads'), ...(quests.length ? quests : [h('p', { class: 'muted small' }, 'No threads yet. They open as people let you in.')]),
     h('div', { class: 'sec' }, ic('search'), 'What you know'), j.clues.length ? li('search', j.clues) : h('p', { class: 'muted small' }, 'Nothing odd noticed yet. Read the back of the page.'),
     h('div', { class: 'sec' }, ic('book'), 'Your diary'), S.chronicle.length ? h('div', { class: 'diarylist' }, S.chronicle.slice(-7).reverse().map((c) => h('div', { class: 'dl1' }, h('span', { class: 'muted small' }, `Day ${c.d}, ${E.fmtDate(c.d)}`), h('p', {}, c.line)))) : h('p', { class: 'muted small' }, 'Your first diary page is written at the end of a day.'));
@@ -711,10 +717,31 @@ function profileSheet(id) {
   sheet(c.name, null, h('div', { class: 'prof', style: `--c:${colorOf(id)}` }, h('img', { class: 'pbig' + (photoURL(id, mood) ? ' fphoto' : ''), src: photoURL(id, mood) || ptURL(id, mood), alt: '' }),
       h('div', { class: 'pid' }, h('span', { class: 'muted small' }, `${E.ageOn(id, S.clock.day)}${bd ? ', birthday ' + bd : ''}${firstMet ? `. Met on Day ${firstMet}` : ''}`), h('div', { class: 'chips' }, r.status === 'closed' ? h('span', { class: 'pill warn' }, 'Closed for now') : null, h('span', { class: 'pill' }, W.T[r.T]), h('span', { class: 'pill' }, W.D[r.D]), r.X ? h('span', { class: 'pill warn' }, W.X[r.X]) : null)),
       E.hasContact(S, id) ? h('button', { class: 'primary', onclick: () => threadView(id) }, ic('chat'), 'Message') : h('span', { class: 'muted small' }, ic('lock'), ' No number yet')),
+    bondCard(id),
     h('div', { class: 'sec' }, ic('book'), 'Moments'), moments.length ? h('div', { class: 'moments' }, moments.slice().reverse().map((m) => h('button', { class: 'moment', onclick: () => momentSheet(id, m) }, h('span', { class: 'mh' }, h('b', {}, m.place || 'Somewhere'), m.heat >= 2 ? ic('heat') : null), h('span', { class: 'muted small' }, `Day ${m.d}, ${E.fmtDate(m.d)}`), h('span', { class: 'ml' }, m.line)))) : h('p', { class: 'muted small' }, 'Your scenes together will collect here.'),
     h('div', { class: 'sec' }, ic('search'), 'What you know about her'), know.length ? h('ul', { class: 'list' }, know.map((m) => h('li', {}, ic('spark'), h('span', {}, m.text)))) : h('p', { class: 'muted small' }, 'Not much yet. Listen.'),
     week ? h('div', { class: 'sec' }, ic('cal'), 'Her week, as far as you know') : null, week ? h('ul', { class: 'list' }, week.map(([k, v]) => h('li', {}, h('b', { style: 'min-width:5.5rem' }, k), h('span', { class: 'small' }, v)))) : null);
 }
+function bondCard(id) { /* r2.2: relationship progress in words, grounded in what happened; Numbers adds the bars; intimacy kept apart from closeness */
+  const r = S.rel[id], W = GAME.statWords, col = colorOf(id); const sum = E.bondSummary(S, id); const nb = E.notebook(S, id); const rec = nb.growth.slice(-1)[0]; const circ = E.circumstances(S, id);
+  const row = (k) => S.set.numbers ? h('div', { class: 'bstat num' }, h('span', { class: 'lab' }, U.stat[k]), seg5(r[k], 5, k === 'D' ? 'hot' : k === 'X' ? 'warn' : '', col), h('span', { class: 'word' }, `${W[k][r[k]]} (${r[k]})`)) : h('div', { class: 'bstat' }, h('span', { class: 'lab' }, U.stat[k]), h('span', { class: 'word plain' + (k === 'X' && r.X ? ' sore' : '') }, W[k][r[k]]));
+  return h('div', {}, h('div', { class: 'sec' }, ic('heart'), 'Between you'), h('div', { class: 'card bond', style: `--c:${col}` }, sum ? h('p', { class: 'bsum' }, sum) : null,
+    h('div', { class: 'bstats' }, ...['T', 'D', 'R', 'X'].map(row)),
+    S.set.numbers ? h('div', { class: 'bstat tier num' }, h('span', { class: 'lab' }, 'Intimacy'), seg5(r.tier, 5, 'hot', col), h('span', { class: 'word' }, r.tier ? `tier ${r.tier} of 5` : 'nothing physical yet')) : null,
+    S.set.numbers ? h('p', { class: 'legend' }, 'Intimacy is how far things have gone physically. It is kept apart from how close you are.') : null,
+    circ.length ? h('ul', { class: 'list circ' }, circ.map(([i, t]) => h('li', {}, ic(i), h('span', {}, t)))) : null,
+    rec ? h('p', { class: 'recent' }, h('b', {}, 'Recently: '), rec.text) : null,
+    h('button', { class: 'nbbtn', onclick: () => notebookSheet(id) }, ic('book'), 'Her notebook', nb.open.length ? h('span', { class: 'pill' }, nb.open.length + ' open') : null))); }
+function notebookSheet(id) { /* r2.2: only what Yash shares with her; resolved kept apart from open */
+  const nb = E.notebook(S, id); const li = (a, icon, fn) => a.length ? h('ul', { class: 'list nb' }, a.map((m) => h('li', {}, ic(icon), h('span', {}, fn ? fn(m) : m.text), h('span', { class: 'muted small nbd' }, 'Day ' + m.d)))) : null;
+  const sec = (icon, t, body, empty) => [h('div', { class: 'sec' }, ic(icon), t), body || h('p', { class: 'muted small' }, empty)];
+  sheet(nameOf(id) + ': notebook', 'book', h('p', { class: 'muted small' }, 'What the two of you share. Only what you saw, heard or were told.'),
+    ...sec('spark', 'Open promises', li(nb.open, 'spark'), 'Nothing open between you.'),
+    ...sec('heart', 'Shared moments', li(nb.moments, 'heart'), 'Your moments together will collect here.'),
+    ...sec('eye', 'What she has trusted you with', li(nb.concerns, 'eye'), 'She hasn\'t told you what worries her. Yet.'),
+    ...sec('quest', 'Her own story', nb.quests.length || nb.growth.length ? h('div', {}, ...nb.quests.map((q) => h('div', { class: 'card quest', style: `--c:${colorOf(id)}` }, h('div', { class: 'body' }, h('b', {}, (U.questTitles || {})[q.id] || 'A thread'), h('span', { class: 'small' }, q.line), h('span', { class: 'steps', role: 'img', 'aria-label': `step ${q.at} of ${q.of}` }, Array.from({ length: q.of }, (_, i) => h('i', { class: i < q.at ? 'on' : '' })))))), li(nb.growth.slice().reverse(), 'up', (g) => g.text)) : null, 'Her life is moving too. You\'ll see it when she shows you.'),
+    ...sec('check', 'Settled', li(nb.settled.slice().reverse(), 'check'), 'Nothing settled yet.'),
+    h('button', { onclick: () => profileSheet(id) }, ic('chev'), 'Back to ' + nameOf(id))); }
 function momentSheet(id, m) { const box = h('div', { class: 'storyall' }); for (let k = m.i; k < m.end; k++) box.append(entryEl(S.log[k], k)); sheet(m.place || 'Moment', 'book', h('p', { class: 'muted small' }, `Day ${m.d}, ${E.fmtDate(m.d)}`), box, h('button', { onclick: () => profileSheet(id) }, ic('chev'), 'Back to ' + nameOf(id))); }
 /* ---------- visual-novel reading mode ---------- */
 let vn = null;
@@ -912,7 +939,7 @@ function confirmCard(q, yes) { card('Are you sure?', q, [['Yes', () => { closeCa
 function toast(t) { document.querySelectorAll('.toast').forEach((x) => x.remove()); const d = h('div', { class: 'toast', role: 'status' }, t); document.body.append(d); setTimeout(() => d.remove(), 4200); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('.sheet')) closeSheet(); } });
 
-return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML };
+return { drawMap, showMap, mapDo, mapUndoLast, talkTo, drawMenu, arcContinue, montageGo, focusPick, weekPickCard, nextDayGo, boot, get S() { return S; }, set S(v) { S = v; }, runTurn, choose, next, nextDay, back, restoreTo, sendTyped, start, cont, title, statusSheet, journalSheet, notebookSheet, phoneSheet, readRoomSheet, moreSheet, backupSheet, render, showFlow, fmtProse, profileSheet, threadView, phoneHome, sendChat, chatReply, calendarView, mapView, get busy() { return busy || !!chatBusy; }, get chatBusy() { return chatBusy; }, vnPlay, vnClose, storySheet, placeHTMLFor: placeHTML };
 })();
 window.addEventListener('DOMContentLoaded', () => UI.boot());
 document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.getAttribute('src')) t.style.visibility = 'hidden'; }, true); // A-22: a picture that fails to load disappears instead of showing a broken box

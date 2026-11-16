@@ -238,7 +238,7 @@ textarea{width:100%;font:inherit;font-family:var(--serif);font-size:var(--fs);ba
 .thread .ts{font-size:.7rem;color:var(--muted);align-self:center;margin:.3rem 0 0}
 .thread .from{display:flex;gap:.5rem;align-items:center;font-weight:800;font-size:.9rem;color:var(--c,var(--text));margin-top:.5rem}
 .plan{display:flex;gap:.7rem;align-items:center}
-.plan .body{flex:1;font-size:.9rem}
+.plan .body{flex:1;font-size:.9rem;display:flex;flex-direction:column;gap:.1rem}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
 .grid3 button{flex-direction:column;gap:.3rem;font-size:.78rem;padding:.7rem .3rem;border-radius:14px}
 .grid3 button svg.i{width:1.4em;height:1.4em;color:var(--honey)}
@@ -794,3 +794,13 @@ svg.i.dn{transform:rotate(-90deg)}
 .wmap .mapbox.night::after{background:rgba(14,18,48,.5)}.wmap .mapbox.dusk::after{background:rgba(120,60,40,.18)}
 .wmap .mapbox .mpin{z-index:2}
 .wmap .mapbox .mpin .lbl{background:rgba(20,16,12,.55);border-radius:6px;padding:0 4px}
+
+/* r2.2 Bonds and growth: between you, notebook, plans */
+.bond .bsum{margin:0 0 .6rem;line-height:1.45}
+.bstats{display:grid;gap:.35rem}.bstat{display:grid;grid-template-columns:5.2rem 1fr;align-items:center;gap:.5rem}.bstat .word{font-size:.88rem}
+.bstat.tier{margin-top:.55rem;padding-top:.5rem;border-top:1px dashed var(--line)}
+.bstat.num{grid-template-columns:5.2rem 64px 1fr}.bstat .seg5{width:64px}
+.circ{margin-top:.6rem}.recent{margin:.55rem 0 0;font-size:.9rem}.recent b{color:var(--c,var(--honey))}
+.nbbtn{margin-top:.7rem;width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem}
+.list.nb li{align-items:flex-start}.list.nb .nbd{margin-left:auto;white-space:nowrap;padding-left:.5rem}
+.plog li .pill{margin-left:auto}
