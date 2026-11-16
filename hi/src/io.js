@@ -33,23 +33,26 @@ let queue = Promise.resolve(); const dirty = {}; // slot → first dirty log ind
 function markDirty(slot, from) { dirty[slot] = Math.min(dirty[slot] == null ? Infinity : dirty[slot], from); }
 function cloudOK() { return !!(db && uid); }
 async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? snap.data() : null; }
-function cloudSave(S, force) {
-  const job = queue.then(() => doCloudSave(S, force)); queue = job.catch(() => {}); return job;
+function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log) taken now; only the save number is read live (the job before it may have moved it) */
+  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map(stripSnap), meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
+  const job = queue.then(() => doCloudSave(F, force)); queue = job.catch(() => {}); return job;
 }
-async function doCloudSave(S, force) {
+async function doCloudSave(F, force) {
   if (!cloudOK()) return { ok: false, reason: 'offline' };
-  const k = S.slot; const head = db.doc(path(k, 'head'));
+  const k = F.slot; const head = db.doc(path(k, 'head'));
   const lease = await head.acquire({ holder: device, ttlMs: 20000 }).catch(() => ({ acquired: true }));
   if (lease && lease.acquired === false) return { ok: false, reason: 'busy' };
   const cur = await head.get(); const h = cur.exists ? cur.data() : null;
-  if (h && !force && h.saveNo !== S.meta.saveNo) return { ok: false, reason: 'conflict', head: h };
-  const from = Math.min(dirty[k] == null ? 0 : dirty[k], h ? h.chunks * CHUNK : 0);
-  const nChunks = Math.ceil(S.log.length / CHUNK);
-  for (let c = Math.floor(from / CHUNK); c < nChunks; c++) await db.doc(path(k, 'log-' + c)).set({ e: S.log.slice(c * CHUNK, (c + 1) * CHUNK).map(stripSnap) });
-  const st = JSON.stringify(Object.assign({}, S, { log: undefined })); const gen = (S.meta.saveNo + 1) % 2; const parts = Math.ceil(st.length / PART) || 1;
+  if (h && !force && h.saveNo !== F.meta.saveNo) return { ok: false, reason: 'conflict', head: h };
+  const L = F.log; const d0 = dirty[k]; const from = Math.min(d0 == null ? 0 : d0, h ? h.chunks * CHUNK : 0);
+  const nChunks = Math.ceil(L.length / CHUNK);
+  for (let c = Math.floor(from / CHUNK); c < nChunks; c++) await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK) });
+  const st = F.stJson; const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
+  const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1;
+  const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; /* never overwrite the parts the head points to */
   for (let i = 0; i < parts; i++) await db.doc(path(k, `st${gen}-${i}`)).set({ d: st.slice(i * PART, (i + 1) * PART) });
-  const next = { saveNo: S.meta.saveNo + 1, gen, parts, chunks: nChunks, logLen: S.log.length, at: Date.now(), device, day: S.clock.day, place: S.scene.place, hash: E.sha(st) };
-  await head.set(next); S.meta.saveNo = next.saveNo; dirty[k] = S.log.length; return { ok: true, saveNo: next.saveNo };
+  const next = { saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st) };
+  await head.set(next); F.meta.saveNo = next.saveNo; dirty[k] = dirty[k] === d0 ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind marked during this job stays marked */ return { ok: true, saveNo: next.saveNo };
 }
 async function cloudLoad(k, h) {
   h = h || await readHead(k); if (!h) return null;

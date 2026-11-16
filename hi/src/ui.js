@@ -96,15 +96,16 @@ function cutAtSentence(txt, n) { const re = /[.!?…]["”’)\]]*(\s+|$)|\n/g; 
 function parseOpt(text) { const m = /^\[(\w+)\]\s*([^]*?)(?:\s*\(([^()]{1,24})\))?\s*$/.exec(text || ''); return m ? { tag: m[1], text: m[2], tone: m[3] || '' } : { tag: '', text: text || '', tone: '' }; }
 
 /* ---------- persistence ---------- */
-let trimWarned = false; let cloudSkips = 0;
+let trimWarned = false; let cloudSkips = 0; let devFailShown = false;
+function devFailCard() { card('Not saved on this device', IO.cloudOK() ? 'This device refused to store your last choice (its storage is full or blocked). Your cloud save keeps going. Make a backup so nothing is lost if the cloud is unreachable later.' : 'This device refused to store your last choice (its storage is full or blocked), and cloud saves are unavailable here. Make a backup now, or progress since your last save may be lost.', [['Make a backup', () => { closeCard(); backupSheet(); }], ['Not now', closeCard]]); }
 try { document.addEventListener('visibilitychange', () => { if (document.hidden && cloudSkips && S) persist(true); }); window.addEventListener('pagehide', () => { if (cloudSkips && S) persist(true); }); } catch (e) {}
 async function persist(force) { /* r2.0.16 (A-24): the device copy every choice; the cloud every third choice, at every scene or day end, and when the page is hidden */
-  if (!S) return; try { localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); if (dv.trimmed && !trimWarned) { trimWarned = true; toast('Device storage is full, so older undo points stay only in your cloud save. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
+  if (!S) return; try { localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast('Device storage is full, so older undo points stay only in your cloud save. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
   const due = force || cloudSkips >= 2 || !S.scene.open || S.flow !== 'menu' || S.scene.kind === 'hub';
   if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
   drawTabs();
 }
-function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]]); }
+function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { wmUndo = []; S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]]); }
 
 /* ---------- screens ---------- */
 function screen(name) { document.body.dataset.screen = name; window.scrollTo(0, 0); }
@@ -119,7 +120,7 @@ function gate() {
     h('button', { class: 'primary wide', onclick: () => { try { localStorage.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
 }
 async function title() {
-  vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
+  wmUndo = []; /* r2.1.7 (ST-1) */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
   const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt();
   const wrap = h('section', { class: 'title' }, hero, h('h1', { class: 'mark' }, 'Heat Index'), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
@@ -144,10 +145,10 @@ function setup(slot) {
     h('div', { class: 'row' }, h('button', { onclick: title }, 'Back'), h('button', { class: 'primary', style: 'flex:1', onclick: () => start(slot, set) }, 'Board the Skyliner'))));
 }
 async function start(slot, set) {
-  S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
+  wmUndo = []; S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
   render(); const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); await runTurn('scene', { choice: 'begin the scene' });
 }
-async function cont(slot) { const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]]); S = E.load(s); render(); resume(); }
+async function cont(slot) { const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]]); wmUndo = []; S = E.load(s); render(); resume(); }
 function resume() {
   if (S.pending) return card('Finish writing this turn', 'Your last choice was saved, but its scene wasn\'t finished. Write it now?', [['Write it now', () => { closeCard(); runTurn(S.pending.kind, S.pending.action); }], ['Not now', () => { closeCard(); showFlow(); }]]); // A-22: Not now shows the story and choices
   showFlow();
@@ -356,7 +357,7 @@ function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.p
   if (sel !== here) { const tr = E.travelTo(S, sel); kids.push(tr.no ? h('p', { class: 'note' }, tr.no) : h('button', { class: 'primary wide', onclick: () => mapDo(() => E.mapGo(S, sel)) }, ic('pin'), `Go here · ${tr.mins} min${tr.yen ? ' · ¥' + tr.yen : ''}${tr.how === 'taxi' ? ' (taxi)' : ''}`)); }
   else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapDo(() => E.mapAct(S, a.id)) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
   return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
-function mapDo(fn) { const snap = { s: JSON.stringify(E.snapshot(S)), log: S.log.length }; const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
+function mapDo(fn) { const snap = { s: JSON.stringify(E.snapshot(S)), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
   if (r.meet) { wmSel = S.scene.place; setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } mapAfter(r); }
 function mapAfter(r) {
@@ -364,7 +365,7 @@ function mapAfter(r) {
   if (r.next === 'forced') { mapClose(); S.mapOn = false; wmUndo = []; const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
   if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
   drawMap(); persist(); }
-function mapUndoLast() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); E.restore(S, JSON.parse(u.s)); S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
+function mapUndoLast() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, JSON.parse(u.s)); S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
 function planGo(p) { const g = E.mapGo(S, p.where); if (!g.ok) return g; if (g.next !== 'map') return g; S.scene.place = p.where; E.openScene(S, { place: p.where, here: [p.who] }); S.mapOn = false; mapClose(); wmUndo = []; runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`, note: `PLAN: Yash meets ${GAME.chars[p.who] ? GAME.chars[p.who].name.split(' ')[0] : p.who} as planned (${p.what || ''}).` }); return Object.assign(g, { talk: true }); }
 function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); }
@@ -536,7 +537,8 @@ function moreSheet() {
 function backupSheet() {
   const out = h('textarea', { rows: '4', id: 'bk', placeholder: 'Paste a backup here to restore it.', 'aria-label': 'Backup text' });
   const doExport = async () => { const slots = {}; for (const k of [1, 2, 3]) { const s = (S && S.slot === k) ? S : await IO.loadSlot(k).catch(() => null); if (s) slots[k] = s; } const txt = JSON.stringify(IO.backupObj(slots)); const r = await IO.download(`heat-index-backup-${new Date().toISOString().slice(0, 10)}.json`, txt); if (r.ok) toast('Backup saved.'); else { try { await navigator.clipboard.writeText(txt); toast('Backup copied to the clipboard. Paste it somewhere safe.'); } catch (e) { out.value = txt; toast('Copy the text in the box and keep it somewhere safe.'); } } };
-  const doImport = async (txt, sure) => { let obj; try { obj = JSON.parse(txt); } catch (e) { return toast('That isn\'t a backup file.'); } const err = E.validateBackup(obj); if (err) return toast(err); if (!sure) return confirmCard(`This replaces ${Object.keys(obj.slots).map((k) => 'slot ' + k + ' (Day ' + ((obj.slots[k].clock || {}).day || '?') + ' in the backup)').join(', ')} on this device and in the cloud. The games now in those slots will be overwritten.`, () => doImport(txt, true)); /* A-22 */ for (const [k, s] of Object.entries(obj.slots)) { const g = E.load(s); g.slot = +k; const hh = await IO.readHead(+k).catch(() => null); g.meta.saveNo = hh ? hh.saveNo : 0; IO.markDirty(+k, 0); IO.deviceSave(g); if (IO.cloudOK()) await IO.cloudSave(g, true).catch(() => {}); } toast('Backup restored.'); closeSheet(true); title(); };
+  const doImport = async (txt, sure) => { let obj; try { obj = JSON.parse(txt); } catch (e) { return toast('That isn\'t a backup file.'); } const err = E.validateBackup(obj); if (err) return toast(err); if (!sure) return confirmCard(`This replaces ${Object.keys(obj.slots).map((k) => 'slot ' + k + ' (Day ' + ((obj.slots[k].clock || {}).day || '?') + ' in the backup)').join(', ')} on this device and in the cloud. The games now in those slots will be overwritten.`, () => doImport(txt, true)); /* A-22 */ const staged = []; for (const [k, s] of Object.entries(obj.slots)) { let g; try { g = E.load(JSON.parse(JSON.stringify(s))); g.slot = +k; E.snapshot(g); E.statusLine(g); } catch (e) { return toast('This backup can\'t be read (slot ' + k + ' is damaged). Nothing was changed.'); } staged.push([+k, g]); } /* r2.1.7 (ST-7): every slot is read in full before anything is overwritten */
+    wmUndo = []; S = null; /* r2.1.7 (ST-5): the open game is closed; everything after a restore reads from storage */ for (const [k, g] of staged) { const hh = await IO.readHead(k).catch(() => null); g.meta.saveNo = hh ? hh.saveNo : 0; IO.markDirty(k, 0); const dv = IO.deviceSave(g); if (!dv.ok) toast('Slot ' + k + ' could not be stored on this device.'); if (IO.cloudOK()) await IO.cloudSave(g, true).catch(() => {}); } toast('Backup restored.'); closeSheet(true); title(); };
   const file = h('input', { type: 'file', id: 'bkfile', accept: 'application/json,.json', onchange: async (e) => { const f = e.target.files[0]; if (f) doImport(await f.text()); } });
   sheet('Backups', 'save', h('p', { class: 'small muted' }, 'A backup holds all three slots with the full story.'), h('button', { class: 'primary', onclick: doExport }, ic('save'), 'Make a backup'), h('div', { class: 'sec' }, ic('rewind'), 'Restore'), h('label', { for: 'bkfile', class: 'small' }, 'From a file'), file, out, h('button', { onclick: () => doImport(out.value) }, 'Restore from pasted text'));
 }
