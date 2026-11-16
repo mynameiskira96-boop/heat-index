@@ -804,3 +804,6 @@ svg.i.dn{transform:rotate(-90deg)}
 .nbbtn{margin-top:.7rem;width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem}
 .list.nb li{align-items:flex-start}.list.nb .nbd{margin-left:auto;white-space:nowrap;padding-left:.5rem}
 .plog li .pill{margin-left:auto}
+
+.tabseg button{min-height:44px}
+.pact{gap:.5rem;margin-top:.2rem}
