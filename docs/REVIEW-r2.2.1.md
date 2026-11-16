@@ -35,7 +35,21 @@ Adjusted to intended behaviour: J25c, J26c (an outcome outside A-14 now needs bo
 ## Claude's calls
 1. Asking the partner herself to keep it quiet is discretion (no +2 later); asking anyone else still counts.
 2. A same-turn discovery is allowed on the strength of the tags as written; if a text it relied on is then set aside as a duplicate, the reaction stays and the knowledge is not recorded (narrow edge, accepted).
-3. Codex's r2.2 call disagreements not changed here, pending owner/canon: involvement at D ≥ 2; romance known before the first ledger act (RG-3); IN-04 from tier 2; refusal clauses only in charged turns; the Chai-boy speakers.
+3. (Superseded by the owner's rulings below.)
 
 ## Not verified
 Real writer compliance (how often the stricter `@LEARNS` / `@PLAN` / `@UNPLAN` are set aside: Audit counts it); iPhone Safari; real art.
+
+## r2.2.1b — owner rulings (2026-11-16) on Codex's call disagreements
+
+| Ruling | Built | Tests / mutants |
+|---|---|---|
+| No automatic penalty for attraction alone; a found-out cost needs dishonesty, a broken commitment or another established cause | `involved(S, w, f, e)`: her own romance with Yash on record, or he lied to her, or he asked others to hide it. Desire alone costs nothing. A broken plan keeps its own cost (EN-07). | H10-1, H8-K1 (new case) · M377 (moved), M358 |
+| A demonstrated date can be known before a kiss, without inferring further milestones | `romExists` = ledger act or `datedOnRecord` (a Yash–her memory, a kept plan or her chat naming a date; a calendar "date of" does not count). Knowledge learned while only a date is on record carries `scope:'date'`: she may speak of dating, not of a kiss or more (`MILESTONE`), until she learns it. | H10-2 · M418–M420 |
+| Keep the cooldown from tier 2, documented | IN-04 (`belowTierRequired`) unchanged; the exception is written at the function: at tier 1 nothing sits below the pair's register. | — (unchanged behaviour) |
+| "Chai-boy" is learned from its originator | `G.reveals` chai-boy: `origin: 'mio'`. Mio and Yash may say it; anyone present when it is said on the page learns it (`S.knows['nick:chai-boy']`); the writer gets a NICKNAMES line naming who may tease him with it. | H10-3 · M421, M422 |
+| Saki's coaching end | File 14 (attached) gives "coaching gigs Tue/Thu E" with no end time: 21:00 stays provisional. | — |
+
+Additive save fields (listed in `ADDED['r2.2.1b']`): `aware[fact][who].scope`, `knows["nick:<id>"]`. r2.2.1 reads, rewinds and plays r2.2.1b saves and the other way (gate). Tests adjusted to the ruling: H8-K1, K7, S1, H9-N02 give Mio her own romance where a cost is expected.
+
+Gate: 349/349 tests · 402/402 mutants · baseline r2.2.1 PASS both ways · Node 22 (138 s) and Node 24 (132 s).
