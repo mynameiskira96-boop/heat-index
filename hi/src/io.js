@@ -13,28 +13,54 @@ async function init() {
 const TIERS = { quick: { modelTier: 'quick' }, light: { modelTier: 'quick' }, balanced: { modelTier: 'default', model: 'claude-sonnet-5-5', effort: 'low' }, best: { modelTier: 'complex' } };
 function write(prompt, o) { if (!sample) return Promise.reject({ code: 'not_granted', message: 'no sample' }); const opts = { cache: false, onText: o.onText, signal: o.signal }; Object.assign(opts, TIERS[o.tier] || TIERS.balanced); /* r2.0.16 (B-L1, owner D-1): Light = quick; Standard = the default model at low effort; Best = complex; texts, montage and the reader on quick */ return sample(prompt, opts); }
 /* ---- device copy ---- */
-const LK = (k) => `hi:r1:s${k}`;
-function lsGet(k) { try { const s = localStorage.getItem(LK(k)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-function lsSet(k, obj) { try { localStorage.setItem(LK(k), JSON.stringify(obj)); return true; } catch (e) { return false; } }
+/* r2.2.4 (A-24, ST-6/PERF-4): the device copy holds the state, the last 150 pages and the undo points as differences (small at any length of game).
+   When the phone's storage is full, the other slots are packed first (LZW, about a fifth of the size), then this slot. A packed copy starts with ZK. */
+const LK = (k) => `hi:r1:s${k}`, ZK = '\u0002hz1';
+function lz(s) { /* LZW over UTF-16 units; output 15 bits per character (+32: no control characters, no surrogates) */
+  const out = []; let acc = 0, nb = 0; const put = (v, bits) => { for (let b = bits - 1; b >= 0; b--) { acc = (acc << 1) | ((v >>> b) & 1); if (++nb === 15) { out.push(acc + 32); acc = 0; nb = 0; } } };
+  const W = (nd) => 32 - Math.clz32(nd - 1); const root = new Map(); let nd = 3, prev = null, i = 0; const n = s.length;
+  while (i < n) { const c0 = s.charCodeAt(i); let node = root.get(c0), len = 1, lit = !node;
+    if (lit) { put(c0 < 256 ? 0 : 1, W(nd)); put(c0, c0 < 256 ? 8 : 16); } else { let j = i + 1; while (j < n) { const nx = node.k.get(s.charCodeAt(j)); if (!nx) break; node = nx; j++; } len = j - i; put(node.c, W(nd)); }
+    if (prev) { if (!prev.k.has(c0)) prev.k.set(c0, { c: nd, k: new Map() }); nd++; }
+    if (lit) { node = { c: nd++, k: new Map() }; root.set(c0, node); }
+    prev = node; i += len; }
+  put(2, W(nd)); if (nb) out.push((acc << (15 - nb)) + 32);
+  let r = ''; for (let a = 0; a < out.length; a += 8192) r += String.fromCharCode.apply(null, out.slice(a, a + 8192)); return r;
+}
+function unlz(s) { let p = 0, cur = 0, left = 0; const get = (bits) => { let v = 0; for (let b = 0; b < bits; b++) { if (!left) { if (p >= s.length) throw new Error('packed copy ends early'); cur = s.charCodeAt(p++) - 32; left = 15; } left--; v = (v << 1) | ((cur >>> left) & 1); } return v; };
+  const W = (nd) => 32 - Math.clz32(nd - 1); const dict = []; const parts = []; let nd = 3, prev = null;
+  for (;;) { const t = get(W(nd)); if (t === 2) break; let str, lit = false;
+    if (t < 2) { str = String.fromCharCode(get(t ? 16 : 8)); lit = true; } else { str = dict[t]; if (str === undefined) throw new Error('packed copy is damaged'); }
+    if (prev !== null) dict[nd++] = prev + str[0]; if (lit) dict[nd++] = str; parts.push(str); prev = str; }
+  return parts.join('');
+}
+function lsRaw(k) { try { return localStorage.getItem(LK(k)); } catch (e) { return null; } }
+function lsGet(k) { try { const s = localStorage.getItem(LK(k)); return s ? JSON.parse(s.startsWith(ZK) ? unlz(s.slice(ZK.length)) : s) : null; } catch (e) { return null; } }
+function lsSet(k, obj, z) { try { const s = JSON.stringify(obj); localStorage.setItem(LK(k), z ? ZK + lz(s) : s); return true; } catch (e) { return false; } }
 function lsDel(k) { try { localStorage.removeItem(LK(k)); } catch (e) {} }
 function lsUsage() { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); n += key.length + (localStorage.getItem(key) || '').length; } return n * 2; } catch (e) { return 0; } }
+function packIdle(except) { let n = 0; for (const k of [1, 2, 3]) { if (k === except) continue; const raw = lsRaw(k); if (!raw || raw.startsWith(ZK)) continue; try { localStorage.setItem(LK(k), ZK + lz(raw)); n++; } catch (e) {} } return n; } /* the slots not being played change only when played, so packing them is a one-off */
 const DEVICE_LOG = 150, CHUNK = 20, PART = 180000;
 function deviceSave(S) {
-  const base = Math.max(0, S.log.length - DEVICE_LOG);
-  const st = Object.assign({}, S, { log: undefined }); const obj = { st, logBase: base, log: S.log.slice(base), saveNo: S.meta.saveNo, at: Date.now() };
-  let ok = lsSet(S.slot, obj), trimmed = false; // r2.0.5: shed old undo points before shedding story (F1)
-  for (const [n, keep] of [[150, 3], [60, 1], [40, 0]]) { if (ok) break; trimmed = true; const tail = S.log.slice(-n); let k = 0; obj.log = tail.slice().reverse().map((e) => (e.snap && k++ < keep ? e : stripSnap(e))).reverse(); obj.logBase = S.log.length - obj.log.length; ok = lsSet(S.slot, obj); }
-  return { ok, bytes: lsUsage(), trimmed };
+  const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
+  const st = Object.assign({}, S, { log: undefined }); const obj = { st, logBase: base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
+  let ok = lsSet(S.slot, obj), trimmed = false, packed = false;
+  if (!ok && packIdle(S.slot)) ok = lsSet(S.slot, obj);
+  if (!ok) { packed = true; ok = lsSet(S.slot, obj, true); }
+  for (const n of [DEVICE_LOG, 60, 40]) { if (ok) break; trimmed = true; obj.undo = []; obj.log = S.log.slice(-n).map(stripSnap); obj.logBase = S.log.length - obj.log.length; ok = lsSet(S.slot, obj, true); } /* undo points go before story */
+  return { ok, bytes: lsUsage(), trimmed, packed };
 }
-const stripSnap = (e) => { const o = Object.assign({}, e); delete o.snap; return o; };
+const stripSnap = (e) => { if (!e || !(e.snap || e.snapD || e.snapS)) return e; const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; };
+function attachUndo(S, list, off) { for (const u of list || []) { const e = S.log[u[0] + off]; if (!e || !Array.isArray(u) || !u[2]) continue; if (u[1] === 'S') e.snapS = u[2]; else e.snapD = u[2]; } return E.unpackUndo(S); }
 /* ---- cloud: head → parts (double-buffered) → chunks ---- */
 const path = (k, name) => `data/users/${uid}/s${k}-${name}`;
 let queue = Promise.resolve(); const dirty = {}; // slot → first dirty log index
 function markDirty(slot, from) { dirty[slot] = Math.min(dirty[slot] == null ? Infinity : dirty[slot], from); }
 function cloudOK() { return !!(db && uid); }
 async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? snap.data() : null; }
-function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log) taken now; only the save number is read live (the job before it may have moved it) */
-  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map(stripSnap), meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
+function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
+  const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
+  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map(stripSnap), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
   const job = queue.then(() => doCloudSave(F, force)); queue = job.catch(() => {}); return job;
 }
 async function doCloudSave(F, force) {
@@ -44,23 +70,28 @@ async function doCloudSave(F, force) {
   if (lease && lease.acquired === false) return { ok: false, reason: 'busy' };
   const cur = await head.get(); const h = cur.exists ? cur.data() : null;
   if (h && !force && h.saveNo !== F.meta.saveNo) return { ok: false, reason: 'conflict', head: h };
+  const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
+  const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1; const wid = no + ':' + device;
   const L = F.log; const d0 = dirty[k]; const from = Math.min(d0 == null ? 0 : d0, h ? h.chunks * CHUNK : 0);
-  const nChunks = Math.ceil(L.length / CHUNK);
-  for (let c = Math.floor(from / CHUNK); c < nChunks; c++) await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK) });
-  const st = F.stJson; const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
-  const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1;
+  const nChunks = Math.ceil(L.length / CHUNK); const c0 = Math.floor(from / CHUNK); const cw = [];
+  for (let c = 0; c < c0 && c < nChunks; c++) cw.push(h && Array.isArray(h.cw) && h.cw[c] != null ? h.cw[c] : null);
+  for (let c = c0; c < nChunks; c++) { const was = h && !force && Array.isArray(h.cw) && h.cw[c] != null && Math.min(h.logLen, (c + 1) * CHUNK) <= (d0 == null ? 0 : d0) ? h.cw[c] : null; await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); } /* r2.2.4 (A-25, ST-2): each page chunk names the saves whose pages it holds (this one, and the last one when only new pages were added); the head lists them, so pages from an interrupted save after a rewind are never read as the last save's */
+  const st = F.stJson;
   const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; /* never overwrite the parts the head points to */
   for (let i = 0; i < parts; i++) await db.doc(path(k, `st${gen}-${i}`)).set({ d: st.slice(i * PART, (i + 1) * PART) });
-  const next = { saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st) };
+  if (F.undo.length) await db.doc(path(k, `u${gen}`)).set({ w: wid, u: F.undo });
+  const next = { saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
   await head.set(next); F.meta.saveNo = next.saveNo; dirty[k] = dirty[k] === d0 ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind marked during this job stays marked */ return { ok: true, saveNo: next.saveNo };
 }
-async function cloudLoad(k, h) {
+async function cloudLoad(k, h, pagesOnly) {
   h = h || await readHead(k); if (!h) return null;
   let st = ''; for (let i = 0; i < h.parts; i++) { const p = await db.doc(path(k, `st${h.gen}-${i}`)).get(); if (!p.exists) return null; st += p.data().d; }
   if (E.sha(st) !== h.hash) return null;
   const S = JSON.parse(st); S.log = [];
-  for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); if (d.exists) S.log.push(...d.data().e); }
-  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo; return S;
+  for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); if (!d.exists) break; const x = d.data(); if (Array.isArray(h.cw) && h.cw[c] != null && x.w !== h.cw[c] && !(Array.isArray(x.v) && x.v.includes(h.cw[c]))) break; S.log.push(...x.e); } /* r2.2.4 (A-25): the log stops at the first chunk this save did not write */
+  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo;
+  if (!pagesOnly && h.uw) { const u = await db.doc(path(k, `u${h.gen}`)).get().catch(() => null); const x = u && u.exists ? u.data() : null; if (x && x.w === h.uw) attachUndo(S, x.u, 0); }
+  return S;
 }
 async function cloudDelete(k) { if (!cloudOK()) return; const h = await readHead(k); if (!h) return; await db.doc(path(k, 'head')).delete(); }
 /* ---- slots ---- */
@@ -74,12 +105,12 @@ async function loadSlot(k) {
   if (cs > ds) { const S = await cloudLoad(k, h); if (S) { dirty[k] = S.log.length; return S; } }
   if (!dv) return null;
   const S = dv.st; let older = [];
-  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h).catch(() => null); if (full) older = full.log.slice(0, dv.logBase); }
-  S.log = older.concat(dv.log); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; dirty[k] = cs < ds ? 0 : S.log.length; return S;
+  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h, true).catch(() => null); if (full) older = full.log.slice(0, dv.logBase).map(stripSnap); }
+  S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; dirty[k] = cs < ds ? 0 : S.log.length; return S;
 }
 async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
-function backupObj(slots) { return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
+function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { init, write, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { lz, unlz, packIdle, init, write, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
