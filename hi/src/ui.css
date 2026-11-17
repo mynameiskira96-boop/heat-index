@@ -701,7 +701,7 @@ svg.i.dn{transform:rotate(-90deg)}
 @keyframes vshake{10%,90%{transform:translate(-1px,0)}20%,80%{transform:translate(3px,1px)}30%,50%,70%{transform:translate(-5px,-1px)}40%,60%{transform:translate(5px,1px)}}
 .vstage.punch{animation:vpunch .5s cubic-bezier(.2,.9,.25,1.2)}
 @keyframes vpunch{0%{scale:1}35%{scale:1.05}100%{scale:1}}
-.vamb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.vamb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .vstage .rainfx{display:none!important}
 .vstage.neon .vbg{animation:neon 7s steps(1) infinite}
 @keyframes neon{0%,100%{filter:none}41%{filter:brightness(1.06) saturate(1.1)}42%{filter:brightness(.97)}43%{filter:brightness(1.05) saturate(1.08)}71%{filter:brightness(1.03)}}
@@ -931,7 +931,8 @@ button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px
 .vcard .n{text-shadow:0 2px 24px rgba(255,190,120,.35)}
 /* ---------- rendered loops: filmed on black, blended so only the light shows ---------- */
 .vvid,.vcard .cvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;mix-blend-mode:screen}
-.vvid{z-index:1;opacity:.7}
+.vvid{z-index:0;opacity:.7}
+.vvid[data-k=rain]{opacity:.42}.vvid[data-k=glass]{opacity:.5} /* r2.2.3: weather loops sit behind the people and stay quiet */
 .vcard .cvid{z-index:2}
 .hero{position:relative}
 .hero .kimg,.hero .tvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1024,18 +1025,18 @@ body.nomotion :is(.hero .kimg.kb,.rain,.vbox,.vbox::before,.vname,.vface,.vopt,.
 .plog li .ri2>.ri{width:22px;height:22px;flex:none}
 body.nomotion :is(.vcard.cg,.vcard.cg .cgimg,.vcard.cg .cgtitle,.wmap .mpin.here .dot.rp){animation:none!important}
 @media (prefers-reduced-motion: reduce){.vcard.cg,.vcard.cg .cgimg,.vcard.cg .cgtitle,.wmap .mpin.here .dot.rp{animation:none!important}}
-.daycard{position:fixed;inset:0;z-index:30;background:#07050a;display:flex;flex-direction:column;justify-content:flex-end;animation:cgOut 3.4s ease forwards;cursor:pointer}
-.daycard.arc{animation-duration:4.2s}
-.daycard .dcimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:cgZoom 3.4s ease-out forwards}
-.daycard::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(7,5,10,.55) 62%,rgba(7,5,10,.92))}
-.daycard .dctext{position:relative;z-index:1;padding:0 24px calc(48px + env(safe-area-inset-bottom));font-family:var(--read);max-width:560px}
-.daycard .k{font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--honey)}
-.daycard .n{font-family:var(--serif);font-style:italic;font-size:2.3rem;font-weight:600;line-height:1.05;color:#f6eee8;margin-top:4px}
-.daycard .s{font-size:.85rem;color:rgba(246,238,232,.72);margin-top:6px}
-.daycard .dl{font-family:var(--serif);font-style:italic;font-size:1.02rem;line-height:1.45;color:rgba(246,238,232,.9);margin:.7rem 0 0}
-.daycard .mlist{margin:.8rem 0 0}
-body.nomotion :is(.daycard,.daycard .dcimg){animation:none!important}
-@media (prefers-reduced-motion: reduce){.daycard,.daycard .dcimg{animation:none!important}}
+.dayov{position:fixed;inset:0;z-index:30;background:#07050a;display:flex;flex-direction:column;justify-content:flex-end;animation:cgOut 3.4s ease forwards;cursor:pointer}
+.dayov.arc{animation-duration:4.2s}
+.dayov .dcimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:cgZoom 3.4s ease-out forwards}
+.dayov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(7,5,10,.55) 62%,rgba(7,5,10,.92))}
+.dayov .dctext{position:relative;z-index:1;padding:0 24px calc(48px + env(safe-area-inset-bottom));font-family:var(--read);max-width:560px}
+.dayov .k{font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--honey)}
+.dayov .n{font-family:var(--serif);font-style:italic;font-size:2.3rem;font-weight:600;line-height:1.05;color:#f6eee8;margin-top:4px}
+.dayov .s{font-size:.85rem;color:rgba(246,238,232,.72);margin-top:6px}
+.dayov .dl{font-family:var(--serif);font-style:italic;font-size:1.02rem;line-height:1.45;color:rgba(246,238,232,.9);margin:.7rem 0 0}
+.dayov .mlist{margin:.8rem 0 0}
+body.nomotion :is(.dayov,.dayov .dcimg){animation:none!important}
+@media (prefers-reduced-motion: reduce){.dayov,.dayov .dcimg{animation:none!important}}
 .wmap .mhead .mico+div{margin-right:auto}
 /* r2.2.2: atlas cells (icons, stickers); --c/--r pick the cell */
 .at{display:inline-block;flex:none!important;background-repeat:no-repeat!important;background-color:transparent!important}

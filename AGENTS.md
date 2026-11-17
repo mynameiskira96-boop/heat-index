@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.2.2** (r2.2.1f + the owner's world art pack) (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.2.3** (r2.2.2 + fixes from the owner's play-through and your r2.2.2 review) (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,14 +21,15 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.2.2): review of the world pack
-Snapshot **r2.2.2** = r2.2.1f + the owner's art batch 2 and UI art 2, wired in. Presentation and art only: no engine rule, prompt, model call or save field changed, except `bgFor` (a season's own photo now beats the spring night photo at night). What changed and why: `docs/REVIEW-r2.2.2.md`. `git diff HEAD~1 -- hi/src tools` shows the code.
-1. Verify: the build sha256 matches `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 364/364, 427/427, baseline r2.2.1f PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. **Atlas** (`ui.js` `uaURL`, `atlasPos`, `atlasEl`, `atlasHTML`, `atlasFail`, `applyUiArt`; `build.js`; CSS `.at`): check every icon and sticker path (dock, tabs, choices, sheet titles, cards, map actions, pins, lanterns, banner, arrows, stickers) draws the right cell, and that a failed atlas leaves a drawn icon or drawn dot everywhere, including pictures created after the failure. Check nothing else can show a whole atlas as an `<img>`.
-3. **New overlays**: the story card (`vnCard`, `.vcard.cg`) and the day card (`dayCardShow`, `.daycard`) take pointer input and sit over the story or the map for ~3–4 s. Look for any way they block a control, trap focus, leave `inert` behind, hide a forced event's card, or keep running under Reduce Motion / Motion off in a way that matters. Check keyboard play while one is up.
-4. **bgFor / tint**: season vs night choice (H13-ART1), tint + weather CSS (H13-ART6), `OUTDOOR` additions (H13-ART5).
-5. Real browsers if you can (Chromium + WebKit at 393×739): title with logo and loop, an event opening (B-02), a night place on a cloudy day, the map (pins, lanterns, place card frames), Journal (chapters strip, paper diary), a phone thread, a scene with each loop kind.
-6. Mark each finding confirmed or suspected, as before. Report's first line: **GO**, **GO WITH NOTES** or **NO-GO**.
+## This pass (r2.2.3): recheck + play-through fixes
+What changed and why: `docs/REVIEW-r2.2.3.md`; `git diff HEAD~1 -- hi/src hi/qa` shows the code.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 377/377, 449/449, baseline r2.2.2 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. Recheck WP-01…WP-04 and PC-04-stack in Chromium and WebKit (393×739), including an end-of-Arc-A Moment, keyboard play with a day card and a story card up, and stacked Pause + popup + sheet.
+3. Parser: machine lines inside the script (`parseReply`), `placeSteps`, `resolvePlace`. Look for any way a tag or label still reaches the page, or a check that the old path ran and the new one skips (every tag goes through `applyReply` as before).
+4. Numbers and homes (`numberSwap`, `hasContact`, `homeShut`, `checkHubOptions`, `mapGo`): ways a text or a visit to her home can happen without the page showing it; false positives that block a real swap.
+5. Day flow: `lastOfDay`, `maxPlayedSlots: 4`, `@END day` before 21:00, `ev.at`; the map after an evening scene.
+6. Stage: per-page place (`vnParas` `.place`, `vnStage`), loop z-order, `rainNow`/`wxNow`.
+7. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)
 Correctness of the rule engine and save compatibility; ways a check can be skipped; dead or duplicated code; test/mutant coverage gaps (`hi/qa/run-qa.js`); performance on long saves; anything that would block r2.2 "Bonds and growth" (DEV-NOTES §10).

@@ -9,7 +9,7 @@ G.cal = {
   start: [2026, 3, 1],           // Day 1 = Wed 1 Apr 2026 (UTC month index)
   slots: { M: [360, 720], A: [720, 1020], E: [1020, 1260], N: [1260, 1800] },
   slotOrder: ['M', 'A', 'E', 'N'],
-  maxPlayedSlots: 3,
+  maxPlayedSlots: 4, // r2.2.3: morning, afternoon, evening and night can each hold a written scene (an evening no longer ends the day)
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
   holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)' }, // keyed by day number (r2)
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
@@ -379,7 +379,7 @@ G.events = [
   EV({ id: 'A-02', from: 1, to: 1, slot: 'E', place: 'PL-RES-304', title: 'First Evening', hub: true,
     brief: 'Evening hub. Offer: Raghav\'s welcome dinner at Delhi Darbar (the Kapoors; Raghav pays); cook first dinner on the one-burner kitchenette (Mrs. Ihara watching, Hiro texts); walk Hongo and Yanaka at dusk; call home (Mummy\'s plate; Diya\'s deduction). Raghav may ask "Did you read the back?": only honest answers about what Yash did.',
     plan: { day: 19, slot: 'E', who: 'raghav', where: 'PL-RES-KITCH', what: 'you cook for Raghav' } }),
-  EV({ id: 'A-03', from: 2, to: 2, slot: 'M', force: true, place: 'PL-ISO', who: ['tanabe', 'hiro'], title: 'Orientation',
+  EV({ id: 'A-03', from: 2, to: 2, slot: 'M', at: 540, force: true, place: 'PL-ISO', who: ['tanabe', 'hiro'], title: 'Orientation',
     brief: 'International Student Office: forms, stamps, a survival lecture. Tanabe ("That would need a stamp"); Hiro with a laminated map and a stammer. The handbook\'s section on outside activities (permission needed) is in a font that wants to be skimmed. Branches: read the handbook (starts the permission quest), ask Tanabe a real question, befriend Hiro, skip to explore.', never: 'a lecture' }),
   EV({ id: 'A-04', from: 2, to: 2, slot: 'A', force: true, place: 'PL-GATE', who: ['airi'], enters: 'airi', title: 'The Welcome Desk',
     brief: 'A spring shower; the Letters volunteers\' welcome tent. Yash is lost; his dabba falls open on the pavement and cardamom and cumin stop three people. A young woman with an open-book pendant and a clipboard of maps laughs, then kneels to help. She\'s on her break; her friend Miyu is calling her back. She offers to walk him to Economics 1. Live question: does he let her? She does not mention Tamayura; she avoids the direction of Asagaya if Suginami comes up.',
@@ -610,10 +610,10 @@ G.txt.contract = `OUTPUT FORMAT (strict):
 1) The script: one short beat per line (each line is one tap on screen).
 - Speech: {id:mood} "words": only the spoken words in quotes, one speaker per line, an optional short *action* first: {mio:shy} *tucks her hair back* "Hi." Every speaker, Yash and side cast too, gets the mood their face shows: neutral happy laugh shy excited think hurt sad tease tender want leave afterglow upset surprised flustered crying. Ids: {IDS}, or npc (anyone else); family on a call or voice note: mummy, papa, dadi, diya.
 - Thought: "~ " + Yash's quick first-person thought ("~ Don't say anything weird.").
-- Narration: a plain line, what happens or what Yash sees.
+- Narration: a plain line with no label, what happens or what Yash sees.
 - No-id person: {npc:mood} Label | "words" ({npc:happy} Old woman with a cart | "Achira desu."); never a child.
 - Phone text: ">> id: words" received, "<< id: words" sent (family: mummy/papa/dadi/diya), each with its @MSG/@SENT; never to someone in the room.
-PACING: one real beat per turn, not one step: reach the next moment that matters; cover travel and waiting in one line ("Twenty minutes later: Hongo.") plus @PLACE (@CLOCK skip for bigger jumps); end the scene (@END scene) once its point lands.
+PACING: one real beat per turn, not one step: reach the next moment that matters; cover travel and waiting in one short line, then a line "@PLACE code" on its own right where Yash arrives (the page changes the picture there; @CLOCK skip for bigger jumps); end the scene (@END scene) once its point lands. Every other machine line goes after "===".
 No stats, numbers, rules, routing or status lines.
 2) A line "===" then machine lines, one per line (only those that apply):
 @HEAT 0|1|2 (required: 0 none, 1 charged, 2 sexual: explicit words or undressing)  @CLOCK HH:MM [skip] (required; time at the end of this turn; "skip" only for a deliberate time jump the prose shows)
@@ -627,6 +627,7 @@ G.txt.intimTags = `@WILL id yes|diff "her words or action, as written" (before e
 @STOP id  @BOUND id [stop] "boundary or stop word"{PLACETAGS}  @CARD name  @TIER id n  @PROT id condoms|agreed-internal "her words"
 `; // r2.0.16 (B-L4): only when a woman he could be intimate with is here
 G.txt.safetyShort = `SAFETY CORE (outranks everything): this exchange is never romantic or sexual. No slurs; never a family member as contempt; no real wound as a weapon; violence is never made light of. Rin (10) and Sora (7) are children. Nobody speaks of anyone's romance or private life unless they know it. Precedence: safety → canon → state → realism → style.`; // r2.0.16 (B-L6): calls that code keeps non-sexual (family and ally chats, world interludes)
+G.homes = { 'PL-AIRI-1K': 'airi', 'PL-TAM-FLAT': 'mio', 'PL-SAKI-STUDIO': 'saki', 'PL-AKARI-HOME': 'akari', 'PL-HARUKA-HOME': 'haruka', 'PL-NAK-ATTIC': 'kaede' }; /* r2.2.3: a woman's own home: Yash goes there only with her, after she has brought him once, or with a plan there */
 G.fitRules = { beach: { places: ['PL-KAMAKURA'], months: [7, 8, 9] }, festival: { places: [], events: [], months: [7, 8] }, home: { airi: ['PL-AIRI-1K'], mio: ['PL-TAM-FLAT'], saki: ['PL-SAKI-STUDIO'], kaede: ['PL-NAK-ATTIC'] } }; // r2.0.5 outfit picks (D4 for After Dark is code)
 G.moodWords = [[/\b(laugh|laughs|laughed|laughing|giggl)/, 'laugh'], [/\b(tears?|cries|crying|sob)/, 'sad'], [/\b(blush|blushes|blushing|looks away|ducks her head|flush)/, 'shy'], [/\b(glare|glares|snaps|scowl|frown|frowns|cold voice)/, 'upset'], [/\b(smirk|smirks|grin|grins|teas)/, 'tease'], [/\b(smile|smiles|smiling|beam)/, 'happy'], [/\b(tilts her head|considers|frowns thoughtfully|taps her chin)/, 'think']];
 G.artDir = 'art/'; G.sprites = {}; G.bgs = {}; G.uiArt = {}; G.uiAtlas = {}; G.titleBg = { code: 'street', v: 'night' }; /* r2.2.1c: a real photo behind the title until rendered key art exists */ // filled by build.js from the art folder
