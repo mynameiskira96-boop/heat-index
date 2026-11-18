@@ -550,7 +550,7 @@ function saveSummary() {
     h('p', { class: 'legend', style: 'margin:.6rem 0 0' }, 'The game saves after every choice, with every story page in full. People only remember what they saw or were told.'));
 }
 function moreSheet() {
-  const seg = (label, key, opts) => h('div', { class: 'choicebox' }, h('h3', { style: 'font-size:.9rem' }, label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { 'aria-pressed': S.set[key] === v ? 'true' : 'false', onclick: () => { S.set[key] = v; persist(); drawBar(); vidSync(); moreSheet(); } }, t))));
+  const seg = (label, key, opts) => h('div', { class: 'choicebox' }, h('h3', { style: 'font-size:.9rem' }, label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { 'aria-pressed': S.set[key] === v ? 'true' : 'false', onclick: () => { S.set[key] = v; persist(); drawBar(); vidSync(); cgSync(); moreSheet(); } }, t))));
   const lastScene = [...S.log].reverse().find((x) => x.kind === 'scene'); const canHeat = lastScene && lastScene.heat >= 2 && S.flow === 'menu';
   const act = (icon, label, fn) => h('button', { onclick: fn }, ic(icon), label);
   sheet('Menu', 'menu',
@@ -940,10 +940,13 @@ function vnStage(r, lastFace, P) {
    The engine already decided it under every gate; here it is only shown, never while a child is near now, never with the setting off.
    POV: the eyes adjust (focus pull), she comes closer, a breath, a heartbeat at the edges; a kiss closes the eyes once; the peak blooms
    and then slows; afterwards the picture drifts and the beat calms. Motion off or Reduce Motion: the still picture only. */
+function cgClear(root) { (root || document).querySelectorAll('.vcg').forEach((e) => { const im = e.querySelector('img'); if (im) { im.removeAttribute('data-pic'); im.removeAttribute('src'); } e.remove(); }); } /* r2.3.1: removed now, its picture unbound so a late load lands nowhere */
+function cgSync() { if (!S || S.set.cg === false || E.minorNear(S)) cgClear(); } /* r2.3.1 (Codex R23-IC2): the Menu's Off takes effect at once, without waiting for a redraw */
 const CG_BUZZ = { heat: [10, 120, 14], peak: [14, 90, 14, 90, 30, 260, 70] };
 function vnCG(stage, P) { if (!stage) return; const want = P && P.ic && S.set.cg !== false && !E.minorNear(S) ? P.ic : null; const cur = stage.querySelector('.vcg:not(.out)');
   if (cur && want && cur.dataset.k === want[1]) return; /* same picture, same beat: the effect keeps running */
-  if (cur) { if (!motionOn()) cur.remove(); else { cur.classList.add('out'); setTimeout(() => cur.remove(), 700); } } if (!want) return;
+  if (!want) { cgClear(stage); return; } /* r2.3.1 (Codex R23-IC1): when no picture is allowed now (a stop, a child near, a new scene, the setting off) every cutaway goes at once, fading ones included */
+  if (cur) { if (!motionOn()) cur.remove(); else { cur.classList.add('out'); setTimeout(() => cur.remove(), 700); } } /* a fade only between two allowed pictures */
   const [, k, cls] = want; const mo = motionOn(); const sh = ((GAME.pics || {}).sheets || {})[k + '.webp'] || {}; const [fx, fy] = sh.fc || [0.5, 0.36]; const pos = `${Math.round(fx * 100)}% ${Math.round(fy * 100)}%`;
   const img = h('img', { class: 'cgimg', alt: '', style: `object-position:${pos};transform-origin:${pos}` }); const cam = h('div', { class: 'cgcam', style: `transform-origin:${pos}` }, img);
   const el = h('div', { class: 'vcg fx-' + cls + (mo ? '' : ' still'), 'data-k': k, 'aria-hidden': 'true' }, cam, h('div', { class: 'cgwarm' }), h('div', { class: 'cgflush' }), h('div', { class: 'cgvig' }), h('div', { class: 'cgflash' }), h('i', { class: 'cglid t' }), h('i', { class: 'cglid b' }));

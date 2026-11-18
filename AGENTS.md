@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3** (r2.2.9 + clean save break + numbers/homes pilot) (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.1** (r2.3 + every finding of the r2.3 / r2.2.9 recheck) (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,12 +21,12 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3 + r2.2.9): save break, facts pilot, intimate cutaways
-What changed: `docs/REVIEW-r2.3.md` and `docs/REVIEW-r2.2.9.md`; `git diff 08b0f2e -- hi/src hi/qa tools` (08b0f2e = r2.2.8 docs).
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 447/447, 572/572, baseline r2.2.9 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. Saves (`io.js` `doCloudSave`, `fillGap`, `cloudLoad`): any path where one game's pages can still reach another's history, now that a head or game without a write id is never joined (new game in an occupied slot offline, backups restored into a played slot, rollback to r2.2.9 and back, forced saves).
-3. Pilot (`numMissed`, `unkeptLine`, the `@PLACE` home refusal): an event shown on the page but not recorded must always be said (status line, record, next prompt); false alarms on asks, promises, refusals and other people's numbers; nothing granted by the notice itself.
-4. Cutaways (`icGate`, `icPick`, `o5Gate`; `vnCG`): any path where one can appear with a child near, someone else present, intoxication, violence that day, no current yes, after a stop, in a hub, text, interlude or montage, outside the After Dark gates, for anyone but the six, or with the setting off; including rewinds, retries, reloads and the streaming preview.
+## This pass (r2.3.1): recheck of the r2.3 / r2.2.9 NO-GO findings
+What changed: `docs/REVIEW-r2.3.1.md` (one row per finding: fix, test, mutant); `git diff 50dd401 -- hi/src hi/qa tools`. Status of the whole brief: `docs/BRIEF-STATUS.md`.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 451/451, 580/580, baseline r2.3 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. R23-SV1 / R23-SV2: rerun your save probes (ordinary load across a deleted and recreated slot, same and different seed; a new game made offline in an occupied slot; a forced short copy, then a cold reader). Look for any other path that joins pages or selects a copy by counter alone.
+3. R23-IC1 / R23-IC2: rerun the browser probes with Motion on (a Stop, a child near in a new scene, the Menu's Off). Any frame where a cutaway is visible after it stopped being allowed is a fail.
+4. R23-N1 / R23-N2: rerun the pilot table; look for new false alarms or silent misses in ordinary writing.
 5. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)

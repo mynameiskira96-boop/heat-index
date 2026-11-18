@@ -69,7 +69,7 @@ async function readHead(k) { if (!cloudOK()) return null; const snap = await db.
 function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
   const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
   const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
-  const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
+  const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; } /* r2.3.1 (Codex R23-SV2): the history the player chose is whole as written */ F.stJson = JSON.stringify(F.st);
   const job = queue.then(() => doCloudSave(F, force)); queue = job.catch(() => {}); return job;
 }
 async function doCloudSave(F, force) {
@@ -103,7 +103,7 @@ async function cloudLoad(k, h, pagesOnly) {
   if (E.sha(st) !== h.hash) return null;
   const S = JSON.parse(st); S.log = [];
   for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); let x = d.exists ? d.data() : null; const id = Array.isArray(h.cw) ? h.cw[c] : null; if (x && id != null && !holds(x, id)) { const p = await db.doc(path(k, 'logp-' + c)).get().catch(() => null); x = p && p.exists && holds(p.data(), id) ? p.data() : null; } if (!x) break; S.log.push(...x.e); } /* r2.2.4 (A-25): the log stops at the first chunk this save did not write; r2.2.5 (SV-01): the copy set aside before an interrupted rewrite is read instead */
-  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo; if (h.w) S.meta.hw = h.w; else delete S.meta.hw; if (S.log.length < h.logLen) S.meta.logCut = h.logLen - S.log.length; else delete S.meta.logCut; /* r2.2.5: pages missing are said, not hidden */
+  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo; if (h.w) S.meta.hw = h.w; else delete S.meta.hw; if (S.log.length < h.logLen) S.meta.logCut = h.logLen - S.log.length; else delete S.meta.logCut; delete S.meta.logGap; /* r2.2.5: pages missing are said, not hidden; r2.3.1 (R23-SV2): a cloud read is judged by its own pages, never by a device copy's old gap */
   if (!pagesOnly && h.uw) { const u = await db.doc(path(k, `u${h.gen}`)).get().catch(() => null); const x = u && u.exists ? u.data() : null; if (x && x.w === h.uw) attachUndo(S, x.u, 0); }
   return S;
 }
@@ -121,11 +121,11 @@ async function slotInfo() {
 }
 async function loadSlot(k) {
   const dv = lsGet(k); let h = null; try { h = await readHead(k); } catch (e) {}
-  const ds = dv ? dv.saveNo : -1, cs = h ? h.saveNo : -1;
-  if (cs > ds) { const S = await cloudLoad(k, h); if (S) { markDirty(k, S.log.length); if (dv) keepRead(k, S, dv); return S; } } /* r2.2.5: a mark already lower (a rewind not yet saved) is kept: rewriting a page too many is safe, one too few is not */
+  const ds = dv ? dv.saveNo : -1, cs = h ? h.saveNo : -1; const devOnly = !!(dv && h && !(((dv.st || {}).meta || {}).hw)); /* r2.3.1 (Codex R23-SV1): a device game never joined to the cloud (a new game started offline here) is not set aside for a cloud game by its number: it opens, and its first save asks the player */
+  if (cs > ds && !devOnly) { const S = await cloudLoad(k, h); if (S) { markDirty(k, S.log.length); if (dv) keepRead(k, S, dv); return S; } } /* r2.2.5: a mark already lower (a rewind not yet saved) is kept: rewriting a page too many is safe, one too few is not */
   if (!dv) return null;
   const S = dv.st; let older = [];
-  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h, true).catch(() => null); if (full && full.log.length >= dv.logBase) older = full.log.slice(0, dv.logBase).map(stripSnap); } /* r2.2.5: a short cloud read never shifts the device's pages */
+  if (dv.logBase > 0 && h && h.w && h.w === S.meta.hw) { const full = await cloudLoad(k, h, true).catch(() => null); if (full && full.seed === S.seed && full.log.length >= dv.logBase) older = full.log.slice(0, dv.logBase).map(stripSnap); } /* r2.3.1 (Codex R23-SV1): older pages come only from the very save this copy belongs to (same write id, same game); otherwise the gap stays and the player decides */ /* r2.2.5: a short cloud read never shifts the device's pages */
   S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; else delete S.meta.logGap; markDirty(k, cs < ds ? 0 : S.log.length); return S;
 }
 function keepRead(k, S, dv) { /* r2.2.8 (Codex D-N3b): a page read on this device after the newer cloud copy was taken stays read (same page, only the mark differs); the next save sends it */
