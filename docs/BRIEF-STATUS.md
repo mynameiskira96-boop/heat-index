@@ -28,7 +28,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | Writer composes, proposes changes through tags | **Verified** | Contract in DEV-NOTES §5; `parseReply`; the gate's checks on prose, options, machine lines and the stream |
 | One apply step; nothing else grants important facts | **Partial** | `applyReply` is the only writer of state for turns. Numbers and homes come from the page (`numberSwap`, `homeLearn`); `@KNOW num:/home:` is refused (H14-N1). Chat has its own apply (`applyChat`) under the same checks. Not yet audited across every fact family |
 | Presentation shows each beat's place, time, cast, outfit and weather | **Built, unverified** | `placeSteps`/`vnParas` (H14-P1/P2), `outfitOf`/`o5Gate`, `wxNow`. Unverified on a real iPhone |
-| Save layer keeps exactly one campaign through device/cloud saves, retries, reload, rewind, restore, rollback | **Verified (unit and flow)**; journeys pending (M1 A6/A7) | Normal saves, backups, rewind and forced saves were checked by Codex (r2.3 "passed" list). The load and forced-gap paths were fixed in r2.3.1 (H22-SV1/SV2; Codex: forced gap FIXED, load PARTIAL); the device round-trip gap and the cloud-choice button in **r2.3.2** (H23-SV1/SV2), waiting for Codex's recheck |
+| Save layer keeps exactly one campaign through device/cloud saves, retries, reload, rewind, restore, rollback | **Verified (unit and flow)**; journeys built (M1 A6/A7, r2.3.4) | Normal saves, backups, rewind and forced saves were checked by Codex (r2.3 "passed" list). The load and forced-gap paths (r2.3.1) and the device round-trip gap and cloud-choice button (r2.3.2, H23-SV1/SV2) were confirmed by Codex's r2.3.2 recheck. Inside story journeys: H28-A6, H29-A7 |
 
 ## First milestone: structural gaps
 
@@ -54,7 +54,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | Never two editable authorities | **Verified** | The record views are derived (`notebook`, `bondSummary`, `awareLines`) |
 | Legacy facts marked as migrated | Not needed | The owner starts a fresh game (ENGINE-BASELINE v1.3) |
 | A missing claim is recorded with its reason and a recovery path | **Partial** | Pilot: the reason and the line are recorded, and the writer repairs it on the page. There is no player-side "fix it" action, by design (no extra call) |
-| Contradictions about a purchase, promise, journey or access get a coherent repair | **Partial** | Access (homes) and numbers only. Promise (plans), purchase (SPEND) and journey (PLACE) are planned after M2, once the pilot holds in play |
+| Contradictions about a purchase, promise, journey or access get a coherent repair | **Built, unverified** | Access (homes), numbers, payments (SPEND), closed places (PLACE), plans (scene and text) and quest steps are said, recorded and told to the writer (r2.3.4, H27-A5/A5b/A5c); map journeys are paid and timed by the engine (H29-A7) |
 | Every LAW check on every channel and the streaming preview | **Verified** | SC-*, H6-S04 (texts), PERF-1 (stream), H20-IC2 (cutaways) |
 | No added confirmation calls | **Verified** | None added (r2.2.9 … r2.3.4 add no call) |
 
@@ -89,7 +89,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | A complete personal story (opportunity → choice → consequence → callback → resolution) | Planned | The Association (M2) |
 | Agreeing, refusing and cancelling a plan, by phone and in a scene | **Built, unverified** | H29-A7 (scene: made, Undo, called off, reload), H27-A5c (a refused plan by text is said); unit tests H7-R04/R11, H9-N06, H18-PL1 |
 | Save/load/Undo at those points; slow or failed cloud writes | **Built, unverified** | Inside the journeys H28-A6/H29-A7 (reload, Undo, Stop, slot switch, failed write, conflict), plus H15–H23 |
-| Different campaigns in one slot; same-seed branches; missing-ID saves; rollback and return | **Built, unverified** | H19-SV1, H21-SV1, H22-SV1, H23-SV1/SV2; the gate's baseline both ways. Codex rechecks r2.3.2 |
+| Different campaigns in one slot; same-seed branches; missing-ID saves; rollback and return | **Built, unverified** | H19-SV1, H21-SV1, H22-SV1, H23-SV1/SV2 (Codex confirmed on r2.3.2), H28-A6 (slot switch in a journey); the gate's baseline both ways |
 | The visible beat's place, time and cast match its art and scene header | **Partial** | H14-P1/P2, H13-ART*. Not on a device |
 | Deterministic campaign walk to the ending | Planned | M4 |
 | Budgeted live-writer evaluation | Planned | After M2 |
