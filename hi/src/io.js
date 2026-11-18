@@ -59,6 +59,7 @@ function deviceSave(S) {
   for (const n of [DEVICE_LOG, 60, 40]) { if (ok) break; trimmed = true; obj.undo = []; obj.log = S.log.slice(-n).map(stripSnap); obj.logBase = gap + S.log.length - obj.log.length; ok = lsSet(S.slot, obj, true); } /* undo points go before story */
   return { ok, bytes: lsUsage(), trimmed, packed };
 }
+function devJoin(k, seed, no, wid) { let raw = null; try { raw = localStorage.getItem(LK(k)); } catch (e) {} const dv = raw && lsGet(k); if (!dv || !dv.st || dv.st.seed !== seed || (dv.saveNo || 0) >= no) return; dv.saveNo = no; dv.st.meta = Object.assign({}, dv.st.meta, { saveNo: no, hw: wid }); lsSet(k, dv, raw.startsWith(ZK)); } /* r2.3.5: the device copy of the same game learns the save it just made, so a quick Title → Continue is not read as another device's game */
 const stripSnap = (e) => { if (!e || !(e.snap || e.snapD || e.snapS)) return e; const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; };
 function attachUndo(S, list, off) { for (const u of list || []) { const e = S.log[u[0] + off]; if (!e || !Array.isArray(u) || !u[2]) continue; if (u[1] === 'S') e.snapS = u[2]; else e.snapD = u[2]; } return E.unpackUndo(S); }
 /* ---- cloud: head → parts (double-buffered) → chunks ---- */
@@ -95,7 +96,7 @@ async function doCloudSave(F, force) {
     if (!was && h && Array.isArray(h.cw) && h.cw[c] != null && c < h.chunks) { const cur = await db.doc(path(k, 'log-' + c)).get().catch(() => null); const x = cur && cur.exists ? cur.data() : null; if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x); }
     await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); }
   const next = { saveNo: no, w: wid, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
-  await head.set(next); F.meta.saveNo = next.saveNo; F.meta.hw = wid; if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = (marks[k] || 0) === F.mk ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind or a read mark made after this job froze its copy stays marked (r2.2.8, Codex D-N3b: even at the same page) */ return { ok: true, saveNo: next.saveNo };
+  await head.set(next); F.meta.saveNo = next.saveNo; F.meta.hw = wid; devJoin(k, F.st.seed, next.saveNo, wid); if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = (marks[k] || 0) === F.mk ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind or a read mark made after this job froze its copy stays marked (r2.2.8, Codex D-N3b: even at the same page) */ return { ok: true, saveNo: next.saveNo };
 }
 const holds = (x, id) => !!x && (x.w === id || (Array.isArray(x.v) && x.v.includes(id)));
 async function cloudLoad(k, h, pagesOnly) {
@@ -122,6 +123,7 @@ async function slotInfo() {
   return out;
 }
 async function loadSlot(k) {
+  await Promise.race([queue, new Promise((r) => setTimeout(r, 3000))]).catch(() => {}); /* r2.3.5: a save still on its way finishes first (at most 3 s) */
   const dv = lsGet(k); let h = null; try { h = await readHead(k); } catch (e) {}
   const ds = dv ? dv.saveNo : -1, cs = h ? h.saveNo : -1; const devOnly = !!(dv && h && !(((dv.st || {}).meta || {}).hw)); /* r2.3.1 (Codex R23-SV1): a device game never joined to the cloud (a new game started offline here) is not set aside for a cloud game by its number: it opens, and its first save asks the player */
   if (cs > ds && !devOnly) { const S = await cloudLoad(k, h); if (S) { markDirty(k, S.log.length); if (dv) keepRead(k, S, dv); return S; } } /* r2.2.5: a mark already lower (a rewind not yet saved) is kept: rewriting a page too many is safe, one too few is not */

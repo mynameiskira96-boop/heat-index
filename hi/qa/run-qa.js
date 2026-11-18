@@ -50,13 +50,14 @@ async function replayRec(html, rec, o = {}) {
   const W = o.win || await makeWin(html, Object.assign({ sample, ls: { 'hi:rec:on': '1' } }, o.db ? { db: o.db } : {}));
   await W.IO.init(); const { UI, E } = W; const d = W.w.document;
   const quiet = async (ms = 6000) => { await sleep(10); const end = Date.now() + ms; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('replay: a turn never finished'); await sleep(5); } await sleep(30); };
+  const full = rec.steps.some((x) => x.h && x.s); UI.REC.legacy = !full; /* r2.3.5 (Codex R234-RE1): an r2.3.4 recording has no page or settings evidence */
   const S0 = E.load(JSON.parse(JSON.stringify(rec.start))); UI.S = S0; UI.REC.begin(S0, 'replay'); UI.render();
   const acts = rec.steps.filter((x) => x.a); const log = [];
   for (let i = 0; i < acts.length; i++) { const st = acts[i], x = st.x || [], nx = acts[i + 1]; log.push(st.a);
     switch (st.a) {
       case 'choose': UI.choose(x[0]); break; case 'typed': UI.sendTyped(x[0]); break; case 'picks': UI.pickMany(x[0]); break;
       case 'next': UI.next(); break; case 'nextDay': UI.nextDay(); break; case 'arcContinue': UI.arcContinue(x[0]); break;
-      case 'montage': UI.montageGo(E.montagePlan(UI.S), x[0]); break; case 'showMap': UI.showMap(); break; case 'map': UI.mapOp(x[0]); break;
+      case 'montage': { const plan = E.montagePlan(UI.S), rp = Array.isArray(x[0]) ? null : x[0], picks = Array.isArray(x[0]) ? x[0] : x[1]; /* r2.3.5 (Codex R234-RE2): the recording holds [plan, picks] */ if (rp && JSON.stringify([rp.days, rp.focus]) !== JSON.stringify(plan ? [plan.days, plan.focus] : null)) return { ok: false, why: 'the week plan differs from the recording', at: i, log, W }; UI.montageGo(plan, picks || []); break; } case 'showMap': UI.showMap(); break; case 'map': UI.mapOp(x[0]); break;
       case 'mapUndo': UI.mapUndoLast(); break; case 'talkTo': UI.talkTo(x[0], x[1]); break; case 'back': UI.back(); break; case 'restoreTo': UI.restoreTo(x[0]); break;
       case 'stop': UI.stopTurn(); if (lateRelease) { lateRelease(); lateRelease = null; } break;
       case 'chat': UI.sendChat(x[0], x[1]); break; case 'chatReply': UI.chatReply(x[0], x[1]); break;
@@ -65,11 +66,13 @@ async function replayRec(html, rec, o = {}) {
       case 'title': await UI.title(); break; case 'reload': await UI.cont(rec.slot); break;
       default: return { ok: false, why: 'unknown action ' + st.a, at: i, log, W }; }
     if (nx && nx.a === 'stop') { const end = Date.now() + 3000; while (!UI.busy && Date.now() < end) await sleep(5); await sleep(20); } else await quiet(); }
-  const want = rec.steps.filter((x) => x.h).map((x) => x.h), got = ((UI.REC.rec || {}).steps || []).filter((x) => x.h).map((x) => x.h);
+  const W0 = rec.steps.filter((x) => x.h); /* a recording from r2.3.4 compares the state only, and says so */
+  let G0 = ((UI.REC.rec || {}).steps || []).filter((x) => x.h); if (!full) G0 = G0.filter((x, i, a) => !i || a[i - 1].h !== x.h);
+  const key = (x) => full ? x.h + '|' + (x.s || '') : x.h; const want = W0.map(key), got = G0.map(key);
   let diffAt = -1; for (let i = 0; i < Math.max(want.length, got.length); i++) if (want[i] !== got[i]) { diffAt = i; break; }
-  return { ok: diffAt < 0 && mi === model.length, diffAt, want: want.length, got: got.length, replies: model.length, used: mi, log, W };
+  return { ok: diffAt < 0 && mi === model.length, diffAt, want: want.length, got: got.length, replies: model.length, used: mi, log, W, verification: full ? 'full' : 'limited' };
 }
-if (args[0] === '--replay') { (async () => { const rec = JSON.parse(fs.readFileSync(args[1], 'utf8')); const r = await replayRec(fs.readFileSync(args[2], 'utf8'), rec); console.log(JSON.stringify({ ok: r.ok, why: r.why, checkpoints: [r.want, r.got], firstDifference: r.diffAt, replies: [r.used, r.replies], actions: r.log.length }, null, 1)); process.exit(r.ok ? 0 : 1); })(); }
+if (args[0] === '--replay') { (async () => { const rec = JSON.parse(fs.readFileSync(args[1], 'utf8')); const r = await replayRec(fs.readFileSync(args[2], 'utf8'), rec); console.log(JSON.stringify({ ok: r.ok, verification: r.verification, why: r.why, checkpoints: [r.want, r.got], firstDifference: r.diffAt, replies: [r.used, r.replies], actions: r.log.length }, null, 1)); if (r.verification === 'limited') console.error('LIMITED: this recording was made before r2.3.5 and has no page or settings evidence; only the game state was compared, so a different page or setting would not be caught.'); process.exit(r.ok ? 0 : 1); })(); }
 /* ---------- tests ---------- */
 const T = [];
 const t = (id, fn, flow) => T.push({ id, fn, flow });
@@ -1080,7 +1083,7 @@ t('H8-J1 Journal: confirmed plans, then kept, missed and called-off ones; a plan
   const r = ap8(E, S, '{airi} "Tea at the library? Yes."', ['@PLAN 15 A airi PL-LIB "Tea at the library? Yes."']); ok(r.ok && r.planned.length === 1, 'planned reported');
   S.clock.day = 16; S.clock.min = 600; const out = { notes: [] }; E.tick(S, out); ok(S.planLog.length === 1 && S.planLog[0].outcome === 'missed' && !S.plans.length, 'missed logged ' + JSON.stringify(S.planLog));
   ap8(E, S, '{airi} "Dinner on Friday? Yes."', ['@PLAN 18 E airi PL-LIB "Dinner on Friday? Yes."']); ok(S.plans.length === 1, 'second plan'); const t0 = S.rel.airi.T; ap8(E, S, '{yash} "I have to cancel Friday, sorry."', ['@UNPLAN airi "I have to cancel Friday"']); ok(!S.plans.length && S.planLog.slice(-1)[0].outcome === 'called off' && S.rel.airi.T === t0, 'called off with notice, no cost'); S.clock.day = 19; E.tick(S, { notes: [] }); ok(S.rel.airi.T === t0, 'and no broken-plan cost later');
-  ap8(E, S, '{airi} "Lunch tomorrow? Yes."', ['@PLAN 17 A airi PL-LIB "Lunch tomorrow? Yes."']); ap8(E, S, 'The kettle clicks.', ['@UNPLAN airi "I have to cancel"']); ok(S.plans.length === 1, 'no words, no cancelling');
+  ap8(E, S, '{airi} "Lunch tomorrow? Yes."', ['@PLAN 20 A airi PL-LIB "Lunch tomorrow? Yes."']); ap8(E, S, 'The kettle clicks.', ['@UNPLAN airi "I have to cancel"']); ok(S.plans.length === 1, 'no words, no cancelling');
   W.UI.journalSheet(); const t = W.w.document.querySelector('.sheet').textContent; ok(/Plans/.test(t) && /Lunch tomorrow/.test(t) && /confirmed/.test(t) && /missed/.test(t) && /called off/.test(t), 'journal ' + t.slice(0, 300)); });
 t('H8-S1 save/load keeps it all; Undo and rewind take it back; older saves learn from their romantic memories once with no penalty (acceptance 6, 7)', ({ E }) => { const S = KS(E); S.ledger.push({ d: 9, scene: 1, who: ['mio'], fam: 'kiss', act: 'kiss', place: 'PL-TAM-CAFE' }); const snap = E.snapshot(S);
   ap8(E, S, '{mio} "I know about you and Airi."\n{mio} "I water the shiso first thing now."\n{mio} "Saturday breakfast? Yes."', ['@LEARNS mio airi found "I know about you and Airi"', '@GROW mio habit "I water the shiso first thing now"', '@PLAN 16 M mio PL-TAM-CAFE "Saturday breakfast? Yes."']);
@@ -1447,9 +1450,9 @@ t('H19-P2 a photograph, her things or a picture of her are not her; a negation a
 t('H19-R1 a turn finished while its cloud save is uploading stays read: after a reload and on a fresh device after the next save (Codex D-N3b, r2.2.7 recheck)', async (W) => { await W.IO.init(); const S = W.E.fresh(1); S.clock = { day: 2, min: 780 }; S.yash.knack = 'heart'; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; S.set.motion = false; S.set.read = 'vn'; W.E.openScene(S, { place: 'PL-GATE', here: [] });
   for (let i = 0; i < 19; i++) S.log.push({ n: i, d: 2, kind: 'note', text: 'Earlier note ' + i }); /* the turn's page lands last in a chunk, so the next save must be told to rewrite it */ IO0: { W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S)).ok, 'saved before the turn'); } W.UI.S = S; W.UI.render();
   let release, entered; const hold = new Promise((r) => { release = r; }), inSet = new Promise((r) => { entered = r; }); W.db.st.beforeSet = async (p) => { if (/s1-head$/.test(p)) { W.db.st.beforeSet = null; entered(); await hold; } };
-  const job = W.UI.runTurn('scene', { choice: 'Read the notice' }); await inSet; const d = W.w.document; const skip = [...d.querySelectorAll('.vctrl button')].find((b) => /^Skip$/.test(b.textContent)); ok(skip, 'Skip'); skip.click();
+  const job = W.UI.runTurn('scene', { choice: 'Read the notice' }); await inSet; const d = W.w.document; const skip = [...d.querySelectorAll('.vctrl button')].find((b) => /^Skip$/.test(b.textContent)); ok(skip, 'Skip'); skip.click(); await sleep(20); const dvMid = W.w.localStorage.getItem('hi:r1:s1'); /* r2.3.5: the phone copy as it was while the upload waited (the app closed mid-upload), so the reload meets the newer cloud copy */
   const li = W.UI.S.log.findIndex((x) => x.prose); ok(li === 19 && W.UI.S.log[li].rd === 1, 'read in memory at page ' + li); release(); await job; await settle(W); for (let i = 0; i < 200 && W.UI.S.meta.saveNo < 2; i++) await sleep(5); ok(W.UI.S.meta.saveNo === 2, 'the upload finished');
-  const D = await makeWin(W.html, { db: W.db, ls: { 'hi:r1:s1': W.w.localStorage.getItem('hi:r1:s1') } }); try { await D.IO.init(); const L = await D.IO.loadSlot(1); ok(L.meta.saveNo === 2 && L.log[li].rd === 1, 'a reload on this phone takes the newer cloud copy and keeps the read mark: ' + L.log[li].rd); } finally { D.w.close(); }
+  const D = await makeWin(W.html, { db: W.db, ls: { 'hi:r1:s1': dvMid } }); try { await D.IO.init(); ok(JSON.parse(dvMid.startsWith('\u0002') ? D.IO.unlz(dvMid.slice(4)) : dvMid).saveNo === 1, 'fixture: the phone copy is older than the cloud'); const L = await D.IO.loadSlot(1); ok(L.meta.saveNo === 2 && L.log[li].rd === 1, 'a reload on this phone takes the newer cloud copy and keeps the read mark: ' + L.log[li].rd); } finally { D.w.close(); }
   ok((await W.IO.cloudSave(W.UI.S)).ok, 'next save');
   const C = await makeWin(W.html, { db: W.db }); try { await C.IO.init(); const R = await C.IO.loadSlot(1); ok(R.log[li] && R.log[li].rd === 1, 'a fresh device reads it as read after the next save: ' + (R.log[li] || {}).rd); } finally { C.w.close(); } },
   { script: [{ text: 'You read the first line.\nYou read the second line.\nYou turn the page.\nYou read another line.\nYou fold the paper.\nThe corridor is quiet.\n===\n@HEAT 0\n@CLOCK 13:20\n@END scene\n===\nMENU open' }] });
@@ -1623,6 +1626,18 @@ t('H25-F6d a turn applied but still waiting for its safety check is taken back w
   ok(S.ledger.length > led0 || S.scene.heat !== heat0, 'control: the turn was applied before the check: ledger ' + S.ledger.length + ' heat ' + S.scene.heat);
   await W.UI.title(); W.sample.release('reader'); await job; await sleep(60); ok(S.ledger.length === led0 && S.scene.heat === heat0 && S.log.length === n0, 'taken back: ledger ' + S.ledger.length + ' heat ' + S.scene.heat + ' log ' + S.log.length); ok(S.pending && S.pending.kind === 'scene', 'the choice is kept to write again'); },
   { script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay' }, { reader: true, hold: 'reader', text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no' }] });
+/* r2.3.5 (Codex R234-F6): the safety reader belongs to its own turn: a late unclear answer after a slot switch or Stop sends no second question, and the
+   open game's usage is never charged for it. */
+const F6R = [{ text: 'You close the door behind you both.\n' + SEXP + '\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay' }, { reader: true, hold: 'reader', ignoreAbort: true, text: 'Not sure.' }];
+for (const how of ['slot', 'stop']) t('H31-F6 a late unclear safety answer after ' + (how === 'slot' ? 'a slot switch' : 'Stop') + ' asks nothing more and charges nothing to another game', async (W) => { await W.IO.init();
+  const B = W.E.fresh(2); B.seed = 'other-game'; B.flow = 'menu'; B.set.motion = false; W.IO.deviceSave(B);
+  const S = stateWith(W.E); S.yash.knack = 'heart'; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id); S.set.motion = false; W.UI.S = S; W.UI.render(); const led0 = S.ledger.length;
+  const job = W.UI.runTurn('scene', { choice: 'Stay' }); await until25(() => W.sample.calls.some((c) => /^SAFETY READER/.test(c)));
+  if (how === 'slot') await W.UI.cont(2); else W.UI.stopTurn(); W.sample.release('reader'); await job; await sleep(80);
+  const readers = W.sample.calls.filter((c) => /^SAFETY READER/.test(c)).length; ok(readers === 1, 'one question only: ' + readers + ' reader calls');
+  ok(S.ledger.length === led0, 'the old turn is taken back');
+  if (how === 'slot') { ok(W.UI.S.seed === 'other-game', 'slot 2 is open'); const rk = ((W.UI.S.meta.real || {}).byKind || {}).reader; ok(!rk, 'slot 2 is charged nothing: ' + JSON.stringify(W.UI.S.meta.real)); }
+  else { const rk = ((S.meta.real || {}).byKind || {}).reader; ok(rk && rk.c === 1, 'the one real reader call is counted on its own game: ' + JSON.stringify(rk)); } }, { script: F6R.map((x) => Object.assign({}, x)) });
 t('H25-F6e a text reply for a game that is no longer open changes nothing; the phone works afterwards', async (W) => { await W.IO.init(); const B = stateWith(W.E); B.slot = 2; B.seed = 'game-B'; B.clock.min = 900; W.IO.deviceSave(B);
   const A = stateWith(W.E); A.clock.min = 900; W.UI.S = A; W.UI.render(); W.E.chatThread(A, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Busy tonight?' }); const n0 = W.E.chatThread(A, 'airi').m.length;
   const job = W.UI.chatReply('airi', 'reply'); await until25(() => W.sample.calls.length === 1); await W.UI.cont(2); W.sample.release('late'); await job; await sleep(60);
@@ -1726,16 +1741,85 @@ t('H29-A7 a later day: a plan made and one called off, payments (one refused, sa
     IO.markDirty(1, 0); ok((await IO.cloudSave(UI.S)).ok, 'saved after the failed write'); const C = await makeWin(W.html, { db }); try { await C.IO.init(); const L = await C.IO.loadSlot(1); ok(L.yash.purse === UI.S.yash.purse && JSON.stringify(L.plans) === JSON.stringify(UI.S.plans) && L.quests['Q-YASH-PERM'] === 1 && L.scene.place === dest && L.log.length === UI.S.log.length, 'a fresh device reads the same day'); } finally { C.w.close(); }
     const r = await replayRec(W.html, JSON.parse(JSON.stringify(UI.REC.rec))); try { ok(r.ok, 'replays exactly: ' + r.want + '/' + r.got + ' at ' + r.diffAt + ' replies ' + r.used + '/' + r.replies + ' ' + (r.why || '') + ' ' + r.log.join(',')); ok(r.W.UI.S.yash.purse === UI.S.yash.purse && r.W.UI.S.scene.place === dest, 'the replay ends in the same place with the same purse'); } finally { r.W.w.close(); }
   } finally { A.w.close(); } });
+/* r2.3.5 (Codex R234-RE1/RE2): the replay compares the pages, the menus and the settings, not only the rewind state; an r2.3.4 recording is still
+   replayed and reported as a limited check; a weekly focus replays with its recorded picks. */
+const recRun = async (W, legacy) => { await W.IO.init(); const { UI, E } = W; const S = stateWith(E, { place: 'PL-LIB', here: [], min: 780 }); S.set.motion = false; UI.S = S; UI.render(); UI.REC.legacy = !!legacy; UI.REC.setOn(true);
+  UI.choose({ k: '1', text: '[Heart] Stay with her' }); await settle(W); await sleep(30); UI.setOpt('text', 'L'); await sleep(20); const rec = JSON.parse(JSON.stringify(UI.REC.rec)); UI.REC.legacy = false; return rec; };
+t('H30-RE1 a replay catches a different page of the same length and a missing setting; an older recording replays as a limited check and says so', async (W) => { const rec = await recRun(W);
+  ok(rec.v === 2 && rec.steps.filter((x) => x.h).every((x) => x.s), 'every checkpoint carries page and settings evidence');
+  const chk = async (r0, want, label) => { const r = await replayRec(W.html, r0); try { ok(r.ok === want, label + ': ok=' + r.ok + ' checkpoints ' + r.want + '/' + r.got + ' at ' + r.diffAt + ' ' + (r.why || '')); return r; } finally { r.W.w.close(); } };
+  ok((await chk(rec, true, 'the recording itself replays')).verification === 'full', 'a full check');
+  const pink = JSON.parse(JSON.stringify(rec)); const m = pink.steps.find((x) => x.m); ok(/blue/.test(m.t), 'fixture'); m.t = m.t.replace('blue', 'pink'); ok(W.E.tok(m.t) === W.E.tok(rec.steps.find((x) => x.m).t), 'same token count'); await chk(pink, false, 'a page with one word changed is caught');
+  const noSet = JSON.parse(JSON.stringify(rec)); noSet.steps = noSet.steps.filter((x) => x.a !== 'set'); await chk(noSet, false, 'a missing Text size action is caught');
+  const W2 = await makeWin(W.html, { script: [{ text: R('The note is blue.') }] }); try { const old = await recRun(W2, true); ok(old.steps.filter((x) => x.h).every((x) => !x.s), 'an r2.3.4-style recording'); const r = await chk(old, true, 'an older recording still replays'); ok(r.verification === 'limited', 'and is reported as limited: ' + r.verification); } finally { W2.w.close(); } }, { script: [{ text: R('The note is blue.') }] });
+const MONT = 'The days pass quietly.\n===\n@HEAT 0\n@CHRONICLE "Quiet days pass."\n===\nMENU open';
+t('H30-RE2 a weekly focus (plan and picks) recorded on a game never loaded replays exactly, with the same purse and day', async (W) => { await W.IO.init(); const { UI, E } = W; let S = null, plan = null;
+  for (let day = 31; day < 57 && !plan; day++) { const T = E.fresh(1); T.seed = 'h30-montage'; T.pace = 'week'; T.clock = { day, min: 1320 }; T.today.day = day; T.arc = E.arcOf(day); T.yash.knack = 'heart'; T.eventsDone = W.G.events.map((e) => e.id); T.set.motion = false; T.flow = 'dayEnd'; E.setWeekPick(T, day + 1, null); const P = E.montagePlan(T); if (P && P.days.length >= 3 && P.focus >= 1) { S = T; plan = P; } }
+  ok(plan, 'a normal week with a focus'); UI.S = S; UI.render(); UI.REC.setOn(true); const p0 = S.yash.purse; await UI.montageGo(plan, [{ k: 'cash' }]); await settle(W); await sleep(40);
+  ok(UI.S.clock.day === plan.days[plan.days.length - 1] && UI.S.yash.purse > p0, 'the week passed with the cash focus: Day ' + UI.S.clock.day + ' ¥' + UI.S.yash.purse);
+  const rec = JSON.parse(JSON.stringify(UI.REC.rec)); const st = rec.steps.find((x) => x.a === 'montage'); ok(st && Array.isArray(st.x[1]) && st.x[1][0].k === 'cash', 'recorded as [plan, picks]');
+  const r = await replayRec(W.html, rec); try { ok(r.ok, 'replays exactly: ' + r.want + '/' + r.got + ' at ' + r.diffAt + ' replies ' + r.used + '/' + r.replies + ' ' + (r.why || '')); ok(r.W.UI.S.yash.purse === UI.S.yash.purse && r.W.UI.S.clock.day === UI.S.clock.day, 'same purse and day'); } finally { r.W.w.close(); } }, { script: [{ text: MONT }] });
+/* r2.3.5 (Codex R234-N1): every refused phone plan is said in the thread (an avoided place, a past day, words that do not agree, words not hers),
+   and the next chat prompt tells the writer; a valid plan is kept and says nothing. A scene plan for a past day is refused and said too. */
+const N1C = [['avoided', 'Tonight at Tamayura, then.', '@PLAN 14 E airi PL-TAM-CAFE "Tonight at Tamayura, then."', /a place she avoids/],
+  ['past', 'Tomorrow evening at the library, then.', '@PLAN 13 E airi PL-LIB "Tomorrow evening at the library, then."', /that day has passed/],
+  ['words', 'Hmm, maybe.', '@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."', /not in her own words/],
+  ['far', 'In three weeks, at the library, then.', '@PLAN 40 E airi PL-LIB "In three weeks, at the library, then."', /two weeks/],
+  ['valid', 'Tomorrow evening at the library, then.', '@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."', null]];
+for (const [name, body, tag, want] of N1C) t('H32-N1 a phone plan (' + name + ') is ' + (want ? 'refused, said in the thread and told to the next chat writer' : 'kept and says nothing'), async (W) => { await W.IO.init(); const { E, UI } = W;
+  const S = E.fresh(1); S.clock = { day: 14, min: 900 }; S.today.day = 14; S.yash.knack = 'heart'; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; S.set.motion = false; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); S.knows['num:airi'] = ['yash', 'airi']; E.openScene(S, { place: 'PL-LIB', here: [] });
+  E.chatThread(S, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'When shall we meet?' }); UI.S = S; UI.render(); if (name === 'avoided') ok(!E.avoidOK(S, 'airi', 'PL-TAM-CAFE', 'E'), 'fixture: she avoids Tamayura now');
+  await UI.chatReply('airi', 'reply'); await settle(W); await sleep(30); const th = E.chatThread(S, 'airi'); const sys = th.m.filter((x) => x.f === 'sys').map((x) => x.t);
+  if (!want) { ok(S.plans.length === 1 && !sys.length, 'kept, no notice: ' + JSON.stringify(S.plans) + ' ' + JSON.stringify(sys)); return; }
+  ok(!S.plans.length && sys.length === 1 && /^Not kept: the plan with Airi/.test(sys[0]) && want.test(sys[0]), 'said: ' + JSON.stringify(sys));
+  th.m.push({ d: 14, min: 905, f: 'yash', t: 'So when?' }); const next = E.chatPrompt(S, 'airi', 'reply').prompt; ok(/NOT KEPT BY THE GAME/.test(next) && next.includes(sys[0]), 'the next chat writer is told'); },
+  { script: [{ text: '<< airi: ' + body + '\n===\n' + tag }] });
+t('H32-N1b a scene plan for a day already past is refused and said; one for tomorrow is kept', ({ E }) => { const S = stateWith(E, { place: 'PL-LIB', min: 900 });
+  const r = fails(E, S, R('{airi} "Yesterday evening at the library, then."', ['@PLAN 13 E airi PL-LIB "Yesterday evening at the library, then."'])); ok(r.ok && !S.plans.length && (r.unkept || []).some((u) => u.k === 'plan' && /passed/.test(u.why)), 'refused and said: ' + JSON.stringify(r.unkept));
+  const r2 = fails(E, S, R('{airi} "Tomorrow evening at the library, then."', ['@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."'])); ok(r2.ok && S.plans.length === 1, 'kept'); });
+/* r2.3.5 (Codex A7 coverage): a plan kept: she is there at the agreed place in its slot; through Undo and a reload; the Journal and a fresh device agree; it replays. */
+t('H32-SV a new game reloaded while its first cloud save is still on its way opens as the game that save made: its next save asks nothing', async (W) => { await W.IO.init(); const { E, IO } = W; const S = stateWith(E); S.seed = 'h32-sv'; IO.deviceSave(S);
+  let release, entered; const hold = new Promise((r) => { release = r; }), inSet = new Promise((r) => { entered = r; }); W.db.st.beforeSet = async (p) => { if (/s1-head$/.test(p)) { W.db.st.beforeSet = null; entered(); await hold; } };
+  IO.markDirty(1, 0); const job = IO.cloudSave(S); await inSet; const lp = IO.loadSlot(1); await sleep(60); release(); ok((await job).ok, 'the first save committed'); const L = await lp;
+  ok(L.seed === 'h32-sv' && L.meta.saveNo === 1 && L.meta.hw === S.meta.hw, 'the reload knows its own save: ' + L.meta.saveNo + ' ' + L.meta.hw); L.log.push({ n: L.log.length, d: 14, kind: 'note', text: 'Later.' }); IO.markDirty(1, L.log.length - 1); const r = await IO.cloudSave(L); ok(r.ok, 'its next save goes through: ' + r.reason); });
+t('H32-A7b a plan kept through the screen: Undo, a reload and the scene end; recorded as kept, shown in the Journal, read by a fresh device, replayed', async (W) => {
+  const db = fakeDB(); const turn = A7('{airi} "You came. Sit down."', ['@CLOCK 19:20']); const A = await makeWin(W.html, { db, ls: { 'hi:rec:on': '1' }, script: [{ text: turn }, { text: turn }, { text: A7('She closes her book and smiles.', ['@CLOCK 19:50', '@END scene'], 'MENU open') }] });
+  const { UI, IO, E } = A; const d = A.w.document; const quiet = async () => { await sleep(10); const end = Date.now() + 6000; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('a turn hung'); await sleep(5); } await sleep(40); };
+  try { await IO.init(); const S = stateWith(E, { day: 15, min: 1140, place: 'PL-LIB' }); S.today.day = 15; S.set.motion = false; S.eventsDone = W.G.events.filter((e) => e.from <= 15).map((e) => e.id); S.scene.startMin = 1140;
+    S.plans.push({ id: 'p0-0', day: 15, slot: 'E', who: 'airi', where: 'PL-LIB', what: 'Tomorrow evening at the library, then.', notice: false });
+    S.flow = 'menu'; S.log.push({ n: 0, d: 15, min: 1140, kind: 'scene', choice: 'Walk in', prose: 'Airi is at the long table by the window.', menu: { kind: 'beat', opts: [{ k: '1', text: '[Heart] Stay' }], extra: [] }, snap: E.snapshot(S) }); E.packUndo(S);
+    UI.S = S; UI.render(); IO.markDirty(1, 0); UI.REC.setOn(true); const opt = { k: '1', text: '[Heart] Stay' };
+    UI.choose(opt); await quiet(); ok(UI.S.plans.length === 1 && UI.S.scene.open, 'mid-scene the plan is still waiting'); 
+    UI.back(); await quiet(); UI.choose(opt); await quiet();
+    await UI.title(); await UI.cont(1); await quiet(); { const nb = [...d.querySelectorAll('.cardov button')].find((x) => /Not now/.test(x.textContent)); if (nb) nb.click(); await quiet(); }
+     UI.choose(opt); await quiet(); ok(!UI.S.scene.open, 'the scene ended'); 
+    ok(!UI.S.plans.length && (UI.S.planLog || []).some((p) => p.outcome === 'kept' && p.who === 'airi'), 'recorded as kept: ' + JSON.stringify(UI.S.planLog));
+    UI.journalSheet(); ok(/Tomorrow evening at the library/.test(d.querySelector('.sheet').textContent), 'the Journal shows it');
+    IO.markDirty(1, 0); { const sv = await IO.cloudSave(UI.S); ok(sv.ok, 'saved: ' + JSON.stringify(sv).slice(0, 120)); } ok(!d.querySelector('.cardov'), 'no conflict card for its own save: ' + (d.querySelector('.cardov') || {}).textContent); const C = await makeWin(W.html, { db }); try { await C.IO.init(); const L = await C.IO.loadSlot(1); ok(!L.plans.length && L.planLog.some((p) => p.outcome === 'kept'), 'a fresh device reads the kept plan'); } finally { C.w.close(); }
+    const r = await replayRec(W.html, JSON.parse(JSON.stringify(UI.REC.rec))); try { ok(r.ok && r.verification === 'full', 'replays exactly: ' + r.want + '/' + r.got + ' at ' + r.diffAt + ' ' + (r.why || '') + ' ' + r.log.join(',')); ok(r.W.UI.S.planLog.some((p) => p.outcome === 'kept'), 'kept in the replay too'); } finally { r.W.w.close(); }
+  } finally { A.w.close(); } });
 t('H27-A5c a plan by text that the game refused is said in the thread; an agreed one is kept and says nothing', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.clock.min = 900; W.UI.S = S; W.UI.render(); W.E.chatThread(S, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Library tomorrow evening?' });
-  await W.UI.chatReply('airi', 'reply'); await settle(W); const th = W.E.chatThread(S, 'airi'); ok(th.m.some((x) => x.f === 'sys' && /^Not kept: a plan/.test(x.t)) && !S.plans.length, 'said in the thread: ' + JSON.stringify(th.m.slice(-2))); },
+  await W.UI.chatReply('airi', 'reply'); await settle(W); const th = W.E.chatThread(S, 'airi'); ok(th.m.some((x) => x.f === 'sys' && /^Not kept: the plan with Airi/.test(x.t)) && !S.plans.length, 'said in the thread: ' + JSON.stringify(th.m.slice(-2))); },
   { script: [{ text: '<< airi: Hmm, maybe.\n===\n@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."' }] });
-t('H27-A5b the new notices live in log[].unx: r2.3.3 reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.3.html'); if (!fs.existsSync(old)) throw new QAFail('baseline r2.3.3 missing');
+t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.4.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.4 missing');
   const S = stateWith(W.E); S.log.push({ n: 0, d: 14, kind: 'scene', prose: 'You pay for dinner.', unx: [{ k: 'spend', yen: 900, have: 100, why: 'Yash has ¥100' }], unk: [{ k: 'num', w: 'airi', why: 'the page did not show a clear swap', q: 'x' }] });
   ok(/¥900 payment/.test(W.E.unkeptLine(S)) && /Airi's number/.test(W.E.unkeptLine(S)), 'both kinds told: ' + W.E.unkeptLine(S));
-  const O = await makeWin(fs.readFileSync(old, 'utf8')); try { const T = O.E.load(JSON.parse(JSON.stringify(S))); let err = null, p = null; try { p = O.E.buildPrompt(T, 'scene', { choice: 'Wait' }).prompt; } catch (e) { err = e.message; } ok(!err && p && /Airi's number/.test(p), 'r2.3.3 builds its prompt: ' + err); } finally { O.w.close(); } });
+  const O = await makeWin(fs.readFileSync(old, 'utf8')); try { const T = O.E.load(JSON.parse(JSON.stringify(S))); let err = null, p = null; try { p = O.E.buildPrompt(T, 'scene', { choice: 'Wait' }).prompt; } catch (e) { err = e.message; } ok(!err && p && /Airi's number/.test(p) && /¥900 payment/.test(p), 'the rollback builds its prompt and tells both kinds: ' + err); } finally { O.w.close(); } });
 const MUT = [
+  ["M651 loading does not wait for a save on its way", "await Promise.race([queue, new Promise((r) => setTimeout(r, 3000))]).catch(() => {});", "", "H32-SV"],
+  ["M650 the device copy never learns its cloud save", "F.meta.hw = wid; devJoin(k, F.st.seed, next.saveNo, wid);", "F.meta.hw = wid;", "H32-SV"],
+  ["M646 a phone plan at an avoided place is silent", "if (!avoidOK(S, id, where, slot)) { miss('a place she avoids'); continue; }", "if (!avoidOK(S, id, where, slot)) { continue; }", "H32-N1"],
+  ["M647 a phone plan for a past day is silent", "{ const dw = planDayWhy(S, d); if (dw) { miss(dw); continue; } }", "{ const dw = planDayWhy(S, d); if (dw) { continue; } }", "H32-N1"],
+  ["M648 the chat writer is not told what was refused", "if (nk.length) sec.push('NOT KEPT BY THE GAME", "if (false) sec.push('NOT KEPT BY THE GAME", "H32-N1"],
+  ["M649 a scene plan for a past day is kept", "const dw = planDayWhy(S, d); if (dw) { dropped.push('PLAN day');", "const dw = null; if (dw) { dropped.push('PLAN day');", "H32-N1b"],
+  ["M644 the reader asks again for a stale turn", "E.countReal(G, 'reader', E.tok(rp), E.tok(res.text), 'ok', 'quick', res); if (!live(T)) return 'stale';", "E.countReal(G, 'reader', E.tok(rp), E.tok(res.text), 'ok', 'quick', res);", "H31-F6"],
+  ["M645 the reader charges the open game", "E.countReal(G, 'reader', E.tok(rp), E.tok(res.text), 'ok'", "E.countReal(S, 'reader', E.tok(rp), E.tok(res.text), 'ok'", "H31-F6"],
+  ["M640 the replay ignores the pages", "s: E.sha(canon([L.set, L.log.map(page)]))", "s: E.sha(canon([L.set]))", "H30-RE1"],
+  ["M641 the replay ignores the settings", "s: E.sha(canon([L.set, L.log.map(page)]))", "s: E.sha(canon([L.log.map(page)]))", "H30-RE1"],
+  ["M642 a settings change makes no checkpoint", "last.h !== k.h || last.s !== k.s", "last.h !== k.h", "H30-RE1"],
+  ["M643 fingerprints depend on key order", "Object.fromEntries(Object.keys(v).sort().map((j) => [j, v[j]]))", "Object.fromEntries(Object.keys(v).map((j) => [j, v[j]]))", "H30-RE2"],
   ["M639 a stale failure frees the next game's turn", "catch (e) { if (!live(T)) return; busy = false;", "catch (e) { busy = false;", "H25-F6f"],
-  ["M638 a refused text plan is silent", "for (const n of r.notes) if (/^plan[: ]/.test(n)) th.m.push(", "for (const n of r.notes) if (false) th.m.push(", "H27-A5c"],
+  ["M638 a refused text plan is silent", "for (const u of r.unkept || []) th.m.push(", "for (const u of [] || []) th.m.push(", "H27-A5c"],
   ["M616 a stale scene reply is applied","  if (!live(T)) return; /* a stale reply: the game","  /* a stale reply: the game","H25-F6b"],
   ["M617 Stop only aborts the request","onclick: (ev) => { ev.stopPropagation(); stopTurn(); } }, ic('hold'), 'Stop')","onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop')","H25-F6a"],
   ["M618 loading another slot keeps the old generation","async function cont(slot) { newEpoch(); const s = await IO.loadSlot(slot);","async function cont(slot) { const s = await IO.loadSlot(slot);","H25-F6b"],
@@ -1883,7 +1967,7 @@ const MUT = [
   ["M469 she texts before they swap numbers", "if ((sent || G.romance.includes(id)) && !hasContact(S, id))", "if (sent && !hasContact(S, id))", "H14-N1"],
   ["M511 the flow stays closed after a written turn", "S.flow = 'menu'; entry.snap = E.snapshot(S);", "entry.snap = E.snapshot(S);", "H17-F1"],
   ["M512 an older save opens on Continue only", "liveMenu(s); return repairSave(s); }", "return repairSave(s); }", "H17-F1"],
-  ["M513 a refusal by text becomes a plan", "if (!planAgreed(q)) { notes.push('plan: her words do not agree'); continue; }", "", "H17-PL1"],
+  ["M513 a refusal by text becomes a plan", "if (!planAgreed(q)) { miss('she did not agree'); continue; }", "", "H17-PL1"],
   ["M514 yes-but-no is a plan", "return AGREE.test(w) && !REFUSE.test(w) && !CANCEL.test(w); }", "return AGREE.test(w); }", "H17-PL1"],
   ["M515 hub romance trimmed below four", "while (P.menu.opts.length > 4 &&", "while (P.menu.opts.length > 0 &&", "H17-HB1"],
   ["M516 a hub preview of his own words removed", "const okR = (mode === 'scene' || (mode === 'hub' && L2.every((l) => l.kind !== 'speech' || l.who === 'yash'))) &&", "const okR = mode === 'scene' &&", "H17-HB1"],
@@ -2032,7 +2116,7 @@ const MUT = [
   ['M340 plan without her words', "if (!norm(q) || !said.includes(norm(q))) { { dropped.push('PLAN needs her own words')", "if (!norm(q)) { { dropped.push('PLAN needs her own words')", 'H7-R04 '],
   ['M341 plan with someone absent', "if (!sc.here.includes(who) && !contactNow.has(who)) { { dropped.push('PLAN", "if (false) { { dropped.push('PLAN", 'H7-R04 '],
   ['M342 text plan without her words', "if (!norm(q) || !norm(P.bubbles.filter((b) => !b.who).map((b) => b.t).join(' | ')).includes(norm(q))) {", "if (!norm(q)) {", 'H7-R04b'],
-  ['M343 text plan at an avoided place', "if (!avoidOK(S, id, where, slot)) continue;", 'void 0;', 'H7-R04b'],
+  ['M343 text plan at an avoided place', "if (!avoidOK(S, id, where, slot)) { miss(", 'if (false) { miss(', 'H7-R04b'],
   ['M344 plan kept anywhere', "sc.here.includes(p.who) && placeMatch(p.where, sc.place) &&", "sc.here.includes(p.who) && true &&", 'H7-R11'],
   ['M345 work anywhere', "if (!/^PL-TAM-(CAFE|BAR)$/.test(code || '') || !placeOpen(code, S.clock.day, S.clock.min)) return { ok: false, why: 'only at Tamayura while open' };", 'void 0;', 'H7-R05'],
   ['M346 two shifts a day', "if ((S.today.acts || {}).work) return { ok: false, why: 'once a day' };", 'void 0;', 'H7-R05'],
