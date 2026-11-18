@@ -9,7 +9,7 @@ Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462
 
 | # | Milestone | State | Exit criteria |
 |---|---|---|---|
-| M1 | **Foundation**: saves, the commit boundary, the facts pilot, replay | **OPEN: Codex's r2.3.5 recheck confirmed A2–A9; A1 failed on R235-SV1 (fixed in r2.3.6); waiting for one Codex recheck of A1 and the owner's device checks (B1–B3)** | Every row of **M1 acceptance** (below) passes or has a limitation the owner accepts |
+| M1 | **Foundation**: saves, the commit boundary, the facts pilot, replay | **OPEN: Codex's r2.3.6 recheck kept A2–A9; A1 PARTIAL on R235-SV1 (slow read; fixed at the root in r2.3.7: acknowledgement by payload, not write order); waiting for one Codex recheck of A1 and the owner's device checks (B1–B3)** | Every row of **M1 acceptance** (below) passes or has a limitation the owner accepts |
 | M2 | **The Association** (B-03) end to end | Planned | The brief's acceptance (goal, meaningful choice, consequence, save / reload / Undo, a later callback without developer help), with replay, save/load and Undo coverage; "Start at Golden Week"; weekly pace checked in play |
 | M3 | **Freeze the core interfaces** | Planned | The list in §M3 below is frozen; a change needs a reason and a compatibility step |
 | M4 | **Arc B to the fire + Volume 1 epilogue** | Planned | A deterministic walk from Apr 1 reaches the epilogue; the owner plays to the end without help |
@@ -109,7 +109,7 @@ Agreed target (owner, from Codex's advice, 18 Nov 2026): an unexpected writer re
 
 | # | Requirement | Evidence | Status | Remaining limitation |
 |---|---|---|---|---|
-| A1 | One campaign per slot through offline/online loads, device round-trips, conflicts (both choices), forced saves, rewind, restore, rollback | H15–H23 SV tests; Codex r2.3.2: SV1/SV2 FIXED, gap lifecycle incl. 150/60/40 fallbacks and r2.3.1 reading the new copy; r2.3.5 first-save join (H32-SV, Codex confirmed); r2.3.6 the join only for a phone copy that holds the save (Codex R235-SV1, H33-SV1; M652–M653) | **Fixed in r2.3.6, waiting for Codex** | Fake cloud only (B2); not yet inside a story journey (A6/A7) |
+| A1 | One campaign per slot through offline/online loads, device round-trips, conflicts (both choices), forced saves, rewind, restore, rollback | H15–H23 SV tests; Codex r2.3.2: SV1/SV2 FIXED, gap lifecycle incl. 150/60/40 fallbacks and r2.3.1 reading the new copy; r2.3.5 first-save join (H32-SV, Codex confirmed); r2.3.6 the join only after a stored device write (Codex R235-SV1, H33-SV1); r2.3.7 the join only with proof from the payload: the same game or one played on from it (Codex slow read + Claude's play-on variant, H34-SV1/SV2; M652–M657) | **Fixed in r2.3.7, waiting for Codex** | Fake cloud only (B2); not yet inside a story journey (A6/A7) |
 | A2 | **F6** a reply proves it belongs to the current game and turn before changing anything; slot switch, rewind, title, restore and Cancel invalidate older requests; every async model path (scene/hub turn, retry, reader re-ask, chat, montage, interlude) | `newEpoch`/`ticket`/`live` (r2.3.4); the safety reader's own ticket, game and controller (r2.3.5, Codex R234-F6); H25-F6a…f, H31-F6; M616–M622, M639, M644–M645 | **Pass** (Codex r2.3.5 recheck) | — |
 | A3 | **F7** replay recorder: starting state, every player action and every accepted writer/reader reply in one exported file; replay reproduces the pages shown and the stored state with no model call | `REC` (r2.3.4), `--replay`; checkpoints with page, menu and settings evidence, sorted-key hashing, montage `[plan, picks]` (r2.3.5, Codex R234-RE1/RE2); H26-F7a/b/c, H30-RE1/RE2; M623–M630, M637, M640–M643 | **Pass** (Codex r2.3.5 recheck; r2.3.4 recordings are limited) | A conflict card from another device cannot recur in a replay (skipped and noted; a state it changed shows as a difference) |
 | A4 | Contact ownership: one shared decision for grants and notices | `numObj`/`numOwner` (r2.3.3), H24-N1, Codex's probes rerun | **Pass** for the supplied cases (Codex r2.3.5 recheck) | Free-form prose beyond the tested cases (bounded, see above) |
@@ -128,7 +128,7 @@ Agreed target (owner, from Codex's advice, 18 Nov 2026): an unexpected writer re
 | B3 | Live writer, opening through Day 3, with the recorder on (becomes A6's recording) | Ready (r2.3.4): steps in `docs/DEVICE-CHECKS.md` |
 
 ## Next actions, in order
-1. **Owner:** ask Codex for the r2.3.6 recheck (A1); B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).
+1. **Owner:** ask Codex for the r2.3.7 recheck (A1); B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).
 2. **Claude:** replay the owner's recording as the opening's permanent check (it replaces H28's scripted writer); fix only what it or B1/B2 show.
-3. **Codex:** recheck of A1 after the r2.3.6 fix (AGENTS.md has the pass).
+3. **Codex:** recheck of A1 after the r2.3.7 fix (AGENTS.md has the pass).
 4. M1 closes, M3 freezes the core, then **M2 the Association**.
