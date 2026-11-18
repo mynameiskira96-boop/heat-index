@@ -22,7 +22,7 @@ Every sexual participant is an adult and freely, currently willing, shown on the
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
 ## This pass (r2.2.5): recheck the r2.2.4 production findings
-What changed: `docs/REVIEW-r2.2.5.md` (one row per finding: fix, test, mutant); `git diff HEAD~1 -- hi/src hi/qa` shows the r2.2.5 code.
+What changed: `docs/REVIEW-r2.2.5.md` (one row per finding: fix, test, mutant); `git diff 75582c7 -- hi/src hi/qa` shows the r2.2.5 code (75582c7 = r2.2.4).
 1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 405/405, 490/490, baseline r2.2.4 PASS both ways); `npm run sims` prints `SIMS PASS`.
 2. SV-01 (cloud, `doCloudSave`/`cloudLoad`/`loadSlot`, `partialCard` in ui.js): failure at every write point (state part, undo, each chunk, the `logp-` copy, head) after a rewind, an append, a forced save; fresh-device read and resave; a short copy (`meta.logCut`, `meta.logGap`) never silently replacing a longer head; what r2.2.4 and r2.2.3 read in each case (the head-write failure after a rewritten chunk is a known old-reader limit, REVIEW-r2.2.5).
 3. SV-02/SV-03: delayed saves with any page or nested state changed; `EXACT` (`props`, `knows`) against older saves and migrations.
