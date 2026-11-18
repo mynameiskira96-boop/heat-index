@@ -1,6 +1,6 @@
 # BRIEF STATUS: "Finish a reliable game" (brief of 18 Nov 2026) against what exists
 
-Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462-fa29`, sha256 `85aad4aa…`), GitHub `main`, and Codex's r2.3 / r2.2.9 production recheck (NO-GO, commit `50dd401`). **Updated for r2.3.2** (live version `1795013532-cb94`, sha256 `a5692a81…`) after Codex's r2.3.1 recheck (NO-GO, commit `a49f9fd`; `docs/REVIEW-r2.3.2.md`). **Updated for r2.3.3** (live version `1795015967-4708`, sha256 `6505947e…`) after Codex's r2.3.2 recheck (GO WITH NOTES, commit `378fd70`; `docs/REVIEW-r2.3.3.md`), and given a finite acceptance table for M1 (below). Updated at every milestone.
+Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462-fa29`, sha256 `85aad4aa…`), GitHub `main`, and Codex's r2.3 / r2.2.9 production recheck (NO-GO, commit `50dd401`). **Updated for r2.3.2** (live version `1795013532-cb94`, sha256 `a5692a81…`) after Codex's r2.3.1 recheck (NO-GO, commit `a49f9fd`; `docs/REVIEW-r2.3.2.md`). **Updated for r2.3.3** (live version `1795015967-4708`, sha256 `6505947e…`) after Codex's r2.3.2 recheck (GO WITH NOTES, commit `378fd70`; `docs/REVIEW-r2.3.3.md`), and given a finite acceptance table for M1 (below). **Updated for r2.3.4 "Foundation"** (live version `1795021569-59d1`, sha256 `6839e5db…`; `docs/REVIEW-r2.3.4.md`): every implementation row of M1 is built and gated; the device rows wait for the owner (`docs/DEVICE-CHECKS.md`). Updated at every milestone.
 
 **Status words.** **Verified** = built and passed both the gate and an independent Codex run. **Built, unverified** = built and gated, but not yet independently checked by Codex or in real play. **Partial** = some of it exists; the missing part is named. **Planned** = not started.
 **Evidence** names the tests (`hi/qa/run-qa.js`), code (file → function) and review records (`docs/REVIEW-*.md`).
@@ -9,7 +9,7 @@ Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462
 
 | # | Milestone | State | Exit criteria |
 |---|---|---|---|
-| M1 | **Foundation**: saves, the commit boundary, the facts pilot, replay | **OPEN** | Every row of **M1 acceptance** (below) passes or has a limitation the owner accepts. Saves: Codex confirmed (r2.3.2). Ownership: r2.3.3, waiting for Codex |
+| M1 | **Foundation**: saves, the commit boundary, the facts pilot, replay | **OPEN: implementation done (r2.3.4); waiting for the owner's device checks (B1–B3) and one Codex recheck of the table** | Every row of **M1 acceptance** (below) passes or has a limitation the owner accepts |
 | M2 | **The Association** (B-03) end to end | Planned | The brief's acceptance (goal, meaningful choice, consequence, save / reload / Undo, a later callback without developer help), with replay, save/load and Undo coverage; "Start at Golden Week"; weekly pace checked in play |
 | M3 | **Freeze the core interfaces** | Planned | The list in §M3 below is frozen; a change needs a reason and a compatibility step |
 | M4 | **Arc B to the fire + Volume 1 epilogue** | Planned | A deterministic walk from Apr 1 reaches the epilogue; the owner plays to the end without help |
@@ -37,10 +37,10 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | Read AGENTS, review notes, evidence first | **Verified** | Every release since r2.1.6 has reproduced the Codex findings first (`docs/REVIEW-*`) |
 | F1 One provenance rule for ordinary loads, recovery, normal saves, forced saves, legacy copies | **Built, unverified** | Normal save: write ids must match (r2.3, H21-SV1; Codex confirmed). Recovery: `fillGap` (r2.2.8). Ordinary load and offline new games: r2.3.1 `loadSlot` (H22-SV1). Forced save: H22-SV2. Device round-trip and the card's cloud choice: r2.3.2 (H23-SV1/SV2). Legacy saves: unproven, so the player chooses (ENGINE-BASELINE v1.3; the owner starts fresh) |
 | F2 Turn steps 1–3: build from committed state; prose plus proposed changes; check the whole proposal | **Verified** | `buildPrompt`; tags; `applyReply`, `checkText`, `checkSentence` on the stream; every SC-* test |
-| F3 Turn step 4: accept a coherent result or a bounded repair, never show an event as done while silently refusing it | **Partial** | One content retry; the reader fails closed (S-07). The **no-silent-drop pilot covers numbers and homes only** (r2.3, refined in r2.3.1, H21-N1/H1, H22-N1). Plans, purchases, quests and journeys still drop quietly into `meta.diag` |
+| F3 Turn step 4: accept a coherent result or a bounded repair, never show an event as done while silently refusing it | **Built, unverified** | One content retry; the reader fails closed (S-07). Notices for numbers and homes (r2.3–r2.3.3) and for payments, closed places, plans (scene and text) and quest steps (r2.3.4, H27-A5/A5b/A5c). Journeys run by the engine (map travel) are paid and timed by the engine itself (H29-A7) |
 | F4 Turn step 5: commit with a turn identity, save, then present | **Partial** | Commit → device save → cloud save → draw (`runTurn`). No explicit turn id |
 | F5 Retries never award an event twice | **Verified** | A failed draft is rolled back with `E.restore(S, snapBefore)` before the retry (H20-IC6 checks the cutaway count; the R-03 and RL tests check stats and quests) |
-| **F6 Ignore stale results after a slot change, rewind or cancel** | **Partial** | `busy` blocks new actions during a turn and Cancel aborts the request. No check that the game is still the same one when the reply returns. **Planned for M1** |
+| **F6 Ignore stale results after a slot change, rewind or cancel** | **Built, unverified** | Ticket + generation on every model path (r2.3.4, H25-F6a…f); r2.3.3 wrote a late slot-1 reply into slot 2's game |
 | Tags may stay tags; native structured output is not assumed | **Verified** | The tag contract; no structured-output API used |
 
 ## Facts pilot
@@ -56,7 +56,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | A missing claim is recorded with its reason and a recovery path | **Partial** | Pilot: the reason and the line are recorded, and the writer repairs it on the page. There is no player-side "fix it" action, by design (no extra call) |
 | Contradictions about a purchase, promise, journey or access get a coherent repair | **Partial** | Access (homes) and numbers only. Promise (plans), purchase (SPEND) and journey (PLACE) are planned after M2, once the pilot holds in play |
 | Every LAW check on every channel and the streaming preview | **Verified** | SC-*, H6-S04 (texts), PERF-1 (stream), H20-IC2 (cutaways) |
-| No added confirmation calls | **Verified** | None added (r2.2.9 … r2.3.3 add no call) |
+| No added confirmation calls | **Verified** | None added (r2.2.9 … r2.3.4 add no call) |
 
 ## Situation brief and memory
 
@@ -81,14 +81,14 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 | Brief item | Status | Evidence |
 |---|---|---|
-| Keep unit, mutation, safety and compatibility checks | **Verified** | 455 tests, 594 mutants, baseline both ways, Node 22 and 24 (r2.3.3) |
-| Journey tests that inspect what was shown and what changed | **Partial** | Flow tests through the real reader (H19-R1, H20-IC6, H22-IC1); `npm run sims` is a smoke test (Codex G-01). No Day 1–3 journey yet |
-| **F7 Recorded writer outputs replayed for free** | **Planned (M1)** | The debug trail keeps only 10 calls and no starting state (Codex). Needs a recorder: starting state plus every accepted reply, exported in one file |
-| Opening through Day 3 | Planned | Needs F7 and the owner's run |
-| A later day with memories and overlapping plans | Planned | M2 fixture |
+| Keep unit, mutation, safety and compatibility checks | **Verified** | 469 tests, 618 mutants, baseline both ways, Node 22 and 24 (r2.3.4) |
+| Journey tests that inspect what was shown and what changed | **Built, unverified** | H28-A6 (Days 1–3, the reader's page checked at every stop), H29-A7 (later day: Journal and status line checked), plus the flow tests |
+| **F7 Recorded writer outputs replayed for free** | **Built, unverified** | The replay recorder (r2.3.4, Menu; `qa/run-qa.js --replay`), H26-F7a/b/c; the journeys replay their own recordings (H28-A6, H29-A7) |
+| Opening through Day 3 | **Built, unverified** (scripted writer) | H28-A6; the owner's live recording (B3) becomes the permanent check |
+| A later day with memories and overlapping plans | **Built, unverified** | H29-A7 |
 | A complete personal story (opportunity → choice → consequence → callback → resolution) | Planned | The Association (M2) |
-| Agreeing, refusing and cancelling a plan, by phone and in a scene | **Partial** | H7-R04/R11, H9-N06, H18-PL1 (unit level). No journey |
-| Save/load/Undo at those points; slow or failed cloud writes | **Partial** | H15-*, H16-*, H19-R1, H22-SV* (unit and flow level). Not inside a story journey |
+| Agreeing, refusing and cancelling a plan, by phone and in a scene | **Built, unverified** | H29-A7 (scene: made, Undo, called off, reload), H27-A5c (a refused plan by text is said); unit tests H7-R04/R11, H9-N06, H18-PL1 |
+| Save/load/Undo at those points; slow or failed cloud writes | **Built, unverified** | Inside the journeys H28-A6/H29-A7 (reload, Undo, Stop, slot switch, failed write, conflict), plus H15–H23 |
 | Different campaigns in one slot; same-seed branches; missing-ID saves; rollback and return | **Built, unverified** | H19-SV1, H21-SV1, H22-SV1, H23-SV1/SV2; the gate's baseline both ways. Codex rechecks r2.3.2 |
 | The visible beat's place, time and cast match its art and scene header | **Partial** | H14-P1/P2, H13-ART*. Not on a device |
 | Deterministic campaign walk to the ending | Planned | M4 |
@@ -96,7 +96,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 ## Cost so far (the brief's report rule)
 
-r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects). r2.3.2 and r2.3.3 add no call and no prompt text (833,126 bytes).
+r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects). r2.3.2 and r2.3.3 add no call and no prompt text (833,126 bytes). r2.3.4 adds no call; the writer's NOT KEPT line covers the new kinds only on the turn after one (845,702 bytes: the guard, the recorder, the notices).
 
 ## M3: interfaces to freeze after M2
 `applyReply(S, P, mode, opt)` and its result shape (`ok, fails, dropped, moves, end, heat, planned, placeFrom, placeMarks, ic, unkept`) · the tag contract (DEV-NOTES §5) · the save format and `ADDED` · the event data schema (`G.events`: window, needs, purpose, outcomes, cooldown, `force`, `enters`) · `PIC.set`/`prefetch` · `icPick`/`vnCG` · `IO.cloudSave`/`loadSlot`/`fillGap`.
@@ -110,25 +110,25 @@ Agreed target (owner, from Codex's advice, 18 Nov 2026): an unexpected writer re
 | # | Requirement | Evidence | Status | Remaining limitation |
 |---|---|---|---|---|
 | A1 | One campaign per slot through offline/online loads, device round-trips, conflicts (both choices), forced saves, rewind, restore, rollback | H15–H23 SV tests; Codex r2.3.2: SV1/SV2 FIXED, gap lifecycle incl. 150/60/40 fallbacks and r2.3.1 reading the new copy | **Pass** (unit and flow) | Fake cloud only (B2); not yet inside a story journey (A6/A7) |
-| A2 | **F6** a reply proves it belongs to the current game and turn before changing anything; slot switch, rewind, title, restore and Cancel invalidate older requests; every async model path (scene/hub turn, retry, reader re-ask, chat, montage, interlude) | — | **Not built** | — |
-| A3 | **F7** replay recorder: starting state, every player action and every accepted writer/reader reply in one exported file; replay reproduces the pages shown and the stored state with no model call | Debug trail keeps 10 calls, no start state | **Not built** | — |
+| A2 | **F6** a reply proves it belongs to the current game and turn before changing anything; slot switch, rewind, title, restore and Cancel invalidate older requests; every async model path (scene/hub turn, retry, reader re-ask, chat, montage, interlude) | `newEpoch`/`ticket`/`live` (r2.3.4); H25-F6a…f; M616–M622, M639 | **Built, waiting for Codex** | — |
+| A3 | **F7** replay recorder: starting state, every player action and every accepted writer/reader reply in one exported file; replay reproduces the pages shown and the stored state with no model call | `REC` (r2.3.4), `--replay`; H26-F7a/b/c; M623–M630, M637 | **Built, waiting for Codex** | A conflict card from another device cannot recur in a replay (skipped and noted; a state it changed shows as a difference) |
 | A4 | Contact ownership: one shared decision for grants and notices | `numObj`/`numOwner` (r2.3.3), H24-N1, Codex's probes rerun | **Built, waiting for Codex** | Free-form prose beyond the tested cases (bounded, see above) |
-| A5 | Plans, purchases, quest steps and journeys: a refused-but-shown change is said, recorded and told to the writer, or proven not to happen silently, in the A7 journey | Numbers and homes only (r2.3 pilot) | **Partial** | Notices are added only where the journey shows a silent contradiction |
-| A6 | Journey: opening through Day 3, replayed from a recording, with save/reload, Undo, Cancel, slot switch, an interrupted write and a conflict at set points; checks what the screen shows as well as the state | Needs A2, A3 and a recorded run (B3) | **Not built** | — |
-| A7 | Journey: a later day with existing memories and plans: plan kept and cancelled, travel, a quest step, spending, through the same save/Undo/cancel points | — | **Not built** | — |
-| A8 | Campaign-size limits documented: save size and device pages by Day 30/120/365, cloud parts and chunks, prompt size plateau, the three-slot quota | `qa/measure-save.js`, `qa/measure-prompts.js` (r2.2.4 numbers) | **Partial** | One table to write from fresh measurements |
+| A5 | Plans, purchases, quest steps and journeys: a refused-but-shown change is said, recorded and told to the writer, or proven not to happen silently, in the A7 journey | Payments, closed places, plans (scene and text), quest steps (r2.3.4, `log[].unx`); H27-A5/A5b/A5c, H29-A7; M631–M636, M638 | **Built, waiting for Codex** | Map travel is paid and timed by the engine (no tag to refuse) |
+| A6 | Journey: opening through Day 3, replayed from a recording, with save/reload, Undo, Cancel, slot switch, an interrupted write and a conflict at set points; checks what the screen shows as well as the state | H28-A6 (r2.3.4) | **Built, waiting for Codex** | Scripted writer; the owner's live recording (B3) replaces it |
+| A7 | Journey: a later day with existing memories and plans: plan kept and cancelled, travel, a quest step, spending, through the same save/Undo/cancel points | H29-A7 (r2.3.4) | **Built, waiting for Codex** | — |
+| A8 | Campaign-size limits documented: save size and device pages by Day 30/120/365, cloud parts and chunks, prompt size plateau, the three-slot quota | `docs/REVIEW-r2.3.4.md` (measured on r2.3.4) | **Pass** | Real phone quota and real cloud limits: B1/B2 |
 | A9 | Every safety LAW and save compatibility kept | Gate each release (LAW tests and mutants; baseline both ways) | **Pass** | — |
 
 **B. Needs the owner's device or live play**
 
 | # | Check | Status |
 |---|---|---|
-| B1 | Real iPhone in the Claude app: a session offline then online, the conflict card, cutaways (speed and memory) | Not done |
-| B2 | Two clients on the real cloud (phone and desktop, same slot): both conflict choices | Not done |
-| B3 | Live writer, opening through Day 3, with the recorder on (becomes A6's recording) | Waits for A3 |
+| B1 | Real iPhone in the Claude app: a session offline then online, the conflict card, cutaways (speed and memory) | Not done (checklist: `docs/DEVICE-CHECKS.md`) |
+| B2 | Two clients on the real cloud (phone and desktop, same slot): both conflict choices | Not done (checklist: `docs/DEVICE-CHECKS.md`) |
+| B3 | Live writer, opening through Day 3, with the recorder on (becomes A6's recording) | Ready (r2.3.4): steps in `docs/DEVICE-CHECKS.md` |
 
 ## Next actions, in order
-1. **A2 (F6)** stale-reply guard, then **A3 (F7)** recorder, each with its tests.
-2. **B3** the owner records Days 1–3; **A6** and **A7** journeys from it; **A5** where the journey shows a gap; **A8** the size table.
-3. **B1/B2** on the owner's devices (Claude writes a short checklist).
-4. Codex rechecks the whole table once; M1 closes, M3 freezes, then **M2 the Association**.
+1. **Owner:** B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).
+2. **Claude:** replay the owner's recording as the opening's permanent check (it replaces H28's scripted writer); fix only what it or B1/B2 show.
+3. **Codex:** one recheck of the whole M1 table (AGENTS.md has the pass).
+4. M1 closes, M3 freezes the core, then **M2 the Association**.

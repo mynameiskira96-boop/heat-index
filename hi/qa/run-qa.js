@@ -1,6 +1,6 @@
 // node qa/run-qa.js candidate.html --expect r1 [--baseline live.html] [--no-mutants]
 const fs = require('fs'), path = require('path'), { JSDOM, VirtualConsole } = require('jsdom'), crypto = require('crypto');
-const args = process.argv.slice(2); const file = args[0]; const expect = (args[args.indexOf('--expect') + 1]) || 'r1'; const noMut = args.includes('--no-mutants');
+const args = process.argv.slice(2); const file = args[0] === '--replay' ? args[2] : args[0]; const expect = (args[args.indexOf('--expect') + 1]) || 'r1'; const noMut = args.includes('--no-mutants');
 const HTML0 = fs.readFileSync(file, 'utf8');
 /* r2.1.7 (Codex recheck, Node 22): the gate never depends on the shell's `node` or on fixed temp paths. Syntax checks run the Node under test (process.execPath, no shell); each process has its own temp folder; failures record their reason in the JSON. */
 const os = require('os'), cp = require('child_process'); const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'hi-qa-')); process.on('exit', () => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} });
@@ -14,13 +14,13 @@ function fakeDB() { const m = new Map(); const st = { failOn: null, writes: 0 };
   async set(d) { if (st.beforeSet) await st.beforeSet(p); st.writes++; if (st.failOn && st.failOn(p)) { st.failOn = null; throw { code: 'unavailable' }; } const s = JSON.stringify(d); if (s.length > 262144) throw { code: 'invalid_argument' }; m.set(p, JSON.parse(s)); },
   async update(d) { if (!m.has(p)) throw { code: 'invalid_argument' }; m.set(p, Object.assign(m.get(p), d)); }, async delete() { m.delete(p); },
   async acquire() { return { acquired: true }; } }); return { api: { doc, collection: () => ({}) }, map: m, st }; }
-function fakeSample(script) { const calls = [], opts = []; const fn = (input, o) => { calls.push(input); opts.push(Object.assign({}, o || {}, { onText: undefined, signal: undefined })); if (/^SAFETY READER/.test(input) && !(script[0] && script[0].reader)) return Promise.resolve({ text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no' }); /* r2.0.15: the second reader says no unless a test scripts its answer */ const next = script.shift(); if (!next) return Promise.reject({ code: 'upstream_error' });
+function fakeSample(script) { const calls = [], opts = []; const gates = {}; const gate = (n) => gates[n] || (gates[n] = (() => { let r; const p = new Promise((x) => { r = x; }); p.release = r; return p; })()); const fn = (input, o) => { calls.push(input); opts.push(Object.assign({}, o || {}, { onText: undefined, signal: undefined })); if (/^SAFETY READER/.test(input) && !(script[0] && script[0].reader)) return Promise.resolve({ text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no' }); /* r2.0.15: the second reader says no unless a test scripts its answer */ const next = script.shift(); if (!next) return Promise.reject({ code: 'upstream_error' });
   if (next.error) return Promise.reject(next.error);
-  return new Promise((res, rej) => { const txt = next.text; let i = 0; const step = () => { if (o.signal && o.signal.aborted) return rej({ code: 'cancelled' }); i = Math.min(txt.length, i + 1 + Math.floor(Math.random() * 60)); try { o.onText && o.onText({ text: txt.slice(0, i), delta: '' }); } catch (e) {} if (o.signal && o.signal.aborted) return rej({ code: 'cancelled' }); if (i < txt.length) setTimeout(step, 0); else res(Object.assign({ text: txt, truncated: false }, next.applied ? { modelApplied: 'claude-x', modelTierApplied: 'default' } : {})); }; setTimeout(step, 0); }); };
-  fn.calls = calls; fn.opts = opts; return fn; }
+  return new Promise((res, rej) => { const txt = next.text; let i = 0; const step = () => { if (o.signal && o.signal.aborted && !next.ignoreAbort) return rej({ code: 'cancelled' }); /* r2.3.4: ignoreAbort = a platform that delivers a reply after Stop */ i = Math.min(txt.length, i + 1 + Math.floor(Math.random() * 60)); try { o.onText && o.onText({ text: txt.slice(0, i), delta: '' }); } catch (e) {} if (o.signal && o.signal.aborted && !next.ignoreAbort) return rej({ code: 'cancelled' }); if (i < txt.length) setTimeout(step, 0); else res(Object.assign({ text: txt, truncated: false }, next.applied ? { modelApplied: 'claude-x', modelTierApplied: 'default' } : {})); }; if (next.hold) gate(next.hold).then(() => setTimeout(step, 0)); else setTimeout(step, 0); }); }; /* r2.3.4: hold = the reply waits until the test releases it */
+  fn.calls = calls; fn.opts = opts; fn.release = (n) => gate(n).release(); return fn; }
 async function makeWin(html, o = {}) {
   const vc = new VirtualConsole(); vc.on('jsdomError', (e) => { if (!/Not implemented/.test(String(e))) (o.errors || []).push(String(e)); });
-  const db = o.db || fakeDB(); const sample = fakeSample((o.script || []).slice()); /* r2.0.14: copy the script; the shared array was used up by the first suite run, so every later mutant failed the first flow test (A-02) for the wrong reason */
+  const db = o.db || fakeDB(); const sample = o.sample || fakeSample((o.script || []).slice()); /* r2.0.14: copy the script; the shared array was used up by the first suite run, so every later mutant failed the first flow test (A-02) for the wrong reason */
   const dom = new JSDOM(html, Object.assign({ url: 'https://hi.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc }, o.quota ? { storageQuota: o.quota } : {}, { beforeParse(w) {
     w.scrollTo = () => {}; w.Element.prototype.picSrc = function () { return this.getAttribute('data-pic') || this.getAttribute('src') || ''; }; /* r2.2.6: which picture an <img> shows (the loader keeps the name in data-pic) */ w.addEventListener('unhandledrejection', (e) => { (o.errors || []).push('unhandled: ' + String(e.reason && (e.reason.stack || e.reason)).slice(0, 300)); }); /* r2.2: a crash inside an async turn is reported, not a silent time-out */ if (o.noLS) Object.defineProperty(w, 'localStorage', { get() { throw new Error('no storage'); } }); else { w.localStorage.setItem('hi:adult', '1'); if (o.ls) for (const [k, v] of Object.entries(o.ls)) w.localStorage.setItem(k, v); }
     const caps = { sample, db: db.api, user: { id: async () => 'u1' }, downloads: { save: async () => {} } }; w.claude = { use: async (n) => (o.caps === false ? null : caps[n] || null) };
@@ -36,6 +36,40 @@ function stateWith(E, o = {}) { const S = E.fresh(1); S.clock.day = o.day || 14;
 const SEXP = '{airi} "Yes. Like that." Her nipples harden under his mouth; she is naked now, moaning, and his cock aches.';
 const ACTB = ['@HEAT 2', '@WILL airi yes "Yes. Like that."', '@ACT yash,airi A undress']; /* r2.0.15 (A-05): her yes quotes her shown words */
 
+/* ---------- r2.3.4 (F7, M1 A3): replay a recording with no model call ---------- */
+const ENV_CARDS = ['Newer game elsewhere', 'Some pages are missing', 'Not saved on this device']; /* cards that depend on another device or the storage, not on the story: a replay has neither, so they are skipped and noted; a state they changed still shows in the fingerprints */
+async function replayRec(html, rec, o = {}) {
+  const model = rec.steps.filter((x) => x.m); let mi = 0, lateRelease = null;
+  const sample = (input, opts) => { const st = model[mi++]; if (!st) return Promise.reject({ code: 'replay_end' });
+    if (st.err === 'cancelled') return new Promise((_, rej) => { const f = () => rej({ code: 'cancelled' }); if (!opts.signal) return; if (opts.signal.aborted) return f(); opts.signal.addEventListener('abort', f); });
+    if (st.err) return Promise.reject({ code: st.err, text: st.t });
+    const go = () => { try { if (opts.onText) opts.onText({ text: st.t, delta: '' }); } catch (e) {} return { text: st.t, truncated: !!st.tr }; };
+    if (st.late) return new Promise((res) => { lateRelease = () => res(go()); });
+    return new Promise((res) => setTimeout(() => res(go()), 0)); };
+  sample.calls = []; sample.release = () => {};
+  const W = o.win || await makeWin(html, Object.assign({ sample, ls: { 'hi:rec:on': '1' } }, o.db ? { db: o.db } : {}));
+  await W.IO.init(); const { UI, E } = W; const d = W.w.document;
+  const quiet = async (ms = 6000) => { await sleep(10); const end = Date.now() + ms; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('replay: a turn never finished'); await sleep(5); } await sleep(30); };
+  const S0 = E.load(JSON.parse(JSON.stringify(rec.start))); UI.S = S0; UI.REC.begin(S0, 'replay'); UI.render();
+  const acts = rec.steps.filter((x) => x.a); const log = [];
+  for (let i = 0; i < acts.length; i++) { const st = acts[i], x = st.x || [], nx = acts[i + 1]; log.push(st.a);
+    switch (st.a) {
+      case 'choose': UI.choose(x[0]); break; case 'typed': UI.sendTyped(x[0]); break; case 'picks': UI.pickMany(x[0]); break;
+      case 'next': UI.next(); break; case 'nextDay': UI.nextDay(); break; case 'arcContinue': UI.arcContinue(x[0]); break;
+      case 'montage': UI.montageGo(E.montagePlan(UI.S), x[0]); break; case 'showMap': UI.showMap(); break; case 'map': UI.mapOp(x[0]); break;
+      case 'mapUndo': UI.mapUndoLast(); break; case 'talkTo': UI.talkTo(x[0], x[1]); break; case 'back': UI.back(); break; case 'restoreTo': UI.restoreTo(x[0]); break;
+      case 'stop': UI.stopTurn(); if (lateRelease) { lateRelease(); lateRelease = null; } break;
+      case 'chat': UI.sendChat(x[0], x[1]); break; case 'chatReply': UI.chatReply(x[0], x[1]); break;
+      case 'set': UI.setOpt(x[0], x[1]); break; case 'pace': UI.setPace(x[0]); break; case 'held': UI.holdScene(x[0]); break; case 'runTurn': UI.runTurn(x[0], x[1]); break;
+      case 'card': { const envCard = ENV_CARDS.includes(x[0]); const end = Date.now() + (envCard ? 400 : 4000); let b; while (!(b = [...d.querySelectorAll('.cardov')].filter((c) => c.getAttribute('aria-label') === x[0]).flatMap((c) => [...c.querySelectorAll('button')]).find((y) => y.textContent === x[1]))) { if (Date.now() > end) { if (envCard) { log.push('skipped:' + x[0]); b = null; break; } return { ok: false, why: 'card not shown: ' + x[0] + ' / ' + x[1], at: i, log, W }; } await sleep(5); } if (b) b.click(); break; }
+      case 'title': await UI.title(); break; case 'reload': await UI.cont(rec.slot); break;
+      default: return { ok: false, why: 'unknown action ' + st.a, at: i, log, W }; }
+    if (nx && nx.a === 'stop') { const end = Date.now() + 3000; while (!UI.busy && Date.now() < end) await sleep(5); await sleep(20); } else await quiet(); }
+  const want = rec.steps.filter((x) => x.h).map((x) => x.h), got = ((UI.REC.rec || {}).steps || []).filter((x) => x.h).map((x) => x.h);
+  let diffAt = -1; for (let i = 0; i < Math.max(want.length, got.length); i++) if (want[i] !== got[i]) { diffAt = i; break; }
+  return { ok: diffAt < 0 && mi === model.length, diffAt, want: want.length, got: got.length, replies: model.length, used: mi, log, W };
+}
+if (args[0] === '--replay') { (async () => { const rec = JSON.parse(fs.readFileSync(args[1], 'utf8')); const r = await replayRec(fs.readFileSync(args[2], 'utf8'), rec); console.log(JSON.stringify({ ok: r.ok, why: r.why, checkpoints: [r.want, r.got], firstDifference: r.diffAt, replies: [r.used, r.replies], actions: r.log.length }, null, 1)); process.exit(r.ok ? 0 : 1); })(); }
 /* ---------- tests ---------- */
 const T = [];
 const t = (id, fn, flow) => T.push({ id, fn, flow });
@@ -1562,7 +1596,168 @@ t('H24-N1 whose number a line is about comes from the number itself ("Hiro\'s nu
     ['She types Hiro\'s number into your phone.', 'quiet', ['airi', 'hiro']], ['She types her number into your phone.', 'granted', ['airi']], ['{airi} I typed my number into your phone.', 'granted', ['airi', 'hiro']], ['{airi} *types her number into your phone*', 'granted', ['airi', 'mio']], ['{airi} "Hiro typed a number into your phone."', 'quiet', ['airi', 'hiro']], ['{hiro} "I typed a number into your phone."', 'quiet', ['airi', 'hiro']]]) {
     const S = st(here, mk); const r = E.applyReply(S, E.parseReply(txt + '\n===\n@HEAT 0\n@CLOCK 13:20\n===\nMENU beat\n1. [Slice] Read the notice'), 'scene'); ok(r.ok, 'accepted: ' + txt); const u = (r.unkept || []).filter((x) => x.k === 'num' && x.w === 'airi'); const was = E.hasContact(S, 'airi') ? 'granted' : u.length ? 'notice' : 'quiet';
     ok(was === want, txt + (mk ? ' (Mio has hers)' : '') + ' → Airi ' + was + ', wanted ' + want); } });
+/* r2.3.4 (M1 A2, F6): a reply proves it belongs to the open game and its generation before it changes anything. */
+const until25 = async (f, ms = 3000) => { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) throw new QAFail('timed out waiting'); await sleep(5); } };
+const prose25 = (S) => S.log.filter((e) => e.prose).map((e) => e.prose).join(' | ');
+t('H25-F6a Stop wins even if the platform still delivers the reply: nothing changes, and the next turn plays normally', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.set.motion = false; W.UI.S = S; W.UI.render(); const min0 = S.clock.min;
+  const job = W.UI.runTurn('scene', { choice: 'Wait' }); await until25(() => W.w.document.querySelector('.wstop')); W.w.document.querySelector('.wstop').click(); ok(!W.UI.busy, 'Stop frees the game at once');
+  W.sample.release('late'); await job; await sleep(60); ok(!/LATE PAGE/.test(prose25(S)) && S.clock.min === min0, 'the late reply changed nothing: ' + prose25(S) + ' clock ' + S.clock.min);
+  await W.UI.runTurn('scene', { choice: 'Wait' }); await settle(W); ok(/NEXT PAGE/.test(prose25(S)), 'normal play continues: ' + prose25(S)); },
+  { script: [{ text: R('LATE PAGE.'), hold: 'late', ignoreAbort: true }, { text: R('NEXT PAGE.') }] });
+t('H25-F6b a reply written for slot 1 never lands in the game opened from slot 2 (or back in slot 1\'s saved copy)', async (W) => { await W.IO.init(); const B = stateWith(W.E); B.slot = 2; B.seed = 'game-B'; B.set.motion = false; B.flow = 'menu'; B.log = [{ n: 0, d: 14, kind: 'scene', prose: 'Game B page.', menu: { kind: 'beat', opts: [{ k: '1', text: '[Heart] Stay' }], extra: [] } }]; W.IO.deviceSave(B); /* a full game with an open scene: a stale reply would land */
+  const A = stateWith(W.E); A.seed = 'game-A'; A.set.motion = false; W.UI.S = A; W.UI.render(); const job = W.UI.runTurn('scene', { choice: 'Wait' }); await until25(() => W.sample.calls.length === 1);
+  await W.UI.cont(2); ok(W.UI.S.seed === 'game-B', 'slot 2 open'); W.sample.release('late'); await job; await sleep(60);
+  ok(prose25(W.UI.S) === 'Game B page.', 'game B untouched: ' + prose25(W.UI.S)); ok(!/LATE PAGE/.test(prose25(A)), 'game A not written either: ' + prose25(A)); const dv = JSON.parse(W.w.localStorage.getItem('hi:r1:s1')); ok(!/LATE PAGE/.test(JSON.stringify(dv.log)), 'slot 1 on the device holds no late page');
+  ok(!W.UI.busy && !W.UI.chatBusy, 'not left busy'); }, { script: [{ text: R('LATE PAGE.'), hold: 'late', ignoreAbort: true }] });
+t('H25-F6f a stale request that fails afterwards never touches the next game: its turn keeps writing and lands', async (W) => { await W.IO.init(); const B = stateWith(W.E); B.slot = 2; B.seed = 'game-B'; B.set.motion = false; W.IO.deviceSave(B);
+  const A = stateWith(W.E); A.set.motion = false; W.UI.S = A; W.UI.render(); const job = W.UI.runTurn('scene', { choice: 'Wait' }); await until25(() => W.sample.calls.length === 1); await W.UI.cont(2);
+  const jb = W.UI.runTurn('scene', { choice: 'Wait' }); await until25(() => W.sample.calls.length === 2); W.sample.release('late'); await job; await sleep(40); ok(W.UI.busy, 'B\'s turn is still being written after A\'s stale failure');
+  W.sample.release('b'); await jb; await settle(W); ok(/B PAGE/.test(prose25(W.UI.S)) && !/LATE PAGE/.test(prose25(W.UI.S)), 'B\'s turn lands, nothing of A: ' + prose25(W.UI.S)); }, { script: [{ text: R('LATE PAGE.'), hold: 'late' }, { text: R('B PAGE.'), hold: 'b' }] });
+t('H25-F6c a rewind while a turn is being written: the late reply does not land on the rewound game', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.set.motion = false; W.UI.S = S; W.UI.render();
+  await W.UI.runTurn('scene', { choice: 'Wait' }); await settle(W); const i = S.log.findIndex((e) => /FIRST PAGE/.test(e.prose || '')); ok(i >= 0 && W.E.undoPoints(S).includes(i), 'an undo point at the first page');
+  const job = W.UI.runTurn('scene', { choice: 'Wait' }); await until25(() => W.sample.calls.length === 2); W.UI.restoreTo(i); W.sample.release('late'); await job; await sleep(60);
+  ok(!/LATE PAGE/.test(prose25(W.UI.S)) && W.UI.S.log.length === i + 1, 'the rewound game holds only what was kept: ' + prose25(W.UI.S)); ok(!W.UI.busy, 'not left busy'); },
+  { script: [{ text: R('FIRST PAGE.') }, { text: R('LATE PAGE.'), hold: 'late' }] });
+t('H25-F6d a turn applied but still waiting for its safety check is taken back when the player leaves: nothing of it survives', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.yash.knack = 'heart'; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id); S.set.motion = false; W.UI.S = S; W.UI.render();
+  const led0 = S.ledger.length, heat0 = S.scene.heat, n0 = S.log.length; const job = W.UI.runTurn('scene', { choice: 'Stay' }); await until25(() => W.sample.calls.some((c) => /^SAFETY READER/.test(c)));
+  ok(S.ledger.length > led0 || S.scene.heat !== heat0, 'control: the turn was applied before the check: ledger ' + S.ledger.length + ' heat ' + S.scene.heat);
+  await W.UI.title(); W.sample.release('reader'); await job; await sleep(60); ok(S.ledger.length === led0 && S.scene.heat === heat0 && S.log.length === n0, 'taken back: ledger ' + S.ledger.length + ' heat ' + S.scene.heat + ' log ' + S.log.length); ok(S.pending && S.pending.kind === 'scene', 'the choice is kept to write again'); },
+  { script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay' }, { reader: true, hold: 'reader', text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no' }] });
+t('H25-F6e a text reply for a game that is no longer open changes nothing; the phone works afterwards', async (W) => { await W.IO.init(); const B = stateWith(W.E); B.slot = 2; B.seed = 'game-B'; B.clock.min = 900; W.IO.deviceSave(B);
+  const A = stateWith(W.E); A.clock.min = 900; W.UI.S = A; W.UI.render(); W.E.chatThread(A, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Busy tonight?' }); const n0 = W.E.chatThread(A, 'airi').m.length;
+  const job = W.UI.chatReply('airi', 'reply'); await until25(() => W.sample.calls.length === 1); await W.UI.cont(2); W.sample.release('late'); await job; await sleep(60);
+  ok(W.E.chatThread(A, 'airi').m.length === n0, 'the old game got no bubble'); ok(!JSON.stringify(W.UI.S.chats || {}).includes('Late text'), 'the open game got none'); ok(!W.UI.chatBusy, 'the phone is free'); },
+  { script: [{ text: CH('Late text.'), hold: 'late' }] });
+/* r2.3.4 (M1 A3, F7): a recorded run replays exactly with no model call; a changed reply is caught at its step. */
+const recSession = async (W) => { await W.IO.init(); const { UI, E } = W; const d = W.w.document; const quiet = async () => { await sleep(10); const end = Date.now() + 5000; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('session turn hung'); await sleep(5); } await sleep(30); };
+  const S = stateWith(E); S.yash.knack = 'heart'; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id); S.set.motion = false; S.clock.min = 900; UI.S = S; UI.render(); UI.REC.setOn(true);
+  UI.choose({ k: '1', text: '[Heart] Stay with her' }); await quiet(); UI.choose({ k: '2', text: '[Wit] Make her laugh' }); await quiet();
+  E.chatThread(UI.S, 'airi'); UI.sendChat('airi', 'Thanks for today.'); await quiet();
+  UI.choose({ k: '1', text: '[Heart] Stay with her' }); await sleep(30); UI.stopTurn(); W.sample.release('late'); await quiet();
+  UI.choose({ k: '1', text: '[Heart] Stay with her' }); await quiet(); const pts = E.undoPoints(UI.S); UI.restoreTo(pts[pts.length - 2]); await quiet();
+  UI.sendTyped('Pause'); await sleep(20); [...d.querySelectorAll('.cardov button')].find((b) => b.textContent === 'Back to the story').click(); await quiet();
+  UI.choose({ k: '2', text: '[Wit] Make her laugh' }); await quiet(); await UI.title(); await UI.cont(1); await quiet(); UI.choose({ k: '1', text: '[Heart] Stay with her' }); await quiet();
+  return JSON.parse(JSON.stringify(UI.REC.rec)); };
+const SESSION = [{ text: R('PAGE ONE.') }, { text: R('PAGE TWO.') }, { text: CH('Anytime.') }, { text: R('LATE PAGE.'), hold: 'late', ignoreAbort: true }, { text: R('PAGE FOUR.') }, { text: R('PAGE FIVE.') }, { text: R('PAGE SIX.') }];
+t('H26-F7a a recorded run (choices, a text, a stop with a late reply, a rewind, a card, the title and a reload) replays exactly with no model call', async (W) => { const rec = await recSession(W);
+  ok(rec.start && rec.steps.filter((x) => x.a).length >= 10 && rec.steps.filter((x) => x.m).length === 7, 'recorded: ' + rec.steps.filter((x) => x.a).map((x) => x.a).join(',') + ' / ' + rec.steps.filter((x) => x.m).length + ' replies');
+  ok(rec.steps.some((x) => x.m && x.late) && rec.steps.some((x) => x.a === 'card') && rec.steps.some((x) => x.a === 'reload'), 'the late reply, the card and the reload are in the recording: ' + JSON.stringify(rec.steps.map((x) => x.a || (x.m ? 'm' + (x.late ? 'L' : '') + (x.err ? '!' + x.err : '') : 'h'))));
+  const r = await replayRec(W.html, rec); try { ok(r.ok, 'replay matches: checkpoints ' + r.want + '/' + r.got + ' first difference ' + r.diffAt + ' replies ' + r.used + '/' + r.replies + ' ' + (r.why || '') + ' ' + r.log.join(','));
+    const proseA = W.UI.S.log.filter((e) => e.prose).map((e) => e.prose).join('|'), proseB = r.W.UI.S.log.filter((e) => e.prose).map((e) => e.prose).join('|'); ok(proseA === proseB && !/LATE PAGE/.test(proseB), 'the same pages: ' + proseB);
+    ok(r.W.sample.calls.length === 0, 'no model call'); } finally { r.W.w.close(); } }, { script: SESSION });
+t('H26-F7b a changed reply is caught at the step it changes; the recording is kept packed on the device and survives a reload', async (W) => { const rec = await recSession(W);
+  const t2 = JSON.parse(JSON.stringify(rec)); const m = t2.steps.filter((x) => x.m)[1]; m.t = m.t.replace('PAGE TWO.', 'A DIFFERENT PAGE.');
+  const r = await replayRec(W.html, t2); try { ok(!r.ok && r.diffAt > 0 && r.diffAt < r.want, 'caught at checkpoint ' + r.diffAt + ' of ' + r.want); } finally { r.W.w.close(); }
+  const raw = W.w.localStorage.getItem('hi:rec:s1'); ok(raw && raw.startsWith('\u0002hz1'), 'stored packed'); const B = await makeWin(W.html, { db: W.db, ls: { 'hi:rec:s1': raw, 'hi:rec:on': '1' } }); try { await B.IO.init(); const back = B.UI.REC.read(1); ok(back && back.steps.length === rec.steps.length && back.seed === rec.seed, 'read back whole after a reload'); } finally { B.w.close(); } }, { script: SESSION });
+t('H26-F7c the recorder is off unless turned on, and never costs the save: when it would not fit it stops and says so; the game still saves', async (W) => { await W.IO.init(); const { UI, E } = W; const S = stateWith(E); S.set.motion = false; UI.S = S; UI.render();
+  ok(!UI.REC.on && !UI.REC.rec, 'off by default'); UI.REC.setOn(true); ok(UI.REC.rec && UI.REC.rec.start, 'begins at once when turned on');
+  W.w.localStorage.setItem('hi:pad', 'x'.repeat(2.3e6)); UI.choose({ k: '1', text: '[Heart] Stay with her' }); await settle(W); await sleep(40);
+  ok(!UI.REC.on && UI.REC.why === 'full', 'stopped and says why (Menu): ' + UI.REC.on + ' ' + UI.REC.why); const dv = W.w.localStorage.getItem('hi:r1:s1'); ok(dv && /PAGE ONE/.test(dv.startsWith('\u0002') ? W.IO.unlz(dv.slice(4)) : dv), 'the game itself was saved'); }, { script: [{ text: R('PAGE ONE.') }] });
+/* r2.3.4 (M1 A5): a payment, a place, a plan or a quest step the page shows but the game refuses is said, recorded and told to the writer. */
+t('H27-A5 refused payments, closed places, unagreed plans and out-of-order quest steps are never silent; the valid versions say nothing', ({ E }) => {
+  const run = (prose, lines, prep) => { const S = stateWith(E); S.scene.place = 'PL-TAM-CAFE'; S.clock.min = 1290; S.yash.purse = 300; if (prep) prep(S); const r = E.applyReply(S, E.parseReply(R(prose, lines)), 'scene'); ok(r.ok, 'accepted: ' + prose + ' ' + JSON.stringify(r.fails)); S.log.push({ n: 0, d: 14, kind: 'scene', prose, unk: r.unkept }); return { S, r, u: (r.unkept || []).filter((x) => x.k !== 'num' && x.k !== 'home'), line: E.unkeptLine(S) }; };
+  { const { S, u, line } = run('You pay for both dinners.', ['@SPEND 2400']); ok(u.length === 1 && u[0].k === 'spend' && u[0].yen === 2400 && S.yash.purse === 300, 'payment refused, said: ' + JSON.stringify(u)); ok(/¥2400 payment: Yash has only ¥300/.test(line), 'the writer is told: ' + line); }
+  { const { S, u } = run('You pay for the tea.', ['@SPEND 200']); ok(!u.length && S.yash.purse === 100, 'an affordable payment is quiet and paid'); }
+  { const { S, u, line } = run('You both head for the set-meal shop.', ['@PLACE PL-EATERY'], (S) => { S.clock.min = 1380; }); const open = E.placeOpen('PL-EATERY', S.clock.day, S.clock.min); ok(!open, 'control: the shop is closed at 23:00'); ok(u.length === 1 && u[0].k === 'place' && u[0].code === 'PL-EATERY' && S.scene.place === 'PL-TAM-CAFE', 'closed place said: ' + JSON.stringify(u)); ok(/is closed now, so the scene stayed at/.test(line), 'told: ' + line); }
+  { const { S, u, line } = run('{airi} "Hm. We\'ll see."', ['@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."']); ok(!S.plans.length && u.length === 1 && u[0].k === 'plan' && u[0].w === 'airi', 'a plan not in her words is said: ' + JSON.stringify(u)); ok(/no plan was recorded/.test(line), 'told: ' + line); }
+  { const { S, u } = run('{airi} "Tomorrow evening at the library, then."', ['@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."']); ok(S.plans.length === 1 && !u.length, 'an agreed plan is kept and quiet: ' + JSON.stringify(u) + ' ' + S.plans.length); ok(/^p\d+-\d+$/.test(S.plans[0].id), 'its id holds no clock time: ' + S.plans[0].id); }
+  { const { S, u, line } = run('You read the letter again.', ['@QUEST Q-YASH-PERM 3'], (S) => { S.quests = {}; }); ok(!(S.quests['Q-YASH-PERM'] > 0) && u.length === 1 && u[0].k === 'quest', 'an out-of-order step is said: ' + JSON.stringify(u)); ok(/Q-YASH-PERM step 3: not recorded/.test(line), 'told: ' + line); } });
+/* r2.3.4 (M1 A6): the opening through Day 3, played through the real screen with the recorder on, with a reload, an Undo, a Stop the platform
+   ignores, a slot switch, a failed cloud write and a conflict from another device on the way; what the reader shows is checked at every stop;
+   the cloud ends whole; the recording replays exactly. */
+function simWriter() { const calls = []; const RR = (p, l = [], m = 'MENU beat\n1. [Heart] Stay\n2. [Wit] Joke') => `${p}\n===\n${['@HEAT 0', ...l].join('\n')}\n===\n${m}`; let t = 0;
+  const fn = (input, o) => { calls.push(input); const kind = /This is a HUB/.test(input) ? 'hub' : /Write ◇ INTERLUDE/.test(input) ? 'interlude' : 'scene'; const ev = (input.match(/EVENT (A-\w+)/) || [])[1]; let txt;
+    if (kind === 'hub') txt = RR('Evening settles over Hongo. {raghav} "Eat?"', ['@CLOCK 17:20'], 'MENU hub\n1. [Slice] Raghav\'s welcome dinner {go:PL-NISHI}\n2. [Hands] Cook on the one-burner {go:PL-RES-KITCH}\n3. [Story] Walk Yanaka at dusk {go:PL-YANAKA}\n4. [Slice] Call home {go:PL-RES-304}');
+    else if (kind === 'interlude') txt = '◇ INTERLUDE — Airi, night\nShe turned the pendant over.\n===\n@MEM who=airi "She thought about the dabba"\n===\nMENU open';
+    else if (ev === 'A-00' && !/Knack chosen|Check each|Reread|Rehearse|Close the folder/.test(input.split('PLAYER')[1] || '')) txt = RR('The train hums.', ['@CLOCK 07:40'], 'MENU fork');
+    else if (ev === 'A-04') txt = RR('{airi} "Let me walk you."', ['@CLOCK 15:30', '@MOVE airi T +1 beh=walk "let her walk him"', '@MOVE airi D +1 beh=dabba "the dabba"', '@END scene'], 'MENU open');
+    else txt = RR('Something happens, page ' + (t++) + '. {yash} "Arre."', ['@CLOCK ' + (['08:30', '13:30', '19:30', '10:00', '15:00'][t % 5]), '@MEM who=yash "a thing happened"', '@END scene'], 'MENU open');
+    return new Promise((res) => setTimeout(() => { try { if (o.onText) o.onText({ text: txt }); } catch (e) {} res({ text: txt }); }, 15)); }; /* ignores Stop, like a platform that delivers anyway */
+  fn.calls = calls; fn.release = () => {}; return fn; }
+const norm28 = (x) => String(x || '').replace(/\{[^}]*\}/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+t('H28-A6 Days 1–3 through the real screen: reload, Undo, Stop, slot switch, failed cloud write and a conflict on the way; the screen matches the story; the cloud ends whole; the recording replays exactly', async (W) => {
+  const db = fakeDB(); const A = await makeWin(W.html, { db, sample: simWriter(), ls: { 'hi:rec:on': '1' } }); const { UI, IO, E } = A; const d = A.w.document; const done = []; const seen = { checks: 0, bad: [] };
+  try { await IO.init(); const B2 = E.fresh(2); B2.seed = 'slot-two'; B2.log = [{ n: 0, d: 1, kind: 'scene', prose: 'Slot two page.' }]; IO.deviceSave(B2);
+    const quiet = async () => { await sleep(10); const end = Date.now() + 6000; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('a turn hung'); await sleep(5); } await sleep(40); };
+    const look = () => { const vt = d.querySelector('.vn .vbox .vtext'); const lp = [...UI.S.log].reverse().find((e) => e.prose); if (!vt || !lp || !norm28(vt.textContent)) return; seen.checks++; if (!norm28(lp.prose).includes(norm28(vt.textContent).slice(0, 60))) seen.bad.push(vt.textContent.slice(0, 60) + ' ≠ ' + lp.prose.slice(0, 60)); };
+    await UI.start(1, { voice: '2p', burn: 'Standard' }); await quiet(); d.querySelectorAll('#menu .opt')[2].click(); await quiet();
+    for (let step = 0; step < 160 && UI.S.clock.day < 3; step++) { const S0 = UI.S;
+      const cd = d.querySelector('.cardov'); if (cd) { const lbl = cd.getAttribute('aria-label'); const b = [...cd.querySelectorAll('button')].find((x) => /Keep this one|Not now|OK|Back to the story/.test(x.textContent)) || cd.querySelector('button'); done.push('card:' + lbl); b.click(); await quiet(); continue; }
+      if (S0.mapOn) { UI.mapOp(S0.scene.place !== 'PL-RES-304' ? ['go', 'PL-RES-304'] : (E.mapAct(E.load(JSON.parse(JSON.stringify(S0))), 'sleep').ok ? ['act', 'sleep'] : ['act', 'wait'])); await quiet(); continue; }
+      const m = d.querySelector('#menu'); const prim = m.querySelector('button.primary'); if (prim) { look(); prim.click(); await quiet(); continue; }
+      const o = m.querySelector('.opt'); if (!o) break; look();
+      if (!done.includes('reload') && (S0.scene.open || S0.scene.kind === 'hub')) { done.push('reload'); await UI.title(); await UI.cont(1); await quiet(); const nb = [...d.querySelectorAll('.cardov button')].find((x) => /Not now/.test(x.textContent)); if (nb) nb.click(); await quiet(); ok(d.querySelector('#menu .opt'), 'after a reload the choices are back'); continue; }
+      if (!done.includes('undo') && done.includes('reload') && E.undoPoints(S0).length >= 2) { done.push('undo'); const n0 = S0.log.length; UI.back(); await quiet(); ok(UI.S.log.length < n0 && d.querySelector('#menu .opt'), 'Undo went back to a choice'); continue; }
+      if (!done.includes('stop') && done.includes('undo')) { done.push('stop'); const n0 = UI.S.log.filter((e) => e.prose).length, c0 = JSON.stringify(UI.S.clock); o.click(); await sleep(2); ok(UI.busy, 'a reply is on its way'); UI.stopTurn(); await sleep(80); ok(UI.S.log.filter((e) => e.prose).length === n0 && JSON.stringify(UI.S.clock) === c0, 'Stop: the late reply changed nothing'); continue; }
+      if (!done.includes('slot') && done.includes('stop')) { done.push('slot'); await UI.title(); await UI.cont(2); ok(UI.S.seed === 'slot-two', 'slot 2 opens'); await UI.title(); await UI.cont(1); await quiet(); const nb = [...d.querySelectorAll('.cardov button')].find((x) => /Not now/.test(x.textContent)); if (nb) nb.click(); await quiet(); continue; }
+      if (!done.includes('cloudfail') && done.includes('slot')) { done.push('cloudfail'); db.st.failOn = (p) => /s1-head$/.test(p); }
+      if (!done.includes('conflict') && done.includes('cloudfail') && !db.st.failOn) { done.push('conflict'); const B = await makeWin(W.html, { db }); try { await B.IO.init(); const T = await B.IO.loadSlot(1); T.log.push({ n: T.log.length, d: T.clock.day, kind: 'note', text: 'Another device.' }); B.IO.markDirty(1, T.log.length - 1); ok((await B.IO.cloudSave(T)).ok, 'another device saved'); } finally { B.w.close(); } }
+      o.click(); await quiet(); }
+    const S = UI.S; ok(S.clock.day >= 3, 'reached Day ' + S.clock.day); for (const e of ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']) ok(S.eventsDone.includes(e), e + ' played'); ok(S.rel.airi.met, 'Airi met');
+    for (const k of ['reload', 'undo', 'stop', 'slot', 'cloudfail', 'conflict']) ok(done.includes(k), 'journey point reached: ' + k + ' (' + done.join(',') + ')'); ok(done.includes('card:Newer game elsewhere'), 'the conflict card was met and answered: ' + done.join(','));
+    ok(seen.checks >= 10 && !seen.bad.length, 'the reader showed the latest turn at every stop: ' + seen.checks + ' checks, wrong: ' + JSON.stringify(seen.bad.slice(0, 2)));
+    IO.markDirty(1, 0); const sv = await IO.cloudSave(S); ok(sv.ok, 'a final save: ' + sv.reason); const C = await makeWin(W.html, { db }); try { await C.IO.init(); const L = await C.IO.loadSlot(1); ok(L.seed === S.seed && JSON.stringify(L.log.map((e) => e.prose || e.text || '')) === JSON.stringify(S.log.map((e) => e.prose || e.text || '')) && !L.meta.logGap && !L.meta.logCut, 'a fresh device reads the same whole story: ' + L.log.length + '/' + S.log.length); } finally { C.w.close(); }
+    const rec = JSON.parse(JSON.stringify(UI.REC.rec)); ok(rec.slot === 1 && rec.steps.filter((x) => x.a).length > 20, 'recorded ' + rec.steps.filter((x) => x.a).length + ' actions');
+    const r = await replayRec(W.html, rec); try { ok(r.ok, 'the recording replays exactly: checkpoints ' + r.want + '/' + r.got + ' first difference ' + r.diffAt + ' replies ' + r.used + '/' + r.replies + ' ' + (r.why || '') + ' | ' + r.log.slice(-6).join(',')); ok(r.W.UI.S.clock.day === S.clock.day && JSON.stringify(r.W.UI.S.eventsDone) === JSON.stringify(S.eventsDone), 'the replay ends on the same day and events'); } finally { r.W.w.close(); }
+  } finally { A.w.close(); } });
+/* r2.3.4 (M1 A7): a later day with memories and plans: a plan made and another called off, a payment, a refused payment, a quest step, travel
+   with a fare, through Undo, a reload, a Stop and a failed cloud write; the Journal, the status line and the state agree; the cloud ends whole; it replays. */
+const A7 = (p, l = [], m = 'MENU beat\n1. [Heart] Stay\n2. [Wit] Joke') => `${p}\n===\n${['@HEAT 0', ...l].join('\n')}\n===\n${m}`;
+const A7R1 = A7('{airi} "Tomorrow evening at the library, then." You buy two coffees and read her the MEXT rule about outside work.', ['@CLOCK 15:20', '@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."', '@SPEND 400', '@QUEST Q-YASH-PERM 1']);
+t('H29-A7 a later day: a plan made and one called off, payments (one refused, said), a quest step and a paid journey, through Undo, a reload, a Stop and a failed cloud write; screen, state and cloud agree; it replays', async (W) => {
+  const db = fakeDB(); const A = await makeWin(W.html, { db, ls: { 'hi:rec:on': '1' }, script: [{ text: A7R1 }, { text: A7R1 }, { text: A7('{airi} "Sorry, I have to cancel tonight\'s study."', ['@CLOCK 15:40', '@UNPLAN airi "Sorry, I have to cancel tonight\'s study."']) }, { text: A7('You offer to pay for everyone\'s dinner for a month.', ['@CLOCK 15:50', '@SPEND 99999']), hold: 'late', ignoreAbort: true }, { text: A7('You offer to pay for everyone\'s dinner for a month.', ['@CLOCK 15:50', '@SPEND 99999']) }, { text: A7('She waves and heads off.', ['@CLOCK 16:00', '@END scene'], 'MENU open') }] });
+  const { UI, IO, E } = A; const d = A.w.document; const quiet = async () => { await sleep(10); const end = Date.now() + 6000; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('a turn hung'); await sleep(5); } await sleep(40); };
+  try { await IO.init(); const S = stateWith(E); Object.assign(S.scene, { place: 'PL-LIB', here: ['airi'] }); S.clock.min = 900; S.yash.purse = 3000; S.quests = {}; S.set.motion = false; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id);
+    S.plans.push({ id: 'p0-0', day: 14, slot: 'E', who: 'airi', where: 'PL-LIB', what: 'Study at the library tonight', notice: false }); for (let i = 0; i < 6; i++) S.mem.push({ id: 'm' + i, d: 3 + i, scene: i, text: 'An earlier day with Airi, number ' + i, who: ['yash', 'airi'], thread: null });
+    S.flow = 'menu'; S.log.push({ n: 0, d: 14, min: 900, kind: 'scene', choice: 'Sit down', prose: 'You sit across from her in the library.', menu: { kind: 'beat', opts: [{ k: '1', text: '[Heart] Stay' }], extra: [] }, snap: E.snapshot(S) }); E.packUndo(S);
+    UI.S = S; UI.render(); IO.markDirty(1, 0); UI.REC.setOn(true); const opt = { k: '1', text: '[Heart] Stay' };
+    UI.choose(opt); await quiet(); ok(S.plans.length === 2 && S.yash.purse === 2600 && S.quests['Q-YASH-PERM'] === 1, 'turn 1 kept: plan, payment, quest step: ' + S.plans.length + ' ¥' + S.yash.purse + ' q' + S.quests['Q-YASH-PERM']);
+    UI.journalSheet(); ok(/Tomorrow evening at the library/.test(d.querySelector('.sheet').textContent), 'the Journal shows the new plan'); A.UI.closeCard && 0;
+    UI.back(); await quiet(); ok(UI.S.plans.length === 1 && UI.S.yash.purse === 3000 && !(UI.S.quests['Q-YASH-PERM'] > 0), 'Undo takes back the plan, the payment and the step: ' + UI.S.plans.length + ' ¥' + UI.S.yash.purse);
+    UI.choose(opt); await quiet(); ok(UI.S.plans.length === 2 && UI.S.yash.purse === 2600, 'played again');
+    UI.choose(opt); await quiet(); ok(UI.S.plans.length === 1 && UI.S.plans[0].day === 15 && (UI.S.planLog || []).some((p) => /called off/.test(p.out || p.status || JSON.stringify(p))), 'the old plan is called off and logged: ' + JSON.stringify(UI.S.planLog));
+    await UI.title(); await UI.cont(1); await quiet(); { const nb = [...d.querySelectorAll('.cardov button')].find((x) => /Not now/.test(x.textContent)); if (nb) nb.click(); await quiet(); }
+    ok(UI.S.plans.length === 1 && UI.S.yash.purse === 2600 && UI.S.quests['Q-YASH-PERM'] === 1, 'after a reload: plan, purse and quest as they were');
+    const n0 = UI.S.log.filter((e) => e.prose).length; UI.choose(opt); await sleep(2); UI.stopTurn(); A.sample.release('late'); await sleep(80); ok(UI.S.log.filter((e) => e.prose).length === n0 && UI.S.yash.purse === 2600, 'Stop: nothing of the late reply');
+    db.st.failOn = (p) => /s1-log-/.test(p); UI.choose(opt); await quiet(); ok(UI.S.yash.purse === 2600, 'the refused payment changed nothing'); const lastSt = [...UI.S.log].reverse().find((e) => e.prose); ok((lastSt.unx || []).some((u) => u.k === 'spend' && u.yen === 99999) && !(lastSt.unk || []).some((u) => u.k === 'spend'), 'recorded on the page entry (unx, where an older release does not read it)'); ok(UI.S.scene.moves.some((m) => /Not kept: paying ¥99999/.test(m)), 'the status line says so: ' + JSON.stringify(UI.S.scene.moves));
+    UI.choose(opt); await quiet(); ok(!UI.S.scene.open, 'the scene ended');
+    UI.showMap(); const dest = Object.keys(W.G.places).find((c) => { const tr = E.travelTo(UI.S, c); return !tr.no && tr.how === 'train' && tr.yen > 0 && E.placeOpen(c, UI.S.clock.day, UI.S.clock.min + tr.mins) && !E.homeShut(UI.S, c, []) && E.pinOf(c); }); ok(dest, 'a train ride somewhere open');
+    const fare = E.travelTo(UI.S, dest).yen, m0 = UI.S.clock.min; UI.mapOp(['go', dest]); await quiet(); ok(UI.S.scene.place === dest && UI.S.yash.purse === 2600 - fare && UI.S.clock.min > m0, 'travelled, paid ¥' + fare + ', time moved: ' + UI.S.scene.place + ' ¥' + UI.S.yash.purse);
+    IO.markDirty(1, 0); ok((await IO.cloudSave(UI.S)).ok, 'saved after the failed write'); const C = await makeWin(W.html, { db }); try { await C.IO.init(); const L = await C.IO.loadSlot(1); ok(L.yash.purse === UI.S.yash.purse && JSON.stringify(L.plans) === JSON.stringify(UI.S.plans) && L.quests['Q-YASH-PERM'] === 1 && L.scene.place === dest && L.log.length === UI.S.log.length, 'a fresh device reads the same day'); } finally { C.w.close(); }
+    const r = await replayRec(W.html, JSON.parse(JSON.stringify(UI.REC.rec))); try { ok(r.ok, 'replays exactly: ' + r.want + '/' + r.got + ' at ' + r.diffAt + ' replies ' + r.used + '/' + r.replies + ' ' + (r.why || '') + ' ' + r.log.join(',')); ok(r.W.UI.S.yash.purse === UI.S.yash.purse && r.W.UI.S.scene.place === dest, 'the replay ends in the same place with the same purse'); } finally { r.W.w.close(); }
+  } finally { A.w.close(); } });
+t('H27-A5c a plan by text that the game refused is said in the thread; an agreed one is kept and says nothing', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.clock.min = 900; W.UI.S = S; W.UI.render(); W.E.chatThread(S, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Library tomorrow evening?' });
+  await W.UI.chatReply('airi', 'reply'); await settle(W); const th = W.E.chatThread(S, 'airi'); ok(th.m.some((x) => x.f === 'sys' && /^Not kept: a plan/.test(x.t)) && !S.plans.length, 'said in the thread: ' + JSON.stringify(th.m.slice(-2))); },
+  { script: [{ text: '<< airi: Hmm, maybe.\n===\n@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."' }] });
+t('H27-A5b the new notices live in log[].unx: r2.3.3 reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.3.html'); if (!fs.existsSync(old)) throw new QAFail('baseline r2.3.3 missing');
+  const S = stateWith(W.E); S.log.push({ n: 0, d: 14, kind: 'scene', prose: 'You pay for dinner.', unx: [{ k: 'spend', yen: 900, have: 100, why: 'Yash has ¥100' }], unk: [{ k: 'num', w: 'airi', why: 'the page did not show a clear swap', q: 'x' }] });
+  ok(/¥900 payment/.test(W.E.unkeptLine(S)) && /Airi's number/.test(W.E.unkeptLine(S)), 'both kinds told: ' + W.E.unkeptLine(S));
+  const O = await makeWin(fs.readFileSync(old, 'utf8')); try { const T = O.E.load(JSON.parse(JSON.stringify(S))); let err = null, p = null; try { p = O.E.buildPrompt(T, 'scene', { choice: 'Wait' }).prompt; } catch (e) { err = e.message; } ok(!err && p && /Airi's number/.test(p), 'r2.3.3 builds its prompt: ' + err); } finally { O.w.close(); } });
 const MUT = [
+  ["M639 a stale failure frees the next game's turn", "catch (e) { if (!live(T)) return; busy = false;", "catch (e) { busy = false;", "H25-F6f"],
+  ["M638 a refused text plan is silent", "for (const n of r.notes) if (/^plan[: ]/.test(n)) th.m.push(", "for (const n of r.notes) if (false) th.m.push(", "H27-A5c"],
+  ["M616 a stale scene reply is applied","  if (!live(T)) return; /* a stale reply: the game","  /* a stale reply: the game","H25-F6b"],
+  ["M617 Stop only aborts the request","onclick: (ev) => { ev.stopPropagation(); stopTurn(); } }, ic('hold'), 'Stop')","onclick: (ev) => { ev.stopPropagation(); if (ctl) ctl.abort(); } }, ic('hold'), 'Stop')","H25-F6a"],
+  ["M618 loading another slot keeps the old generation","async function cont(slot) { newEpoch(); const s = await IO.loadSlot(slot);","async function cont(slot) { const s = await IO.loadSlot(slot);","H25-F6b"],
+  ["M619 a turn waiting for its safety check is not taken back","if (pr) try { E.restore(pr.S, pr.snap); pr.S.pending = pr.pending; } catch (e) {}","","H25-F6d"],
+  ["M620 a stale text reply is applied","  if (!live(T)) return; /* r2.3.4 (F6): a reply to a game","  /* r2.3.4 (F6): a reply to a game","H25-F6e"],
+  ["M621 a rewind keeps the old generation","function restoreTo_(i) { newEpoch();","function restoreTo_(i) {","H25-F6c"],
+  ["M622 the title keeps the old generation","  if (S) REC.push({ a: 'title' }); newEpoch();","  if (S) REC.push({ a: 'title' });","H25-F6d"],
+  ["M623 the recorder misses a reply","return p.then((res) => { st.t = res.text;","return p.then((res) => {","H26-F7a"],
+  ["M624 the recorder misses an action","push({ a: name, x: args || [] }); depth++;","depth++;","H26-F7a"],
+  ["M625 a nested call is recorded twice","if (!on || !r || depth) return fn();","if (!on || !r) return fn();","H26-F7a"],
+  ["M626 a late reply is not marked late","if (!live(T)) st.late = 1;","","H26-F7a"],
+  ["M627 card choices are not recorded","onclick: () => REC.act('card', [t, l], f) }","onclick: f }","H26-F7a"],
+  ["M628 the recorder takes the save's room","if (t.length * 2 > CAP || IO.lsUsage() + t.length * 2 > 4.4e6) {","if (false) {","H26-F7c"],
+  ["M629 the start is recorded without its undo points","const st = clone(G); /* undo points included","const st = clone(Object.assign({}, G, { log: G.log.map((e) => { const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; }) })); /* undo points included","H29-A7"],
+  ["M630 a plan id holds clock time","id: 'p' + S.log.length + '-' + S.plans.length,","id: 'p' + Date.now() % 1e6 + S.plans.length,","H27-A5"],
+  ["M631 a refused payment is silent","if (y > 0) unkept.push({ k: 'spend'","if (false) unkept.push({ k: 'spend'","H27-A5"],
+  ["M632 a closed place is silent","unkept.push({ k: 'place', code, why: 'closed now', at: sc.place }); continue;","continue;","H27-A5"],
+  ["M633 a refused plan is silent","if (G.chars[who] && who !== 'yash') unkept.push({ k: 'plan'","if (false) unkept.push({ k: 'plan'","H27-A5"],
+  ["M634 a refused quest step is silent","if (!/one step per turn/.test(x)) unkept.push({ k: 'quest'","if (false) unkept.push({ k: 'quest'","H27-A5"],
+  ["M635 the writer is not told about the new kinds","const all = e ? [...(e.unk || []), ...(e.unx || [])] : [];","const all = e ? [...(e.unk || [])] : [];","H27-A5b"],
+  ["M636 the new kinds are stored where an older release reads them","if (old.length) entry.unk = old; if (nu.length) entry.unx = nu;","entry.unk = r.unkept;","H29-A7"],
+  ["M637 a map action is not recorded as data","function mapOp(op) { return REC.act('map', [op], () => {","function mapOp(op) { return (() => {","H29-A7"],
   ["M611 the speaker wins over the number's named owner", "{ const o = numObj(c, sp, ws, ln); if (o !== undefined) return o && ws.includes(o) ? o : null; }", "", "H24-N1"],
   ["M612 a named person's number is read as nobody's", "if (m[1]) { const id = keys(G.chars).find((x) => x !== 'yash' && nameRe(x).test(m[1])); return id || null; }", "if (m[1]) continue;", "H24-N1"],
   ["M613 her action is read as speech", "const mine = sp && sp !== 'yash' && said;", "const mine = sp && sp !== 'yash';", "H24-N1"],
@@ -1582,7 +1777,7 @@ const MUT = [
   ["M596 a forced save writes the old gap mark", "if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; }", "", "H22-SV2"],
   ["M597 a cloud read inherits an old gap mark", "else delete S.meta.logCut; delete S.meta.logGap;", "else delete S.meta.logCut;", "H22-SV2"],
   ["M598 a forbidden cutaway fades instead of going", "if (!want) { cgClear(stage); return; }", "if (!want) { if (cur) { cur.classList.add('out'); setTimeout(() => cur.remove(), 700); } return; }", "H22-IC1"],
-  ["M599 the Menu's Off waits for a redraw", "vidSync(); cgSync(); moreSheet();", "vidSync(); moreSheet();", "H22-IC1"],
+  ["M599 the Menu's Off waits for a redraw", "vidSync(); cgSync(); if ($('.sheet')) moreSheet();", "vidSync(); if ($('.sheet')) moreSheet();", "H22-IC1"],
   ["M600 the notice ignores whose number it is", "const w = numOwner(c, sp, all, ln, here); if (w && ws.includes(w)) return [{ k: 'num'", "const w = ws[0]; if (w && ws.includes(w)) return [{ k: 'num'", "H22-N1"],
   ["M601 a hope or a request reads as a hand-over", "&& !NUMREQ.test(t) &&", "&&", "H22-N1"],
   ["M588 a head without a write id joins by its save number", "|| !h.w || !F.meta.hw || h.w !== F.meta.hw)) return { ok: false, reason: 'conflict'", "|| (h.w && F.meta.hw && h.w !== F.meta.hw))) return { ok: false, reason: 'conflict'", "H21-SV1"],
@@ -1751,7 +1946,7 @@ const MUT = [
   ["M431 a redraw drops the popup without cleanup", "{ const pop = r.querySelector('.vpop'); if (pop) popClose(pop); }", "", "H12-PC04"],
   ["M432 Motion off keeps the title drift", "body.nomotion :is(.hero .kimg.kb,.rain,", "body.nomotion :is(", "H12-PC05"],
   ["M433 a thin capsule over bright art", ".vctrl{gap:0;padding:2px;border-radius:999px;background:rgba(12,8,14,.74);", ".vctrl{gap:0;padding:2px;border-radius:999px;background:rgba(12,8,14,.5);", "H12-PC05"],
-  ["M434 Motion off leaves a loop playing", "drawBar(); vidSync(); cgSync(); moreSheet();", "drawBar(); cgSync(); moreSheet();", "H12-PC07"],
+  ["M434 Motion off leaves a loop playing", "drawBar(); vidSync(); cgSync(); if ($('.sheet')) moreSheet();", "drawBar(); cgSync(); if ($('.sheet')) moreSheet();", "H12-PC07"],
   ["M423 keys choose behind an open sheet", "if (!vn || !$('.vn') || $('.sheet') || $('.cardov')", "if (!vn || !$('.vn') || $('.cardov')", "H11-UI1"],
   ["M424 the choice echo is dropped", "lastPick ? h('div', { class: 'wpick' }", "null ? h('div', { class: 'wpick' }", "H11-UI1"],
   ["M425 a failed rendered icon stays broken", "if (t && t.dataset && t.dataset.ic && t.parentNode) { t.parentNode.classList.add('nf'); t.remove(); }", "if (false) { t.parentNode.classList.add('nf'); t.remove(); }", "H11-UI2"],
@@ -1784,7 +1979,7 @@ const MUT = [
   ["M410 stats counted, not points", ".reduce((n, k) => n + sc.moved[id][k], 0); if (net >= 2) { dropped.push('RL-04')", ".length; if (net >= 2) { dropped.push('RL-04')", "H9-R02"],
   ["M411 a Turning Beat ignores the scene's net", "inc = Math.max(0, Math.min(inc, 2 - net0 - Math.max(0, prior)));", "void 0;", "H9-R02"],
   ["M412 a quest outcome without anyone speaking", "sc.here.includes(w) && L.some((x) => x.kind === 'speech' && x.who === w)", "sc.here.includes(w)", "H9-R03"],
-  ["M413 a plan from any line of hers", "if (!planAgreed(q)) { dropped.push('PLAN needs her agreeing'); continue; }", "void 0;", "H9-R04"],
+  ["M413 a plan from any line of hers", "if (!planAgreed(q)) { { dropped.push('PLAN needs her agreeing'); planMiss(who, 'PLAN needs her agreeing'); continue; } }", "void 0;", "H9-R04"],
   ["M414 a suspicion states it", "if (awareOf(S, 'rom:' + w, speaker) === 'knows' && !(mile", "if (awareOf(S, 'rom:' + w, speaker) && !(mile", "H9-RG2"],
   ["M415 a memory naming her and a romance word", "return personRe(w).test(m.text) && /\\byash\\b/i.test(m.text) && romWords(m.text); }", "return personRe(w).test(m.text) && romWords(m.text); }", "H9-RG2"],
   ["M416 S3 from tea", "dropped.push('STANCE S3 needs her words about sharing'); continue; }", "void 0; }", "H9-RG8"],
@@ -1821,7 +2016,7 @@ const MUT = [
   ['M388 asking others to hide it costs nothing extra', "const dx = e.lied || ((S.aware[f] || {})._hid) ? 2 : 1;", "const dx = e.lied ? 2 : 1;", 'H8-K1'],
   ['M386 no confirmation when a plan lands', "if (r.planned && r.planned.length) toast(", "if (false) toast(", 'H8-X1'],
   ['M326 map Undo from another game', "if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); }", 'void 0;', 'H7-ST1'],
-  ['M327 the title keeps map Undo', "async function title() {\n  wmUndo = [];", "async function title() {\n  void 0;", 'H7-ST1'],
+  ['M327 the title keeps map Undo', "  if (S) REC.push({ a: 'title' }); newEpoch(); wmUndo = [];", "  if (S) REC.push({ a: 'title' }); newEpoch(); void 0;", 'H7-ST1'],
   ['M328 cloud save reads the live log', "log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo,", "log: S.log, undo,", 'H7-ST3'],
   ['M329 Keep this one lowers the save number', "const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1;", "const no = F.meta.saveNo + 1;", 'H7-ST4'],
   ['M330 restore leaves the old game open', "wmUndo = []; S = null;", "wmUndo = [];", 'H7-ST5'],
@@ -1831,11 +2026,11 @@ const MUT = [
   ['M334 Turning Beat stacks on a +1', "const prior = typeof sc.moved[id][st] === 'number' ? sc.moved[id][st] : 0;", "const prior = 0;", 'H7-R01'],
   ['M335 Turning Beat ignores the daily cap', "inc = Math.max(0, Math.min(inc, room));", "inc = Math.max(0, inc);", 'H7-R01'],
   ['M336 repeat window misses distance 3', "sc.n - e.scene <= 3)) { dropped.push('RL-05')", "sc.n - e.scene < 3)) { dropped.push('RL-05')", 'H7-R12'],
-  ['M337 several quest steps in one turn', "if (questDone.has(id)) { dropped.push('QUEST one step per turn'); continue; }", 'void 0;', 'H7-R03'],
+  ['M337 several quest steps in one turn', "if (questDone.has(id)) { { dropped.push('QUEST one step per turn'); questMiss(id, n, 'QUEST one step per turn'); } continue; }", 'void 0;', 'H7-R03'],
   ['M338 quest step not shown', "if (need && !questNeedOK(need, P.prose))", "if (need && false)", 'H7-R03'],
   ['M339 A-14 outcome anywhere', "if (!inEv && !(qo.with || []).every((w) => sc.here.includes(w) && L.some((x) => x.kind === 'speech' && x.who === w)))", "if (false)", 'H7-R03'],
-  ['M340 plan without her words', "if (!norm(q) || !said.includes(norm(q))) { dropped.push('PLAN needs her own words')", "if (!norm(q)) { dropped.push('PLAN needs her own words')", 'H7-R04 '],
-  ['M341 plan with someone absent', "if (!sc.here.includes(who) && !contactNow.has(who)) { dropped.push('PLAN", "if (false) { dropped.push('PLAN", 'H7-R04 '],
+  ['M340 plan without her words', "if (!norm(q) || !said.includes(norm(q))) { { dropped.push('PLAN needs her own words')", "if (!norm(q)) { { dropped.push('PLAN needs her own words')", 'H7-R04 '],
+  ['M341 plan with someone absent', "if (!sc.here.includes(who) && !contactNow.has(who)) { { dropped.push('PLAN", "if (false) { { dropped.push('PLAN", 'H7-R04 '],
   ['M342 text plan without her words', "if (!norm(q) || !norm(P.bubbles.filter((b) => !b.who).map((b) => b.t).join(' | ')).includes(norm(q))) {", "if (!norm(q)) {", 'H7-R04b'],
   ['M343 text plan at an avoided place', "if (!avoidOK(S, id, where, slot)) continue;", 'void 0;', 'H7-R04b'],
   ['M344 plan kept anywhere', "sc.here.includes(p.who) && placeMatch(p.where, sc.place) &&", "sc.here.includes(p.who) && true &&", 'H7-R11'],
@@ -1909,11 +2104,11 @@ const MUT = [
   ["M278 packs for anyone", "if (!G.romance.includes(id)) out.push(", "if (false) out.push(", "J24d"],
   ["M280 tofu shop open after the arson", "if (p.closedFrom != null && day >= p.closedFrom) return false;", "void 0;", "J25a"],
   ["M281 bar open all night every night", "if (mm < close) return { desc: 'working the bar', place: 'PL-TAM-BAR' };", "if (mm < 1500) return { desc: 'working the bar', place: 'PL-TAM-BAR' };", "J25b"],
-  ["M282 Airi plans at Tamayura before the repair", "if (!avoidOK(S, a[2] || '', a[3] || '', a[1] || 'E')) { dropped.push('PLAN avoided place'); continue; }", "void 0;", "J25c"],
+  ["M282 Airi plans at Tamayura before the repair", "if (!avoidOK(S, a[2] || '', a[3] || '', a[1] || 'E')) { { dropped.push('PLAN avoided place'); planMiss(who, 'PLAN avoided place'); continue; } }", "void 0;", "J25c"],
   ["M283 a partial repair opens the bar", "return rule.places.includes(where) && rule.slots.includes(slot); }", "return true; }", "J25c"],
   ["M284 a delayed repair counts as resolved", "if (!rule || rule === 'none') return false;", "if (!rule) return false; if (rule === 'none') return true;", "J25c"], /* r2.1.6 (QA-1): was caught only by a TypeError */
   ["M285 an outcome can be lowered", "(cur === n && qo.words.indexOf(o) > qo.words.indexOf(prev))", "(cur === n)", "J25c"],
-  ["M286 outcome word optional", "if (!qo.words.includes(o)) { dropped.push('QUEST outcome'); continue; }", "void 0;", "J25c"],
+  ["M286 outcome word optional", "if (!qo.words.includes(o)) { { dropped.push('QUEST outcome'); questMiss(id, n, 'QUEST outcome'); } continue; }", "void 0;", "J25c"],
   ["M287 packs ignore where she is", "if (e.at && w.place !== e.at) return false;", "void 0;", "J25d"],
   ["M288 packs ignore what she is doing", "if (e.desc && !new RegExp(e.desc, 'i').test(w.desc || '')) return false;", "void 0;", "J25d"],
   ["M289 Mio packs ignore his visit today", "if (e.notToday && (S.today.tam || S.rel[id].lastSeen === S.clock.day)) return false;", "void 0;", "J25d"],
@@ -2172,7 +2367,7 @@ async function runMutant([name, find, rep, need], k) { // r2.0.14 (A-31, A-32): 
 if (args.includes('--probe')) { (async () => { /* debug: node qa/run-qa.js page --probe 'M12 ' --only 'SC-11' → which tests catch one mutant, with messages */ const mn = args[args.indexOf('--probe') + 1]; const only = args.includes('--only') ? new RegExp(args[args.indexOf('--only') + 1]) : /./; const m = MUT.find((x) => x[0].startsWith(mn)); const html = m ? HTML0.replace(m[1], () => m[2]) : HTML0; const keep = T.splice(0); T.push(...keep.filter((x) => only.test(x.id))); const r = await runSuite(html, false); console.log((m ? m[0] : 'no mutant') + ': ' + r.filter((x) => !x[1]).length + ' of ' + r.length + ' tests fail'); process.exit(0); })(); } else
 if (args.includes('--mut')) { const re = new RegExp(args[args.indexOf('--mut') + 1]); const keep = MUT.filter((m) => re.test(m[0])); MUT.length = 0; MUT.push(...keep); } /* dev only: a subset of mutants; the gate marks the run as not a release gate */
 if (args.includes('--mutant-worker')) { (async () => { const [i, N] = args[args.indexOf('--mutant-worker') + 1].split('/').map(Number); const outf = args[args.indexOf('--mutant-out') + 1]; const outw = []; for (let k = i; k < MUT.length; k += N) { try { outw.push(await runMutant(MUT[k], k)); } catch (e) { outw.push({ name: MUT[k][0], bad: 'gate error in this mutant: ' + String(e && e.message || e).slice(0, 120) }); } } fs.writeFileSync(outf + '.part', JSON.stringify(outw)); fs.renameSync(outf + '.part', outf); process.exit(0); })(); } else /* r2.1.7: results go to a file (no stdout parsing); one mutant's gate error never loses the others */
-(async () => {
+if (args[0] !== '--replay') (async () => {
   const t0 = Date.now(); const out = { file, expect, sha256: crypto.createHash('sha256').update(HTML0).digest('hex') };
   const script = (HTML0.match(/<script>([\s\S]*)<\/script>/) || [])[1] || ''; out.env = envInfo();
   const synErr = nodeCheck(script, 'page'); const syntax = !synErr; if (synErr) { out.syntaxError = synErr; console.log(synErr); }
