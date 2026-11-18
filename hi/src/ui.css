@@ -1043,3 +1043,19 @@ body.nomotion :is(.dayov,.dayov .dcimg){animation:none!important}
 .at-ic{background-image:var(--atl-ic)!important;background-size:calc(var(--atl-ic-c) * 100%) calc(var(--atl-ic-r) * 100%)!important;background-position:calc(var(--c) * 100% / (var(--atl-ic-c) - 1)) calc(var(--r) * 100% / (var(--atl-ic-r) - 1))!important}
 .at-fx{background-image:var(--atl-fx)!important;background-size:calc(var(--atl-fx-c) * 100%) calc(var(--atl-fx-r) * 100%)!important;background-position:calc(var(--c) * 100% / (var(--atl-fx-c) - 1)) calc(var(--r) * 100% / (var(--atl-fx-r) - 1))!important}
 .vfx .stk.at{aspect-ratio:1}
+
+/* r2.2.6 loader: a picture with no copy yet is invisible (never a broken-image outline); the drawn place sits under its photo until the photo arrives */
+img[data-pic]:not([src]){visibility:hidden}
+.photo .drawnbg{position:absolute;inset:0}.photo .drawnbg svg{display:block;width:100%;height:100%}
+.photo img[data-pic]{transition:opacity .45s}
+/* r2.2.6 (owner): the speaker's face is a large square on the left, as tall as the box, so expression changes read at a glance. Fixed size: it never jumps between lines; the text, name and page dots sit beside it */
+.vbox.hasface{--fs:104px;min-height:calc(var(--fs) + 20px);padding-left:calc(var(--fs) + 24px)}
+.vbox.hasface .vrow{display:block}
+.vbox.hasface .vface{position:absolute;z-index:1;left:10px;top:10px;width:var(--fs);height:var(--fs);margin:0;border-radius:13px}
+.vbox.hasface .vface img{border-radius:inherit}
+.vbox.hasface .vface.mono{font-size:2.6rem}
+.vbox.swap.hasface .vface{animation:faceSq .42s var(--spring) both}
+@keyframes faceSq{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.vn.choosing .vbox.hasface{--fs:68px}
+body.nomotion .vbox.hasface .vface,.vn.rm .vbox.hasface .vface{animation:none!important}
+@media (prefers-reduced-motion: reduce){.vbox.hasface .vface{animation:none!important}}

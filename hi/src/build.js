@@ -1,10 +1,18 @@
 // node build.js rN → dist/heat-index-rN.html + dist/art/*. The art manifest is generated from art/; comments are stripped from the shipped page.
 const fs = require('fs'), crypto = require('crypto'); const v = process.argv[2] || 'r1';
 const VARIANTS = ['night', 'beach', 'summer', 'autumn', 'winter'];
-const files = fs.existsSync('art') ? fs.readdirSync('art').filter((f) => !f.startsWith('.') && !/^ui-atlas-[a-z]+\.json$/.test(f)).sort() : [];
+const files = fs.existsSync('art') ? fs.readdirSync('art').filter((f) => !f.startsWith('.') && !/^ui-atlas-[a-z]+\.json$/.test(f) && f !== 'pics.json' && fs.statSync('art/' + f).isFile()).sort() : [];
+/* r2.2.6: character art is packed into sheets (art/pics.json, made by tools/art_pack.py); each sheet may have pv/ (preview) and md/ (half-size) copies.
+   The game still names pictures one by one (airi-o1-p3.webp): the sheet names stand in for those files here, and the loader (src/pics.js) finds the cell. */
+const pics = fs.existsSync('art/pics.json') ? JSON.parse(fs.readFileSync('art/pics.json', 'utf8')) : { v: 1, sheets: {} };
+const tierFiles = []; for (const t of ['pv', 'md']) if (fs.existsSync('art/' + t)) for (const f of fs.readdirSync('art/' + t).sort()) if (!f.startsWith('.')) tierFiles.push(t + '/' + f);
+for (const [f, sh] of Object.entries(pics.sheets)) { if (!files.includes(f)) { console.error('pics.json names a sheet that is not in art/:', f); process.exit(1); } for (const t of sh.t || []) if (!tierFiles.includes(t + '/' + f)) { console.error('missing tier file art/' + t + '/' + f); process.exit(1); } }
+const logical = [...files.filter((f) => !pics.sheets[f]), ...Object.values(pics.sheets).flatMap((sh) => sh.n.map((n) => n + '.webp'))].sort();
+const MAN = fs.existsSync('../art-manifest.json') ? Object.fromEntries(JSON.parse(fs.readFileSync('../art-manifest.json', 'utf8')).files.map((x) => [x.file, x.sha256])) : {};
+const artHash = {}; for (const f of files) if (!pics.sheets[f] && /^bg-/.test(f)) { const buf = fs.readFileSync('art/' + f); const hx = buf.length ? crypto.createHash('sha256').update(buf).digest('hex') : MAN[f]; if (hx) artHash[f] = hx.slice(0, 8); if (buf.length && MAN[f] && MAN[f] !== hx) console.warn('art-manifest.json is stale for', f); } /* the loader keys its phone copies by content; a zero-byte placeholder (prepare-art) uses the live file's hash from the manifest, never the hash of nothing */
 const uiAtlas = {}; for (const f of fs.existsSync('art') ? fs.readdirSync('art') : []) { const m = /^ui-atlas-([a-z]+)\.json$/.exec(f); if (m) uiAtlas[m[1]] = JSON.parse(fs.readFileSync('art/' + f, 'utf8')); } /* r2.2.2: icons and stickers packed into one atlas each (art/ui-atlas-<kind>.json is read here, not published) */
 const sprites = {}, bgs = {}, maps = {}, uiArt = {}, bad = [];
-for (const f of files) {
+for (const f of logical) {
   let m;
   if ((m = /^([a-z]+)-o(\d)-p(\d+)\.webp$/.exec(f))) { const A = sprites[m[1]] = sprites[m[1]] || { outfits: {}, close: [], face: [] }; (A.outfits['o' + m[2]] = A.outfits['o' + m[2]] || []).push(+m[3]); }
   else if ((m = /^([a-z]+)-([ef])(\d+)\.webp$/.exec(f))) { const A = sprites[m[1]] = sprites[m[1]] || { outfits: {}, close: [], face: [] }; (m[2] === 'e' ? A.close : (A.face = A.face || [])).push(+m[3]); }
@@ -18,8 +26,8 @@ if (bad.length) { console.error('art files that match no naming rule:', bad.join
 for (const A of Object.values(sprites)) { for (const k in A.outfits) A.outfits[k].sort((a, b) => a - b); A.close.sort((a, b) => a - b); (A.face = A.face || []).sort((a, b) => a - b); }
 for (const k in bgs) bgs[k].sort((a, b) => (a === 'day' ? -1 : b === 'day' ? 1 : VARIANTS.indexOf(a) - VARIANTS.indexOf(b)));
 const strip = (src) => src.replace(/\/\*(?![\s\S]*?['"`][\s\S]*?\*\/)[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/[^\n]*\n/gm, '').replace(/([;,{}()\[\]]) \/\/ [^'"`\n]*$/gm, '$1').replace(/[ \t]+$/gm, '');
-const js = `"use strict";\nconst APPV='${v}';\n` + ['game-data.js', 'engine.js', 'io.js', 'art.js', 'ui.js'].map((f) => strip(fs.readFileSync('src/' + f, 'utf8')) + (f === 'game-data.js' ? `\nGAME.sprites=${JSON.stringify(sprites)};GAME.bgs=${JSON.stringify(bgs)};GAME.maps=${JSON.stringify(maps)};GAME.uiArt=${JSON.stringify(uiArt)};GAME.uiAtlas=${JSON.stringify(uiAtlas)};\n` : '')).join('\n');
+const js = `"use strict";\nconst APPV='${v}';\n` + ['game-data.js', 'engine.js', 'io.js', 'art.js', 'pics.js', 'ui.js'].map((f) => strip(fs.readFileSync('src/' + f, 'utf8')) + (f === 'game-data.js' ? `\nGAME.sprites=${JSON.stringify(sprites)};GAME.bgs=${JSON.stringify(bgs)};GAME.maps=${JSON.stringify(maps)};GAME.uiArt=${JSON.stringify(uiArt)};GAME.uiAtlas=${JSON.stringify(uiAtlas)};GAME.pics=${JSON.stringify(pics)};GAME.artHash=${JSON.stringify(artHash)};\n` : '')).join('\n');
 const html = fs.readFileSync('src/shell.html', 'utf8').replace('/*CSS*/', () => strip(fs.readFileSync('src/ui.css', 'utf8'))).replace('/*JS*/', () => js);
-fs.mkdirSync('dist/art', { recursive: true }); for (const f of files) fs.copyFileSync('art/' + f, 'dist/art/' + f);
+for (const d of ['dist/art', 'dist/art/pv', 'dist/art/md']) fs.mkdirSync(d, { recursive: true }); for (const f of [...files, ...tierFiles]) fs.copyFileSync('art/' + f, 'dist/art/' + f);
 const out = `dist/heat-index-${v}.html`; fs.writeFileSync(out, html);
-console.log(out, html.length, 'bytes sha256', crypto.createHash('sha256').update(html).digest('hex'), '· art', files.length, 'files ·', Object.keys(sprites).length, 'characters ·', Object.keys(bgs).length, 'places');
+console.log(out, Buffer.byteLength(html, 'utf8'), 'bytes (UTF-8) sha256', crypto.createHash('sha256').update(html).digest('hex'), '· art', files.length + tierFiles.length, 'files (' + Object.keys(pics.sheets).length + ' sheets) ·', Object.keys(sprites).length, 'characters ·', Object.keys(bgs).length, 'places');

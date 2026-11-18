@@ -11,7 +11,15 @@ async function init() {
 }
 /* ---- model call ---- */
 const TIERS = { quick: { modelTier: 'quick' }, light: { modelTier: 'quick' }, balanced: { modelTier: 'default', model: 'claude-sonnet-5-5', effort: 'low' }, best: { modelTier: 'complex' } };
-function write(prompt, o) { if (!sample) return Promise.reject({ code: 'not_granted', message: 'no sample' }); const opts = { cache: false, onText: o.onText, signal: o.signal }; Object.assign(opts, TIERS[o.tier] || TIERS.balanced); /* r2.0.16 (B-L1, owner D-1): Light = quick; Standard = the default model at low effort; Best = complex; texts, montage and the reader on quick */ return sample(prompt, opts); }
+function write(prompt, o) { if (!sample) return Promise.reject({ code: 'not_granted', message: 'no sample' }); const opts = { cache: false, onText: o.onText, signal: o.signal }; Object.assign(opts, TIERS[o.tier] || TIERS.balanced); /* r2.0.16 (B-L1, owner D-1): Light = quick; Standard = the default model at low effort; Best = complex; texts, montage and the reader on quick */ if (!trailOn) return sample(prompt, opts); const t0 = Date.now(); const ent = { at: new Date().toISOString(), tier: o.tier || 'balanced', kind: o.kind || '', cut: o.cut || null, promptChars: String(prompt).length, prompt: String(prompt).slice(0, TRAIL_PROMPT) };
+  return sample(prompt, opts).then((r) => { ent.ms = Date.now() - t0; ent.reply = String((r && r.text) || '').slice(0, TRAIL_REPLY); trailPush(ent); return r; }, (e) => { ent.ms = Date.now() - t0; ent.error = (e && e.code) || 'error'; ent.reply = String((e && e.text) || '').slice(0, TRAIL_REPLY); trailPush(ent); throw e; }); }
+/* r2.2.6 (Codex C-03/B-01): an opt-in debug trail of the last calls, kept on this device only (never in the save, never sent anywhere); the owner exports it for a review */
+const TRAIL_K = 'hi:trail', TRAIL_N = 10, TRAIL_PROMPT = 34000, TRAIL_REPLY = 8000; let trailOn = false; try { trailOn = localStorage.getItem('hi:trail:on') === '1'; } catch (e) {}
+function trailGet() { try { return JSON.parse(localStorage.getItem(TRAIL_K) || '[]'); } catch (e) { return []; } }
+function trailSave(a) { try { while (a.length > TRAIL_N) a.shift(); if (lsUsage() > 3.4e6) { a.splice(0, Math.max(0, a.length - 2)); } localStorage.setItem(TRAIL_K, JSON.stringify(a)); } catch (e) { try { localStorage.removeItem(TRAIL_K); } catch (e2) {} } }
+function trailPush(ent) { if (!trailOn) return; const a = trailGet(); a.push(ent); trailSave(a); }
+function trailNote(o) { if (!trailOn) return; const a = trailGet(); const l = a[a.length - 1]; if (!l || l.outcome) return; Object.assign(l, o); trailSave(a); }
+function setTrail(on) { trailOn = !!on; try { if (on) localStorage.setItem('hi:trail:on', '1'); else { localStorage.removeItem('hi:trail:on'); localStorage.removeItem(TRAIL_K); } } catch (e) {} }
 /* ---- device copy ---- */
 /* r2.2.4 (A-24, ST-6/PERF-4): the device copy holds the state, the last 150 pages and the undo points as differences (small at any length of game).
    When the phone's storage is full, the other slots are packed first (LZW, about a fifth of the size), then this slot. A packed copy starts with ZK. */
@@ -118,5 +126,5 @@ async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { lz, unlz, packIdle, init, write, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { lz, unlz, packIdle, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
