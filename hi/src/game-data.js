@@ -43,6 +43,17 @@ G.fam = {
 };
 G.cards = ['Comic', 'Tender', 'Hungry', 'Dare', 'Quiet-risk', 'Reunion', 'Exploratory', 'Rough', 'Lazy', 'Ritual', 'Competition', 'Aftercare'];
 G.cardSoft = ['Lazy', 'Tender', 'Comic', 'Aftercare'];
+/* r2.2.9 "Close": intimate cutaways IC1–IC18 (the beats of the asset keys). Every one shows her in her After Dark set, so each needs the
+   After Dark gates (engine o5Gate). cls = which turn may show it: kiss (a kiss inside an intimate scene), open (undressing, first touch),
+   heat (an act of register 2 or more), peak (the turn she peaks), after (once she has peaked this scene). moods = her writer moods that suit
+   it best; bed = only where there is a bed (G.icBed); undress = only on a turn that shows undressing (family A). */
+G.icBeats = { 1: { b: 'dare', cls: 'open', moods: ['tease', 'want'] }, 2: { b: 'anticipation', cls: 'open', moods: ['want', 'shy', 'flustered'] }, 3: { b: 'pleasure', cls: 'heat', moods: ['tender', 'want'] },
+  4: { b: 'kiss', cls: 'kiss', moods: ['want', 'tender'] }, 5: { b: 'pleading', cls: 'heat', moods: ['flustered', 'want'] }, 6: { b: 'peak', cls: 'peak' }, 7: { b: 'laugh-after', cls: 'after', moods: ['laugh', 'happy'] },
+  8: { b: 'pout', cls: 'kiss', moods: ['tease', 'happy'] }, 9: { b: 'trail', cls: 'open', moods: ['tease', 'want'] }, 10: { b: 'strap', cls: 'open', moods: ['tease', 'shy'] }, 11: { b: 'sheets', cls: 'heat', bed: true, moods: ['happy', 'want'] },
+  12: { b: 'thumb', cls: 'kiss', moods: ['tease', 'want'] }, 13: { b: 'breathless', cls: 'heat', moods: ['flustered', 'want'] }, 14: { b: 'whisper', cls: 'kiss', moods: ['tease', 'want'] }, 15: { b: 'pillow', cls: 'heat', bed: true, moods: ['flustered', 'shy'] },
+  16: { b: 'wrecked', cls: 'after', moods: ['afterglow', 'happy', 'tease'] }, 17: { b: 'reveal', cls: 'open', undress: true, moods: ['tease', 'want'] }, 18: { b: 'arch', cls: 'peak' } };
+G.icBed = ['PL-RES-304', 'PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'];
+G.icPeak = /\b(climax\w*|orgasm\w*|(comes?|came|coming) (apart|undone|hard)|(falls?|fell|falling) apart|over the edge|shatter(s|ed|ing)?|unravel(s|led|ed|ing)?|(her|his|their) release|peak(s|ed|ing)?)\b/;
 G.cardHard = ['Rough', 'Hungry', 'Dare'];
 
 /* Palette lines per family (04, condensed; prompt only when the family is visible) */

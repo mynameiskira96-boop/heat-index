@@ -1419,7 +1419,82 @@ t('H19-R1 a turn finished while its cloud save is uploading stays read: after a 
   ok((await W.IO.cloudSave(W.UI.S)).ok, 'next save');
   const C = await makeWin(W.html, { db: W.db }); try { await C.IO.init(); const R = await C.IO.loadSlot(1); ok(R.log[li] && R.log[li].rd === 1, 'a fresh device reads it as read after the next save: ' + (R.log[li] || {}).rd); } finally { C.w.close(); } },
   { script: [{ text: 'You read the first line.\nYou read the second line.\nYou turn the page.\nYou read another line.\nYou fold the paper.\nThe corridor is quiet.\n===\n@HEAT 0\n@CLOCK 13:20\n@END scene\n===\nMENU open' }] });
+/* r2.2.9 "Close": intimate cutaways (owner brief 2026-11-18). The engine picks at most one per accepted turn, three per scene, under every gate; the page only shows it. */
+const IC_TURN = (pre = 'You close the door behind you both.', id = 'airi') => R(pre + '\n' + SEXP.replace(/airi/g, id), ACTB.map((x) => x.replace(/airi/g, id)));
+const icBase = (E, o = {}) => { const S = stateWith(E, o); const r = fails(E, S, IC_TURN(undefined, o.id || 'airi')); ok(r.ok, 'the intimate turn is accepted: ' + JSON.stringify(r.fails)); S.scene.ics = []; S.scene.icPk = false; S.flags['ic:' + (o.id || 'airi')] = []; return S; };
+const icP = (E, prose) => E.parseReply(R(prose, ACTB));
+const ACT = (fam, who = ['yash', 'airi']) => [{ who, fam, act: fam }];
+t('H20-IC1 an accepted intimate turn gets one cutaway, on the line where it happens, in her After Dark set (r2.2.9)', ({ E, G }) => {
+  const S = stateWith(E); const r = fails(E, S, IC_TURN()); ok(r.ok, JSON.stringify(r.fails));
+  ok(r.ic && /^airi-ic\d+$/.test(r.ic.k) && r.ic.w === 'airi' && r.ic.cls === 'open' && r.ic.line === 1, 'one open cutaway on the act line: ' + JSON.stringify(r.ic));
+  ok(G.icBeats[+r.ic.k.split('-ic')[1]].cls === 'open' && E.o5Gate(S, 'airi'), 'an open beat, under the After Dark gates');
+  ok(S.scene.ics.length === 1 && S.scene.ics[0] === r.ic.k && S.flags['ic:airi'][S.flags['ic:airi'].length - 1] === r.ic.k, 'recorded once in the scene and her recent list');
+  ok(E.artNeeds(S).some(([src]) => /airi-ic\d+\.webp$/.test(src)), 'her likely cutaways are fetched ahead');
+  const S2 = stateWith(E); const r2 = fails(E, S2, R('You sit with her by the window and talk about the rain.')); ok(r2.ok && !r2.ic, 'no act, no cutaway'); });
+t('H20-IC2 no cutaway unless every gate holds: alone, no child near, sober, no violence today, her yes, the After Dark gates, one woman, a scene, the setting on (r2.2.9)', ({ E, G }) => {
+  const P = icP(E, 'You close the door behind you both.\n' + SEXP);
+  ok(E.icPick(icBase(E), P, 'scene', ACT('A')), 'control: the base state gets one');
+  const no = (why, fn, acts = ACT('A'), mode = 'scene', gate = true) => { const S = icBase(E); fn(S); ok(!E.icPick(S, P, mode, acts), why); if (gate && mode === 'scene' && acts.length === 1 && acts[0].who.length === 2) { const S2 = icBase(E); fn(S2); ok(!E.icGate(S2, 'airi'), 'the gate itself: ' + why); } };
+  no('someone else in the room', (S) => S.scene.here.push('hiro'));
+  no('drunk (her)', (S) => { S.today.drinks.airi = 3; }); no('drunk (him)', (S) => { S.today.drinks.yash = 3; });
+  no('violence earlier today', (S) => { S.today.violence = true; }); no('violence in the scene', (S) => { S.scene.violence = true; });
+  no('no yes from her', (S) => { S.scene.will.airi = 'no'; }); no('the setting is off', (S) => { S.set.cg = false; });
+  no('outside the After Dark gates (heat 1)', (S) => { S.scene.heat = 1; }, ACT('A'), 'scene', false);
+  no('two women in the acts', () => {}, [{ who: ['yash', 'airi', 'mio'], fam: 'A', act: 'A' }]);
+  for (const m of ['hub', 'interlude', 'montage']) no('never in a ' + m, () => {}, ACT('A'), m);
+  const S = icBase(E); const p = G.places['PL-AIRI-1K']; p.household = true; try { ok(!E.icGate(S, 'airi') && !E.icPick(S, P, 'scene', ACT('A')), 'a child near'); } finally { delete p.household; }
+  const S3 = icBase(E); S3.scene.here = ['airi', 'rin']; ok(!E.icGate(S3, 'airi'), 'a child in the room'); });
+t('H20-IC3 kinds and the scene cap: heat, the peak (only with a deeper act), after it, at most three, the last kept for the peak (r2.2.9)', ({ E, G }) => {
+  const P0 = icP(E, SEXP), Pk = icP(E, SEXP + '\nShe comes apart in your arms, shaking.');
+  { const S = icBase(E); const a = E.icPick(S, P0, 'scene', ACT('B')); ok(a && a.cls === 'heat' && G.icBeats[+a.k.split('-ic')[1]].cls === 'heat', 'a register-2 act is heat: ' + JSON.stringify(a));
+    const b = E.icPick(S, Pk, 'scene', ACT('B')); ok(b && b.cls === 'peak' && S.scene.icPk && G.icBeats[+b.k.split('-ic')[1]].cls === 'peak', 'the peak line: ' + JSON.stringify(b));
+    const c = E.icPick(S, P0, 'scene', ACT('B')); ok(c && c.cls === 'after', 'after the peak: ' + JSON.stringify(c)); ok(!E.icPick(S, P0, 'scene', ACT('B')) && S.scene.ics.length === 3, 'three at most'); }
+  { const S = icBase(E, { id: 'mio', place: 'PL-TAM-FLAT' }); const M = (pr) => E.parseReply(R(pr.replace(/airi/g, 'mio'), ACTB.map((x) => x.replace(/airi/g, 'mio')))); const m = ACT('B', ['yash', 'mio']); ok(E.icPick(S, M(SEXP), 'scene', m) && E.icPick(S, M(SEXP + '\nShe comes apart in your arms, shaking.'), 'scene', m) && E.icPick(S, M(SEXP), 'scene', m), 'three for her'); ok(!E.icPick(S, M(SEXP), 'scene', m) && S.scene.ics.length === 3, 'no fourth, though another after picture is left: ' + S.scene.ics); }
+  { const S = icBase(E); const a = E.icPick(S, Pk, 'scene', ACT('A')); ok(a && a.cls !== 'peak' && !S.scene.icPk, 'peak words with only undressing are not the peak: ' + JSON.stringify(a)); }
+  { const S = icBase(E); ok(E.icPick(S, P0, 'scene', ACT('A')) && E.icPick(S, P0, 'scene', ACT('A')), 'two open'); ok(!E.icPick(S, P0, 'scene', ACT('A')), 'the third waits for the peak'); const p = E.icPick(S, Pk, 'scene', ACT('B')); ok(p && p.cls === 'peak' && S.scene.ics.length === 3, 'the peak still gets it'); } });
+t('H20-IC4 variety and fit: never the same picture twice in a scene, bed pictures only where there is a bed, the reveal only while undressing (r2.2.9)', ({ E, G }) => {
+  const P0 = icP(E, SEXP); { const S = icBase(E); const a = E.icPick(S, P0, 'scene', ACT('A')); S.flags['ic:airi'] = []; const b = E.icPick(S, P0, 'scene', ACT('A')); ok(a && b && a.k !== b.k, 'two different: ' + a.k + ' ' + b.k); }
+  { const S = icBase(E); S.scene.place = 'PL-TAM-BACK'; const L = E.icList(S, 'airi', 'heat', [], ['B']); ok(L.length && L.every((k) => !G.icBeats[+k.split('-ic')[1]].bed), 'no bed: ' + L); S.scene.place = 'PL-AIRI-1K'; ok(E.icList(S, 'airi', 'heat', [], ['B']).some((k) => G.icBeats[+k.split('-ic')[1]].bed), 'her bed: the sheets'); }
+  { const S = icBase(E, { id: 'mio', place: 'PL-TAM-FLAT' }); ok(!E.icList(S, 'mio', 'open', [], ['B']).includes('mio-ic17') && E.icList(S, 'mio', 'open', [], ['A']).includes('mio-ic17'), 'the reveal only with undressing'); } });
+t('H20-IC5 a kiss outside the After Dark gates: her soft close-up once per scene; nothing for a woman with no close-ups (r2.2.9)', ({ E }) => {
+  const KISS = (id, w) => R(`{${id}} "Come here." She kisses you, slow, ${w}.`, ['@HEAT 1', `@WILL ${id} yes "Come here."`, `@ACT yash,${id} kiss kiss`]);
+  const S = stateWith(E); const r = fails(E, S, KISS('airi', 'her hand flat on your chest')); ok(r.ok, JSON.stringify(r.fails)); ok(!E.o5Gate(S, 'airi'), 'heat 1: not After Dark');
+  ok(r.ic && r.ic.cls === 'soft' && /^airi-e\d+$/.test(r.ic.k) && r.ic.line === 0, 'her soft close-up on the kiss: ' + JSON.stringify(r.ic));
+  const r2 = fails(E, S, KISS('airi', 'smiling into it')); ok(r2.ok && !r2.ic, 'once per scene: ' + JSON.stringify(r2.ic));
+  const S2 = stateWith(E, { id: 'saki', place: 'PL-SAKI-STUDIO' }); const r3 = fails(E, S2, KISS('saki', 'grinning')); ok(r3.ok, JSON.stringify(r3.fails)); ok(!r3.ic, 'no close-ups of her yet: nothing'); });
+t('H20-IC6 the reader shows the cutaway from its beat to the end of the turn; never with the setting off or a child near now; Motion off is the still picture; a failed draft does not count (r2.2.9)', async (W) => { await W.IO.init();
+  const S = stateWith(W.E); S.yash.knack = 'heart'; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id); S.set.motion = false; S.set.read = 'vn'; S.flow = 'menu'; W.UI.S = S; W.UI.render();
+  await W.UI.runTurn('scene', { choice: 'Stay' }); await settle(W); const d = W.w.document; const e = W.UI.S.log.find((x) => x.ic);
+  ok(e && e.ic[0] === 1 && /^airi-ic\d+$/.test(e.ic[1]), 'the turn carries its cutaway: ' + JSON.stringify(e && e.ic)); ok(W.UI.S.scene.ics.length === 1, 'the failed first draft counted nothing: ' + W.UI.S.scene.ics);
+  const back = () => { let b; while ((b = d.querySelector('.vback'))) b.click(); }; const fwd = () => d.querySelector('.vstage').click();
+  back(); ok(!d.querySelector('.vcg'), 'not before its beat'); fwd(); const cg = d.querySelector('.vcg'); ok(cg && cg.dataset.k === e.ic[1] && cg.classList.contains('still') && !cg.querySelector('video'), 'on its beat, still with Motion off');
+  for (let i = 0; i < 6; i++) fwd(); ok(d.querySelector('.vcg'), 'it holds to the end of the turn');
+  W.UI.S.set.cg = false; back(); fwd(); ok(!d.querySelector('.vcg'), 'setting off: gone'); W.UI.S.set.cg = true;
+  W.UI.S.scene.here.push('rin'); back(); fwd(); ok(!d.querySelector('.vcg'), 'a child near now: never'); W.UI.S.scene.here.pop(); back(); fwd(); ok(d.querySelector('.vcg'), 'back again'); },
+  { script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n===\n@HEAT 2\n@CLOCK 21:40\n@ACT yash,airi A undress\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }, { text: 'You close the door behind you both.\n' + SEXP + '\n{airi} *laughs against your shoulder* "Again?"\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }] });
+t('H20-IC7 cutaway pictures exist only for the six romance women, each with a beat (r2.2.9)', ({ E, G }) => { ok(E.validateGame().length === 0, JSON.stringify(E.validateGame())); const ids = Object.keys(G.ics || {}); ok(ids.length >= 5 && ids.every((id) => G.romance.includes(id)) && !G.ics.kaede, 'built: ' + ids);
+  G.ics.rin = [1]; try { ok(E.validateGame().some((x) => /intimate close-up for someone who is not one of the six rin/.test(x)), 'a child with a cutaway fails the build check'); } finally { delete G.ics.rin; } });
 const MUT = [
+  ["M568 a cutaway outside the After Dark gates", "if (o5Gate(S, w)) { for (const c of [cls, ...IC_NEXT[cls]])", "if (true) { for (const c of [cls, ...IC_NEXT[cls]])", "H20-IC2"],
+  ["M569 a cutaway with someone else in the room", "sc.here.includes(w) && sc.here.every((x) => x === 'yash' || x === w) && !minorNear(S)", "sc.here.includes(w) && !minorNear(S)", "H20-IC2"],
+  ["M570 a cutaway with a child near", "x === w) && !minorNear(S) && !sc.violence", "x === w) && !sc.violence", "H20-IC2"],
+  ["M571 a cutaway while drunk", "!S.today.violence && !drunk(S, w) && !drunk(S, 'yash') &&", "!S.today.violence &&", "H20-IC2"],
+  ["M572 a cutaway after violence", "!minorNear(S) && !sc.violence && !S.today.violence && !drunk(S, w)", "!minorNear(S) && !drunk(S, w)", "H20-IC2"],
+  ["M573 a cutaway without her yes", "!drunk(S, 'yash') && ['yes', 'diff'].includes(sc.will[w]) &&", "!drunk(S, 'yash') &&", "H20-IC2"],
+  ["M574 the setting is ignored when choosing", "['yes', 'diff'].includes(sc.will[w]) && S.set.cg !== false; }", "['yes', 'diff'].includes(sc.will[w]); }", "H20-IC2"],
+  ["M575 no cap per scene", "if (sc.ics.length >= IC_MAX ||", "if (false ||", "H20-IC3"],
+  ["M576 the last cutaway does not wait for the peak", "(sc.ics.length === IC_MAX - 1 && cls !== 'peak' && cls !== 'after')", "false", "H20-IC3"],
+  ["M577 the peak without a deeper act", "!sc.icPk && (deep || (sc.acts || []).some((f) => reg(f) >= 2)) && L.some(pk)", "!sc.icPk && L.some(pk)", "H20-IC3"],
+  ["M578 the same picture twice in a scene", "&& !used.includes(w + '-ic' + n) &&", "&&", "H20-IC4"],
+  ["M579 bed pictures anywhere", "&& (!b.bed || bed) &&", "&&", "H20-IC4"],
+  ["M580 the reveal without undressing", "&& (!b.undress || (fams || []).includes('A'));", ";", "H20-IC4"],
+  ["M581 cutaways outside scenes", "if (!(mode === 'scene' || mode === 'heatpass') || !(actsOK || []).length) return null;", "if (!(actsOK || []).length) return null;", "H20-IC2"],
+  ["M582 the soft close-up on every kiss", "cls === 'kiss' && sc.heat >= 1 && !sc.ics.some((x) => /-e\\d+$/.test(x))", "cls === 'kiss' && sc.heat >= 1", "H20-IC5"],
+  ["M583 a cutaway shown with a child near now", "const want = P && P.ic && S.set.cg !== false && !E.minorNear(S) ? P.ic : null;", "const want = P && P.ic && S.set.cg !== false ? P.ic : null;", "H20-IC6"],
+  ["M584 a cutaway shown with the setting off", "const want = P && P.ic && S.set.cg !== false && !E.minorNear(S)", "const want = P && P.ic && !E.minorNear(S)", "H20-IC6"],
+  ["M585 a cutaway for anyone passes the build check", "if (!G.romance.includes(id) || !G.chars[id] || G.chars[id].role !== 'romance') errs.push('intimate close-up for someone", "if (false) errs.push('intimate close-up for someone", "H20-IC7"],
+  ["M586 an act with two women gets a cutaway", "if (ws.length !== 1) return null; const w = ws[0]; if (!icGate(S, w)) return null;", "const w = ws[0]; if (!icGate(S, w)) return null;", "H20-IC2"],
+  ["M587 the cutaway covers the whole turn", "if (e.ic) for (const q of out) if (q.li >= e.ic[0]) q.ic = e.ic;", "if (e.ic) for (const q of out) q.ic = e.ic;", "H20-IC6"],
   ['M489 a page chunk the last save needs is overwritten without a copy', "if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x);", "", 'H16-SV1'],
   ['M490 the set-aside copy is never read', "x = p && p.exists && holds(p.data(), id) ? p.data() : null;", "x = null;", 'H16-SV1'],
   ['M491 a short copy replaces the cloud save', "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return { ok: false, reason: 'partial', head: h };", "", 'H16-SV2'],
