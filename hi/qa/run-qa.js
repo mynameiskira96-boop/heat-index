@@ -1554,7 +1554,20 @@ t('H23-N1 the notice in ordinary writing: "to your phone" and "You save" are han
     ['Hiro types his number into your phone while Airi watches.', 'quiet', ['airi', 'hiro']], ['You save Hiro\'s contact in your phone.', 'quiet', ['airi', 'hiro']]]) {
     const S = st(here); const r = E.applyReply(S, E.parseReply(txt + '\n===\n@HEAT 0\n@CLOCK 13:20\n===\nMENU beat\n1. [Slice] Read the notice'), 'scene'); ok(r.ok, 'accepted: ' + txt); const u = (r.unkept || []).filter((x) => x.k === 'num'); const got = E.hasContact(S, 'airi');
     const was = got ? 'granted' : u.length ? 'notice' : 'quiet'; ok(was === want, txt + ' → ' + was + ', wanted ' + want + ' ' + JSON.stringify(u)); } });
+/* r2.3.3 (Codex r2.3.2 recheck, GO WITH NOTES): the remaining ownership cases, reproduced first. */
+t('H24-N1 whose number a line is about comes from the number itself ("Hiro\'s number", "his number", "her contact" in someone else\'s mouth) before the speaker: no unlock, no notice for her when it is someone else\'s (Codex R231-N1, remaining)', ({ E }) => {
+  const st = (here, mioKnown) => { const S = E.fresh(1); S.clock = { day: 2, min: 780 }; S.today.day = 2; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; for (const id of ['airi', 'mio']) Object.assign(S.rel[id], { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); if (mioKnown) S.knows['num:mio'] = ['yash', 'mio']; E.openScene(S, { place: 'PL-LIB', here }); return S; };
+  for (const [txt, want, here, mk] of [['{airi} "I typed Hiro\'s number into your phone."', 'quiet', ['airi', 'hiro']], ['{airi} "I saved Hiro\'s contact in your phone."', 'quiet', ['airi', 'hiro']], ['{airi} "I gave you his number."', 'quiet', ['airi', 'hiro']], ['{airi} "Mio saved her contact in your phone."', 'quiet', ['airi', 'mio'], true],
+    ['{airi} "I typed my number into your phone."', 'granted', ['airi', 'hiro']], ['{airi} "I saved my contact in your phone, next to Hiro\'s."', 'notice', ['airi', 'hiro']], ['{airi} "There. I saved my contact in your phone."', 'notice', ['airi', 'mio'], true], ['{airi} "Mio saved her contact in your phone."', 'quiet', ['airi', 'mio']],
+    ['She types Hiro\'s number into your phone.', 'quiet', ['airi', 'hiro']], ['She types her number into your phone.', 'granted', ['airi']], ['{airi} I typed my number into your phone.', 'granted', ['airi', 'hiro']], ['{airi} *types her number into your phone*', 'granted', ['airi', 'mio']], ['{airi} "Hiro typed a number into your phone."', 'quiet', ['airi', 'hiro']], ['{hiro} "I typed a number into your phone."', 'quiet', ['airi', 'hiro']]]) {
+    const S = st(here, mk); const r = E.applyReply(S, E.parseReply(txt + '\n===\n@HEAT 0\n@CLOCK 13:20\n===\nMENU beat\n1. [Slice] Read the notice'), 'scene'); ok(r.ok, 'accepted: ' + txt); const u = (r.unkept || []).filter((x) => x.k === 'num' && x.w === 'airi'); const was = E.hasContact(S, 'airi') ? 'granted' : u.length ? 'notice' : 'quiet';
+    ok(was === want, txt + (mk ? ' (Mio has hers)' : '') + ' → Airi ' + was + ', wanted ' + want); } });
 const MUT = [
+  ["M611 the speaker wins over the number's named owner", "{ const o = numObj(c, sp, ws, ln); if (o !== undefined) return o && ws.includes(o) ? o : null; }", "", "H24-N1"],
+  ["M612 a named person's number is read as nobody's", "if (m[1]) { const id = keys(G.chars).find((x) => x !== 'yash' && nameRe(x).test(m[1])); return id || null; }", "if (m[1]) continue;", "H24-N1"],
+  ["M613 her action is read as speech", "const mine = sp && sp !== 'yash' && said;", "const mine = sp && sp !== 'yash';", "H24-N1"],
+  ["M614 \"her contact\" in someone else's words is the speaker's", "if (mine) { const named = ws.filter((x) => x !== sp && nameRe(x).test(c)); return named.length === 1 ? named[0] : null; }", "if (mine) return sp;", "H24-N1"],
+  ["M615 \"next to Hiro\" reads as given to Hiro", "NUMTO = /(?<!\\bnext\\s)\\b[Tt]o", "NUMTO = /\\b[Tt]o", "H24-N1"],
   ["M602 the device copy forgets where its pages start", "logBase: gap + base,", "logBase: base,", "H23-SV1"],
   ["M603 an r2.3.1 copy's gap is read as a whole history", "const off = (dv.logBase || 0) + ((S.meta || {}).logGap || 0);", "const off = dv.logBase || 0;", "H23-SV1"],
   ["M604 the cloud choice uses the ordinary loader", "const s = await IO.loadCloud(S.slot);", "const s = await IO.loadSlot(S.slot);", "H23-SV2"],
@@ -1562,7 +1575,7 @@ const MUT = [
   ["M606 a number given to someone or something else reads as Yash's", "&& !NUMTO.test(t) &&", "&&", "H23-N1"],
   ["M607 an ordinary present-tense hand-over is missed", "(?:put|swap|exchange|trade|save|add|type|enter|scan|punch|tap)", "(?:put|swap|exchange|trade)", "H23-N1"],
   ["M608 an onlooker takes the number", "c = String(c || '').replace(NUMWATCH, ' '); ln = String(ln || '').replace(NUMWATCH, ' ');", "c = String(c || ''); ln = String(ln || '');", "H23-N1"],
-  ["M609 her report of someone else's contact is hers", "return ws.includes(sp) && !((otherNamed(c, ws) || NUMTHEIRS.test(c)) && !/\\b(?:my|mine|I)\\b/.test(c)) ? sp : null;", "return ws.includes(sp) ? sp : null;", "H23-N1"],
+  ["M609 her report of someone else's contact is hers", "return ws.includes(sp) && !((otherNamed(c, ws) || NUMTHEIRS.test(c)) && !/\\b(?:my|mine|I)\\b/.test(c)) ? sp : null;", "return ws.includes(sp) ? sp : null;", "H24-N1"],
   ["M610 the notice owner is read among the women without a number only", "const w = numOwner(c, sp, all, ln, here); if (w && ws.includes(w))", "const w = numOwner(c, sp, ws, ln, here); if (w)", "H23-N1"],
   ["M594 ordinary loading takes older pages from another history", "if (off > 0 && h && h.w && h.w === S.meta.hw) {", "if (off > 0 && h) {", "H22-SV1"],
   ["M595 a game made offline is set aside for a cloud game by its number", "if (cs > ds && !devOnly) {", "if (cs > ds) {", "H22-SV1"],
@@ -1713,7 +1726,7 @@ const MUT = [
   ["M548 a forced save reuses the other head's pages", "const from = force ? 0 : Math.min(", "const from = Math.min(", "H18-SV1"],
   ["M549 a partial copy replaces the cloud once it is long enough", "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return", "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return", "H18-SV2"],
   ["M551 \"can't wait\" refuses a plan", "const w = String(q || '').replace(KEEN, ' ');", "const w = String(q || '');", "H18-PL1"],
-  ["M552 another person's line gives her number", "if (sp && sp !== 'yash') return ws.includes(sp) && !((otherNamed", "if (sp && sp !== 'yash') return ws.length === 1 ? ws[0] : sp; if (false) return ws.includes(sp) && !((otherNamed", "H18-P1"],
+  ["M552 another person's line gives her number", "if (sp && sp !== 'yash') return ws.includes(sp) && !((otherNamed", "if (sp && sp !== 'yash') return ws.length === 1 ? ws[0] : sp; if (false) return ws.includes(sp) && !((otherNamed", "H24-N1"],
   ["M553 a request is an exchange", "|\\b(please|ask(?:s|ed|ing)?|request(?:s|ed|ing)?|beg(?:s|ged)?|wonder(?:s|ed)?|hope(?:s|d)?)\\b/i.test(t)) return false;", "/i.test(t)) return false;", "H18-P1"],
   ["M554 Yash's own number counts as hers", "|| (who === 'her' && NUMMINE.test(t))", "|| NUMMINE.test(t) || /\\byour\\s+(?:phone\\s+)?number\\b/i.test(t)", "H18-P1"],
   ["M555 her name anywhere is presence", "!shownHere(x, P.prose)", "!(new RegExp('^\\\\s*\\\\{' + x + '\\\\b', 'm').test(P.prose) || nameRe(x).test(P.prose))", "H18-P2"],
