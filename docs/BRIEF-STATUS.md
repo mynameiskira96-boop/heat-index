@@ -1,6 +1,6 @@
 # BRIEF STATUS: "Finish a reliable game" (brief of 18 Nov 2026) against what exists
 
-Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462-fa29`, sha256 `85aad4aa…`), GitHub `main`, and Codex's r2.3 / r2.2.9 production recheck (NO-GO, commit `50dd401`). **Updated for r2.3.2** (live version `1795013532-cb94`, sha256 `a5692a81…`) after Codex's r2.3.1 recheck (NO-GO, commit `a49f9fd`; `docs/REVIEW-r2.3.2.md`). **Updated for r2.3.3** (live version `1795015967-4708`, sha256 `6505947e…`) after Codex's r2.3.2 recheck (GO WITH NOTES, commit `378fd70`; `docs/REVIEW-r2.3.3.md`), and given a finite acceptance table for M1 (below). **Updated for r2.3.4 "Foundation"** (live version `1795021569-59d1`, sha256 `6839e5db…`; `docs/REVIEW-r2.3.4.md`): every implementation row of M1 is built and gated; the device rows wait for the owner (`docs/DEVICE-CHECKS.md`). Updated at every milestone.
+Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462-fa29`, sha256 `85aad4aa…`), GitHub `main`, and Codex's r2.3 / r2.2.9 production recheck (NO-GO, commit `50dd401`). **Updated for r2.3.2** (live version `1795013532-cb94`, sha256 `a5692a81…`) after Codex's r2.3.1 recheck (NO-GO, commit `a49f9fd`; `docs/REVIEW-r2.3.2.md`). **Updated for r2.3.3** (live version `1795015967-4708`, sha256 `6505947e…`) after Codex's r2.3.2 recheck (GO WITH NOTES, commit `378fd70`; `docs/REVIEW-r2.3.3.md`), and given a finite acceptance table for M1 (below). **Updated for r2.3.4 "Foundation"** (live version `1795021569-59d1`, sha256 `6839e5db…`; `docs/REVIEW-r2.3.4.md`): every implementation row of M1 is built and gated; the device rows wait for the owner (`docs/DEVICE-CHECKS.md`). **Updated for r2.3.5** (live version `1795028043-6dc1`, sha256 `c6307cc7…`; `docs/REVIEW-r2.3.5.md`) after Codex's r2.3.4 recheck (NO-GO, commit `2584531`: R234-RE1/RE2, F6, N1, A7 coverage; all fixed). Updated at every milestone.
 
 **Status words.** **Verified** = built and passed both the gate and an independent Codex run. **Built, unverified** = built and gated, but not yet independently checked by Codex or in real play. **Partial** = some of it exists; the missing part is named. **Planned** = not started.
 **Evidence** names the tests (`hi/qa/run-qa.js`), code (file → function) and review records (`docs/REVIEW-*.md`).
@@ -40,7 +40,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | F3 Turn step 4: accept a coherent result or a bounded repair, never show an event as done while silently refusing it | **Built, unverified** | One content retry; the reader fails closed (S-07). Notices for numbers and homes (r2.3–r2.3.3) and for payments, closed places, plans (scene and text) and quest steps (r2.3.4, H27-A5/A5b/A5c). Journeys run by the engine (map travel) are paid and timed by the engine itself (H29-A7) |
 | F4 Turn step 5: commit with a turn identity, save, then present | **Partial** | Commit → device save → cloud save → draw (`runTurn`). No explicit turn id |
 | F5 Retries never award an event twice | **Verified** | A failed draft is rolled back with `E.restore(S, snapBefore)` before the retry (H20-IC6 checks the cutaway count; the R-03 and RL tests check stats and quests) |
-| **F6 Ignore stale results after a slot change, rewind or cancel** | **Built, unverified** | Ticket + generation on every model path (r2.3.4, H25-F6a…f); r2.3.3 wrote a late slot-1 reply into slot 2's game |
+| **F6 Ignore stale results after a slot change, rewind or cancel** | **Built, unverified** | Ticket + generation on every model path (r2.3.4, H25-F6a…f); the safety reader's own ticket, game and controller (r2.3.5, H31-F6; Codex R234-F6) |
 | Tags may stay tags; native structured output is not assumed | **Verified** | The tag contract; no structured-output API used |
 
 ## Facts pilot
@@ -81,13 +81,13 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 | Brief item | Status | Evidence |
 |---|---|---|
-| Keep unit, mutation, safety and compatibility checks | **Verified** | 469 tests, 618 mutants, baseline both ways, Node 22 and 24 (r2.3.4) |
+| Keep unit, mutation, safety and compatibility checks | **Verified** | 481 tests, 630 mutants, baseline both ways, Node 22 and 24 (r2.3.5) |
 | Journey tests that inspect what was shown and what changed | **Built, unverified** | H28-A6 (Days 1–3, the reader's page checked at every stop), H29-A7 (later day: Journal and status line checked), plus the flow tests |
-| **F7 Recorded writer outputs replayed for free** | **Built, unverified** | The replay recorder (r2.3.4, Menu; `qa/run-qa.js --replay`), H26-F7a/b/c; the journeys replay their own recordings (H28-A6, H29-A7) |
+| **F7 Recorded writer outputs replayed for free** | **Built, unverified** | The replay recorder (r2.3.4, Menu; `qa/run-qa.js --replay`), H26-F7a/b/c; page, menu and settings evidence in every checkpoint, montage replay (r2.3.5, H30-RE1/RE2; Codex R234-RE1/RE2); the journeys replay their own recordings (H28-A6, H29-A7, H32-A7b) |
 | Opening through Day 3 | **Built, unverified** (scripted writer) | H28-A6; the owner's live recording (B3) becomes the permanent check |
 | A later day with memories and overlapping plans | **Built, unverified** | H29-A7 |
 | A complete personal story (opportunity → choice → consequence → callback → resolution) | Planned | The Association (M2) |
-| Agreeing, refusing and cancelling a plan, by phone and in a scene | **Built, unverified** | H29-A7 (scene: made, Undo, called off, reload), H27-A5c (a refused plan by text is said); unit tests H7-R04/R11, H9-N06, H18-PL1 |
+| Agreeing, refusing and cancelling a plan, by phone and in a scene | **Built, unverified** | H29-A7 (scene: made, Undo, called off, reload), H32-A7b (kept), H27-A5c and H32-N1 (every refused plan by text is said and told to the chat writer); unit tests H7-R04/R11, H9-N06, H18-PL1 |
 | Save/load/Undo at those points; slow or failed cloud writes | **Built, unverified** | Inside the journeys H28-A6/H29-A7 (reload, Undo, Stop, slot switch, failed write, conflict), plus H15–H23 |
 | Different campaigns in one slot; same-seed branches; missing-ID saves; rollback and return | **Built, unverified** | H19-SV1, H21-SV1, H22-SV1, H23-SV1/SV2 (Codex confirmed on r2.3.2), H28-A6 (slot switch in a journey); the gate's baseline both ways |
 | The visible beat's place, time and cast match its art and scene header | **Partial** | H14-P1/P2, H13-ART*. Not on a device |
@@ -96,7 +96,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 ## Cost so far (the brief's report rule)
 
-r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects). r2.3.2 and r2.3.3 add no call and no prompt text (833,126 bytes). r2.3.4 adds no call; the writer's NOT KEPT line covers the new kinds only on the turn after one (845,702 bytes: the guard, the recorder, the notices).
+r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects). r2.3.2 and r2.3.3 add no call and no prompt text (833,126 bytes). r2.3.4 adds no call; the writer's NOT KEPT line covers the new kinds only on the turn after one (845,702 bytes: the guard, the recorder, the notices). r2.3.5 adds no call; a chat prompt gains at most two notice lines after a refused phone plan (849,000 bytes).
 
 ## M3: interfaces to freeze after M2
 `applyReply(S, P, mode, opt)` and its result shape (`ok, fails, dropped, moves, end, heat, planned, placeFrom, placeMarks, ic, unkept`) · the tag contract (DEV-NOTES §5) · the save format and `ADDED` · the event data schema (`G.events`: window, needs, purpose, outcomes, cooldown, `force`, `enters`) · `PIC.set`/`prefetch` · `icPick`/`vnCG` · `IO.cloudSave`/`loadSlot`/`fillGap`.
@@ -128,7 +128,7 @@ Agreed target (owner, from Codex's advice, 18 Nov 2026): an unexpected writer re
 | B3 | Live writer, opening through Day 3, with the recorder on (becomes A6's recording) | Ready (r2.3.4): steps in `docs/DEVICE-CHECKS.md` |
 
 ## Next actions, in order
-1. **Owner:** B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).
+1. **Owner:** ask Codex for the r2.3.5 recheck; B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).
 2. **Claude:** replay the owner's recording as the opening's permanent check (it replaces H28's scripted writer); fix only what it or B1/B2 show.
 3. **Codex:** one recheck of the r2.3.5 corrections against the M1 table (AGENTS.md has the pass).
 4. M1 closes, M3 freezes the core, then **M2 the Association**.
