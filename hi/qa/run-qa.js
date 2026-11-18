@@ -1474,7 +1474,31 @@ t('H20-IC6 the reader shows the cutaway from its beat to the end of the turn; ne
   { script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n===\n@HEAT 2\n@CLOCK 21:40\n@ACT yash,airi A undress\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }, { text: 'You close the door behind you both.\n' + SEXP + '\n{airi} *laughs against your shoulder* "Again?"\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }] });
 t('H20-IC7 cutaway pictures exist only for the six romance women, each with a beat (r2.2.9)', ({ E, G }) => { ok(E.validateGame().length === 0, JSON.stringify(E.validateGame())); const ids = Object.keys(G.ics || {}); ok(ids.length >= 5 && ids.every((id) => G.romance.includes(id)) && !G.ics.kaede, 'built: ' + ids);
   G.ics.rin = [1]; try { ok(E.validateGame().some((x) => /intimate close-up for someone who is not one of the six rin/.test(x)), 'a child with a cutaway fails the build check'); } finally { delete G.ics.rin; } });
+/* r2.3 "Clean slate" (owner brief 2026-11-18): one proven history per slot; numbers and homes through the one apply step, never a silent drop. */
+t('H21-SV1 a cloud save joins only its own proven history: a head or a game without a write id goes to the player\'s choice (r2.3 clean save break)', async (W) => { await W.IO.init(); const S = W.E.fresh(1); S.log = [{ n: 0, d: 1, kind: 'scene', prose: 'One page.' }]; W.IO.markDirty(1, 0);
+  ok((await W.IO.cloudSave(S)).ok && S.meta.hw, 'a new game saves and is proven'); W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S)).ok, 'control: its next save joins its own history');
+  const hk = [...W.db.map.keys()].find((k) => /s1-head$/.test(k)); const hd = W.db.map.get(hk); const w0 = hd.w; delete hd.w; W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S)).reason === 'conflict', 'a head without a write id is never joined by its save number');
+  hd.w = w0; const hw = S.meta.hw; delete S.meta.hw; W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S)).reason === 'conflict', 'a game without a write id is never joined either'); S.meta.hw = hw; W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S)).ok, 'proven again: saves');
+  delete hd.w; W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S, { force: true })).ok || (await W.IO.cloudSave(S, true)).ok, 'the player\'s explicit choice still saves'); });
+t('H21-N1 a number the page shows changing hands but the swap check refuses is said, recorded and told to the writer; a clear swap or an unfinished ask says nothing (r2.3 pilot)', ({ E }) => {
+  const S = stateWith(E, { place: 'PL-GATE', min: 760, day: 2 }); delete S.knows['num:airi']; S.scene.here = ['airi'];
+  const r = fails(E, S, R('{airi} "Here." She saves her contact in your phone under a cat emoji and hands it back.', [])); ok(r.ok, JSON.stringify(r.fails)); ok(!E.hasContact(S, 'airi'), 'the swap check still refuses it');
+  ok(r.unkept && r.unkept.length === 1 && r.unkept[0].k === 'num' && r.unkept[0].w === 'airi' && /cat emoji/.test(r.unkept[0].q), 'recorded with her and the line: ' + JSON.stringify(r.unkept)); ok(S.scene.moves.some((m) => /^⚠ Not kept: Airi's number/.test(m)), 'in the scene status');
+  S.log.push({ n: 0, d: 2, kind: 'scene', prose: 'x', unk: r.unkept }); ok(/NOT KEPT LAST TURN[^\n]*Airi's number: Yash does not have it/.test(E.buildPrompt(S, 'scene', { choice: 'x' }).prompt), 'the next prompt tells the writer the truth');
+  const S2 = stateWith(E, { place: 'PL-GATE', min: 760, day: 2 }); delete S2.knows['num:airi']; S2.scene.here = ['airi']; const r2 = fails(E, S2, R('{airi} "Give me your phone."\nShe types her number into your phone and hands it back.', [])); ok(E.hasContact(S2, 'airi') && !(r2.unkept || []).length, 'a clear swap: kept, nothing to say');
+  const S3 = stateWith(E, { place: 'PL-GATE', min: 760, day: 2 }); delete S3.knows['num:airi']; S3.scene.here = ['airi']; const r3 = fails(E, S3, R('{airi} "Give me your number... no, later. We\'ll run into each other."', [])); ok(!(r3.unkept || []).length, 'an unfinished ask: nothing to say'); });
+t('H21-H1 walking into her home uninvited is refused out loud: the scene stays, the record and the writer know why (r2.3 pilot)', ({ E }) => {
+  const S = stateWith(E, { place: 'PL-LIB', min: 900, day: 3 }); delete S.knows['home:airi']; S.scene.here = [];
+  const r = fails(E, S, R('You take the long way and end up outside Airi\'s building.', ['@PLACE PL-AIRI-1K'])); ok(r.ok && S.scene.place === 'PL-LIB', 'the scene stays where it was: ' + S.scene.place);
+  ok(r.unkept && r.unkept.length === 1 && r.unkept[0].k === 'home' && r.unkept[0].w === 'airi' && r.unkept[0].at === 'PL-LIB', 'recorded: ' + JSON.stringify(r.unkept));
+  S.log.push({ n: 0, d: 3, kind: 'scene', prose: 'x', unk: r.unkept }); ok(/Airi's home: Yash has not been invited there, so the scene stayed at/.test(E.unkeptLine(S)), 'the writer is told'); });
 const MUT = [
+  ["M588 a head without a write id joins by its save number", "|| !h.w || !F.meta.hw || h.w !== F.meta.hw)) return { ok: false, reason: 'conflict'", "|| (h.w && F.meta.hw && h.w !== F.meta.hw))) return { ok: false, reason: 'conflict'", "H21-SV1"],
+  ["M589 a refused number is dropped silently", "unkept.push(...numMissed(S, P.prose, sc.here, numberSwap(S, P.prose, sc.here)));", "numberSwap(S, P.prose, sc.here);", "H21-N1"],
+  ["M590 a refused home is dropped silently", "unkept.push({ k: 'home', w: homeOwner(code), why: 'not invited there yet', at: sc.place }); continue;", "continue;", "H21-H1"],
+  ["M591 the writer is not told what was not kept", "{ const nk = unkeptLine(S); if (nk) out.push(nk); }", "", "H21-N1"],
+  ["M592 a kept number is reported as missing", "!(got || []).includes(h) && !hasContact(S, h)); if (ws.length !== 1) return [];", "true); if (ws.length !== 1) return [];", "H21-N1"],
+  ["M593 an unfinished ask is reported as a swap", "&& !NUMNOT.test(t))", ")", "H21-N1"],
   ["M568 a cutaway outside the After Dark gates", "if (o5Gate(S, w)) { for (const c of [cls, ...IC_NEXT[cls]])", "if (true) { for (const c of [cls, ...IC_NEXT[cls]])", "H20-IC2"],
   ["M569 a cutaway with someone else in the room", "sc.here.includes(w) && sc.here.every((x) => x === 'yash' || x === w) && !minorNear(S)", "sc.here.includes(w) && !minorNear(S)", "H20-IC2"],
   ["M570 a cutaway with a child near", "x === w) && !minorNear(S) && !sc.violence", "x === w) && !sc.violence", "H20-IC2"],
@@ -1616,7 +1640,7 @@ const MUT = [
   ["M555 her name anywhere is presence", "!shownHere(x, P.prose)", "!(new RegExp('^\\\\s*\\\\{' + x + '\\\\b', 'm').test(P.prose) || nameRe(x).test(P.prose))", "H18-P2"],
   ["M556 a read mark lives only in memory", "IO.markDirty(S.slot, li); try { IO.deviceSave(S); } catch (e) {}", "IO.markDirty(S.slot, li);", "H18-R1"],
   ["M558 recovery trusts a matching save number", "if (!h || !h.w || h.w !== S.meta.hw) return false;", "if (!h || h.saveNo !== S.meta.saveNo) return false;", "H19-SV1"],
-  ["M559 a normal save ignores another history", "(h.saveNo !== F.meta.saveNo || (h.w && F.meta.hw && h.w !== F.meta.hw))", "(h.saveNo !== F.meta.saveNo)", "H19-SV1"],
+  ["M559 a normal save ignores another history", "(h.saveNo !== F.meta.saveNo || !h.w || !F.meta.hw || h.w !== F.meta.hw)", "(h.saveNo !== F.meta.saveNo)", "H19-SV1"],
   ["M560 write ids repeat on one device", "const wid = no + ':' + device + ':' + Math.random().toString(36).slice(2, 8);", "const wid = no + ':' + device;", "H19-SV1"],
   ["M561 recovery ignores which game it is", "|| full.log.length < g || full.seed !== S.seed) return false;", "|| full.log.length < g) return false;", "H19-SV1"],
   ["M562 a swap naming another person is hers", "if (otherNamed(c, ws)) return null;", "", "H19-P1"],
@@ -1901,7 +1925,7 @@ const MUT = [
   ['M20 snapshot omits field', 'function snapshot(S) { const o = Object.assign({}, S); delete o.log;', 'function snapshot(S) { const o = Object.assign({}, S); delete o.log; delete o.flags;'],
   ['M21 chunks not written', 'for (let c = c0; c < nChunks; c++)', 'for (let c = nChunks; c < nChunks; c++)'],
   ['M21b head before parts', 'const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1;', 'const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; await head.set({ saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: 0, device, day: 0, place: "", hash: E.sha(st) });'],
-  ['M22 no saveNo check', 'if (h && !force && (h.saveNo !== F.meta.saveNo || (h.w', 'if (false && (h.saveNo !== F.meta.saveNo || (h.w'],
+  ['M22 no saveNo check', 'if (h && !force && (h.saveNo !== F.meta.saveNo || !h.w', 'if (false && (h.saveNo !== F.meta.saveNo || !h.w'],
   ['M23 no fresh merge', 'const s = merge(f, saved);', 'const s = saved;'],
   ['M24 X falls without repair', "if (st === 'X' && dv < 0 && !a.includes('repair=1')) { dropped.push('RL-08'); continue; }", ''],
   ['M25 LAW cut under budget', "const mi = sec.findIndex((s) => s.startsWith('MEMORY'));", 'const mi = 1;'],

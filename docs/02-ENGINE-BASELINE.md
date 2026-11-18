@@ -1,9 +1,10 @@
-# ENGINE BASELINE (game-agnostic, v1.2)
+# ENGINE BASELINE (game-agnostic, v1.3)
 
 Architecture rules for a live-written interactive-fiction game delivered as one HTML page. Derived from Level Zero (r1–r9), including its known weak spots, which are fixed here from day one. "MUST" = do it unless you tell the user why not.
 
 v1.1 (2026-11-13, owner-approved): §1 allows the page's own image files next to it (character art), still nothing from outside.
 v1.2 (2026-11-16, owner-approved: "use Sora more is a yes for videos"): §1 allows the page's own **video** files as well (short muted loops for ambience, living places and transitions). Still nothing from outside. Video is decoration only: it never carries story information, and it is off under Reduce Motion and the Motion setting.
+v1.3 (2026-11-18, owner-approved: "you can remove the old saves, we will start a fresh game"): §3 one proven history per save slot (clean break). The previous release must still read the candidate's saves (rollback); saves from before the break are not migrated into a history.
 
 ## 1. Shape of the page
 - One HTML page (CSS, then one script) plus, where needed, its own image and video files published beside it in the same artifact and loaded by relative path. Nothing from outside: no network fonts, libraries, remote images or remote video. The page must still work, with fallbacks (a still image or the drawn art), if an image or video fails to load. Video is muted, loops, pauses when the page is hidden, and is off under Reduce Motion and the in-game Motion setting.
@@ -29,6 +30,7 @@ v1.2 (2026-11-16, owner-approved: "use Sora more is a yes for videos"): §1 allo
 - **Device save** after every choice. **Warn the player** when device storage nears its limit, and offer a backup. (Level Zero filled up silently.)
 - **Cloud save** (if offered): save writes are serialized; the cloud state carries a timestamp and a hash of the log head, so state and log can't silently disagree. Write log chunks first, then the state doc that points to them; on load, ignore chunks the state doesn't point to.
 - **Two devices/tabs:** at open, load the newer save once; before each write, check the cloud is still at the version this device last saw; if not, show a "Newer game on another device" card (load it / keep this one). Never overwrite silently. Don't rely on device clocks alone: prefer a counter (save number) over timestamps.
+- **One proven history per slot (v1.3):** every cloud save carries a unique write id, recorded both on the cloud head and in the game. A save joins the cloud copy only when both ids exist and match; a head or a game without one is unproven and goes to the player's choice, never joined by its save number. Missing pages are recovered only from the very save they came from.
 - **Backups:** Full backup export, restore with validation (reject a damaged or foreign file with a clear message).
 
 ## 4. Rules: binding vs guidance
