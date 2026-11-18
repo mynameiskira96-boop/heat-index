@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.5** "Foundation, corrected" (Codex r2.3.4 recheck fixes) (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.6** "Foundation, acknowledged" (Codex r2.3.5 recheck fix) (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,14 +21,12 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.5): recheck of the corrections to your r2.3.4 NO-GO
-What changed: `docs/REVIEW-r2.3.5.md`; `git diff 2584531 -- hi/src hi/qa tools`. Judge against the **M1 acceptance** table in `docs/BRIEF-STATUS.md` (rows A1–A9); B1–B3 need the owner's devices and are out of scope.
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 481/481, 630/630, baseline r2.3.4 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. R234-RE1/RE2 (A3): rerun your `replay-session`, `replay-settings`, `mutant-replay` and `replay-montage` probes against `dist/heat-index-r2.3.5.html`; an r2.3.4 recording must replay with `"verification": "limited"`. Any replay that passes while pages, menus or settings differ is a finding.
-3. R234-F6 (A2): your `reader-epoch` probe; any further model call or usage on another game after Stop or a slot switch.
-4. R234-N1 (A5): your `chat-notices` probe; any refused plan (scene or phone) that disappears without a notice.
-5. A7: H32-A7b (a plan kept). Also the save fix found while building it (`devJoin`, the load wait in `loadSlot`).
-6. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**, for the M1 implementation rows.
+## This pass (r2.3.6): recheck of the fix to your r2.3.5 NO-GO (R235-SV1)
+What changed: `docs/REVIEW-r2.3.6.md`; `git diff 3d10a49 -- hi/src hi/qa tools`. Judge against the **M1 acceptance** table in `docs/BRIEF-STATUS.md` (rows A1–A9); B1–B3 need the owner's devices and are out of scope.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 483/483, 632/632, baseline r2.3.5 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. R235-SV1 (A1): rerun `save-ack-quota` (both variants) and `save-ack-normal` against `dist/heat-index-r2.3.6.html`. Any path where a phone copy that does not hold a committed cloud save is labelled with that save's number or write id, or where reopening then loses an uploaded turn, is a finding. Also any legitimate unsynced continuation or Undo that the fix now loses.
+3. Spot-check that the r2.3.5 fixes (R234-RE1/RE2, F6, N1, A7) still hold.
+4. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**, for the M1 implementation rows.
 
 ## Useful priorities for a full review (not this pass)
 Correctness of the rule engine and save compatibility; ways a check can be skipped; dead or duplicated code; test/mutant coverage gaps (`hi/qa/run-qa.js`); performance on long saves; anything that would block r2.2 "Bonds and growth" (DEV-NOTES §10).

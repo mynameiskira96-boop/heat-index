@@ -57,9 +57,12 @@ function deviceSave(S) {
   if (!ok && packIdle(S.slot)) ok = lsSet(S.slot, obj);
   if (!ok) { packed = true; ok = lsSet(S.slot, obj, true); }
   for (const n of [DEVICE_LOG, 60, 40]) { if (ok) break; trimmed = true; obj.undo = []; obj.log = S.log.slice(-n).map(stripSnap); obj.logBase = gap + S.log.length - obj.log.length; ok = lsSet(S.slot, obj, true); } /* undo points go before story */
+  devSeq++; devLast[S.slot] = devSeq; if (ok) devGood[S.slot] = devSeq; /* r2.3.5b (Codex R235-SV1): which device write the copy on disk is */
   return { ok, bytes: lsUsage(), trimmed, packed };
 }
-function devJoin(k, seed, no, wid) { let raw = null; try { raw = localStorage.getItem(LK(k)); } catch (e) {} const dv = raw && lsGet(k); if (!dv || !dv.st || dv.st.seed !== seed || (dv.saveNo || 0) >= no) return; dv.saveNo = no; dv.st.meta = Object.assign({}, dv.st.meta, { saveNo: no, hw: wid }); lsSet(k, dv, raw.startsWith(ZK)); } /* r2.3.5: the device copy of the same game learns the save it just made, so a quick Title → Continue is not read as another device's game */
+let devSeq = 0; const devLast = {}, devGood = {}; /* every device write attempt is numbered; devGood = the last one that was stored */
+const devNeed = (k) => devGood[k] && devGood[k] === devLast[k] ? devGood[k] : devSeq + 1; /* the copy on disk holds the game being frozen only if the last write before it was stored; otherwise only a later stored write does */
+function devJoin(k, seed, no, wid, need) { if (!(devGood[k] >= need)) return; /* r2.3.5b (Codex R235-SV1): an older copy (its write was refused) keeps its own save number, so the newer cloud save wins on load */ let raw = null; try { raw = localStorage.getItem(LK(k)); } catch (e) {} const dv = raw && lsGet(k); if (!dv || !dv.st || dv.st.seed !== seed || (dv.saveNo || 0) >= no) return; dv.saveNo = no; dv.st.meta = Object.assign({}, dv.st.meta, { saveNo: no, hw: wid }); lsSet(k, dv, raw.startsWith(ZK)); } /* r2.3.5: the device copy of the same game learns the save it just made, so a quick Title → Continue is not read as another device's game */
 const stripSnap = (e) => { if (!e || !(e.snap || e.snapD || e.snapS)) return e; const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; };
 function attachUndo(S, list, off) { for (const u of list || []) { const e = S.log[u[0] + off]; if (!e || !Array.isArray(u) || !u[2]) continue; if (u[1] === 'S') e.snapS = u[2]; else e.snapD = u[2]; } return E.unpackUndo(S); }
 /* ---- cloud: head → parts (double-buffered) → chunks ---- */
@@ -71,7 +74,7 @@ async function readHead(k) { if (!cloudOK()) return null; const snap = await db.
 function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
   const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
   const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
-  const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; } /* r2.3.1 (Codex R23-SV2): the history the player chose is whole as written */ F.stJson = JSON.stringify(F.st);
+  const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; } /* r2.3.1 (Codex R23-SV2): the history the player chose is whole as written */ F.stJson = JSON.stringify(F.st); F.dvNeed = devNeed(S.slot);
   const job = queue.then(() => doCloudSave(F, force)); queue = job.catch(() => {}); return job;
 }
 async function doCloudSave(F, force) {
@@ -96,7 +99,7 @@ async function doCloudSave(F, force) {
     if (!was && h && Array.isArray(h.cw) && h.cw[c] != null && c < h.chunks) { const cur = await db.doc(path(k, 'log-' + c)).get().catch(() => null); const x = cur && cur.exists ? cur.data() : null; if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x); }
     await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); }
   const next = { saveNo: no, w: wid, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
-  await head.set(next); F.meta.saveNo = next.saveNo; F.meta.hw = wid; devJoin(k, F.st.seed, next.saveNo, wid); if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = (marks[k] || 0) === F.mk ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind or a read mark made after this job froze its copy stays marked (r2.2.8, Codex D-N3b: even at the same page) */ return { ok: true, saveNo: next.saveNo };
+  await head.set(next); F.meta.saveNo = next.saveNo; F.meta.hw = wid; devJoin(k, F.st.seed, next.saveNo, wid, F.dvNeed); if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = (marks[k] || 0) === F.mk ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind or a read mark made after this job froze its copy stays marked (r2.2.8, Codex D-N3b: even at the same page) */ return { ok: true, saveNo: next.saveNo };
 }
 const holds = (x, id) => !!x && (x.w === id || (Array.isArray(x.v) && x.v.includes(id)));
 async function cloudLoad(k, h, pagesOnly) {
