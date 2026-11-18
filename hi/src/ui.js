@@ -121,7 +121,7 @@ async function persist(force) { /* r2.0.16 (A-24): the device copy every choice;
 }
 let partialAsked = false;
 function partialCard(head) { card('Some pages are missing', `This copy of the game is missing ${S.meta.logCut || S.meta.logGap || 'some'} story pages that your cloud save still has (Day ${head.day}). Your cloud save is left as it is; this device keeps saving its own copy.`, [['Keep the cloud save', () => closeCard()], ['Save this copy over it', async () => { closeCard(); await IO.cloudSave(S, true); toast('Saved this copy.'); }]], 'save'); } /* r2.2.5 (Codex SV-01): a shortened copy is never promoted silently */
-function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { wmUndo = []; S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]], 'save'); }
+function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadCloud(S.slot); if (!s) return toast('Couldn\'t read the cloud game; this one stays open.'); wmUndo = []; S = E.load(s); try { IO.deviceSave(S); } catch (e) {} render(); resume(); }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]], 'save'); }
 
 /* ---------- screens ---------- */
 function screen(name) { document.body.dataset.screen = name; window.scrollTo(0, 0); }

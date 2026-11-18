@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.1** (r2.3 + every finding of the r2.3 / r2.2.9 recheck) (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.2** (r2.3.1 + every finding of the r2.3.1 recheck) (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,12 +21,12 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.1): recheck of the r2.3 / r2.2.9 NO-GO findings
-What changed: `docs/REVIEW-r2.3.1.md` (one row per finding: fix, test, mutant); `git diff 50dd401 -- hi/src hi/qa tools`. Status of the whole brief: `docs/BRIEF-STATUS.md`.
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 451/451, 580/580, baseline r2.3 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. R23-SV1 / R23-SV2: rerun your save probes (ordinary load across a deleted and recreated slot, same and different seed; a new game made offline in an occupied slot; a forced short copy, then a cold reader). Look for any other path that joins pages or selects a copy by counter alone.
-3. R23-IC1 / R23-IC2: rerun the browser probes with Motion on (a Stop, a child near in a new scene, the Menu's Off). Any frame where a cutaway is visible after it stopped being allowed is a fail.
-4. R23-N1 / R23-N2: rerun the pilot table; look for new false alarms or silent misses in ordinary writing.
+## This pass (r2.3.2): recheck of the r2.3.1 NO-GO findings
+What changed: `docs/REVIEW-r2.3.2.md` (one row per finding: fix, test, mutant); `git diff a49f9fd -- hi/src hi/qa tools`. Status of the whole brief: `docs/BRIEF-STATUS.md`.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 454/454, 589/589, baseline r2.3.1 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. R231-SV1: rerun the device round-trip (offline load of a tail, device save, reload online, normal save, cold reader) directly and through the real UI (`UI.cont`, the reader's read mark, Menu Save and quit). Also an r2.3.1-written device copy (base 0, gap in the state). Look for any other path that writes the device copy or clears a gap without recovery or the player's choice.
+3. R231-SV2: rerun the conflict card's two buttons for an offline-new game and an equal-counter branch; check the open game, the cloud and the device afterwards, and a reload.
+4. R231-N1: rerun the ordinary pilot table and the original nine cases; look for new false alarms or silent misses in ordinary writing.
 5. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)

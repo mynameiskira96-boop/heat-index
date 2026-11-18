@@ -51,11 +51,12 @@ function packIdle(except) { let n = 0; for (const k of [1, 2, 3]) { if (k === ex
 const DEVICE_LOG = 150, CHUNK = 20, PART = 180000;
 function deviceSave(S) {
   const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
-  const st = Object.assign({}, S, { log: undefined }); const obj = { st, logBase: base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
+  const gap = S.meta.logGap || 0; const st = Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }); delete st.meta.logGap; /* r2.3.2 (Codex R231-SV1): logBase is where the copy's first page sits in the whole history, so pages already missing stay missing through any number of device saves and reloads (r2.3.1 wrote 0 for a copy that was itself a tail) */
+  const obj = { st, logBase: gap + base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
   let ok = lsSet(S.slot, obj), trimmed = false, packed = false;
   if (!ok && packIdle(S.slot)) ok = lsSet(S.slot, obj);
   if (!ok) { packed = true; ok = lsSet(S.slot, obj, true); }
-  for (const n of [DEVICE_LOG, 60, 40]) { if (ok) break; trimmed = true; obj.undo = []; obj.log = S.log.slice(-n).map(stripSnap); obj.logBase = S.log.length - obj.log.length; ok = lsSet(S.slot, obj, true); } /* undo points go before story */
+  for (const n of [DEVICE_LOG, 60, 40]) { if (ok) break; trimmed = true; obj.undo = []; obj.log = S.log.slice(-n).map(stripSnap); obj.logBase = gap + S.log.length - obj.log.length; ok = lsSet(S.slot, obj, true); } /* undo points go before story */
   return { ok, bytes: lsUsage(), trimmed, packed };
 }
 const stripSnap = (e) => { if (!e || !(e.snap || e.snapD || e.snapS)) return e; const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; };
@@ -113,6 +114,7 @@ async function fillGap(S) { /* r2.2.7 (Codex SV-01b): a device copy loaded offli
   const full = await cloudLoad(k, h, true).catch(() => null); if (!full || full.meta.logCut || full.log.length < g || full.seed !== S.seed) return false;
   const same = (a, b) => JSON.stringify(stripSnap(a)) === JSON.stringify(stripSnap(b)); if (full.log.length > g && S.log.length && !same(full.log[g], S.log[0])) return false;
   S.log = full.log.slice(0, g).map(stripSnap).concat(S.log); delete S.meta.logGap; if (dirty[k] != null) dirty[k] += g; return true; }
+async function loadCloud(k) { if (!cloudOK()) return null; const S = await cloudLoad(k).catch(() => null); if (S) markDirty(k, S.log.length); return S; } /* r2.3.2 (Codex R231-SV2): the player chose the cloud game: read the committed cloud head itself, never the ordinary device preference */
 async function cloudDelete(k) { if (!cloudOK()) return; const h = await readHead(k); if (!h) return; await db.doc(path(k, 'head')).delete(); }
 /* ---- slots ---- */
 async function slotInfo() {
@@ -124,9 +126,9 @@ async function loadSlot(k) {
   const ds = dv ? dv.saveNo : -1, cs = h ? h.saveNo : -1; const devOnly = !!(dv && h && !(((dv.st || {}).meta || {}).hw)); /* r2.3.1 (Codex R23-SV1): a device game never joined to the cloud (a new game started offline here) is not set aside for a cloud game by its number: it opens, and its first save asks the player */
   if (cs > ds && !devOnly) { const S = await cloudLoad(k, h); if (S) { markDirty(k, S.log.length); if (dv) keepRead(k, S, dv); return S; } } /* r2.2.5: a mark already lower (a rewind not yet saved) is kept: rewriting a page too many is safe, one too few is not */
   if (!dv) return null;
-  const S = dv.st; let older = [];
-  if (dv.logBase > 0 && h && h.w && h.w === S.meta.hw) { const full = await cloudLoad(k, h, true).catch(() => null); if (full && full.seed === S.seed && full.log.length >= dv.logBase) older = full.log.slice(0, dv.logBase).map(stripSnap); } /* r2.3.1 (Codex R23-SV1): older pages come only from the very save this copy belongs to (same write id, same game); otherwise the gap stays and the player decides */ /* r2.2.5: a short cloud read never shifts the device's pages */
-  S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; else delete S.meta.logGap; markDirty(k, cs < ds ? 0 : S.log.length); return S;
+  const S = dv.st; let older = []; const off = (dv.logBase || 0) + ((S.meta || {}).logGap || 0); /* r2.3.2 (Codex R231-SV1): an r2.3.1 copy kept its gap in the state, beside a base counted from its own first page; newer copies count from the whole history */
+  if (off > 0 && h && h.w && h.w === S.meta.hw) { const full = await cloudLoad(k, h, true).catch(() => null); if (full && full.seed === S.seed && full.log.length >= off) older = full.log.slice(0, off).map(stripSnap); } /* r2.3.1 (Codex R23-SV1): older pages come only from the very save this copy belongs to (same write id, same game); otherwise the gap stays and the player decides */ /* r2.2.5: a short cloud read never shifts the device's pages */
+  S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (off > 0 && !older.length) S.meta.logGap = off; else delete S.meta.logGap; /* cleared only when the pages came back from the same save, or there never was a gap */ markDirty(k, cs < ds ? 0 : S.log.length); return S;
 }
 function keepRead(k, S, dv) { /* r2.2.8 (Codex D-N3b): a page read on this device after the newer cloud copy was taken stays read (same page, only the mark differs); the next save sends it */
   const base = dv.logBase || 0; let lo = Infinity; const bare = (e) => { const o = Object.assign({}, stripSnap(e)); delete o.rd; return JSON.stringify(o); };
@@ -135,5 +137,5 @@ async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
