@@ -11,7 +11,7 @@ let stray = 0; process.on('unhandledRejection', () => { stray++; }); process.on(
 /* ---------- fakes ---------- */
 function fakeDB() { const m = new Map(); const st = { failOn: null, writes: 0 }; const doc = (p) => ({ path: p,
   async get() { if (st.failGet && st.failGet(p)) throw { code: 'unavailable' }; const v = m.get(p); return { id: p.split('/').pop(), exists: v !== undefined, data: () => v && JSON.parse(JSON.stringify(v)), metadata: {} }; },
-  async set(d) { st.writes++; if (st.failOn && st.failOn(p)) { st.failOn = null; throw { code: 'unavailable' }; } const s = JSON.stringify(d); if (s.length > 262144) throw { code: 'invalid_argument' }; m.set(p, JSON.parse(s)); },
+  async set(d) { if (st.beforeSet) await st.beforeSet(p); st.writes++; if (st.failOn && st.failOn(p)) { st.failOn = null; throw { code: 'unavailable' }; } const s = JSON.stringify(d); if (s.length > 262144) throw { code: 'invalid_argument' }; m.set(p, JSON.parse(s)); },
   async update(d) { if (!m.has(p)) throw { code: 'invalid_argument' }; m.set(p, Object.assign(m.get(p), d)); }, async delete() { m.delete(p); },
   async acquire() { return { acquired: true }; } }); return { api: { doc, collection: () => ({}) }, map: m, st }; }
 function fakeSample(script) { const calls = [], opts = []; const fn = (input, o) => { calls.push(input); opts.push(Object.assign({}, o || {}, { onText: undefined, signal: undefined })); if (/^SAFETY READER/.test(input) && !(script[0] && script[0].reader)) return Promise.resolve({ text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no' }); /* r2.0.15: the second reader says no unless a test scripts its answer */ const next = script.shift(); if (!next) return Promise.reject({ code: 'upstream_error' });
@@ -1367,7 +1367,7 @@ t('H18-SV2 a copy missing its oldest pages never replaces the cloud by growing: 
   ok(refused === 60, 'every save is refused while pages are missing, however long the copy grows: ' + refused); ok((await IO.readHead(1)).logLen === 200, 'the cloud keeps its 200 pages');
   ok(await IO.fillGap(L), 'online again: the missing pages come back from the same cloud save'); ok(L.log.length === 260 && !L.meta.logGap && L.log[0].prose === 'OLD page 0' && L.log[50].prose === 'OLD page 50', 'whole history: ' + L.log.length);
   ok((await IO.cloudSave(L)).ok, 'then it saves'); const C = await makeWin(W.html, { db }); try { await C.IO.init(); const R = await C.IO.loadSlot(1); ok(R.log.length === 260 && R.log[0].prose === 'OLD page 0' && R.log[259].prose === 'NEW page 59', 'a fresh device reads all 260'); } finally { C.w.close(); }
-  L2.meta.saveNo = 0; ok(!(await IO.fillGap(L2)), 'a copy from another save is not stitched to this one'); });
+  L2.meta.saveNo = 0; delete L2.meta.hw; ok(!(await IO.fillGap(L2)), 'a copy from another save is not stitched to this one'); });
 t('H18-PL1 "I can\'t wait" agrees to a plan, in a scene and by text; real refusals still stop it (Codex R226-PL1)', ({ E }) => {
   const mk = () => { const S = E.fresh(1); S.seed = 'plan-r227'; S.clock = { day: 14, min: 900 }; S.today.day = 14; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1 }); S.knows['num:airi'] = ['yash', 'airi']; E.openScene(S, { place: 'PL-LIB', here: ['airi'] }); return S; };
   for (const [q, want] of [["Yes, tomorrow at the library. I can't wait.", 1], ["Sure, tomorrow works. I can't wait to hear your news.", 1], ['Sure, see you at the library.', 1], ['Yes. I won\'t be late.', 1], ['I cannot meet you tomorrow.', 0], ["Yes, but I can't tomorrow.", 0], ["Sure… actually I won't make it.", 0]]) for (const kind of ['chat', 'scene']) { const S = mk();
@@ -1389,6 +1389,36 @@ t('H18-R1 a turn read to its end stays read after a reload (Codex D-N3b)', async
   { script: [{ text: 'You wait beside the noticeboard.\nYou open the reading list.\nAiri steps into the courtyard.\n{airi:happy} "The reading list is on the desk."\nYou fold the paper.\nThe corridor is quiet.\nA bell rings somewhere.\n===\n@HEAT 0\n@CLOCK 13:20\n@HERE airi\n@END scene\n===\nMENU open' }] });
 t('H18-C1 the plan being played now is the scene, not "Next" (Codex CTX-01)', ({ E }) => { const S = E.fresh(1); S.clock = { day: 14, min: 900 }; S.today.day = 14; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1 }); E.openScene(S, { place: 'PL-LIB', here: ['airi'] }); S.plans = [{ id: 'current', day: 14, slot: E.slotOf ? E.slotOf(900) : 'A', who: 'airi', where: 'PL-LIB', what: 'read together', notice: false }]; S.scene.startMin = 890; S.scene.turn = 1;
   const sit = (E.buildPrompt(S, 'scene', { choice: 'Meet Airi as planned' }).prompt.match(/SITUATION[^\n]*/) || [''])[0]; ok(/this is the plan: read together/.test(sit) && !/Next: [^;]*read together/.test(sit), sit.slice(0, 400)); });
+t('H19-SV1 recovery and saves never join two games: the same slot deleted and started again, same save number, matching page, from another device or this one (Codex R227-SV1)', async (W) => {
+  const run = async (A, B, label, seedB) => { await A.IO.init(); await B.IO.init(); const { S } = undoGame(A.E, 10, 200); S.seed = 'campaign-A'; S.log.forEach((e, i) => { e.prose = 'OLD page ' + i; }); A.IO.markDirty(1, 0); ok((await A.IO.cloudSave(S)).ok, label + ': A saves'); A.IO.deviceSave(S);
+    A.db.st.failGet = () => true; const L = await A.IO.loadSlot(1); A.db.st.failGet = null; ok(L.meta.logGap === 50 && L.log.length === 150, label + ': offline copy misses 50 pages');
+    const Lx = JSON.parse(JSON.stringify(L)); Lx.seed = 'campaign-X'; ok(!(await A.IO.fillGap(Lx)), label + ': a copy of another game is refused even against this save'); const Ly = JSON.parse(JSON.stringify(L)); ok(await A.IO.fillGap(Ly) && Ly.log.length === 200, label + ': control: the same game recovers');
+    const T = JSON.parse(JSON.stringify(S)); T.seed = seedB; for (let i = 0; i < 50; i++) T.log[i].prose = 'FOREIGN CAMPAIGN ' + i; await B.IO.deleteSlot(1); T.meta.saveNo = 0; B.IO.markDirty(1, 0); ok((await B.IO.cloudSave(T)).ok, label + ': B starts another game in the slot'); ok((await B.IO.readHead(1)).saveNo === 1, label + ': same save number');
+    ok(!(await A.IO.fillGap(L)), label + ': B\'s pages are not stitched onto A'); ok(L.meta.logGap === 50 && L.log.length === 150, label + ': A keeps its own pages');
+    const r = await A.IO.cloudSave(L); ok(!r.ok, label + ': A\'s short copy does not save over B: ' + r.reason); const r2 = await A.IO.cloudSave(S); ok(r2.reason === 'conflict', label + ': A\'s whole game meets the conflict card: ' + r2.reason);
+    const C = await makeWin(A.html, { db: A.db }); try { await C.IO.init(); const R = await C.IO.loadSlot(1); ok(R.seed === seedB && R.log.length === 200 && R.log[0].prose === 'FOREIGN CAMPAIGN 0' && R.log[50].prose === 'OLD page 50', label + ': the slot holds B\'s game unmixed: ' + R.seed + ' ' + R.log.length + ' ' + R.log[0].prose); } finally { C.w.close(); } };
+  const B = await makeWin(W.html, { db: W.db }); try { await run(W, B, 'two devices', 'campaign-B'); } finally { B.w.close(); }
+  const db2 = fakeDB(), A2 = await makeWin(W.html, { db: db2, ls: { 'hi:device': 'phone1' } }), B2 = await makeWin(W.html, { db: db2, ls: { 'hi:device': 'phone1' } }); try { await run(A2, B2, 'one phone, the same game from a backup played differently', 'campaign-A'); } finally { A2.w.close(); B2.w.close(); } });
+t('H19-P1 a swap is hers only when it involves her: a swap naming another person gives her nothing (Codex P-01, r2.2.7 recheck)', ({ E }) => {
+  const R = (p) => p + '\n===\n@HEAT 0\n@CLOCK 13:20\n===\nMENU beat\n1. [Slice] Read the notice'; const st = () => { const S = E.fresh(1); S.clock = { day: 2, min: 780 }; S.today.day = 2; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); E.openScene(S, { place: 'PL-LIB', here: ['airi', 'hiro'] }); return S; };
+  for (const [prose, want] of [['You and Hiro exchange phone numbers.', false], ['Hiro and you swap numbers.', false], ['You swap numbers with Hiro.', false], ['You trade phone numbers with Hiro while Airi watches.', false],
+    ['You and Airi exchange phone numbers.', true], ['She and you swap numbers.', true], ['{airi} "Here."\nShe types her number into your phone.', true], ['You exchange phone numbers with Airi.', true], ['She types her number into the phone you hold out.', true]]) {
+    const S = st(); const r = E.applyReply(S, E.parseReply(R(prose)), 'scene'); ok(r.ok, 'accepted: ' + prose); ok(E.hasContact(S, 'airi') === want, prose + ' → ' + E.hasContact(S, 'airi')); } });
+t('H19-P2 a photograph, her things or a picture of her are not her; a negation about something else does not undo her arrival (Codex P-02, r2.2.7 recheck)', ({ E }) => {
+  const R = (p) => p + '\n===\n@HEAT 0\n@CLOCK 13:20\n@HERE airi\n@PLACE PL-AIRI-1K\n===\nMENU beat\n1. [Slice] Read the notice';
+  for (const mode of ['scene', 'hub']) for (const [prose, want] of [["Airi's photograph is on the desk.", false], ["Airi's notebook lies open on the table.", false], ['Airi smiles out of the photograph on the noticeboard.', false], ['Hiro holds up his phone; Airi waves from the screen.', false], ["Airi isn't coming today.", false], ['Airi, not here yet, sends a message.', false], ['Airi has already left for work.', false],
+    ['Airi arrives, not wearing a coat.', true], ['Airi comes in, not quite dry from the rain.', true], ["Hiro isn't here, but Airi walks in.", true], ["Airi's voice comes from the doorway as she steps in.", true], ["Airi isn't smiling when she sits down beside you.", true]]) {
+    const S = E.fresh(1); S.clock = { day: 2, min: 780 }; S.today.day = 2; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); E.openScene(S, { place: 'PL-LIB', here: [] }); if (mode === 'hub') E.openHub(S);
+    const r = E.applyReply(S, E.parseReply(R(prose)), mode); ok(r.ok, mode + ' accepted: ' + prose); ok(S.scene.here.includes('airi') === want, mode + ' ' + prose + ' → here ' + S.scene.here); if (!want) ok(S.scene.place !== 'PL-AIRI-1K' && !E.homeKnown(S, 'PL-AIRI-1K'), mode + ' her home stays shut: ' + prose); } });
+t('H19-R1 a turn finished while its cloud save is uploading stays read: after a reload and on a fresh device after the next save (Codex D-N3b, r2.2.7 recheck)', async (W) => { await W.IO.init(); const S = W.E.fresh(1); S.clock = { day: 2, min: 780 }; S.yash.knack = 'heart'; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; S.set.motion = false; S.set.read = 'vn'; W.E.openScene(S, { place: 'PL-GATE', here: [] });
+  for (let i = 0; i < 19; i++) S.log.push({ n: i, d: 2, kind: 'note', text: 'Earlier note ' + i }); /* the turn's page lands last in a chunk, so the next save must be told to rewrite it */ IO0: { W.IO.markDirty(1, 0); ok((await W.IO.cloudSave(S)).ok, 'saved before the turn'); } W.UI.S = S; W.UI.render();
+  let release, entered; const hold = new Promise((r) => { release = r; }), inSet = new Promise((r) => { entered = r; }); W.db.st.beforeSet = async (p) => { if (/s1-head$/.test(p)) { W.db.st.beforeSet = null; entered(); await hold; } };
+  const job = W.UI.runTurn('scene', { choice: 'Read the notice' }); await inSet; const d = W.w.document; const skip = [...d.querySelectorAll('.vctrl button')].find((b) => /^Skip$/.test(b.textContent)); ok(skip, 'Skip'); skip.click();
+  const li = W.UI.S.log.findIndex((x) => x.prose); ok(li === 19 && W.UI.S.log[li].rd === 1, 'read in memory at page ' + li); release(); await job; await settle(W); for (let i = 0; i < 200 && W.UI.S.meta.saveNo < 2; i++) await sleep(5); ok(W.UI.S.meta.saveNo === 2, 'the upload finished');
+  const D = await makeWin(W.html, { db: W.db, ls: { 'hi:r1:s1': W.w.localStorage.getItem('hi:r1:s1') } }); try { await D.IO.init(); const L = await D.IO.loadSlot(1); ok(L.meta.saveNo === 2 && L.log[li].rd === 1, 'a reload on this phone takes the newer cloud copy and keeps the read mark: ' + L.log[li].rd); } finally { D.w.close(); }
+  ok((await W.IO.cloudSave(W.UI.S)).ok, 'next save');
+  const C = await makeWin(W.html, { db: W.db }); try { await C.IO.init(); const R = await C.IO.loadSlot(1); ok(R.log[li] && R.log[li].rd === 1, 'a fresh device reads it as read after the next save: ' + (R.log[li] || {}).rd); } finally { C.w.close(); } },
+  { script: [{ text: 'You read the first line.\nYou read the second line.\nYou turn the page.\nYou read another line.\nYou fold the paper.\nThe corridor is quiet.\n===\n@HEAT 0\n@CLOCK 13:20\n@END scene\n===\nMENU open' }] });
 const MUT = [
   ['M489 a page chunk the last save needs is overwritten without a copy', "if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x);", "", 'H16-SV1'],
   ['M490 the set-aside copy is never read', "x = p && p.exists && holds(p.data(), id) ? p.data() : null;", "x = null;", 'H16-SV1'],
@@ -1411,7 +1441,7 @@ const MUT = [
   ['M507 a read turn is not remembered', "if (atEnd && vn.e && !busy && !vn.e.rd) { vn.e.rd = 1;", "if (false) {", 'H16-F3'],
   ['M508 the title keeps a day card', "dayCardClear(); /* r2.2.5 (Codex WP-03)", "/* r2.2.5 (Codex WP-03)", 'H16-UI1'],
   ['M509 the morning card keeps its margin', ".dayov{position:fixed;inset:0;margin:0;border:0;border-radius:0;", ".dayov{position:fixed;inset:0;", 'H16-UI1'],
-  ['M510 loading a slot forgets an unsaved rewind', "if (S) { markDirty(k, S.log.length); return S; }", "if (S) { dirty[k] = S.log.length; return S; }", 'H15-SV5'],
+  ['M510 loading a slot forgets an unsaved rewind', "if (S) { markDirty(k, S.log.length); if (dv)", "if (S) { dirty[k] = S.log.length; if (dv)", 'H15-SV5'],
   ['M488 Saki\'s Saturday as before', "sat: [[360, 390, 'up early, on her way to the track', null]", "satX: [[360, 390, 'up early, on her way to the track', null]", 'H15-SK1'],
   ['M485 texts today never count toward rest', "function textsToday(S) { const out = [];", "function textsToday(S) { return []; const out = [];", 'H15-RM1'],
   ['M486 texts never rest a motif', "if (rm.length) sec.push('REST THESE (already came up today;", "if (false) sec.push('REST THESE (already came up today;", 'H15-RM1'],
@@ -1504,13 +1534,22 @@ const MUT = [
   ["M547 decoded sheets are never released", "shrink(job.t); return files[id];", "return files[id];", "H18-A4"],
   ["M548 a forced save reuses the other head's pages", "const from = force ? 0 : Math.min(", "const from = Math.min(", "H18-SV1"],
   ["M549 a partial copy replaces the cloud once it is long enough", "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return", "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return", "H18-SV2"],
-  ["M550 missing pages are stitched from any cloud save", "if (!h || h.saveNo !== S.meta.saveNo) return false;", "if (!h) return false;", "H18-SV2"],
   ["M551 \"can't wait\" refuses a plan", "const w = String(q || '').replace(KEEN, ' ');", "const w = String(q || '');", "H18-PL1"],
-  ["M552 another person's line gives her number", "if (sp && sp !== 'yash' && !ws.includes(sp)) continue;", "", "H18-P1"],
+  ["M552 another person's line gives her number", "if (sp && sp !== 'yash') return ws.includes(sp) ? sp : null;", "if (sp && sp !== 'yash') return ws.length === 1 ? ws[0] : sp;", "H18-P1"],
   ["M553 a request is an exchange", "|\\b(please|ask(?:s|ed|ing)?|request(?:s|ed|ing)?|beg(?:s|ged)?|wonder(?:s|ed)?|hope(?:s|d)?)\\b/i.test(t)) return false;", "/i.test(t)) return false;", "H18-P1"],
   ["M554 Yash's own number counts as hers", "|| (who === 'her' && NUMMINE.test(t))", "|| NUMMINE.test(t) || /\\byour\\s+(?:phone\\s+)?number\\b/i.test(t)", "H18-P1"],
   ["M555 her name anywhere is presence", "!shownHere(x, P.prose)", "!(new RegExp('^\\\\s*\\\\{' + x + '\\\\b', 'm').test(P.prose) || nameRe(x).test(P.prose))", "H18-P2"],
   ["M556 a read mark lives only in memory", "IO.markDirty(S.slot, li); try { IO.deviceSave(S); } catch (e) {}", "IO.markDirty(S.slot, li);", "H18-R1"],
+  ["M558 recovery trusts a matching save number", "if (!h || !h.w || h.w !== S.meta.hw) return false;", "if (!h || h.saveNo !== S.meta.saveNo) return false;", "H19-SV1"],
+  ["M559 a normal save ignores another history", "(h.saveNo !== F.meta.saveNo || (h.w && F.meta.hw && h.w !== F.meta.hw))", "(h.saveNo !== F.meta.saveNo)", "H19-SV1"],
+  ["M560 write ids repeat on one device", "const wid = no + ':' + device + ':' + Math.random().toString(36).slice(2, 8);", "const wid = no + ':' + device;", "H19-SV1"],
+  ["M561 recovery ignores which game it is", "|| full.log.length < g || full.seed !== S.seed) return false;", "|| full.log.length < g) return false;", "H19-SV1"],
+  ["M562 a swap naming another person is hers", "if (otherNamed(c, ws)) return null;", "", "H19-P1"],
+  ["M563 her things are her", "if (/^['’]s\\b/.test(after) && !SH_POSS.test(after)) continue;", "", "H19-P2"],
+  ["M564 a picture of her is her", "if (SH_MEDIA.test(cl) || SH_ABSENT.test(cl)", "if (SH_ABSENT.test(cl)", "H19-P2"],
+  ["M565 any negation undoes an arrival", "|| SH_NEGPRES.test(cl)) break;", "|| /\\b(not|never|no longer)\\b|n['’]t\\b/i.test(cl)) break;", "H19-P2"],
+  ["M566 a read mark made during an upload is forgotten", "dirty[k] = (marks[k] || 0) === F.mk ? L.length", "dirty[k] = dirty[k] === d0 ? L.length", "H19-R1"],
+  ["M567 a newer cloud copy drops the device's read marks", "if (dv) keepRead(k, S, dv); return S;", "return S;", "H19-R1"],
   ["M557 the current plan is briefed as next", "const pl = S.plans.filter((p) => p !== pn && p.day", "const pl = S.plans.filter((p) => p.day", "H18-C1"],
   ["M444 story cards keyed wrongly", "const k = 'cg-' + String(id || '').toLowerCase().replace(/[^a-z0-9]/g, '');", "const k = 'cg-' + String(id || '').toLowerCase();", "H13-ART2"],
   ["M426 a focused button loses Space", "if ((e.key === ' ' || e.key === 'Enter') && t && t.closest && t.closest('button,a,[role=button],summary')) return;", "", "H12-PC02"],
@@ -1787,7 +1826,7 @@ const MUT = [
   ['M20 snapshot omits field', 'function snapshot(S) { const o = Object.assign({}, S); delete o.log;', 'function snapshot(S) { const o = Object.assign({}, S); delete o.log; delete o.flags;'],
   ['M21 chunks not written', 'for (let c = c0; c < nChunks; c++)', 'for (let c = nChunks; c < nChunks; c++)'],
   ['M21b head before parts', 'const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1;', 'const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; await head.set({ saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: 0, device, day: 0, place: "", hash: E.sha(st) });'],
-  ['M22 no saveNo check', 'if (h && !force && h.saveNo !== F.meta.saveNo) return', 'if (false) return'],
+  ['M22 no saveNo check', 'if (h && !force && (h.saveNo !== F.meta.saveNo || (h.w', 'if (false && (h.saveNo !== F.meta.saveNo || (h.w'],
   ['M23 no fresh merge', 'const s = merge(f, saved);', 'const s = saved;'],
   ['M24 X falls without repair', "if (st === 'X' && dv < 0 && !a.includes('repair=1')) { dropped.push('RL-08'); continue; }", ''],
   ['M25 LAW cut under budget', "const mi = sec.findIndex((s) => s.startsWith('MEMORY'));", 'const mi = 1;'],

@@ -1,0 +1,16 @@
+# r2.2.8 "Same story" — what changed and why
+
+Answers the Codex r2.2.7 verification (NO-GO, commit b157c6f). All four findings were reproduced first with Codex's own probes (`lineage.cjs`, `counterexamples.cjs`, `read-race.cjs`, `gap-positive.cjs`); each new test fails on r2.2.7 and passes on r2.2.8. Art unchanged. Save format: one additive field (`meta.hw`) and one head field (`w`), listed in `ADDED['r2.2.8']`; r2.2.7 reads, rewinds and plays r2.2.8 saves and back (gate).
+
+Gate (2026-11-18): **437/437 tests · 546/546 mutants** · baseline r2.2.7 PASS both ways · Node 22.23.5 and Node 24.22.3 · SIMS PASS.
+
+| ID | Fix | Test · mutant |
+|---|---|---|
+| R227-SV1 (high) | Every cloud save has a unique write id (`saveNo:device:random`), stored on the head as `w`; the game keeps the id of the save it last read or wrote (`meta.hw`, set by `cloudLoad` and after each commit). `IO.fillGap` stitches pages only when the head's `w` equals the copy's `meta.hw` and the seeds match; a save number plus a matching page is no longer proof, and a copy or head without an id goes to the player's choice. A normal save over the same save number from another history (slot deleted and started again, or the same game from a backup) now returns `conflict`. The save-number comparison inside `fillGap` is gone (the write id names the exact save). | H19-SV1 (two devices; one phone with the same seed) · M558–M561; M22 pattern moved; M550 retired (replaced by M558); H18-SV2's "another save" copy now lacks the id as well |
+| P-01 (medium) | `numOwner`: a swap clause belongs to her own line, to the one woman it names, or to "she/her" (in the clause, or in a line naming nobody else); another person named in the clause (`otherNamed`, real first names only: group names like "the Vermas" are not names) gives her nothing. The old speaker line in `numberSwap` is folded into `numOwner`. | H19-P1 · M562; M552 retargeted |
+| P-02 (medium) | `shownHere`: her possessive ("Airi's photograph", "her notebook") is not her unless it is her voice, hands, face and the like or a contraction ("Airi's here"); "in/on/from/out of the photo/screen/video…" is not her; a negation counts only when it is about presence ("not here", "isn't coming", "never came", "already left"), inside her own clause (split at ; but while whereas although). "Airi arrives, not wearing a coat" is an arrival. Her home still opens only with her present (r2.2.3 rule), unchanged. | H19-P2 · M563–M565 |
+| D-N3b (low) | Two parts. (1) The cloud job remembers how many times the slot was marked when it froze its copy; a mark made after that (a read mark during the upload, even on the same page) stays dirty and goes with the next save. (2) `keepRead`: when a newer cloud copy is loaded, a page the device copy shows as read, identical apart from the mark, stays read and is marked for the next save. Reading never waits for the network. | H19-R1 · M566, M567; M510 pattern moved |
+
+Also found while fixing: the first draft of the P-01 fix treated the word "the" as a person (two characters are named "the …"); caught by M499 surviving, fixed with `otherNamed` and a regression case in H19-P1.
+
+Not verified: real iPhone in the Claude app, real cloud leases with two writers, a live writer, Days 1–3 end to end.

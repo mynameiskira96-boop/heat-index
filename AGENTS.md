@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.2.7** (r2.2.6 + every finding of the r2.2.6 production check) (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.2.8** (r2.2.7 + every finding of the r2.2.7 verification) (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,15 +21,13 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.2.7): recheck the r2.2.6 production findings
-What changed: `docs/REVIEW-r2.2.7.md` (one row per finding: fix, test, mutant); `git diff ca311c0 -- hi/src hi/qa tools` shows the r2.2.7 code (ca311c0 = r2.2.6).
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 433/433, 537/537, baseline r2.2.6 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. R226-A1: any remaining path where a picture the gates did not choose for the current state reaches the screen (stage, face square, close-up popup, Mochi, place photos, MutationObserver bindings, rewinds, outfit and heat changes, a child arriving).
-3. SV-01a/b: forced saves after another device's rewind; copies with `logGap`/`logCut` that grow, rewind or are saved from a second device; `IO.fillGap` against a cloud save from another lineage; what r2.2.6 and r2.2.5 read afterwards.
-4. Loader robustness (A2–A4): drawn fallbacks, deadlines, the requeue order, the decoded-sheet cap, IndexedDB failures; Chromium and WebKit over HTTP, `qa/shots-face-slow.js <url> <dir>`.
-5. P-01/P-02/PL1: counterexamples beyond the reproduced lines, in both directions, without loosening any LAW check. D-N3b and CTX-01 as reproduced.
-6. `tools/release-docs.js` and the docs it writes.
-7. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
+## This pass (r2.2.8): recheck the r2.2.7 verification findings
+What changed: `docs/REVIEW-r2.2.8.md` (one row per finding: fix, test, mutant); `git diff b157c6f -- hi/src hi/qa tools` shows the r2.2.8 code (b157c6f = r2.2.7).
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 437/437, 546/546, baseline r2.2.7 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. R227-SV1: any path where pages of one game can still reach another's history: recovery (`IO.fillGap`), normal saves after a slot is deleted and started again, backups restored into a played slot, older releases (r2.2.7) writing heads without `w`, `meta.hw` after rewinds, conflicts and forced saves; what r2.2.7 reads afterwards.
+3. P-01/P-02: counterexamples beyond the reproduced lines, in both directions (`numOwner`, `otherNamed`, `shownHere`), without loosening any LAW check.
+4. D-N3b: read marks across uploads, reloads, a second device and forced saves.
+5. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)
 Correctness of the rule engine and save compatibility; ways a check can be skipped; dead or duplicated code; test/mutant coverage gaps (`hi/qa/run-qa.js`); performance on long saves; anything that would block r2.2 "Bonds and growth" (DEV-NOTES §10).
