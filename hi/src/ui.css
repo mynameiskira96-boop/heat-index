@@ -1025,7 +1025,7 @@ body.nomotion :is(.hero .kimg.kb,.rain,.vbox,.vbox::before,.vname,.vface,.vopt,.
 .plog li .ri2>.ri{width:22px;height:22px;flex:none}
 body.nomotion :is(.vcard.cg,.vcard.cg .cgimg,.vcard.cg .cgtitle,.wmap .mpin.here .dot.rp){animation:none!important}
 @media (prefers-reduced-motion: reduce){.vcard.cg,.vcard.cg .cgimg,.vcard.cg .cgtitle,.wmap .mpin.here .dot.rp{animation:none!important}}
-.dayov{position:fixed;inset:0;z-index:30;background:#07050a;display:flex;flex-direction:column;justify-content:flex-end;animation:cgOut 3.4s ease forwards;cursor:pointer}
+.dayov{position:fixed;inset:0;margin:0;border:0;border-radius:0;z-index:30;background:#07050a;display:flex;flex-direction:column;justify-content:flex-end;animation:cgOut 3.4s ease forwards;cursor:pointer}
 .dayov.arc{animation-duration:4.2s}
 .dayov .dcimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:cgZoom 3.4s ease-out forwards}
 .dayov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(7,5,10,.55) 62%,rgba(7,5,10,.92))}

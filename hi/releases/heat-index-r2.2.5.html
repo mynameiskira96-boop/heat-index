@@ -1032,7 +1032,7 @@ body.nomotion :is(.hero .kimg.kb,.rain,.vbox,.vbox::before,.vname,.vface,.vopt,.
 .plog li .ri2>.ri{width:22px;height:22px;flex:none}
 body.nomotion :is(.vcard.cg,.vcard.cg .cgimg,.vcard.cg .cgtitle,.wmap .mpin.here .dot.rp){animation:none!important}
 @media (prefers-reduced-motion: reduce){.vcard.cg,.vcard.cg .cgimg,.vcard.cg .cgtitle,.wmap .mpin.here .dot.rp{animation:none!important}}
-.dayov{position:fixed;inset:0;z-index:30;background:#07050a;display:flex;flex-direction:column;justify-content:flex-end;animation:cgOut 3.4s ease forwards;cursor:pointer}
+.dayov{position:fixed;inset:0;margin:0;border:0;border-radius:0;z-index:30;background:#07050a;display:flex;flex-direction:column;justify-content:flex-end;animation:cgOut 3.4s ease forwards;cursor:pointer}
 .dayov.arc{animation-duration:4.2s}
 .dayov .dcimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:cgZoom 3.4s ease-out forwards}
 .dayov::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(7,5,10,.55) 62%,rgba(7,5,10,.92))}
@@ -1056,7 +1056,7 @@ body.nomotion :is(.dayov,.dayov .dcimg){animation:none!important}
 <div id="app"><p style="padding:2rem 0;color:#aea6c8;font-family:system-ui">Loading Heat Index…</p></div>
 <script>
 "use strict";
-const APPV='r2.2.3';
+const APPV='r2.2.5';
 /* HEAT INDEX — GAME data (story layer). Engine never names characters or places.
    Compiled from canon v1.1 (00–07, 10–22, 30–33). 33-SPINE text never appears here: only gated terms, clue routes, clock. */
 const GAME = (() => {
@@ -1207,7 +1207,7 @@ G.chars = {
     redirects: ['"Not now. Run first. Ask me after."', 'a laugh and a hard poke to the sternum', 'uses the stopwatch for something real'],
     appetite: ['Dare', 'Competition', 'Hungry', 'Quiet-risk', 'Reunion'], firstCards: ['Dare', 'Comic'],
     desire: 'Athletic, competitive, sweaty; she starts it and wants to be overpowered. Light switch play, sweat and oil, hair-pulling, light spanking, rooftops, voice, marking, being called "mine". Control breaks when pinned and called mine. Register: husky, short commands, dares and bets, limits said plainly. Lexicon: kuso, yabai, mō dame, motto; dick, tits, ass, pussy, wet; "go", "faster", "pin me", "again", "mine". Peak tells (mix): breath held, rigid and silent, thighs lock, then a cracked laugh or curse and full-body shaking. Afterwards massage, water, unexpectedly soft. The knee is never erotic or a weakness.',
-    grid: { seg: { wk: [[360, 390, 'up early, on her way to the track', null], [390, 510, 'track session', 'PL-TRACK'], [510, 960, 'classes / library', null], [960, 1110, 'practice', 'PL-TRACK'], [1110, 1260, 'coaching at the track', 'PL-TRACK', [2, 4]], [1110, 1260, 'after practice: dinner, then home', null, [1, 3, 5]], [1260, 1800, 'stretching, early sleep', null]] }, /* r2.1.7 (R-08): minute segments; ends of coaching not in the grid text (kept to the slot end, as before) */ wk: { M: 'track 6:30–8:30, then class', A: 'classes / library; practice from 16:00', E: 'practice to 18:30; coaching Tue/Thu', N: 'stretching, early sleep' }, sat: { M: 'track', A: 'meets / practice', E: 'practice', N: 'early sleep' }, sun: { M: 'recovery run alone', A: 'free', E: 'free', N: 'free' } } }),
+    grid: { seg: { wk: [[360, 390, 'up early, on her way to the track', null], [390, 510, 'track session', 'PL-TRACK'], [510, 960, 'classes / library', null], [960, 1110, 'practice', 'PL-TRACK'], [1110, 1260, 'coaching at the track', 'PL-TRACK', [2, 4]], [1110, 1260, 'after practice: dinner, then home', null, [1, 3, 5]], [1260, 1800, 'stretching, early sleep', null]], sat: [[360, 390, 'up early, on her way to the track', null], [390, 510, 'track session', 'PL-TRACK'], [510, 960, 'classes / library', null], [960, 1110, 'team practice', 'PL-TRACK'], [1110, 1260, 'after practice: dinner, then home', null], [1260, 1800, 'stretching, early sleep', null]] }, /* r2.1.7 (R-08): minute segments; ends of coaching not in the grid text (kept to the slot end, as before). r2.2.4 (canon 14): Saturday is her Mon–Sat day without coaching; meets only on race weekends (dates not yet in data) */ wk: { M: 'track 6:30–8:30, then class', A: 'classes / library; practice from 16:00', E: 'practice to 18:30; coaching Tue/Thu', N: 'stretching, early sleep' }, sat: { M: 'track 6:30–8:30, then class or library', A: 'classes / library; team practice from 16:00', E: 'practice to 18:30, then dinner and home', N: 'stretching, early sleep' }, sun: { M: 'recovery run alone', A: 'free', E: 'free', N: 'free' } } }),
   akari: C({ name: 'Akari Fujisawa', age: 32, born: '09-12', role: 'romance', start: { T: 1, D: 0, R: 1, X: 0 }, entrance: 'A-07', cover: true, softDay: 45,
     look: '168 cm, elegant voluptuous hourglass, long legs in heels; refined oval face, sharp almond near-black eyes, small beauty mark below the outer corner of her RIGHT eye; long black hair in a sleek low bun at work; thin-rimmed reading glasses; red pen.',
     card: 'Assistant professor of Japanese Economics; Yash\'s Japanese Economic History seminar (Mon/Thu M); 4th-floor office with a red door; assistant Rika Tsuda usually near (not private). Married to Kazuya (36, loan officer): polite, comfortable, sexually dormant marriage. Thursday nights alone at Tamayura (~20:00–22:30) to be unrecognised; Mio privately calls her "Red Pen" and doesn\'t know she\'s a professor. She has read Yash\'s application. Voice: precise, dry, understatement as confession, questions that are assessments, corrections that are kindnesses. Earns: rigorous argument, discretion, seeking her mind. Costs: flippancy about her marriage or career, "forbidden/naughty", pity. Tension: exposure risk, being talked about. Never grades or position as leverage.',
@@ -1943,14 +1943,65 @@ function fresh(slot, set) {
     flow: 'menu', pending: null, chats: {}, week: null, worldQueue: [], focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', packs: 'off', numbers: false, text: 'M', read: 'vn', sound: false, stage: true, motion: true }, set || {}),
     log: [], meta: { saveNo: 0, device: '', created: Date.now(), chunks: [] } };
 }
+const EXACT = new Set(['props', 'knows']); /* r2.2.5 (Codex SV-03): lists of things Yash has or knows are taken as saved; a dropped folder is not handed back by the defaults */
 function merge(base, saved) {
   if (Array.isArray(base) || base === null || typeof base !== 'object') return saved === undefined ? base : saved;
-  const out = Object.assign({}, saved || {}); for (const k of keys(base)) out[k] = (saved && k in saved) ? (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k]) ? merge(base[k], saved[k]) : saved[k]) : clone(base[k]);
+  const out = Object.assign({}, saved || {}); for (const k of keys(base)) if (saved && EXACT.has(k) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k])) out[k] = saved[k]; else out[k] = (saved && k in saved) ? (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k]) ? merge(base[k], saved[k]) : saved[k]) : clone(base[k]);
   return out;
 }
 function load(saved) { const f = fresh(saved && saved.slot, saved && saved.set); const s = merge(f, saved); s.seed = saved.seed || f.seed; s.set.dial = 'Full'; s.set.read = 'vn'; return repairSave(s); }
 function snapshot(S) { const o = Object.assign({}, S); delete o.log; delete o.set; delete o.meta; return clone(o); }
 function restore(S, snap) { const keep = { log: S.log, set: S.set, meta: S.meta }; for (const k of keys(S)) delete S[k]; Object.assign(S, merge(fresh(snap.slot, keep.set), clone(snap)), keep); if (!('aware' in snap)) { delete S.flags.awareSeeded; seedAware(S); } } /* r2.2.1 (Codex N-03): the same migration as a load, so knowledge seeded from older memories survives a rewind */ /* r2.2: an undo point from an older release gets this release's defaults, as a load does (Codex r2.2 obstacle 5) */
+/* ---------- undo points as differences (r2.2.4: A-24, ST-6/PERF-4) ----------
+   An undo point is the whole rewind copy only for the newest point; every older point keeps what differs from the next newer one (snapD).
+   On a device or in the cloud the newest point is kept as what differs from the saved state (snapS). A rewind rebuilds the copy it needs. */
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const kindOf = (v) => (Array.isArray(v) ? 'a' : v !== null && typeof v === 'object' ? 'o' : 'p');
+function delta(a, b) { /* the patch that turns b into a (a is a JSON-clean copy); undefined when they are equal */
+  if (a === b) return undefined; const ta = kindOf(a), tb = kindOf(b);
+  if (ta === 'p' || ta !== tb) return { v: a };
+  if (ta === 'o') { let o = null, x = null; for (const k in a) { if (!own(a, k) || a[k] === undefined) continue; const d = own(b, k) && b[k] !== undefined ? delta(a[k], b[k]) : { v: a[k] }; if (d !== undefined) (o || (o = {}))[k] = d; } for (const k in b) if (own(b, k) && b[k] !== undefined && !(own(a, k) && a[k] !== undefined)) (x || (x = [])).push(k); if (!o && !x) return undefined; const p = {}; if (o) p.o = o; if (x) p.x = x; return p; }
+  let i = null, c = 0; const n = Math.min(a.length, b.length); for (let j = 0; j < n; j++) { const d = delta(a[j], b[j]); if (d !== undefined) { (i || (i = {}))[j] = d; c++; } }
+  if (c > 4 && c * 2 > a.length) return { v: a }; /* a shifted list (capped chats): the whole list is smaller */
+  for (let j = n; j < a.length; j++) (i || (i = {}))[j] = { v: a[j] }; if (!i && a.length === b.length) return undefined; const p = { n: a.length }; if (i) p.i = i; return p;
+}
+function applyP(t, p) { if (own(p, 'v')) { const v = p.v; return v !== null && typeof v === 'object' ? clone(v) : v; }
+  if (own(p, 'n')) { if (!Array.isArray(t)) t = []; if (p.i) for (const j of keys(p.i)) t[+j] = applyP(t[+j], p.i[j]); t.length = p.n; return t; }
+  if (kindOf(t) !== 'o') t = {}; if (p.x) for (const k of p.x) delete t[k]; if (p.o) for (const k of keys(p.o)) t[k] = applyP(t[k], p.o[k]); return t; }
+function patchOf(b, p) { return p ? applyP(clone(b), p) : clone(b); }
+function snapView(S) { const o = Object.assign({}, S); delete o.log; delete o.set; delete o.meta; return o; } /* the rewind copy's shape without copying: for reading only */
+const hasUndo = (e) => !!(e && (e.snap || e.snapD));
+const UNDO_KEEP = 12, UNDO_BUDGET = 1.2e6;
+function undoPoints(S) { const out = []; (S.log || []).forEach((e, i) => { if (hasUndo(e)) out.push(i); }); return out; }
+function undoAt(S, i) { /* the whole rewind copy of the undo point at log index i, rebuilt from the newest point */
+  const L = S.log; if (!hasUndo(L[i])) return null; let full = null;
+  for (let k = L.length - 1; k >= i; k--) { const e = L[k]; if (e.snap) full = e.snap; else if (e.snapD) { if (!full) return null; full = patchOf(full, e.snapD); } }
+  return full;
+}
+function packUndo(S) { /* idempotent: newest point whole, older ones as differences; at most 12, and past 3 only within the size budget. Returns how many are kept. */
+  const L = S.log || [], pts = []; for (let i = L.length - 1; i >= 0; i--) if (hasUndo(L[i])) pts.push(i); if (!pts.length) return 0;
+  let k0 = 0; while (k0 < pts.length && !L[pts[k0]].snap) { delete L[pts[k0]].snapD; k0++; } /* a difference with nothing newer to rebuild from is no undo point */
+  if (k0 >= pts.length) return 0;
+  let oldWhole = -1; for (let k = pts.length - 1; k > k0; k--) if (L[pts[k]].snap) { oldWhole = k; break; }
+  let full = L[pts[k0]].snap, n = 1, size = 0;
+  for (let k = k0 + 1; k < pts.length; k++) { const e = L[pts[k]];
+    if (n >= UNDO_KEEP || (n >= 3 && size > UNDO_BUDGET)) { delete e.snap; delete e.snapD; continue; }
+    if (e.snap) { const whole = e.snap; e.snapD = delta(whole, full) || {}; delete e.snap; full = k < oldWhole ? whole : null; }
+    else if (k < oldWhole) full = full ? patchOf(full, e.snapD) : null;
+    n++; size += JSON.stringify(e.snapD).length; }
+  return n;
+}
+function unpackUndo(S) { /* after reading a save: the newest point is rebuilt from the state it was saved beside */
+  for (const e of S.log || []) if (e && e.snapS) { if (!e.snap) e.snap = patchOf(snapView(S), e.snapS); delete e.snapS; }
+  packUndo(S); return S;
+}
+function undoForSave(S) { /* the undo points for a device or cloud copy: [log index, difference] pairs; the newest against the state saved beside it */
+  packUndo(S); const view = snapView(S), out = []; (S.log || []).forEach((e, i) => { if (e.snap) out.push([i, 'S', delta(e.snap, view) || {}]); else if (e.snapD) out.push([i, 'D', e.snapD]); }); return out;
+}
+function inflateUndo(S) { /* a backup carries every undo point whole, so any release can rewind to it */
+  const L = (S.log || []).map((e) => Object.assign({}, e)), T = Object.assign({}, S, { log: L }); const idx = undoPoints(S);
+  for (const i of idx) { const f = undoAt(S, i); delete L[i].snapD; delete L[i].snapS; if (f) L[i].snap = f; } return T;
+}
 
 /* ---------- presence & availability (CA-03, WP-01, CH-04) ---------- */
 function placeOpen(code, day, min) { const p = G.places[code]; if (!p) return false; if (p.closedFrom != null && day >= p.closedFrom) return false; if (p.closedDow != null && dow(day) === p.closedDow) return false; if (p.weekdaysOnly && !isWeekday(day)) return false; if (p.hours) { const m = min % 1440; const end = (p.hoursLate && (dow(day) === 5 || dow(day) === 6)) ? p.hoursLate : p.hours[1]; const mm = (m < 360 ? m + 1440 : m); return mm >= p.hours[0] && mm < end; } return true; }
@@ -2190,12 +2241,12 @@ function checkSentence(S, sentence, heatSoFar) { const grant = [...keys(G.clues)
 /* ---------- parse (model contract) ---------- */
 function parseReply(raw) {
   const txt = String(raw || '').replace(/\r/g, ''); let parts = txt.split(/\n\s*={3,}\s*\n/);
-  if (parts.length === 1) { const i = txt.search(/\n@[A-Z]+\b/); if (i >= 0) parts = [txt.slice(0, i), txt.slice(i)]; }
+  const noSep = parts.length === 1; /* r2.2.5 (Codex P-04): without separators the whole script stays story; its @ lines are taken out below (those after the last story line are the machine block) */
   let prose = parts[0] || '', mach = parts[1] || '', menuTxt = parts.slice(2).join('\n');
   if (!menuTxt && /\nMENU\b/.test(mach)) { const i = mach.search(/\nMENU\b|^MENU\b/m); menuTxt = mach.slice(i); mach = mach.slice(0, i); }
   if (!menuTxt && /\nMENU\b/.test(prose)) { const i = prose.search(/\nMENU\b/); menuTxt = prose.slice(i); prose = prose.slice(0, i); }
-  prose = prose.replace(/^\s*(?:Narration is [^\n]*|(?:Let me|I'll|I will) (?:write|continue|start)[^\n]*|Here(?:'s| is) (?:the|turn)[^\n]*)\n/i, '').replace(/^(\s*)Narration:\s*/gm, '$1'); /* r2.2.3: the writer's own aside and a literal "Narration:" label never reach the page */
-  const lines = []; const placeAt = []; { /* r2.2.3: a machine line the writer put inside the script is taken out of the story and applied; an @PLACE there also marks the beat where Yash arrives */ const keep = []; let cut = 0; for (const l of prose.split('\n')) { const m = /^\s*@([A-Z]+)\b\s*(.*)$/.exec(l); if (!m) { keep.push(l); continue; } cut++; const at = keep.filter((x) => x.trim()).length; if (m[1] === 'PLACE') placeAt.push({ line: at, arg: m[2].trim() }); lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()), inline: true, at }); } if (cut) prose = keep.join('\n'); }
+  prose = prose.replace(/^\s*(?:Narration is [^\n]*|(?:Let me|I'll|I will) (?:write|continue|start)[^\n]*|Here(?:'s| is) (?:the |my )?(?:next |opening |first )?(?:turn|scene|reply|response|continuation|script)\b[^\n]*)\n/i, '').replace(/^(\s*)Narration:\s*/gm, '$1'); /* r2.2.3: the writer's own aside and a literal "Narration:" label never reach the page */
+  const lines = []; const placeAt = []; { /* r2.2.3: a machine line the writer put inside the script is taken out of the story and applied; an @PLACE there also marks the beat where Yash arrives */ const keep = []; let cut = 0; for (const l of prose.split('\n')) { const m = /^\s*@([A-Z]+)\b\s*(.*)$/.exec(l); if (!m) { keep.push(l); continue; } cut++; const at = keep.filter((x) => x.trim()).length; if (m[1] === 'PLACE') placeAt.push({ line: at, arg: m[2].trim() }); lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()), inline: true, at }); } if (cut) prose = keep.join('\n'); if (noSep) { const tot = keep.filter((x) => x.trim()).length; for (const l of lines) if (l.at >= tot) { delete l.inline; delete l.at; } for (let k = placeAt.length - 1; k >= 0; k--) if (placeAt[k].line >= tot) placeAt.splice(k, 1); } }
   for (const l of mach.split('\n')) { const m = /^\s*@([A-Z]+)\s*(.*)$/.exec(l); if (m) lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()) }); }
   const menu = { kind: 'open', opts: [] }; const mk = /MENU\s+(fork|beat|open|hub)/i.exec(menuTxt); if (mk) menu.kind = mk[1].toLowerCase(); else menu.repaired = true;
   for (const l of menuTxt.split('\n')) { const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(l); if (!m) continue; let t = m[2].trim(); const o = { tag: null, go: null, ev: null };
@@ -2239,9 +2290,17 @@ function questNeedOK(need, prose) { const t = String(prose || ''); if (need.neve
 function resolvePlace(arg) { const a = String(arg || '').trim().replace(/^["']|["']$/g, ''); if (!a || /^here$/i.test(a)) return null; const c0 = a.split(/\s+/)[0]; if (G.places[c0]) return c0; const up = c0.toUpperCase(); if (G.places[up]) return up; if (G.places['PL-' + up]) return 'PL-' + up;
   const words = a.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !/^(the|that|this|with|room|place|floor|building|tokyo)$/.test(w)); if (!words.length) return null;
   const hits = keys(G.places).filter((c) => { const n = G.places[c].name.toLowerCase(); return words.every((w) => n.includes(w)); }); return hits.length === 1 ? hits[0] : null; }
-const NUMSWAP = /\b(swap|swaps|swapped|exchange[sd]?|trade[sd]?|gives?|gave|types?|typed|adds?|added|scans?|scanned|saves?|saved|puts?|punch(es|ed)?)\b[^.\n?]{0,50}\b(numbers?|LINE|QR|contacts?)\b|\b(her|my|your|his) (number|LINE|QR code)\b[^.\n?]{0,30}\b(phone|screen|contacts)\b/i;
-function numberSwap(S, prose, here) { /* r2.2.3: Yash has her number only once the page shows them swapping it (or his own text reaching her later) */ const ws = (here || []).filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); if (!ws.length) return [];
-  const got = []; for (const ln of String(prose || '').split('\n')) { if (!NUMSWAP.test(ln) || /\?\s*["”]?\s*$/.test(ln.trim()) || /\b(no|not|don'?t|won'?t|later|maybe|almost|nearly|forgot)\b/i.test(ln)) continue; const sp = (/^\{(\w+)/.exec(ln) || [])[1]; const w = ws.length === 1 ? ws[0] : ws.find((x) => x === sp || nameRe(x).test(ln)); if (!w || got.includes(w)) continue; S.knows = S.knows || {}; const k = 'num:' + w; S.knows[k] = [...new Set([...(S.knows[k] || []), 'yash', w])]; got.push(w); } return got; }
+const NUMV = /\b(swap|swaps|swapped|swapping|exchange[sd]?|exchanging|trade[sd]?|trading|gives?|gave|giving|hands?|handed|pass(?:es|ed)?|types?|typed|typing|adds?|added|scans?|scanned|saves?|saved|puts?|punch(?:es|ed)?|writes?|wrote|jots?|jotted|scribbles?|scribbled)\b/i;
+const NUMOBJ = /\b(?:her|my|your|his|their|our)\s+(?:phone\s+|mobile\s+|cell\s+)?number\b|\bphone\s+numbers?\b|\bnumber\s+into\s+(?:your|my|his|her)\s+phone\b/i, NUMPAIR = /\b(?:numbers|contacts|contact details)\b/i, NUMAPP = /\bLINE\b|\bQR\b/;
+function numClause(c) { /* one clause of a line: a completed swap, given to Yash, not asked for, promised, refused or given to someone else */
+  const t = String(c || '').trim(); if (!t || /\?\s*$/.test(t)) return false; if (!NUMV.test(t)) return false;
+  const ex = NUMOBJ.test(t) || NUMAPP.test(t) || (/\b(swap|swaps|swapped|swapping|exchange[sd]?|exchanging|trade[sd]?|trading)\b/i.test(t) && NUMPAIR.test(t)); if (!ex) return false;
+  if (/\b(no|not|never|later|maybe|almost|nearly|forgot|will|shall|gonna|going to|tomorrow|next time|could|would|can|if|might|should|want|wants|wanted)\b|n['’]t\b|['’]ll\b/i.test(t)) return false;
+  if (/^\s*(give|send|let me|tell me|pass)\b/i.test(t)) return false;
+  if (/\bto\s+(?!you\b|yash\b|me\b|him\b)[A-Z][a-z]+/.test(t)) return false;
+  return /\b(you|your|yours|yash|me|my|we|our|us)\b/i.test(t); }
+function numberSwap(S, prose, here) { /* r2.2.3: Yash has her number only once the page shows them swapping it (or his own text reaching her later). r2.2.5 (Codex P-01): read clause by clause: a phone number exchanged with Yash, completed (not asked, promised, denied, or given to someone else); a room number is not a phone number */ const ws = (here || []).filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); if (!ws.length) return [];
+  const got = []; for (const ln of String(prose || '').split('\n')) { const sp = (/^\{(\w+)/.exec(ln) || [])[1]; const body = ln.replace(/^\s*\{\w+(:\w+)?\}\s*/, ''); const cl = body.split(/["“”*]|(?<=[.!;])\s+|\s+(?:and|but|then)\s+(?=(?:she|he|you|they)\b)/i); if (!cl.some(numClause)) continue; const w = ws.length === 1 ? ws[0] : ws.find((x) => x === sp || nameRe(x).test(ln)); if (!w || got.includes(w)) continue; S.knows = S.knows || {}; const k = 'num:' + w; S.knows[k] = [...new Set([...(S.knows[k] || []), 'yash', w])]; got.push(w); } return got; }
 function homeOwner(code) { return (G.homes || {})[code] || null; }
 function homeKnown(S, code) { const o = homeOwner(code); return !o || ((S.knows || {})['home:' + o] || []).includes('yash') || S.plans.some((p) => p.where === code && p.who === o); }
 function homeShut(S, code, here) { const o = homeOwner(code); return !!o && !(here || []).includes(o) && !homeKnown(S, code); } /* her home: only with her, once he has been there with her, or with a plan there */
@@ -2249,7 +2308,7 @@ function homeLearn(S, code, here) { const o = homeOwner(code); if (!o || !(here 
 const PLACE_CUE = /\b(minutes? later|an hour later|by the time|later[:,]|arriv(e|es|ed|ing)|reach(es|ed)?|gets? off|steps? (out|off|in|inside|onto|into)|walks? (in|into|out)|doors? (open|opens|fold open|slide open)|inside[,:]|outside[,:])/i;
 function placeSteps(prose, from, to, marks, shift) { /* [[first line, place], …] when a turn changes place; null when it does not */
   shift = shift || 0; const L = String(prose || '').split(/\n+/).filter((x) => x.trim()); const st = [[0, from]];
-  for (const m of marks || []) if (m.code && m.line + shift < L.length) st.push([m.line + shift, m.code]);
+  for (const m of marks || []) if (m.code && m.line + shift < L.length) { let at = m.line + shift; const pv = at > shift ? L[at - 1].replace(/^\{\w+(:\w+)?\}\s*/, '') : ''; if (pv && !/^\{/.test(L[at - 1]) && PLACE_CUE.test(pv) && !/^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(pv)) at--; st.push([at, m.code]); } /* r2.2.5 (Codex P-03): a marker written just after the arrival line ("You step onto the platform.") starts the new place on that line */
   if (st.length === 1 && from && to && from !== to) { const nm = ((G.places[to] || {}).name || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 5); let c = -1; for (let i = shift; i < L.length; i++) { const t = L[i].replace(/^\{\w+(:\w+)?\}/, ''); if (/^[~{]/.test(L[i]) && !/^\{/.test(t)) continue; if (PLACE_CUE.test(t) || nm.some((w) => t.toLowerCase().includes(w))) { c = i; break; } } if (c < 0) return null; st.push([PLACE_CUE.test(L[c]) && /^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(L[c]) ? c + 1 : c, to]); }
   const out = st.filter((x, i) => i === 0 || x[1] !== st[i - 1][1]); return out.length > 1 && out[0][1] ? out : null; }
 function applyReply(S, P, mode, opt) {
@@ -2259,7 +2318,7 @@ function applyReply(S, P, mode, opt) {
   const acts = tags('ACT').map((l) => { const a = plain(l.args); const who = (a[0] || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean); if (who.length && !who.includes('yash')) who.unshift('yash'); /* r2.1.6: Yash is implied when the writer names only her */ return { who, fam: a[1], act: a[2] || a[1], firstClaim: a.includes('first') }; });
   const actWomen = [...new Set(acts.flatMap((a) => a.who).filter((w) => w !== 'yash'))];
   const hereBefore = sc.here.slice(); const isMinor = (h) => G.chars[h] && G.chars[h].role === 'minor';
-  for (const l of (mode === 'interlude' || mode === 'montage' ? [] : tags('HERE'))) { const ids = (plain(l.args)[0] || '').split(',').filter((x) => G.chars[x] && x !== 'yash'); const ok = ids.filter((x) => !(G.romance.includes(x) && !S.rel[x].met && !(sc.event && evById(sc.event).enters === x))); if (ok.length) sc.here = [...new Set(ok)]; }
+  for (const l of (mode === 'interlude' || mode === 'montage' ? [] : tags('HERE'))) { const raw = (plain(l.args)[0] || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean); const ids = raw.filter((x) => G.chars[x] && x !== 'yash'); let ok = ids.filter((x) => !(G.romance.includes(x) && !S.rel[x].met && !(sc.event && evById(sc.event).enters === x))); const off = ok.filter((x) => G.romance.includes(x) && !hereBefore.includes(x) && !(sc.event && evById(sc.event).enters === x) && !(new RegExp('^\\s*\\{' + x + '\\b', 'm').test(P.prose) || nameRe(x).test(P.prose))); if (off.length) { dropped.push('HERE needs her on the page (' + off.join(',') + ')'); ok = ok.filter((x) => !off.includes(x)); } if (ok.length) sc.here = [...new Set(ok)]; else if (raw.length && raw.every((x) => /^(yash|none|nobody|alone|-)$/.test(x))) sc.here = []; } /* r2.2.5 (Codex D-N5): "@HERE yash" = everyone else has gone; (P-02) a woman who was not here arrives only if the page shows her */
   if (mode !== 'interlude' && mode !== 'montage') { /* r2.1.6 (S-06): place, drinks and violence written this turn are in force before any act or option is checked */
     for (const l of tags('PLACE')) { const code = resolvePlace(l.raw); if (!code) { if (!/^(here|)$/i.test(l.raw.trim())) dropped.push('PLACE'); continue; } if (!placeOpen(code, S.clock.day, S.clock.min)) { dropped.push('PLACE'); continue; } if (homeShut(S, code, sc.here)) { dropped.push('PLACE her home (not invited)'); continue; } sc.place = code; l.code = code; } /* r2.2.3: a place named in words is found; nobody walks into a woman's home without her */
     numberSwap(S, P.prose, sc.here);
@@ -2478,6 +2537,7 @@ function slotStart(k) { return G.cal.slots[k][0]; }
 function dueEvents(S, slot) { const d = S.clock.day; return G.events.filter((e) => !S.eventsDone.includes(e.id) && d >= e.from && d <= e.to && (!e.slot || e.slot === slot) && evalNeeds(S, e.needs)); }
 function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot)); }
 function nextSlot(S) {
+  if (forcedEvent(S)) return 'forced'; /* r2.2.5 (Codex D-N4): a scene that ends just past a slot boundary (A-03 at 12:10) still opens that slot's due forced event (A-04) before moving on */
   const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1;
   if (!S.today.played.includes(cur) && !S.today.hubWritten && S.clock.min === slotStart(cur)) i--; /* r2.1.7 (R-07, EN-02): a new day opens its own first slot (weekend and holiday mornings are open) */
   while (i < order.length) { const k = order[i]; S.clock.min = Math.max(S.clock.min, slotStart(k));
@@ -3028,7 +3088,7 @@ function circumstances(S, id) { const r = S.rel[id]; const out = [];
   if (G.chars[id].cover && romFact(S, id) && r.cover >= 1) { const A0 = (S.aware || {})['rom:' + id] || {}; const seenKnows = keys(A0).some((x) => G.chars[x] && A0[x].s === 'knows' && A0[x].seen); out.push(['lock', r.cover >= 3 && seenKnows ? 'Someone knows about you two' : r.cover >= 2 ? 'Someone may have noticed you two' : 'You are both being careful']); } /* r2.2.1 (N-09): certainty only from what Yash has seen */
   const A = (S.aware || {})['rom:' + id] || {}; const ks = keys(A).filter((x) => G.chars[x] && A[x].s && A[x].seen); if (ks.length) out.push(['people', 'Who knows about you two: ' + ks.map((x) => firstName(x) + (A[x].s === 'suspects' ? ' (suspects)' : '')).join(', ')]);
   return out; }
-const ADDED = { 'r2.2.1b': ['aware[fact][who].scope ("date": she knows of a date, nothing further)', 'knows["nick:<id>"] (who has heard a nickname)'], 'r2.2': ['aware (who knows which fact, how and when)', 'growth (each person\'s changes, seen or not)', 'planLog (kept, missed and called-off plans)', 'mem[].kind', 'flags.awareSeeded'], 'r2.1.5b': ['today.tam (was Yash at Tamayura today)', 'flags.tamDays (days he has been to Tamayura)', 'flags["qout:<quest>"] (the outcome of a quest with outcomes)'], 'r2.1.5': ['flags["fav:<ally>"] (day number of the last map favour)', 'set.packs (owner switch: pre-written texts on/off)', 'chats[].m[].pk (which pre-written line a text came from)', 'chats[].pack (the ready replies on offer)'], 'r2.1': ['yash.energy', 'yash.lastArea', 'today.meals', 'today.acts', 'today.tired', 'today.hubWritten', 'today.slotScenes', 'mapOn', 'flags.tamWorked', 'log[] note entries from the map (no undo point)'], 'r2.0.16': ['log[].menu.opts[].react', 'meta.real.applied (outside the rewind copy)', 'set.writer = light'], 'r2.0.15': ['scene.willAt', 'scene.refused', 'scene.risk', 'today.violence', 'keys', 'log[].menu.off', 'doors.*.<fam>~talk', 'bounds.* "STOP: …" entries'], 'r2.0.14': ['meta.real (outside the rewind copy)', 'scene.lastOfDay (now set)'], 'r2.0.5': ['scene.fit', 'usage.byKind', 'set.stage', 'set.motion', 'log[].md (log only)'], 'r2.0.4': [], 'r2.0.3': ['scene.easy', 'scene.qn', 'chats.*.m[].aud', 'msgs[].aud'], 'r2.0.2': [], r1: [], 'r1.2': ['chats', 'today.chat', 'today.ping', 'set.read', 'set.sound'], 'r2.0.1': [], r2: ['week', 'worldQueue', 'focusLog', 'pace=week', 'flags.a24', 'flags.permResult', 'flags.permOK', 'flags.permExp', 'flags.secondMarker', 'flags.harukaRecused', 'flags.lead-registry', 'rel.*.focusDay (now used)', 'rap.priya', 'bond/pairX: six more pairs'] };
+const ADDED = { 'r2.2.5': ['meta.logCut (pages a cloud read could not get; cleared by a whole read or a save the player chose), log[].rd (the turn was read to its end; log only). Storage: logp-<c> holds the last save\'s copy of a page chunk while it is rewritten. Older releases ignore all three'], 'r2.2.4': ['no state field. Storage only: the device copy gains undo (undo points as differences) and may be packed (starts with \\u0002hz1, the slots not in play first); the cloud head gains cw and uw, page chunks gain w and v, and s<k>-u<gen> holds the undo points; backups carry every undo point whole. r2.2.3 reads and plays all of it without those undo points, and a packed copy from the cloud'], 'r2.2.1b': ['aware[fact][who].scope ("date": she knows of a date, nothing further)', 'knows["nick:<id>"] (who has heard a nickname)'], 'r2.2': ['aware (who knows which fact, how and when)', 'growth (each person\'s changes, seen or not)', 'planLog (kept, missed and called-off plans)', 'mem[].kind', 'flags.awareSeeded'], 'r2.1.5b': ['today.tam (was Yash at Tamayura today)', 'flags.tamDays (days he has been to Tamayura)', 'flags["qout:<quest>"] (the outcome of a quest with outcomes)'], 'r2.1.5': ['flags["fav:<ally>"] (day number of the last map favour)', 'set.packs (owner switch: pre-written texts on/off)', 'chats[].m[].pk (which pre-written line a text came from)', 'chats[].pack (the ready replies on offer)'], 'r2.1': ['yash.energy', 'yash.lastArea', 'today.meals', 'today.acts', 'today.tired', 'today.hubWritten', 'today.slotScenes', 'mapOn', 'flags.tamWorked', 'log[] note entries from the map (no undo point)'], 'r2.0.16': ['log[].menu.opts[].react', 'meta.real.applied (outside the rewind copy)', 'set.writer = light'], 'r2.0.15': ['scene.willAt', 'scene.refused', 'scene.risk', 'today.violence', 'keys', 'log[].menu.off', 'doors.*.<fam>~talk', 'bounds.* "STOP: …" entries'], 'r2.0.14': ['meta.real (outside the rewind copy)', 'scene.lastOfDay (now set)'], 'r2.0.5': ['scene.fit', 'usage.byKind', 'set.stage', 'set.motion', 'log[].md (log only)'], 'r2.0.4': [], 'r2.0.3': ['scene.easy', 'scene.qn', 'chats.*.m[].aud', 'msgs[].aud'], 'r2.0.2': [], r1: [], 'r1.2': ['chats', 'today.chat', 'today.ping', 'set.read', 'set.sound'], 'r2.0.1': [], r2: ['week', 'worldQueue', 'focusLog', 'pace=week', 'flags.a24', 'flags.permResult', 'flags.permOK', 'flags.permExp', 'flags.secondMarker', 'flags.harukaRecused', 'flags.lead-registry', 'rel.*.focusDay (now used)', 'rap.priya', 'bond/pairX: six more pairs'] };
 const CHAT_KEEP = 80;
 const GUESS = /\?\s*$|\b(maybe|probably|i bet|i think|i guess|i hope|are you|did you|do you|have you|will you|you should|go on|admit it)\b/i; const TOYASH = /\b(you|your|yours|yash|you two|the two of you|chai-?boy)\b/i;
 function povLeaks(S, prose, pov, pend) { // r2.2 (RG-4): an interlude's narration knows only what its point of view knows
@@ -3189,6 +3249,7 @@ function chatPrompt(S, id, kind) {
   const told = textsFor(S, 7).filter((x) => x.tid !== id && (x.aud || []).includes(id)).slice(-4); if (told.length) sec.push('TEXTS FROM OTHER CHATS THAT YASH SHOWED HER: ' + told.map((x) => `${x.who}: "${x.t.slice(0, 140)}"`).join(' · '));
   const hist = [...old, ...th.m.filter((x) => x.f !== 'sys')].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)).slice(-16).map((x) => `${x.f === 'yash' ? 'YASH' : (x.who || (fam ? 'family' : c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0])).toUpperCase()} (D${x.d} ${hm24(x.min)}): ${x.t}`);
   sec.push('CHAT SO FAR:\n' + (hist.join('\n') || '(no messages yet)'));
+  { const rm = restMotifs(S); if (rm.length) sec.push('REST THESE (already came up today; leave them out unless Yash brings them up): ' + rm.join('; ') + '.'); } /* r2.2.4: texts see what scenes and other chats already used */
   if (kind === 'open') sec.push(`SHE TEXTS FIRST now: ${G.chat.openers[(th.ping && th.ping.why) || 'thinking']}. Write her opening message(s).`);
   else sec.push(fam ? 'Write the family\'s next messages (each bubble starts with Mummy:, Papa:, Dadi: or Diya:). One or two of them answer, not all four.' : 'Write her reply to his last message(s).');
   let prompt = sec.join('\n\n'); const capTok = 3600;
@@ -3212,7 +3273,7 @@ function packFill(S, t, id) { const p = S.plans.find((x) => x.who === id); retur
 function packFor(S, id) {
   const pool = packsOn(S) && G.packs && G.packs[id]; const th = S.chats && S.chats[id]; const r = S.rel[id]; if (!pool || !th || !th.ping || !r || !r.met || r.status === 'closed' || r.X > 1) return null;
   if (chatStatus(S, id).state !== 'free') return null; const cap = chatHeatCap(S, id); const why = th.ping.why; const pd = partOfDay(S.clock.min); const wx = weatherOf(S, S.clock.day); const used = new Set(th.m.map((x) => x.pk).filter(Boolean));
-  const ok = pool.filter((e) => (e.why === why || e.why === 'any') && (!e.when || e.when === pd) && (!e.wx || e.wx === wx) && (e.dow == null || e.dow === dow(S.clock.day)) && (e.cap || 0) <= cap && (e.T || 0) <= r.T && (e.D || 0) <= r.D && packContext(S, id, e) && !used.has(e.id) && (why !== 'plan' || S.plans.some((p) => p.who === id)));
+  const ok = pool.filter((e) => (e.why === why || e.why === 'any') && (!e.when || e.when === pd) && (!e.wx || e.wx === wx) && (e.dow == null || e.dow === dow(S.clock.day)) && (e.cap || 0) <= cap && (e.T || 0) <= r.T && (e.D || 0) <= r.D && packContext(S, id, e) && !used.has(e.id) && (why !== 'plan' || S.plans.some((p) => p.who === id)) && !restedIn(S, e));
   return ok.length ? ok[Math.floor(rr(S, 'pk|' + id + '|' + S.clock.day + '|' + S.clock.min) * ok.length)] : null; }
 function packContext(S, id, e) { /* r2.1.5b: where she is, what happened today, who he knows */ const mm = S.clock.min % 1440; const w = e.at || e.desc ? mapWhere(S, id) : null;
   if (e.at && w.place !== e.at) return false; if (e.desc && !new RegExp(e.desc, 'i').test(w.desc || '')) return false; if (e.after != null && (mm < 360 ? mm + 1440 : mm) < e.after) return false; if (e.notDow && e.notDow.includes(dow(S.clock.day))) return false;
@@ -3233,8 +3294,11 @@ function familyPing(S) {
   th.m.push({ d: S.clock.day, min: Math.max(S.clock.min + 30, 630), f: G.chat.family, who, t, unread: 1 }); th.m = th.m.slice(-CHAT_KEEP); return who;
 }
 /* ---------- r2.0.12: zero-call helpers (motif rest, extras, how Yash comes across, strengths, scholarship letters) ---------- */
-function restMotifs(S) { const turns = S.log.filter((x) => x.prose && x.kind !== 'interlude').slice(-4); if (turns.length < 2) return [];
-  return G.motifs.filter(([, re]) => turns.filter((t) => re.test(t.prose)).length >= 2).map(([name]) => name); }
+function restMotifs(S) { /* r2.2.4: two of the last four turns, or today's texts from other people, count; each sender once (Mummy, Raghav and Airi asked "have you eaten" on one day) */
+  const turns = S.log.filter((x) => x.prose && x.kind !== 'interlude').slice(-4); const texts = textsToday(S);
+  return G.motifs.filter(([, re]) => turns.filter((t) => re.test(t.prose)).length + new Set(texts.filter((x) => re.test(x.t)).map((x) => x.who)).size >= 2).map(([name]) => name); }
+function restedIn(S, e) { const rm = new Set(restMotifs(S)); if (!rm.size) return false; const t = (e.t || []).join(' '); return G.motifs.some(([name, re]) => rm.has(name) && re.test(t)); } /* r2.2.4: a ready-made opener does not repeat a rested motif */
+function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(S.chats || {})) for (const m of th.m || []) if (m.d === S.clock.day && m.f !== 'yash' && m.f !== 'sys') out.push({ who: m.who || m.f || tid, t: String(m.t || '') }); for (const m of S.msgs || []) if (m.d === S.clock.day) out.push({ who: m.from, t: String(m.text || '') }); return out; }
 function extraFor(label) { const l = String(label || ''); if (!l || G.crowdNo.test(l)) return null; const hit = G.crowd.find(([, re]) => re.test(l)); return hit ? hit[0] : null; }
 function extraSprite(S, ex, mood) {
   const A = ex && G.sprites && G.sprites[ex]; if (!A || S.scene.heat >= 1 || S.scene.held || minorNear(S)) return null; const poses = (A.outfits || {}).o1 || [];
@@ -3377,7 +3441,7 @@ function validateGame() {
   return errs;
 }
 
-return { firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, echoes, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
+return { delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, echoes, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
 })();
 
 /* HEAT INDEX platform layer: Claude calls (sample), cloud saves (db+user), device copy (localStorage), backups (downloads). */
@@ -3395,28 +3459,55 @@ async function init() {
 const TIERS = { quick: { modelTier: 'quick' }, light: { modelTier: 'quick' }, balanced: { modelTier: 'default', model: 'claude-sonnet-5-5', effort: 'low' }, best: { modelTier: 'complex' } };
 function write(prompt, o) { if (!sample) return Promise.reject({ code: 'not_granted', message: 'no sample' }); const opts = { cache: false, onText: o.onText, signal: o.signal }; Object.assign(opts, TIERS[o.tier] || TIERS.balanced); /* r2.0.16 (B-L1, owner D-1): Light = quick; Standard = the default model at low effort; Best = complex; texts, montage and the reader on quick */ return sample(prompt, opts); }
 /* ---- device copy ---- */
-const LK = (k) => `hi:r1:s${k}`;
-function lsGet(k) { try { const s = localStorage.getItem(LK(k)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-function lsSet(k, obj) { try { localStorage.setItem(LK(k), JSON.stringify(obj)); return true; } catch (e) { return false; } }
+/* r2.2.4 (A-24, ST-6/PERF-4): the device copy holds the state, the last 150 pages and the undo points as differences (small at any length of game).
+   When the phone's storage is full, the other slots are packed first (LZW, about a fifth of the size), then this slot. A packed copy starts with ZK. */
+const LK = (k) => `hi:r1:s${k}`, ZK = '\u0002hz1';
+function lz(s) { /* LZW over UTF-16 units; output 15 bits per character (+32: no control characters, no surrogates) */
+  const out = []; let acc = 0, nb = 0; const put = (v, bits) => { for (let b = bits - 1; b >= 0; b--) { acc = (acc << 1) | ((v >>> b) & 1); if (++nb === 15) { out.push(acc + 32); acc = 0; nb = 0; } } };
+  const W = (nd) => 32 - Math.clz32(nd - 1); const root = new Map(); let nd = 3, prev = null, i = 0; const n = s.length;
+  while (i < n) { const c0 = s.charCodeAt(i); let node = root.get(c0), len = 1, lit = !node;
+    if (lit) { put(c0 < 256 ? 0 : 1, W(nd)); put(c0, c0 < 256 ? 8 : 16); } else { let j = i + 1; while (j < n) { const nx = node.k.get(s.charCodeAt(j)); if (!nx) break; node = nx; j++; } len = j - i; put(node.c, W(nd)); }
+    if (prev) { if (!prev.k.has(c0)) prev.k.set(c0, { c: nd, k: new Map() }); nd++; }
+    if (lit) { node = { c: nd++, k: new Map() }; root.set(c0, node); }
+    prev = node; i += len; }
+  put(2, W(nd)); if (nb) out.push((acc << (15 - nb)) + 32);
+  let r = ''; for (let a = 0; a < out.length; a += 8192) r += String.fromCharCode.apply(null, out.slice(a, a + 8192)); return r;
+}
+function unlz(s) { let p = 0, cur = 0, left = 0; const get = (bits) => { let v = 0; for (let b = 0; b < bits; b++) { if (!left) { if (p >= s.length) throw new Error('packed copy ends early'); cur = s.charCodeAt(p++) - 32; left = 15; } left--; v = (v << 1) | ((cur >>> left) & 1); } return v; };
+  const W = (nd) => 32 - Math.clz32(nd - 1); const dict = []; const parts = []; let nd = 3, prev = null;
+  for (;;) { const t = get(W(nd)); if (t === 2) break; let str, lit = false;
+    if (t < 2) { str = String.fromCharCode(get(t ? 16 : 8)); lit = true; } else { str = dict[t]; if (str === undefined) throw new Error('packed copy is damaged'); }
+    if (prev !== null) dict[nd++] = prev + str[0]; if (lit) dict[nd++] = str; parts.push(str); prev = str; }
+  return parts.join('');
+}
+function lsRaw(k) { try { return localStorage.getItem(LK(k)); } catch (e) { return null; } }
+function lsGet(k) { try { const s = localStorage.getItem(LK(k)); return s ? JSON.parse(s.startsWith(ZK) ? unlz(s.slice(ZK.length)) : s) : null; } catch (e) { return null; } }
+function lsSet(k, obj, z) { try { const s = JSON.stringify(obj); localStorage.setItem(LK(k), z ? ZK + lz(s) : s); return true; } catch (e) { return false; } }
 function lsDel(k) { try { localStorage.removeItem(LK(k)); } catch (e) {} }
 function lsUsage() { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); n += key.length + (localStorage.getItem(key) || '').length; } return n * 2; } catch (e) { return 0; } }
+function packIdle(except) { let n = 0; for (const k of [1, 2, 3]) { if (k === except) continue; const raw = lsRaw(k); if (!raw || raw.startsWith(ZK)) continue; try { localStorage.setItem(LK(k), ZK + lz(raw)); n++; } catch (e) {} } return n; } /* the slots not being played change only when played, so packing them is a one-off */
 const DEVICE_LOG = 150, CHUNK = 20, PART = 180000;
 function deviceSave(S) {
-  const base = Math.max(0, S.log.length - DEVICE_LOG);
-  const st = Object.assign({}, S, { log: undefined }); const obj = { st, logBase: base, log: S.log.slice(base), saveNo: S.meta.saveNo, at: Date.now() };
-  let ok = lsSet(S.slot, obj), trimmed = false;
-  for (const [n, keep] of [[150, 3], [60, 1], [40, 0]]) { if (ok) break; trimmed = true; const tail = S.log.slice(-n); let k = 0; obj.log = tail.slice().reverse().map((e) => (e.snap && k++ < keep ? e : stripSnap(e))).reverse(); obj.logBase = S.log.length - obj.log.length; ok = lsSet(S.slot, obj); }
-  return { ok, bytes: lsUsage(), trimmed };
+  const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
+  const st = Object.assign({}, S, { log: undefined }); const obj = { st, logBase: base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
+  let ok = lsSet(S.slot, obj), trimmed = false, packed = false;
+  if (!ok && packIdle(S.slot)) ok = lsSet(S.slot, obj);
+  if (!ok) { packed = true; ok = lsSet(S.slot, obj, true); }
+  for (const n of [DEVICE_LOG, 60, 40]) { if (ok) break; trimmed = true; obj.undo = []; obj.log = S.log.slice(-n).map(stripSnap); obj.logBase = S.log.length - obj.log.length; ok = lsSet(S.slot, obj, true); } /* undo points go before story */
+  return { ok, bytes: lsUsage(), trimmed, packed };
 }
-const stripSnap = (e) => { const o = Object.assign({}, e); delete o.snap; return o; };
+const stripSnap = (e) => { if (!e || !(e.snap || e.snapD || e.snapS)) return e; const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; };
+function attachUndo(S, list, off) { for (const u of list || []) { const e = S.log[u[0] + off]; if (!e || !Array.isArray(u) || !u[2]) continue; if (u[1] === 'S') e.snapS = u[2]; else e.snapD = u[2]; } return E.unpackUndo(S); }
 /* ---- cloud: head → parts (double-buffered) → chunks ---- */
 const path = (k, name) => `data/users/${uid}/s${k}-${name}`;
 let queue = Promise.resolve(); const dirty = {};
 function markDirty(slot, from) { dirty[slot] = Math.min(dirty[slot] == null ? Infinity : dirty[slot], from); }
 function cloudOK() { return !!(db && uid); }
 async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? snap.data() : null; }
-function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log) taken now; only the save number is read live (the job before it may have moved it) */
-  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map(stripSnap), meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
+function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
+  const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
+  const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
+  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
   const job = queue.then(() => doCloudSave(F, force)); queue = job.catch(() => {}); return job;
 }
 async function doCloudSave(F, force) {
@@ -3426,23 +3517,33 @@ async function doCloudSave(F, force) {
   if (lease && lease.acquired === false) return { ok: false, reason: 'busy' };
   const cur = await head.get(); const h = cur.exists ? cur.data() : null;
   if (h && !force && h.saveNo !== F.meta.saveNo) return { ok: false, reason: 'conflict', head: h };
+  if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return { ok: false, reason: 'partial', head: h }; /* r2.2.5 (Codex SV-01): a copy missing pages never replaces a longer cloud save without the player's say-so */
+  const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
+  const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1; const wid = no + ':' + device;
   const L = F.log; const d0 = dirty[k]; const from = Math.min(d0 == null ? 0 : d0, h ? h.chunks * CHUNK : 0);
-  const nChunks = Math.ceil(L.length / CHUNK);
-  for (let c = Math.floor(from / CHUNK); c < nChunks; c++) await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK) });
-  const st = F.stJson; const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
-  const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1;
+  const nChunks = Math.ceil(L.length / CHUNK); const c0 = Math.floor(from / CHUNK); const cw = [];
+  const st = F.stJson;
   const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; /* never overwrite the parts the head points to */
   for (let i = 0; i < parts; i++) await db.doc(path(k, `st${gen}-${i}`)).set({ d: st.slice(i * PART, (i + 1) * PART) });
-  const next = { saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st) };
-  await head.set(next); F.meta.saveNo = next.saveNo; dirty[k] = dirty[k] === d0 ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind marked during this job stays marked */ return { ok: true, saveNo: next.saveNo };
+  if (F.undo.length) await db.doc(path(k, `u${gen}`)).set({ w: wid, u: F.undo });
+  /* r2.2.5 (Codex SV-01): pages go after the state (an interrupted state write leaves every page as the last save had it), and a page chunk the last save still needs is copied aside (logp-) before it is rewritten, so the last save stays whole whichever write fails */
+  for (let c = 0; c < c0 && c < nChunks; c++) cw.push(h && Array.isArray(h.cw) && h.cw[c] != null ? h.cw[c] : null);
+  for (let c = c0; c < nChunks; c++) { const was = h && !force && Array.isArray(h.cw) && h.cw[c] != null && Math.min(h.logLen, (c + 1) * CHUNK) <= (d0 == null ? 0 : d0) ? h.cw[c] : null; /* r2.2.4 (A-25, ST-2): each page chunk names the saves whose pages it holds (this one, and the last one when only new pages were added); the head lists them, so pages from an interrupted save after a rewind are never read as the last save's */
+    if (!was && h && Array.isArray(h.cw) && h.cw[c] != null && c < h.chunks) { const cur = await db.doc(path(k, 'log-' + c)).get().catch(() => null); const x = cur && cur.exists ? cur.data() : null; if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x); }
+    await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); }
+  const next = { saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
+  await head.set(next); F.meta.saveNo = next.saveNo; if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = dirty[k] === d0 ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind marked during this job stays marked */ return { ok: true, saveNo: next.saveNo };
 }
-async function cloudLoad(k, h) {
+const holds = (x, id) => !!x && (x.w === id || (Array.isArray(x.v) && x.v.includes(id)));
+async function cloudLoad(k, h, pagesOnly) {
   h = h || await readHead(k); if (!h) return null;
   let st = ''; for (let i = 0; i < h.parts; i++) { const p = await db.doc(path(k, `st${h.gen}-${i}`)).get(); if (!p.exists) return null; st += p.data().d; }
   if (E.sha(st) !== h.hash) return null;
   const S = JSON.parse(st); S.log = [];
-  for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); if (d.exists) S.log.push(...d.data().e); }
-  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo; return S;
+  for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); let x = d.exists ? d.data() : null; const id = Array.isArray(h.cw) ? h.cw[c] : null; if (x && id != null && !holds(x, id)) { const p = await db.doc(path(k, 'logp-' + c)).get().catch(() => null); x = p && p.exists && holds(p.data(), id) ? p.data() : null; } if (!x) break; S.log.push(...x.e); } /* r2.2.4 (A-25): the log stops at the first chunk this save did not write; r2.2.5 (SV-01): the copy set aside before an interrupted rewrite is read instead */
+  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo; if (S.log.length < h.logLen) S.meta.logCut = h.logLen - S.log.length; else delete S.meta.logCut; /* r2.2.5: pages missing are said, not hidden */
+  if (!pagesOnly && h.uw) { const u = await db.doc(path(k, `u${h.gen}`)).get().catch(() => null); const x = u && u.exists ? u.data() : null; if (x && x.w === h.uw) attachUndo(S, x.u, 0); }
+  return S;
 }
 async function cloudDelete(k) { if (!cloudOK()) return; const h = await readHead(k); if (!h) return; await db.doc(path(k, 'head')).delete(); }
 /* ---- slots ---- */
@@ -3453,17 +3554,17 @@ async function slotInfo() {
 async function loadSlot(k) {
   const dv = lsGet(k); let h = null; try { h = await readHead(k); } catch (e) {}
   const ds = dv ? dv.saveNo : -1, cs = h ? h.saveNo : -1;
-  if (cs > ds) { const S = await cloudLoad(k, h); if (S) { dirty[k] = S.log.length; return S; } }
+  if (cs > ds) { const S = await cloudLoad(k, h); if (S) { markDirty(k, S.log.length); return S; } } /* r2.2.5: a mark already lower (a rewind not yet saved) is kept: rewriting a page too many is safe, one too few is not */
   if (!dv) return null;
   const S = dv.st; let older = [];
-  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h).catch(() => null); if (full) older = full.log.slice(0, dv.logBase); }
-  S.log = older.concat(dv.log); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; dirty[k] = cs < ds ? 0 : S.log.length; return S;
+  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h, true).catch(() => null); if (full && full.log.length >= dv.logBase) older = full.log.slice(0, dv.logBase).map(stripSnap); } /* r2.2.5: a short cloud read never shifts the device's pages */
+  S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; else delete S.meta.logGap; markDirty(k, cs < ds ? 0 : S.log.length); return S;
 }
 async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 
-function backupObj(slots) { return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
+function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v;  return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { init, write, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { lz, unlz, packIdle, init, write, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
 
 /* HEAT INDEX ART (r1.2): stylised SVG portraits and place scenes, drawn in code (no image files). Specs live in GAME.ui.portrait. */
@@ -3725,11 +3826,13 @@ let trimWarned = false; let cloudSkips = 0; let devFailShown = false;
 function devFailCard() { card('Not saved on this device', IO.cloudOK() ? 'This device refused to store your last choice (its storage is full or blocked). Your cloud save keeps going. Make a backup so nothing is lost if the cloud is unreachable later.' : 'This device refused to store your last choice (its storage is full or blocked), and cloud saves are unavailable here. Make a backup now, or progress since your last save may be lost.', [['Make a backup', () => { closeCard(); backupSheet(); }], ['Not now', closeCard]], 'warn'); }
 try { document.addEventListener('visibilitychange', () => { if (document.hidden && cloudSkips && S) persist(true); }); window.addEventListener('pagehide', () => { if (cloudSkips && S) persist(true); }); } catch (e) {}
 async function persist(force) { /* r2.0.16 (A-24): the device copy every choice; the cloud every third choice, at every scene or day end, and when the page is hidden */
-  if (!S) return; try { localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast('Device storage is full, so older undo points stay only in your cloud save. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
+  if (!S) return; try { localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast(IO.cloudOK() ? 'Device storage is full, so older pages and undo points stay only in your cloud save. Make a backup from the menu.' : 'Device storage is full, so this device keeps fewer pages and no undo points. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
   const due = force || cloudSkips >= 2 || !S.scene.open || S.flow !== 'menu' || S.scene.kind === 'hub';
-  if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
+  if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); if (r && r.reason === 'partial' && !partialAsked) { partialAsked = true; partialCard(r.head); } } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
   drawTabs();
 }
+let partialAsked = false;
+function partialCard(head) { card('Some pages are missing', `This copy of the game is missing ${S.meta.logCut || S.meta.logGap || 'some'} story pages that your cloud save still has (Day ${head.day}). Your cloud save is left as it is; this device keeps saving its own copy.`, [['Keep the cloud save', () => closeCard()], ['Save this copy over it', async () => { closeCard(); await IO.cloudSave(S, true); toast('Saved this copy.'); }]], 'save'); } /* r2.2.5 (Codex SV-01): a shortened copy is never promoted silently */
 function conflictCard(head) { card('Newer game elsewhere', `This slot was saved from another tab or device (Day ${head.day}). Which one do you want?`, [['Load the newer one', async () => { closeCard(); const s = await IO.loadSlot(S.slot); if (s) { wmUndo = []; S = E.load(s); render(); resume(); } }], ['Keep this one', async () => { closeCard(); await IO.cloudSave(S, true); toast('Kept this game.'); }]], 'save'); }
 
 /* ---------- screens ---------- */
@@ -3746,7 +3849,7 @@ function gate() {
     h('button', { class: 'primary wide', onclick: () => { try { localStorage.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
 }
 async function title() {
-  wmUndo = []; /* r2.1.7 (ST-1) */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
+  wmUndo = []; /* r2.1.7 (ST-1) */ dayCardClear(); /* r2.2.5 (Codex WP-03): a day card never covers the title */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
   applyUiArt(); const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt(); const tb = GAME.titleBg || {}; const tsrc = uaURL('title') || ((GAME.bgs[tb.code] || []).includes(tb.v) ? `${GAME.artDir}bg-${tb.code}${tb.v === 'day' ? '' : '-' + tb.v}.webp` : ''); if (tsrc) hero.append(h('img', { class: 'kimg' + (uaURL('title') ? '' : ' kb'), src: tsrc, alt: '' })); if (uaURL('v-title') && (S ? motionOn() : !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) && !document.body.classList.contains('nomotion')) hero.append(loopVideo('title', 'tvid')); /* r2.2.1c */
   const wrap = h('section', { class: 'title' }, hero, markEl(), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
@@ -3791,9 +3894,11 @@ function markRead() { try { localStorage.setItem('hi:seen:' + S.slot, String(S.m
 function drawTabs() {
   const t = $('#tabs'); if (t && S) fillTabs(t); const d = $('.vn .vdock'); if (d && S) fillTabs(d);
 }
+function readPending() { if (!S || !vn || !vn.e || !vn.paras || busy) return false; const lp = [...S.log].reverse().find((x) => x.prose); return vn.e === lp && !lp.rd && vn.i < vn.paras.length - 1; } /* r2.2.5 (Codex D-N3): the newest turn is still being read */
+const afterRead = (fn) => (...a) => { if (readPending()) return toast('Read to the end of this turn first (or tap Skip).'); return fn(...a); }; /* what a turn changed (a number, a note, a goal) is not on the phone or in People before the page shows it */
 function fillTabs(t) { t.innerHTML = ''; const n = unread() + chatUnread();
   const tab = (key, icon, label, fn, extra) => h('button', { onclick: fn, 'data-tab': key, 'aria-label': label + (extra ? ` (${extra} new)` : '') }, ic(icon), label, extra ? h('span', { class: 'badge' }, String(extra)) : null);
-  t.append(tab('people', 'people', 'People', statusSheet), tab('journal', 'journal', 'Journal', journalSheet), tab('phone', 'phone', 'Phone', phoneSheet, n), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); }
+  t.append(tab('people', 'people', 'People', afterRead(statusSheet)), tab('journal', 'journal', 'Journal', afterRead(journalSheet)), tab('phone', 'phone', 'Phone', afterRead(phoneSheet), n), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); }
 function drawBar() {
   const b = $('#bar'); if (!b || !S) return; const p = GAME.places[S.scene.place]; const slot = E.slotOf(S.clock.min);
   b.dataset.heat = String(Math.min(2, S.scene.heat || 0));
@@ -3899,14 +4004,14 @@ async function runTurn(kind, action, retry) {
   S.pending = null; busy = false; curBase = null;
   if (r.dropped && r.dropped.length) { const dg = S.meta.diag = S.meta.diag || { dropped: {} }; for (const x of r.dropped) dg.dropped[x] = (dg.dropped[x] || 0) + 1; } /* r2.2: rejected tags counted for the developer (Audit), never shown in the story */
   if (r.planned && r.planned.length) toast('Plan noted: ' + r.planned.map((p) => `${E.fmtDate(p.day)}, ${(SLOTW[p.slot] || p.slot).toLowerCase()}${GAME.chars[p.who] ? ' with ' + nameOf(p.who) : ''}`).join('; '));
-  if (kind === 'interlude') { if (action.world) S.worldQueue = S.worldQueue.filter((x) => x !== (action.about || action.who)); else { S.rel[action.who].interlude = true; S.interludeQueue = S.interludeQueue.filter((x) => x !== action.who); } addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'interlude', prose: P.prose }); persist(); if (S.flow === 'dayEnd') return showFlow(); return next(); }
+  if (kind === 'interlude') { if (action.world) S.worldQueue = S.worldQueue.filter((x) => x !== (action.about || action.who)); else { S.rel[action.who].interlude = true; S.interludeQueue = S.interludeQueue.filter((x) => x !== action.who); } addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'interlude', prose: P.prose }); if (S.flow !== 'dayEnd') { S.flow = 'closed'; S.mapOn = false; } persist(); return showFlow(); } /* r2.2.5 (Codex D-N2): the interlude is read first; Continue at its end goes on (map, next interlude or hub) */
   if (kind === 'montage') { addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'montage', prose: P.prose, from: action.plan.from, to: action.plan.to }); S.flow = 'dayEnd'; drawBar(); showFlow(); return persist(); }
   let fm = E.finalMenu(S, P); const ev = S.scene.event ? E.evById(S.scene.event) : null;
   if (ev && ev.fixedMenu && !S.yash.knack) fm = { kind: 'fork', opts: ev.fixedMenu.map(([id, t], i) => ({ k: String(i + 1), text: t, knack: id })), extra: [{ k: 'T', text: 'Type your own' }] };
   if (action.react && kind === 'scene') { const rs = E.stripMoods(action.react.join('\n')); const cnt = {}; for (const l of rs.prose.split('\n')) { const m = /^\s*\{(\w+)\}/.exec(l); if (m) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } P.md = [...rs.md, ...(P.md || []).map(([id, mood, n]) => [id, mood, n + (cnt[id] || 0)])]; P.prose = rs.prose + '\n' + P.prose; } /* the reaction lines are part of the record; mood order shifted to match */ reactNow = null;
   const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: kind === 'hub' ? 'hub' : 'scene', choice: action.choice || action.typed || '', prose: P.prose, heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const rsN = action.react && kind === 'scene' ? E.stripMoods(action.react.join('\n')).prose.split(/\n+/).filter((x) => x.trim()).length : 0; const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, rsN); if (pl) entry.pl = pl; } /* r2.2.3: the picture changes on the beat where Yash arrives, not for the whole turn */
   if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
-  entry.snap = E.snapshot(S); addEntry(entry); trimSnaps(); // r2.0.5: trim after the new undo point is in the log S.flow = 'menu';
+  entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* r2.2.4 (A-24): older undo points become differences; twelve kept at any length of game */ S.flow = 'menu';
   phoneCard(lenBefore, P.prose);
   drawMenu(fm); drawBar(); persist();
 }
@@ -3916,8 +4021,6 @@ function phoneCard(lenBefore, prose) {
   for (const [id, th] of Object.entries(S.chats || {})) { const add = th.m.slice((lenBefore || {})[id] || 0).filter((x) => x.f !== 'yash' && x.f !== 'sys' && !(shownIn(x.t) && delete x.unread)); if (add.length) items.push({ id, n: add.length, who: add[add.length - 1].who || null, t: add[add.length - 1].t }); }
   for (const m of S.msgs.filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.text)) continue; const it = items.find((x) => x.id === m.from); if (it) { it.n++; it.t = m.text; } else items.push({ id: m.from, n: 1, who: null, t: m.text }); }
   if (!items.length) return; addEntry({ kind: 'phone', d: S.clock.day, min: S.clock.min, items }); const last = items[items.length - 1]; banner(last.id, last.who, last.t); drawTabs(); }
-const SNAP_BUDGET = 1.6e6;
-function trimSnaps() { let n = 0, size = 0; for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].snap) { n++; size += JSON.stringify(S.log[i].snap).length; if (n > 12 || (n > 3 && size > SNAP_BUDGET)) delete S.log[i].snap; } }
 function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
 function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
 const READER_UNCLEAR = 'SECOND READER: the safety check gave no clear answer';
@@ -3967,7 +4070,7 @@ function drawMap() {
   mapClose(); if (!S || !S.mapOn) return; const W = GAME.world; const here = S.scene.place; const herePin = E.pinOf(here);
   if (!wmTab) wmTab = herePin ? herePin.pin[0] : 'hongo'; const sel = wmSel && GAME.places[wmSel] ? wmSel : here;
   const en = E.energyOf(S); const lan = !!(uaURL('ic-lantern') && uaURL('ic-lantern-off')); const pips = h('span', { class: 'pips' + (lan ? ' lan' : ''), role: 'img', 'aria-label': `Energy ${en} of ${W.energy.max}` }, ...Array.from({ length: W.energy.max }, (_, i) => { const pip = () => h('i', { class: i < en ? 'on' : '' }); return lan ? rimg(i < en ? 'ic-lantern' : 'ic-lantern-off', 'lant' + (i < en ? ' on' : ''), pip) : pip(); })); /* r2.2.2: energy as paper lanterns, lit or not */
-  const head = h('div', { class: 'mhead' }, h('span', { class: 'mico' }, ic('mapi')), h('div', {}, h('b', {}, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), h('div', { class: 'muted small' }, 'You are at ' + placeShort(here) + ' · ' + ({ rain: 'rain', cloud: 'cloudy', clear: 'clear' }[E.weatherOf(S, S.clock.day)] || ''))), h('div', { class: 'mstat' }, pips, h('span', { class: 'yen' }, '¥' + S.yash.purse.toLocaleString('en'))));
+  const head = h('div', { class: 'mhead' }, h('span', { class: 'mico' }, ic('mapi')), h('div', {}, h('b', {}, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), h('div', { class: 'muted small' }, 'You are at ' + placeShort(here) + ' · ' + ({ rain: 'rain', cloud: 'cloudy', clear: 'clear' }[wxNow(S.clock.day, S.clock.min)] || '') + (E.weatherOf(S, S.clock.day) === 'rain' && wxNow(S.clock.day, S.clock.min) !== 'rain' ? ' (showers today)' : ''))), h('div', { class: 'mstat' }, pips, h('span', { class: 'yen' }, '¥' + S.yash.purse.toLocaleString('en'))));
   const plan = E.planDue(S); const planEl = plan ? h('button', { class: 'mplan', onclick: () => mapDo(() => planGo(plan)) }, ic('ticket'), h('span', {}, `Plan now: ${nameOf(plan.who)}, ${placeShort(plan.where)}`), h('b', {}, 'Go')) : null;
   const tabs = h('div', { class: 'mtabs', role: 'tablist' }, ...Object.entries(W.maps).map(([k, nm]) => h('button', { class: k === wmTab ? 'on' : '', role: 'tab', 'aria-selected': String(k === wmTab), onclick: () => { wmTab = k; drawMap(); } }, nm)));
   const hr = Math.floor(S.clock.min / 60) % 24; const tint = hr >= 19 || hr < 5 ? ' night' : hr >= 17 ? ' dusk' : ''; const shape = (W.mapShape || {})[wmTab] || '2/3';
@@ -3988,7 +4091,7 @@ function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.p
   if (sel !== here) { const tr = E.travelTo(S, sel); kids.push(tr.no ? h('p', { class: 'note' }, tr.no) : h('button', { class: 'primary wide', onclick: () => mapDo(() => E.mapGo(S, sel)) }, ic('pin'), `Go here · ${tr.mins} min${tr.yen ? ' · ¥' + tr.yen : ''}${tr.how === 'taxi' ? ' (taxi)' : ''}`)); }
   else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapDo(() => E.mapAct(S, a.id)) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
   return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
-function mapDo(fn) { const snap = { s: JSON.stringify(E.snapshot(S)), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
+function mapDo(fn) { const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* r2.2.4 (A-24): only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
   if (r.meet) { wmSel = S.scene.place; setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } mapAfter(r); }
 function mapAfter(r) {
@@ -3996,7 +4099,7 @@ function mapAfter(r) {
   if (r.next === 'forced') { mapClose(); S.mapOn = false; wmUndo = []; const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
   if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
   drawMap(); persist(); }
-function mapUndoLast() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, JSON.parse(u.s)); S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
+function mapUndoLast() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
 function planGo(p) { const g = E.mapGo(S, p.where); if (!g.ok) return g; if (g.next !== 'map') return g; S.scene.place = p.where; E.openScene(S, { place: p.where, here: [p.who] }); S.mapOn = false; mapClose(); wmUndo = []; runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`, note: `PLAN: Yash meets ${GAME.chars[p.who] ? GAME.chars[p.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : p.who} as planned (${p.what || ''}).` }); return Object.assign(g, { talk: true }); }
 function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
@@ -4090,10 +4193,10 @@ function sendTyped(text) { lastPick = String(text || '').trim().slice(0, 110) ||
   sc.turn++; return runTurn('scene', { typed: r.text });
 }
 function back() {
-  if (busy || chatBusy) return; const idx = []; S.log.forEach((e, i) => { if (e.snap) idx.push(i); }); if (idx.length < 2) return toast('Nothing to undo yet.');
+  if (busy || chatBusy) return; const idx = E.undoPoints(S); if (idx.length < 2) return toast('Nothing to undo yet.');
   const to = idx[idx.length - 2]; restoreTo(to); toast('Undid your last choice.');
 }
-function restoreTo(i) { const e = S.log[i]; E.restore(S, e.snap); S.log = S.log.slice(0, i + 1); S.flow = 'menu'; S.pending = null; IO.markDirty(S.slot, i + 1); drawMenu(e.menu); drawBar(); vnPlay([...S.log].reverse().find((x) => x.prose), true); persist(); }
+function restoreTo(i) { const e = S.log[i]; const full = E.undoAt(S, i); if (!full) return toast('That undo point is no longer kept.'); E.restore(S, full); S.log = S.log.slice(0, i + 1); e.snap = full; delete e.snapD; /* r2.2.4: the point rewound to becomes the newest, kept whole */ S.flow = 'menu'; S.pending = null; IO.markDirty(S.slot, i + 1); drawMenu(e.menu); drawBar(); vnPlay([...S.log].reverse().find((x) => x.prose), true); persist(); }
 
 /* ---------- sheets ---------- */
 function sheet(titleTxt, icon, ...kids) {
@@ -4143,10 +4246,10 @@ const SLOTW = { M: 'Morning', A: 'Afternoon', E: 'Evening', N: 'Night' };
 const calChip = (d) => h('span', { class: 'cal', 'aria-label': E.fmtDate(d) }, h('span', { class: 'm' }, E.fmtDate(d).split(' ')[0]), h('span', { class: 'd' }, E.fmtDate(d).split(' ')[1]));
 function G_dates() { return GAME.fixedPoints.filter(([, d, v]) => v === 'P' && d >= S.clock.day).slice(0, 6).map(([, d, , t]) => [d, t]); }
 function readRoomSheet() { const rr = E.readRoom(S); sheet('Read the room', 'eye', h('p', { class: 'muted small' }, 'What you can tell from how she\'s standing. No numbers, just signs.'), ...(rr.length ? rr.map((r) => { const id = idByFirst(r.name); return h('div', { class: 'card person', style: `--c:${id ? colorOf(id) : 'var(--muted)'}` }, h('div', { class: 'id' }, id ? face(id, moodOf(id), 'md') : null, h('b', {}, r.name)), h('ul', { class: 'list' }, r.lines.map((l) => h('li', {}, ic('eye'), h('span', {}, l))))); }) : [h('p', { class: 'muted' }, 'Nobody here to read.')])); }
-function storySheet() { const items = S.log.filter((e) => e.prose || e.kind === 'status').slice(-storyLimit); /* r2.0.11: scene wraps (who moved, purse, standing) live in the Log */ const box = h('div', { class: 'storyall' }); let day = 0; for (const e of items) { if (e.d && e.d !== day) { day = e.d; box.append(h('h4', {}, `Day ${day}, ${E.fmtDate(day)}`)); } box.append(entryEl(e, S.log.indexOf(e))); } if (S.meta.logGap) box.prepend(h('p', { class: 'muted small' }, 'Earlier pages are in your cloud save; open this game where cloud saves work to see them.')); sheet('The story so far', 'book', S.log.filter((e) => e.prose).length > storyLimit ? h('button', { class: 'linkish', onclick: () => { storyLimit += 200; storySheet(); } }, 'Show earlier') : null, box); }
-function rewindSheet() { const pts = []; S.log.forEach((e, i) => { if (e.snap) pts.push(i); }); sheet('Rewind', 'rewind', h('p', { class: 'muted small' }, 'Go back to an earlier choice. Characters won\'t remember what you undo.'), ...pts.reverse().map((i) => { const e = S.log[i]; return h('button', { class: 'opt', style: 'animation:none', onclick: () => { closeSheet(true); restoreTo(i); } }, h('span', { class: 'ic' }, ic(phaseIcon(e.min))), h('span', { class: 'body' }, h('span', { class: 'tag', style: 'color:var(--muted)' }, `Day ${e.d}, ${E.hhmm(e.min)}`), h('span', {}, (e.prose || '').replace(/\{\w+\}\s*/g, '').slice(0, 90) + '…'))); })); }
+function storySheet() { const items = S.log.filter((e) => e.prose || e.kind === 'status').slice(-storyLimit); /* r2.0.11: scene wraps (who moved, purse, standing) live in the Log */ const box = h('div', { class: 'storyall' }); let day = 0; for (const e of items) { if (e.d && e.d !== day) { day = e.d; box.append(h('h4', {}, `Day ${day}, ${E.fmtDate(day)}`)); } box.append(entryEl(e, S.log.indexOf(e))); } if (S.meta.logGap) box.prepend(h('p', { class: 'muted small' }, 'Earlier pages are in your cloud save; open this game where cloud saves work to see them.')); if (S.meta.logCut) box.append(h('p', { class: 'muted small' }, `${S.meta.logCut} later pages could not be read from the cloud (an interrupted save). Open this game on the device that made it to get them back.`)); sheet('The story so far', 'book', S.log.filter((e) => e.prose).length > storyLimit ? h('button', { class: 'linkish', onclick: () => { storyLimit += 200; storySheet(); } }, 'Show earlier') : null, box); }
+function rewindSheet() { const pts = E.undoPoints(S); sheet('Rewind', 'rewind', h('p', { class: 'muted small' }, 'Go back to an earlier choice. Characters won\'t remember what you undo.'), ...pts.reverse().map((i) => { const e = S.log[i]; return h('button', { class: 'opt', style: 'animation:none', onclick: () => { closeSheet(true); restoreTo(i); } }, h('span', { class: 'ic' }, ic(phaseIcon(e.min))), h('span', { class: 'body' }, h('span', { class: 'tag', style: 'color:var(--muted)' }, `Day ${e.d}, ${E.hhmm(e.min)}`), h('span', {}, (e.prose || '').replace(/\{\w+\}\s*/g, '').slice(0, 90) + '…'))); })); }
 function saveSummary() {
-  const met = GAME.romance.filter((id) => S.rel[id].met).length; const snaps = S.log.filter((e) => e.snap).length; const pages = S.log.filter((e) => e.prose).length;
+  const met = GAME.romance.filter((id) => S.rel[id].met).length; const snaps = E.undoPoints(S).length; const pages = S.log.filter((e) => e.prose).length;
   const row = (icon, k, v) => [ic(icon), h('span', {}, k), h('span', { class: 'v' }, v)];
   return h('div', { class: 'card' }, h('div', { class: 'save-list' },
     ...row('cal', 'Time and place', `Day ${S.clock.day}, ${E.hhmm(S.clock.min)}`), ...row('heart', 'People met', `${met} of ${GAME.romance.length}`), ...row('people', 'Allies and rapport', String(GAME.allies.filter((a) => S.rap[a] > 0).length)),
@@ -4549,9 +4652,9 @@ function vnDraw() {
   const r = vnRoot(); { const pop = r.querySelector('.vpop'); if (pop) popClose(pop); } /* r2.2.1d: a redraw (Auto, a new page) closes the popup properly, so nothing stays inert */ [...r.children].forEach((c) => { if (!c.classList.contains('vstage') && !c.classList.contains('vcard')) c.remove(); }); r.classList.remove('choosing'); r.classList.toggle('rm', !motionOn());
   const P = vn.paras[vn.i] || { id: null, html: '', raw: '' }; const sp = P.id; let lastFace = null; for (let k = vn.i; k >= 0; k--) { const q = vn.paras[k]; if (q && q.id && q.id !== 'yash' && (ART.has(q.id) || (isX(q.id) ? E.extraSprite(S, (XL[q.id] || {}).ex, 'neutral') : S.scene.here.includes(q.id) && E.sideSprite(S, q.id, 'neutral')))) { lastFace = q.id; break; } }
   vnStage(r, lastFace, P);
-  const atEnd = vn.i >= vn.paras.length - 1; const col = sp ? colorOf(sp) : null; const prevP = vn.i > 0 ? vn.paras[vn.i - 1] : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr') + (prevP && prevP.id === P.id ? ' same' : ' swap') + (atEnd ? ' last' : ''), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
+  const atEnd = vn.i >= vn.paras.length - 1; if (atEnd && vn.e && !busy) vn.e.rd = 1; /* r2.2.5: read to its end (log-only mark) */ const col = sp ? colorOf(sp) : null; const prevP = vn.i > 0 ? vn.paras[vn.i - 1] : null; const box = h('div', { class: 'vbox' + (P.th ? ' thought' : sp ? ' said' : ' narr') + (prevP && prevP.id === P.id ? ' same' : ' swap') + (atEnd ? ' last' : ''), style: col ? `--c:${col}` : null, onclick: () => vnTap() }); /* r2.0.9: at the choices, tap opens the full text (scrollable) */
   const tx = h('div', { class: 'vtext prose' }); tx.innerHTML = P.html.replace(/<span class="who">.*?<\/span>/, '');
-  if (P.txt) { const T = P.txt; box.classList.add('texted'); box.style.setProperty('--c', famColor(T.name) || colorOf(T.who)); box.append(h('div', { class: 'vphone' + (T.dir === 'out' ? ' out' : ''), onclick: (ev) => { ev.stopPropagation(); threadView(T.tid); } }, h('div', { class: 'vph-h' }, ic('phone'), T.dir === 'out' ? `You → ${T.name}` : T.name, h('span', { class: 'vph-o' }, 'open')), h('div', { class: 'vph-b' }, tx))); }
+  if (P.txt) { const T = P.txt; box.classList.add('texted'); box.style.setProperty('--c', famColor(T.name) || colorOf(T.who)); box.append(h('div', { class: 'vphone' + (T.dir === 'out' ? ' out' : ''), onclick: (ev) => { ev.stopPropagation(); afterRead(threadView)(T.tid); } }, h('div', { class: 'vph-h' }, ic('phone'), T.dir === 'out' ? `You → ${T.name}` : T.name, h('span', { class: 'vph-o' }, 'open')), h('div', { class: 'vph-b' }, tx))); }
   else if (sp && (GAME.chars[sp] || (GAME.kin || {})[sp] || isX(sp))) { const mood = P.mood || ''; const fm = mood || E.guessMood(P.raw) || 'neutral'; box.append(h('div', { class: 'vrow' }, vnFace(sp, fm), h('div', { class: 'vbody' }, h('div', { class: 'vhead' }, h('span', { class: 'vname' }, sp === 'yash' ? 'You' : nameOf(sp)), P.th ? h('span', { class: 'vmoodtag' }, 'thinking') : null), P.act ? h('div', { class: 'vact' }, P.act) : null, tx))); }
   else { const pl = GAME.places[(P.place && GAME.places[P.place] && vn.e === [...S.log].reverse().find((x) => x.prose)) ? P.place : S.scene.place]; if (vn.i === 0 || !vn.paras[vn.i - 1] || vn.paras[vn.i - 1].id || (P.place && vn.paras[vn.i - 1].place !== P.place)) box.append(h('div', { class: 'vbrow' }, ic(S.clock.min % 1440 >= 1140 || S.clock.min % 1440 < 300 ? 'moon' : 'pin'), [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · '))); box.append(tx); }
   const n = vn.paras.length; const pips = h('div', { class: 'vpips' }); if (n <= 9) for (let k = 0; k < n; k++) pips.append(h('i', { class: k === vn.i ? 'on' : k < vn.i ? 'seen' : '' })); else pips.append(`${Math.min(vn.i + 1, n)}/${n}`);

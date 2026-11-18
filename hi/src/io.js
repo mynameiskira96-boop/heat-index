@@ -60,7 +60,8 @@ function cloudOK() { return !!(db && uid); }
 async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? snap.data() : null; }
 function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
   const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
-  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map(stripSnap), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
+  const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
+  const F = { slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; F.stJson = JSON.stringify(F.st);
   const job = queue.then(() => doCloudSave(F, force)); queue = job.catch(() => {}); return job;
 }
 async function doCloudSave(F, force) {
@@ -70,26 +71,31 @@ async function doCloudSave(F, force) {
   if (lease && lease.acquired === false) return { ok: false, reason: 'busy' };
   const cur = await head.get(); const h = cur.exists ? cur.data() : null;
   if (h && !force && h.saveNo !== F.meta.saveNo) return { ok: false, reason: 'conflict', head: h };
+  if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return { ok: false, reason: 'partial', head: h }; /* r2.2.5 (Codex SV-01): a copy missing pages never replaces a longer cloud save without the player's say-so */
   const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
   const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1; const wid = no + ':' + device;
   const L = F.log; const d0 = dirty[k]; const from = Math.min(d0 == null ? 0 : d0, h ? h.chunks * CHUNK : 0);
   const nChunks = Math.ceil(L.length / CHUNK); const c0 = Math.floor(from / CHUNK); const cw = [];
-  for (let c = 0; c < c0 && c < nChunks; c++) cw.push(h && Array.isArray(h.cw) && h.cw[c] != null ? h.cw[c] : null);
-  for (let c = c0; c < nChunks; c++) { const was = h && !force && Array.isArray(h.cw) && h.cw[c] != null && Math.min(h.logLen, (c + 1) * CHUNK) <= (d0 == null ? 0 : d0) ? h.cw[c] : null; await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); } /* r2.2.4 (A-25, ST-2): each page chunk names the saves whose pages it holds (this one, and the last one when only new pages were added); the head lists them, so pages from an interrupted save after a rewind are never read as the last save's */
   const st = F.stJson;
   const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; /* never overwrite the parts the head points to */
   for (let i = 0; i < parts; i++) await db.doc(path(k, `st${gen}-${i}`)).set({ d: st.slice(i * PART, (i + 1) * PART) });
   if (F.undo.length) await db.doc(path(k, `u${gen}`)).set({ w: wid, u: F.undo });
+  /* r2.2.5 (Codex SV-01): pages go after the state (an interrupted state write leaves every page as the last save had it), and a page chunk the last save still needs is copied aside (logp-) before it is rewritten, so the last save stays whole whichever write fails */
+  for (let c = 0; c < c0 && c < nChunks; c++) cw.push(h && Array.isArray(h.cw) && h.cw[c] != null ? h.cw[c] : null);
+  for (let c = c0; c < nChunks; c++) { const was = h && !force && Array.isArray(h.cw) && h.cw[c] != null && Math.min(h.logLen, (c + 1) * CHUNK) <= (d0 == null ? 0 : d0) ? h.cw[c] : null; /* r2.2.4 (A-25, ST-2): each page chunk names the saves whose pages it holds (this one, and the last one when only new pages were added); the head lists them, so pages from an interrupted save after a rewind are never read as the last save's */
+    if (!was && h && Array.isArray(h.cw) && h.cw[c] != null && c < h.chunks) { const cur = await db.doc(path(k, 'log-' + c)).get().catch(() => null); const x = cur && cur.exists ? cur.data() : null; if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x); }
+    await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); }
   const next = { saveNo: no, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
-  await head.set(next); F.meta.saveNo = next.saveNo; dirty[k] = dirty[k] === d0 ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind marked during this job stays marked */ return { ok: true, saveNo: next.saveNo };
+  await head.set(next); F.meta.saveNo = next.saveNo; if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = dirty[k] === d0 ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind marked during this job stays marked */ return { ok: true, saveNo: next.saveNo };
 }
+const holds = (x, id) => !!x && (x.w === id || (Array.isArray(x.v) && x.v.includes(id)));
 async function cloudLoad(k, h, pagesOnly) {
   h = h || await readHead(k); if (!h) return null;
   let st = ''; for (let i = 0; i < h.parts; i++) { const p = await db.doc(path(k, `st${h.gen}-${i}`)).get(); if (!p.exists) return null; st += p.data().d; }
   if (E.sha(st) !== h.hash) return null;
   const S = JSON.parse(st); S.log = [];
-  for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); if (!d.exists) break; const x = d.data(); if (Array.isArray(h.cw) && h.cw[c] != null && x.w !== h.cw[c] && !(Array.isArray(x.v) && x.v.includes(h.cw[c]))) break; S.log.push(...x.e); } /* r2.2.4 (A-25): the log stops at the first chunk this save did not write */
-  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo;
+  for (let c = 0; c < h.chunks; c++) { const d = await db.doc(path(k, 'log-' + c)).get(); let x = d.exists ? d.data() : null; const id = Array.isArray(h.cw) ? h.cw[c] : null; if (x && id != null && !holds(x, id)) { const p = await db.doc(path(k, 'logp-' + c)).get().catch(() => null); x = p && p.exists && holds(p.data(), id) ? p.data() : null; } if (!x) break; S.log.push(...x.e); } /* r2.2.4 (A-25): the log stops at the first chunk this save did not write; r2.2.5 (SV-01): the copy set aside before an interrupted rewrite is read instead */
+  S.log = S.log.slice(0, h.logLen); S.meta.saveNo = h.saveNo; if (S.log.length < h.logLen) S.meta.logCut = h.logLen - S.log.length; else delete S.meta.logCut; /* r2.2.5: pages missing are said, not hidden */
   if (!pagesOnly && h.uw) { const u = await db.doc(path(k, `u${h.gen}`)).get().catch(() => null); const x = u && u.exists ? u.data() : null; if (x && x.w === h.uw) attachUndo(S, x.u, 0); }
   return S;
 }
@@ -102,11 +108,11 @@ async function slotInfo() {
 async function loadSlot(k) {
   const dv = lsGet(k); let h = null; try { h = await readHead(k); } catch (e) {}
   const ds = dv ? dv.saveNo : -1, cs = h ? h.saveNo : -1;
-  if (cs > ds) { const S = await cloudLoad(k, h); if (S) { dirty[k] = S.log.length; return S; } }
+  if (cs > ds) { const S = await cloudLoad(k, h); if (S) { markDirty(k, S.log.length); return S; } } /* r2.2.5: a mark already lower (a rewind not yet saved) is kept: rewriting a page too many is safe, one too few is not */
   if (!dv) return null;
   const S = dv.st; let older = [];
-  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h, true).catch(() => null); if (full) older = full.log.slice(0, dv.logBase).map(stripSnap); }
-  S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; dirty[k] = cs < ds ? 0 : S.log.length; return S;
+  if (dv.logBase > 0 && h) { const full = await cloudLoad(k, h, true).catch(() => null); if (full && full.log.length >= dv.logBase) older = full.log.slice(0, dv.logBase).map(stripSnap); } /* r2.2.5: a short cloud read never shifts the device's pages */
+  S.log = older.concat(dv.log); attachUndo(S, dv.undo, S.log.length - dv.log.length); if (dv.logBase > 0 && !older.length) S.meta.logGap = dv.logBase; else delete S.meta.logGap; markDirty(k, cs < ds ? 0 : S.log.length); return S;
 }
 async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
