@@ -10,7 +10,7 @@ let stray = 0; process.on('unhandledRejection', () => { stray++; }); process.on(
 
 /* ---------- fakes ---------- */
 function fakeDB() { const m = new Map(); const st = { failOn: null, writes: 0 }; const doc = (p) => ({ path: p,
-  async get() { const v = m.get(p); return { id: p.split('/').pop(), exists: v !== undefined, data: () => v && JSON.parse(JSON.stringify(v)), metadata: {} }; },
+  async get() { if (st.failGet && st.failGet(p)) throw { code: 'unavailable' }; const v = m.get(p); return { id: p.split('/').pop(), exists: v !== undefined, data: () => v && JSON.parse(JSON.stringify(v)), metadata: {} }; },
   async set(d) { st.writes++; if (st.failOn && st.failOn(p)) { st.failOn = null; throw { code: 'unavailable' }; } const s = JSON.stringify(d); if (s.length > 262144) throw { code: 'invalid_argument' }; m.set(p, JSON.parse(s)); },
   async update(d) { if (!m.has(p)) throw { code: 'invalid_argument' }; m.set(p, Object.assign(m.get(p), d)); }, async delete() { m.delete(p); },
   async acquire() { return { acquired: true }; } }); return { api: { doc, collection: () => ({}) }, map: m, st }; }
@@ -26,7 +26,7 @@ async function makeWin(html, o = {}) {
     const caps = { sample, db: db.api, user: { id: async () => 'u1' }, downloads: { save: async () => {} } }; w.claude = { use: async (n) => (o.caps === false ? null : caps[n] || null) };
     Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async () => {} } }); } }));
   const w = dom.window; await new Promise((r) => setTimeout(r, 30));
-  return { w, E: w.eval('E'), G: w.eval('GAME'), IO: w.eval('IO'), UI: w.eval('UI'), db, sample, dom };
+  return { w, E: w.eval('E'), G: w.eval('GAME'), IO: w.eval('IO'), UI: w.eval('UI'), db, sample, dom, html };
 }
 class QAFail extends Error {} /* r2.1.6 (QA-1): an assertion; only these count as catching a mutant */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1301,8 +1301,8 @@ t('H17-A3 pictures for the tagged moods start downloading while the reply is sti
   try { const S = DN1(W.E); S.flow = 'menu'; delete S.knows['num:airi']; W.UI.S = S; W.UI.render(); await W.UI.runTurn('scene', { choice: 'Read the noticeboard' }); await settle(W); } finally { PIC.prefetch = orig; }
   ok(got.some((s) => /airi-f3\.webp$/.test(s)), 'her laughing face while streaming: ' + got.slice(0, 6)); ok(got.some((s) => /airi-o\d-p3\.webp$/.test(s)), 'her laughing pose while streaming'); },
   { script: [{ text: 'You wait beside the noticeboard.\nAiri steps into the courtyard.\n{airi:laugh} "You found the list too?"\n{airi:happy} "I keep my reading list in a blue notebook."\n===\n@HEAT 0\n@CLOCK 13:20\n@HERE airi\n===\nMENU beat\n1. [Slice] Read the list\n2. [Heart] Thank her\n3. [Wit] Ask about the notebook' }] });
-t('H17-A4 the loader: a new picture of the same person keeps the old one until it arrives, someone else never inherits it; other images are untouched', ({ w, G }) => { const PIC = w.eval('PIC'), d = w.document, A = G.artDir;
-  const im = d.createElement('img'); PIC.set(im, A + 'airi-o1-p1.webp'); im.setAttribute('src', 'blob:old'); PIC.set(im, A + 'airi-o1-p2.webp'); ok(im.getAttribute('src') === 'blob:old' && im.getAttribute('data-pic') === A + 'airi-o1-p2.webp', 'same person keeps her picture');
+t('H17-A4 the loader: a new picture never keeps the old one on its own (same person or not: r2.2.7, Codex R226-A1); other images are untouched', ({ w, G }) => { const PIC = w.eval('PIC'), d = w.document, A = G.artDir;
+  const im = d.createElement('img'); PIC.set(im, A + 'airi-o1-p1.webp'); im.setAttribute('src', 'blob:old'); PIC.set(im, A + 'airi-o1-p2.webp'); ok(!im.getAttribute('src') && im.getAttribute('data-pic') === A + 'airi-o1-p2.webp', 'not even the same person keeps an old picture the caller did not pass');
   PIC.set(im, A + 'mio-o1-p2.webp'); ok(!im.getAttribute('src'), 'someone else never shows her picture'); PIC.set(im, A + 'mio-f1.webp', 0, [A + 'mio-f2.webp']); ok(!im.getAttribute('src'), 'a stand-in that is not here yet shows nothing');
   const u = d.createElement('img'); PIC.set(u, 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); ok(!u.hasAttribute('data-pic') && /^data:/.test(u.getAttribute('src')), 'not art: a plain src'); ok(!PIC.owns(A + 'rin-f1.webp') && !PIC.owns('https://x.test/' + A + 'airi-f1.webp'), 'only packed art'); });
 t('H17-A5 the place: its drawn picture sits under the photo until the photo arrives', async (W) => { await W.IO.init(); const S = stateWith(W.E, { place: 'PL-LIB', min: 900 }); S.set.read = 'vn'; S.set.motion = false; S.log = [{ n: 0, d: 14, min: 900, kind: 'scene', choice: 'begin the scene', prose: 'The library is quiet.', md: [], menu: { kind: 'beat', opts: [{ k: '1', text: '[Slice] Read' }], extra: [] } }]; S.flow = 'menu'; W.UI.S = S; W.UI.render(); W.UI.showFlow(); W.UI.vnPlay(S.log[0]);
@@ -1314,10 +1314,85 @@ t('H17-V1 VN: the speaker\'s face is a large square (tap: the close-up, through 
     holds.length = 0; box.click(); box = d.querySelector('.vbox'); ok(/airi-f2\.webp$/.test(box.querySelector('.vface img').picSrc()), 'her new face'); ok(holds.length && holds.every((s) => /airi-f\d+\.webp$/.test(s)) && !holds.some((s) => CHARGED_PIC.test(s)), 'stand-ins gated: ' + holds);
     const nb = d.createElement('div'); nb.className = 'vbox'; d.querySelector('.vn').append(nb); ok(!nb.classList.contains('hasface') && W.w.getComputedStyle(box).paddingLeft !== W.w.getComputedStyle(nb).paddingLeft, 'room beside the square'); nb.remove();
     box.querySelector('.vface').click(); const pop = d.querySelector('.vpop img'); ok(pop && /airi-e2\.webp$/.test(pop.getAttribute('data-pic') || '') && !/\.webp/.test(pop.getAttribute('src') || ''), 'art built with h() goes through the loader'); } finally { PIC.set = os; } });
+/* ---------- r2.2.7 (Codex r2.2.6 review): the loader, run from the page under test with fake download, decode, canvas and storage ---------- */
+async function picLab(html, mode = 'normal', count = 1) {
+  const i = html.indexOf('const PIC = (() => {'), j = html.indexOf('\n})();', i); if (i < 0 || j < 0) throw new QAFail('loader not found in the page');
+  let now = 0, uid = 0; const timers = []; const urls = new Map(); const fetched = [];
+  const sheets = {}; for (let k = 0; k < count; k++) sheets['s' + k + '.webp'] = { n: ['airi-o1-p' + (k * 2 + 1), 'airi-o1-p' + (k * 2 + 2)], w: 32, h: 16, cw: 16, ch: 16, cols: 2, gut: 0, t: [], h8: 'h' + k };
+  const dom = new JSDOM('<html><body></body></html>', { runScripts: 'dangerously', url: 'http://loader.qa/', beforeParse(w) {
+    w.GAME = { artDir: 'art/', pics: { sheets } };
+    w.setTimeout = (fn, ms) => { const t = { fn, at: now + (ms || 0), id: ++uid }; timers.push(t); return t.id; }; w.clearTimeout = (id) => { const k = timers.findIndex((t) => t.id === id); if (k >= 0) timers.splice(k, 1); };
+    w.URL.createObjectURL = (b) => { const u = 'blob:qa-' + (++uid); urls.set(u, b); return u; }; w.URL.revokeObjectURL = (u) => urls.delete(u);
+    w.fetch = async (u) => { fetched.push(u); if (mode === 'blob-stall' && /s0\.webp/.test(u)) return { ok: true, blob: () => new Promise(() => {}) }; return { ok: true, blob: async () => ({ size: 100 }) }; };
+    w.Image = class { constructor() { this.naturalWidth = 32; this.naturalHeight = 16; } decode() { return mode === 'decode-stall' ? new Promise(() => {}) : Promise.resolve(); } };
+    w.HTMLCanvasElement.prototype.getContext = function () { return mode === 'no-canvas' ? null : { drawImage() {} }; }; w.HTMLCanvasElement.prototype.toBlob = function (cb) { Promise.resolve().then(() => cb({ size: 10 })); };
+    if (mode === 'idb-stall') w.indexedDB = { open() { const r = { result: { transaction: () => ({ objectStore: () => ({ get: () => ({}) }) }) } }; Promise.resolve().then(() => r.onsuccess()); return r; } };
+  } });
+  dom.window.eval(html.slice(i, j + 6) + '\nwindow.QPIC = PIC;'); const PIC = dom.window.QPIC;
+  const flush = async () => { for (let k = 0; k < 30; k++) await new Promise((r) => setImmediate(r)); };
+  const advance = async (ms, step = 1000) => { const end = now + ms; while (now < end) { now = Math.min(end, now + step); timers.sort((a, b) => a.at - b.at); while (timers.length && timers[0].at <= now) { timers.shift().fn(); await flush(); } await flush(); } };
+  return { dom, PIC, doc: dom.window.document, urls, fetched, flush, advance, close: () => dom.window.close() };
+}
+const DRAWN = 'data:image/svg+xml,drawn';
+t('H18-A1 a picture the gates did not choose never stays on screen: a new picture shows its own copy, a caller\'s stand-in, or the drawn fallback (Codex R226-A1)', async (W) => {
+  const L = await picLab(W.html, 'normal', 7); try { const im = L.doc.createElement('img'); L.doc.body.append(im); L.PIC.set(im, 'art/airi-o1-p11.webp', 0); await L.flush(); ok(im.dataset.tier === '3' && /^blob:/.test(im.getAttribute('src')), 'the charged pose was shown first'); const charged = im.getAttribute('src');
+    L.PIC.set(im, 'art/airi-o1-p1.webp', 0, [], DRAWN); ok(im.getAttribute('src') !== charged, 'the old charged picture is gone at once'); ok(im.getAttribute('src') === DRAWN || im.dataset.tier === '3', 'drawn fallback or its own copy: ' + im.getAttribute('src'));
+    const j = L.doc.createElement('img'); L.doc.body.append(j); L.PIC.set(j, 'art/airi-o1-p3.webp', 0); await L.flush(); const p3 = j.getAttribute('src');
+    const k = L.doc.createElement('img'); L.PIC.set(k, 'art/airi-o1-p13.webp', 9, ['art/airi-o1-p3.webp'], DRAWN); ok(k.getAttribute('src') === p3 && k.dataset.tier === '0', 'a stand-in the caller passed shows until its own copy arrives'); } finally { L.close(); }
+  await W.IO.init(); const PIC = W.w.eval('PIC'), holds = [], os = PIC.set; PIC.set = (img, src, p, hold, fb) => { if (img.classList.contains('vactor')) holds.push({ src, hold: hold || [], fb }); return os(img, src, p, hold, fb); };
+  try { const S = stateWith(W.E, { place: 'PL-JIMBOCHO', min: 1140 }); S.set.read = 'vn'; S.set.motion = false; S.scene.here = ['airi']; S.scene.heat = 1; S.rel.airi.tier = 1;
+    let P = W.E.parseReply('{airi:want} "Stay."\n===\n@HEAT 1\n===\nMENU beat\n1. [Slice] Sit\n2. [Heart] Wave\n3. [Wit] Joke'); S.log = [{ n: 0, d: 14, min: 1140, kind: 'scene', choice: 'begin the scene', prose: P.prose, md: P.md, menu: { kind: 'beat', opts: [{ k: '1', text: '[Slice] Sit' }], extra: [] } }]; S.flow = 'menu'; W.UI.S = S; W.UI.render(); W.UI.showFlow(); W.UI.vnPlay(S.log[0]);
+    S.scene.here = ['airi', 'rin']; S.scene.heat = 0; P = W.E.parseReply('{airi:neutral} "The map is here."\n===\n@HEAT 0\n===\nMENU beat\n1. [Slice] Read\n2. [Heart] Wave\n3. [Wit] Joke'); S.log.push({ n: 1, d: 14, min: 1150, kind: 'scene', choice: 'Read', prose: P.prose, md: P.md, menu: { kind: 'beat', opts: [{ k: '1', text: '[Slice] Read' }], extra: [] } }); holds.length = 0; W.UI.vnPlay(S.log[1]);
+    const last = holds.at(-1); ok(last && !CHARGED_PIC.test(last.src), 'a child nearby: her pose is everyday ' + (last || {}).src); ok(last.hold.length && !last.hold.some((s) => CHARGED_PIC.test(s)), 'stand-ins recomputed through the gates: ' + last.hold); ok(/^data:image\/svg/.test(last.fb || ''), 'a drawn fallback is passed'); } finally { PIC.set = os; } });
+t('H18-A2 with no network or no canvas the face and the stage show drawn portraits, not blanks, and impossible crops are not retried (Codex R226-A2)', async (W) => {
+  await W.IO.init(); const S = stateWith(W.E, { place: 'PL-JIMBOCHO', min: 1140 }); S.set.read = 'vn'; S.set.motion = false; S.scene.here = ['airi']; const P = W.E.parseReply('{airi:happy} "Sit."\n===\n@HEAT 0\n===\nMENU beat\n1. [Slice] Sit\n2. [Heart] Wave\n3. [Wit] Joke');
+  S.log = [{ n: 0, d: 14, min: 1140, kind: 'scene', choice: 'begin the scene', prose: P.prose, md: P.md, menu: { kind: 'beat', opts: [{ k: '1', text: '[Slice] Sit' }], extra: [] } }]; S.flow = 'menu'; W.UI.S = S; W.UI.render(); W.UI.showFlow(); W.UI.vnPlay(S.log[0]); const d = W.w.document;
+  ok(/^data:image\/svg/.test(d.querySelector('.vbox .vface img').getAttribute('src') || ''), 'face: drawn portrait while nothing can download'); ok([...d.querySelectorAll('.vfig:not(.s-gone) .vactor')].some((x) => /^data:image\/svg/.test(x.getAttribute('src') || '')), 'stage: drawn portrait');
+  const L = await picLab(W.html, 'no-canvas', 3); try { const im = L.doc.createElement('img'); L.PIC.set(im, 'art/airi-o1-p1.webp', 0, [], DRAWN); await L.flush(); ok(im.getAttribute('src') === DRAWN, 'no canvas: the drawn fallback stays after the crop fails'); const n = L.fetched.length; const j = L.doc.createElement('img'); L.PIC.set(j, 'art/airi-o1-p3.webp', 0, [], DRAWN); L.PIC.prefetch([['art/airi-o1-p5.webp', 0]]); await L.flush(); ok(L.fetched.length === n && j.getAttribute('src') === DRAWN, 'no further sheet downloads once crops are impossible'); } finally { L.close(); } });
+t('H18-A3 a storage read, a decode or a download that never finishes cannot hold the queue: lanes are released and other files load (Codex R226-A3)', async (W) => {
+  for (const mode of ['idb-stall', 'decode-stall']) { const L = await picLab(W.html, mode, 1); try { L.PIC.prefetch([['art/airi-o1-p1.webp', 0]]); await L.flush(); await L.advance(30000); ok(L.PIC.queued === 0, mode + ': released within 30 s, queued ' + L.PIC.queued); } finally { L.close(); } }
+  const L = await picLab(W.html, 'blob-stall', 2); try { L.PIC.prefetch([['art/airi-o1-p1.webp', 0], ['art/airi-o1-p3.webp', 5]]); await L.flush(); await L.advance(130000); const im = L.doc.createElement('img'); L.PIC.set(im, 'art/airi-o1-p3.webp', 0); await L.flush(); ok(im.dataset.tier === '3', 'the next file loaded while the first one hangs'); } finally { L.close(); } });
+t('H18-A4 decoded sheets and object URLs stay bounded however many pictures a long game shows (Codex R226-A4)', async (W) => {
+  const L = await picLab(W.html, 'normal', 130); try { for (let k = 0; k < 130; k++) { const im = L.doc.createElement('img'); L.PIC.set(im, 'art/airi-o1-p' + (k * 2 + 1) + '.webp', 0); await L.flush(); ok(im.dataset.tier === '3', 'picture ' + k + ' loaded'); }
+    ok(L.PIC.decoded <= 6, 'decoded full sheets ' + L.PIC.decoded); ok(L.PIC.cellCount <= 18, 'cells ' + L.PIC.cellCount); ok(L.urls.size <= 30, 'live object URLs ' + L.urls.size); } finally { L.close(); } });
+t('H18-SV1 a forced "Keep this one" after another device rewound writes this copy\'s whole history: no other-branch pages, nothing missing (Codex SV-01a)', async (W) => {
+  const { E, IO, db } = W; await IO.init(); const { S } = undoGame(E, 10, 45); S.log.forEach((e, i) => { e.prose = 'OLD page ' + i; }); IO.markDirty(1, 0); ok((await IO.cloudSave(S)).ok, 'A saves 45');
+  const B = await makeWin(W.html, { db }); try { await B.IO.init(); const T = await B.IO.loadSlot(1); const snap = B.E.undoAt(T, 34); B.E.restore(T, snap); T.log = T.log.slice(0, 35); T.log[34].snap = snap; delete T.log[34].snapD; B.IO.markDirty(1, 35); for (let i = 0; i < 4; i++) T.log.push({ n: T.log.length, d: 14, kind: 'scene', prose: 'DEVICE B BRANCH ' + i, menu: null }); ok((await B.IO.cloudSave(T)).ok, 'B saves its branch'); } finally { B.w.close(); }
+  S.log.push({ n: 45, d: 14, kind: 'scene', prose: 'DEVICE A CONTINUED', menu: null }); const want = S.log.map((e) => e.prose); const c = await IO.cloudSave(S); ok(c.reason === 'conflict', 'A meets the conflict'); ok((await IO.cloudSave(S, true)).ok, 'Keep this one');
+  const C = await makeWin(W.html, { db }); try { await C.IO.init(); const L = await C.IO.loadSlot(1); const got = L.log.map((e) => e.prose); ok(got.length === 46 && JSON.stringify(got) === JSON.stringify(want), 'a fresh device reads A\'s 46 pages: ' + got.length + ' ' + got.filter((x) => /DEVICE B/.test(x)).join('|')); ok(!L.meta.logCut, 'nothing missing'); } finally { C.w.close(); } });
+t('H18-SV2 a copy missing its oldest pages never replaces the cloud by growing: it recovers them from the same cloud save or asks (Codex SV-01b)', async (W) => {
+  const { E, IO, db } = W; await IO.init(); const { S } = undoGame(E, 10, 200); S.log.forEach((e, i) => { e.prose = 'OLD page ' + i; }); IO.markDirty(1, 0); ok((await IO.cloudSave(S)).ok, 'cloud has 200'); IO.deviceSave(S);
+  db.st.failGet = () => true; const L = await IO.loadSlot(1); db.st.failGet = null; ok(L.log.length === 150 && L.meta.logGap === 50, 'offline: the device copy has 150 pages, 50 missing: ' + L.log.length + ' ' + L.meta.logGap);
+  const L2 = JSON.parse(JSON.stringify(L)); let refused = 0; for (let i = 0; i < 60; i++) { L.log.push({ n: L.log.length, d: 14, kind: 'scene', prose: 'NEW page ' + i, menu: null }); const r = await IO.cloudSave(L); if (r.reason === 'partial') refused++; }
+  ok(refused === 60, 'every save is refused while pages are missing, however long the copy grows: ' + refused); ok((await IO.readHead(1)).logLen === 200, 'the cloud keeps its 200 pages');
+  ok(await IO.fillGap(L), 'online again: the missing pages come back from the same cloud save'); ok(L.log.length === 260 && !L.meta.logGap && L.log[0].prose === 'OLD page 0' && L.log[50].prose === 'OLD page 50', 'whole history: ' + L.log.length);
+  ok((await IO.cloudSave(L)).ok, 'then it saves'); const C = await makeWin(W.html, { db }); try { await C.IO.init(); const R = await C.IO.loadSlot(1); ok(R.log.length === 260 && R.log[0].prose === 'OLD page 0' && R.log[259].prose === 'NEW page 59', 'a fresh device reads all 260'); } finally { C.w.close(); }
+  L2.meta.saveNo = 0; ok(!(await IO.fillGap(L2)), 'a copy from another save is not stitched to this one'); });
+t('H18-PL1 "I can\'t wait" agrees to a plan, in a scene and by text; real refusals still stop it (Codex R226-PL1)', ({ E }) => {
+  const mk = () => { const S = E.fresh(1); S.seed = 'plan-r227'; S.clock = { day: 14, min: 900 }; S.today.day = 14; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1 }); S.knows['num:airi'] = ['yash', 'airi']; E.openScene(S, { place: 'PL-LIB', here: ['airi'] }); return S; };
+  for (const [q, want] of [["Yes, tomorrow at the library. I can't wait.", 1], ["Sure, tomorrow works. I can't wait to hear your news.", 1], ['Sure, see you at the library.', 1], ['Yes. I won\'t be late.', 1], ['I cannot meet you tomorrow.', 0], ["Yes, but I can't tomorrow.", 0], ["Sure… actually I won't make it.", 0]]) for (const kind of ['chat', 'scene']) { const S = mk();
+    const input = kind === 'chat' ? q + '\n===\n@MOOD neutral\n@PLAN 15 A airi PL-LIB "' + q + '"\n===\nQUICK\n1. See you.' : '{airi} "' + q + '"\n===\n@HEAT 0\n@CLOCK 15:20\n@HERE airi\n@PLAN 15 A airi PL-LIB "' + q + '"\n===\nMENU beat\n1. [Slice] Read the notice';
+    const r = kind === 'chat' ? E.applyChat(S, 'airi', E.parseChat(input)) : E.applyReply(S, E.parseReply(input), 'scene'); ok(r.ok, kind + ' accepted: ' + q); ok(S.plans.length === want, kind + ' "' + q + '" → plans ' + S.plans.length); } });
+t('H18-P1 her number only from a completed exchange of HER number with Yash: not a request, not another person\'s number, not a form (Codex P-01)', ({ E }) => {
+  const R = (p) => p + '\n===\n@HEAT 0\n@CLOCK 13:20\n===\nMENU beat\n1. [Slice] Read the notice'; const st = () => { const S = E.fresh(1); S.clock = { day: 2, min: 780 }; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); E.openScene(S, { place: 'PL-LIB', here: ['airi', 'hiro'] }); return S; };
+  for (const [prose, want] of [['You ask her to give you her phone number.', false], ['{airi} "Please give me your phone number."', false], ['{hiro} "I gave you my number."', false], ['{airi} "I write my phone number on the application form."', false], ['You give her your phone number.', false], ['You watch Airi give her phone number to the clerk.', false], ['She gives you her room number.', false], ['{airi} "I gave my number to Miyu yesterday."', false], ['{airi} "I will give you my number."', false],
+    ['Airi hands you a card with her phone number.', true], ['{airi} *types her number into your phone* "Don\'t lose it."', true], ['She types her number into your phone and hands it back.', true], ['You swap numbers and save hers in your contacts.', true], ['{airi} "Can you save my number?"\nShe types her number into your phone.', true], ['You exchange phone numbers with Airi.', true]]) {
+    const S = st(); const r = E.applyReply(S, E.parseReply(R(prose)), 'scene'); ok(r.ok, 'accepted: ' + prose); ok(E.hasContact(S, 'airi') === want, prose + ' → ' + E.hasContact(S, 'airi')); } });
+t('H18-P2 she arrives only if the page has her here: her line or narration of her, not "Airi is not here", a note from her or someone\'s report (Codex P-02)', ({ E }) => {
+  const R = (p) => p + '\n===\n@HEAT 0\n@CLOCK 13:20\n@HERE airi\n@PLACE PL-AIRI-1K\n===\nMENU beat\n1. [Slice] Read the notice';
+  for (const mode of ['scene', 'hub']) for (const [prose, want] of [['Airi is not here.', false], ['You read a note from Airi.', false], ['{hiro} "Airi is at home today."', false], ['The library window is open.', false], ['Airi comes in out of the rain.\n{airi} "Hi."', true], ['Airi comes in out of the rain.', true], ['{airi} "Hi."', true]]) {
+    const S = E.fresh(1); S.clock = { day: 2, min: 780 }; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); E.openScene(S, { place: 'PL-LIB', here: [] }); if (mode === 'hub') E.openHub(S);
+    const r = E.applyReply(S, E.parseReply(R(prose)), mode); ok(r.ok, mode + ' accepted: ' + prose); ok(S.scene.here.includes('airi') === want, mode + ' ' + prose + ' → here ' + S.scene.here); if (!want) ok(S.scene.place !== 'PL-AIRI-1K' && !E.homeKnown(S, 'PL-AIRI-1K'), mode + ' her home stays shut: ' + prose); } });
+t('H18-R1 a turn read to its end stays read after a reload (Codex D-N3b)', async (W) => { await W.IO.init(); const S = W.E.fresh(1); S.clock = { day: 2, min: 780 }; S.yash.knack = 'heart'; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; S.set.motion = false; S.set.read = 'vn'; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); W.E.openScene(S, { place: 'PL-GATE', here: ['airi'] }); W.UI.S = S; W.UI.render();
+  await W.UI.runTurn('scene', { choice: 'Read the notice' }); await settle(W); const d = W.w.document; const skip = [...d.querySelectorAll('.vctrl button')].find((b) => /^Skip$/.test(b.textContent)); ok(skip, 'Skip'); skip.click();
+  const e = W.UI.S.log.filter((x) => x.prose).at(-1); ok(e.rd === 1, 'read in memory'); const L = await W.IO.loadSlot(1); ok(L.log.filter((x) => x.prose).at(-1).rd === 1, 'and in the device copy a reload reads'); },
+  { script: [{ text: 'You wait beside the noticeboard.\nYou open the reading list.\nAiri steps into the courtyard.\n{airi:happy} "The reading list is on the desk."\nYou fold the paper.\nThe corridor is quiet.\nA bell rings somewhere.\n===\n@HEAT 0\n@CLOCK 13:20\n@HERE airi\n@END scene\n===\nMENU open' }] });
+t('H18-C1 the plan being played now is the scene, not "Next" (Codex CTX-01)', ({ E }) => { const S = E.fresh(1); S.clock = { day: 14, min: 900 }; S.today.day = 14; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1 }); E.openScene(S, { place: 'PL-LIB', here: ['airi'] }); S.plans = [{ id: 'current', day: 14, slot: E.slotOf ? E.slotOf(900) : 'A', who: 'airi', where: 'PL-LIB', what: 'read together', notice: false }]; S.scene.startMin = 890; S.scene.turn = 1;
+  const sit = (E.buildPrompt(S, 'scene', { choice: 'Meet Airi as planned' }).prompt.match(/SITUATION[^\n]*/) || [''])[0]; ok(/this is the plan: read together/.test(sit) && !/Next: [^;]*read together/.test(sit), sit.slice(0, 400)); });
 const MUT = [
   ['M489 a page chunk the last save needs is overwritten without a copy', "if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x);", "", 'H16-SV1'],
   ['M490 the set-aside copy is never read', "x = p && p.exists && holds(p.data(), id) ? p.data() : null;", "x = null;", 'H16-SV1'],
-  ['M491 a short copy replaces the cloud save', "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return { ok: false, reason: 'partial', head: h };", "", 'H16-SV2'],
+  ['M491 a short copy replaces the cloud save', "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return { ok: false, reason: 'partial', head: h };", "", 'H16-SV2'],
   ['M492 missing pages are not flagged', "if (S.log.length < h.logLen) S.meta.logCut = h.logLen - S.log.length; else delete S.meta.logCut;", "delete S.meta.logCut;", 'H16-SV2'],
   ['M493 pages read live while the save waits', "(i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))", "stripSnap(e)", 'H16-SV3'],
   ['M494 defaults hand back a dropped prop', "const EXACT = new Set(['props', 'knows']);", "const EXACT = new Set([]);", 'H16-SV4'],
@@ -1325,15 +1400,15 @@ const MUT = [
   ['M496 a slot crossing skips the due forced event', "if (forcedEvent(S)) return 'forced'; /* r2.2.5 (Codex D-N4)", "/* r2.2.5 (Codex D-N4)", 'H16-F1'],
   ['M497 an empty cast is ignored', "else if (raw.length && raw.every((x) => /^(yash|none|nobody|alone|-)$/.test(x))) sc.here = [];", "", 'H16-E1'],
   ['M498 a woman arrives from a tag alone', "if (off.length) { dropped.push(", "if (false) { dropped.push(", 'H16-P2'],
-  ['M499 a number given to someone else counts', "if (/\\bto\\s+(?!you\\b|yash\\b|me\\b|him\\b)[A-Z][a-z]+/.test(t)) return false;", "", 'H16-P1'],
-  ['M500 any number is a phone number', "const ex = NUMOBJ.test(t)", "const ex = /number/i.test(t)", 'H16-P1'],
+  ['M499 a number given to someone else counts', "if (/\\bto\\s+(?!you\\b|yash\\b)(?:the|a|an|his|their|[A-Z])/.test(t) ||", "if (false ||", 'H18-P1'],
+  ['M500 any number is a phone number', "const ex = swap || (who !== 'yash' && (NUMHER.test(t)", "const ex = /number/i.test(t) || (who !== 'yash' && (NUMHER.test(t)", 'H16-P1'],
   ['M501 the arrival line stays at the old place', "&& PLACE_CUE.test(pv) &&", "&& false &&", 'H16-P3'],
   ['M502 no separators: the story after the first tag is lost', "const noSep = parts.length === 1;", "const noSep = parts.length === 1; if (noSep) { const i = txt.search(/\\n@[A-Z]+\\b/); if (i >= 0) parts = [txt.slice(0, i), txt.slice(i)]; }", 'H16-P4'],
   ['M503 any Here is first line is removed', "Here(?:'s| is) (?:the |my )?(?:next |opening |first )?(?:turn|scene|reply|response|continuation|script)\\b", "Here(?:'s| is) (?:the|turn)", 'H16-P5'],
   ['M504 the map shows the day forecast as the sky', "[wxNow(S.clock.day, S.clock.min)]", "[E.weatherOf(S, S.clock.day)]", 'H16-P6'],
   ['M505 the interlude goes straight to the map', "if (S.flow !== 'dayEnd') { S.flow = 'closed'; S.mapOn = false; } persist(); return showFlow(); }", "persist(); if (S.flow === 'dayEnd') return showFlow(); return next(); }", 'H16-F2'],
   ['M506 Phone and People open mid-turn', "const afterRead = (fn) => (...a) => { if (readPending())", "const afterRead = (fn) => (...a) => { if (false)", 'H16-F3'],
-  ['M507 a read turn is not remembered', "if (atEnd && vn.e && !busy) vn.e.rd = 1;", "", 'H16-F3'],
+  ['M507 a read turn is not remembered', "if (atEnd && vn.e && !busy && !vn.e.rd) { vn.e.rd = 1;", "if (false) {", 'H16-F3'],
   ['M508 the title keeps a day card', "dayCardClear(); /* r2.2.5 (Codex WP-03)", "/* r2.2.5 (Codex WP-03)", 'H16-UI1'],
   ['M509 the morning card keeps its margin', ".dayov{position:fixed;inset:0;margin:0;border:0;border-radius:0;", ".dayov{position:fixed;inset:0;", 'H16-UI1'],
   ['M510 loading a slot forgets an unsaved rewind', "if (S) { markDirty(k, S.log.length); return S; }", "if (S) { dirty[k] = S.log.length; return S; }", 'H15-SV5'],
@@ -1393,7 +1468,7 @@ const MUT = [
   ["M511 the flow stays closed after a written turn", "S.flow = 'menu'; entry.snap = E.snapshot(S);", "entry.snap = E.snapshot(S);", "H17-F1"],
   ["M512 an older save opens on Continue only", "liveMenu(s); return repairSave(s); }", "return repairSave(s); }", "H17-F1"],
   ["M513 a refusal by text becomes a plan", "if (!planAgreed(q)) { notes.push('plan: her words do not agree'); continue; }", "", "H17-PL1"],
-  ["M514 yes-but-no is a plan", "return AGREE.test(q) && !REFUSE.test(q) && !CANCEL.test(q); }", "return AGREE.test(q); }", "H17-PL1"],
+  ["M514 yes-but-no is a plan", "return AGREE.test(w) && !REFUSE.test(w) && !CANCEL.test(w); }", "return AGREE.test(w); }", "H17-PL1"],
   ["M515 hub romance trimmed below four", "while (P.menu.opts.length > 4 &&", "while (P.menu.opts.length > 0 &&", "H17-HB1"],
   ["M516 a hub preview of his own words removed", "const okR = (mode === 'scene' || (mode === 'hub' && L2.every((l) => l.kind !== 'speech' || l.who === 'yash'))) &&", "const okR = mode === 'scene' &&", "H17-HB1"],
   ["M517 a ready-made line ignores what happened", "const pool = G.chat.familyPings.filter((p) => !p[2] ||", "const pool = G.chat.familyPings.filter((p) => true ||", "H17-C1"],
@@ -1414,9 +1489,29 @@ const MUT = [
   ["M532 charged poses download at heat 0", "for (const md of ['happy', 'shy', 'tender', 'upset']) add(spriteFor(S, id, md), 3);", "for (const md of ['happy', 'shy', 'tender', 'upset', 'want']) add({ src: `${G.artDir}${id}-${outfitOf(S, id)}-p${POSE[md]}.webp` }, 3);", "H17-A2"],
   ["M533 the place downloads last", "if (sc.place) add(bgFor(S, sc.place, m, d), 0);", "", "H17-A2"],
   ["M534 nothing downloads while the reply streams", "const onText = ({ text }) => { streamArt(text);", "const onText = ({ text }) => {", "H17-A3"],
-  ["M535 someone else inherits her picture", "else if (!prev || owner(prev) !== owner(src))", "else if (!prev)", "H17-A4"],
+  ["M535 an old picture lingers when there is no fallback", "if (fb) { img.src = fb; img.dataset.fb = '1'; } else img.removeAttribute('src');", "if (fb) { img.src = fb; img.dataset.fb = '1'; }", "H17-A4"],
   ["M536 art paths skip the loader", "else if (k === 'src' && tag === 'img' && typeof PIC !== 'undefined' && PIC.owns(v)) PIC.set(el, v);", "", "H17-V1"],
   ["M537 no drawn place under the photo", "<div class=\"drawnbg\">${ART.place(code, min, day, wx, monthOf(day))}</div>", "", "H17-A5"],
+  ["M538 the loader keeps the old picture on its own", "else showFb(); /* never a picture kept", "else if (img.getAttribute('src')) img.dataset.tier = 0; else showFb(); /* never a picture kept", "H18-A1"],
+  ["M539 stage stand-ins skip the gates", "[sl.mood, 'neutral'].filter(Boolean).map((m) => (sprAt(sl.id, m) || {}).src).filter(Boolean)", "[sl.src].filter(Boolean)", "H18-A1"],
+  ["M540 the face has no drawn fallback", "filter(Boolean), ptURL(id, f.mood || 'neutral'));", "filter(Boolean));", "H18-A2"],
+  ["M541 the stage has no drawn fallback", "ptURL(sl.id, sp.mood || 'neutral', true));", "null);", "H18-A2"],
+  ["M542 impossible crops are retried", "if (!g) { noCanvas = true; throw", "if (!g) { throw", "H18-A2"],
+  ["M543 a storage read can hang the queue", "setTimeout(() => ok(null), 3000); /* a read", "/* a read", "H18-A3"],
+  ["M544 a decode can hang the queue", "await within(img.decode(), 20000, 'decode slow');", "await img.decode();", "H18-A3"],
+  ["M545 a job has no deadline", "const guard = within(run, 120000, 'job slow');", "const guard = run;", "H18-A3"],
+  ["M546 a failed file goes back to the front", "{ job.prio += 10; queue.push(job); }", "{ queue.push(job); }", "H18-A3"],
+  ["M547 decoded sheets are never released", "shrink(job.t); return files[id];", "return files[id];", "H18-A4"],
+  ["M548 a forced save reuses the other head's pages", "const from = force ? 0 : Math.min(", "const from = Math.min(", "H18-SV1"],
+  ["M549 a partial copy replaces the cloud once it is long enough", "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return", "if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return", "H18-SV2"],
+  ["M550 missing pages are stitched from any cloud save", "if (!h || h.saveNo !== S.meta.saveNo) return false;", "if (!h) return false;", "H18-SV2"],
+  ["M551 \"can't wait\" refuses a plan", "const w = String(q || '').replace(KEEN, ' ');", "const w = String(q || '');", "H18-PL1"],
+  ["M552 another person's line gives her number", "if (sp && sp !== 'yash' && !ws.includes(sp)) continue;", "", "H18-P1"],
+  ["M553 a request is an exchange", "|\\b(please|ask(?:s|ed|ing)?|request(?:s|ed|ing)?|beg(?:s|ged)?|wonder(?:s|ed)?|hope(?:s|d)?)\\b/i.test(t)) return false;", "/i.test(t)) return false;", "H18-P1"],
+  ["M554 Yash's own number counts as hers", "|| (who === 'her' && NUMMINE.test(t))", "|| NUMMINE.test(t) || /\\byour\\s+(?:phone\\s+)?number\\b/i.test(t)", "H18-P1"],
+  ["M555 her name anywhere is presence", "!shownHere(x, P.prose)", "!(new RegExp('^\\\\s*\\\\{' + x + '\\\\b', 'm').test(P.prose) || nameRe(x).test(P.prose))", "H18-P2"],
+  ["M556 a read mark lives only in memory", "IO.markDirty(S.slot, li); try { IO.deviceSave(S); } catch (e) {}", "IO.markDirty(S.slot, li);", "H18-R1"],
+  ["M557 the current plan is briefed as next", "const pl = S.plans.filter((p) => p !== pn && p.day", "const pl = S.plans.filter((p) => p.day", "H18-C1"],
   ["M444 story cards keyed wrongly", "const k = 'cg-' + String(id || '').toLowerCase().replace(/[^a-z0-9]/g, '');", "const k = 'cg-' + String(id || '').toLowerCase();", "H13-ART2"],
   ["M426 a focused button loses Space", "if ((e.key === ' ' || e.key === 'Enter') && t && t.closest && t.closest('button,a,[role=button],summary')) return;", "", "H12-PC02"],
   ["M427 story keys work while writing", "if (busy || chatBusy) { return; }", "", "H12-PC03"],

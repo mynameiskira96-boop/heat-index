@@ -79,10 +79,10 @@ async function doCloudSave(F, force) {
   if (lease && lease.acquired === false) return { ok: false, reason: 'busy' };
   const cur = await head.get(); const h = cur.exists ? cur.data() : null;
   if (h && !force && h.saveNo !== F.meta.saveNo) return { ok: false, reason: 'conflict', head: h };
-  if (h && !force && (F.st.meta.logCut || F.st.meta.logGap) && h.logLen > F.log.length) return { ok: false, reason: 'partial', head: h }; /* r2.2.5 (Codex SV-01): a copy missing pages never replaces a longer cloud save without the player's say-so */
+  if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return { ok: false, reason: 'partial', head: h }; /* r2.2.7 (Codex SV-01b): missing history stays missing however long the copy grows; only recovery (fillGap) or the player's explicit choice clears it */ /* r2.2.5 (Codex SV-01): a copy missing pages never replaces a longer cloud save without the player's say-so */
   const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
   const no = force ? Math.max(F.meta.saveNo || 0, h ? h.saveNo : 0, dv && dv.saveNo != null ? dv.saveNo : 0) + 1 : F.meta.saveNo + 1; const wid = no + ':' + device;
-  const L = F.log; const d0 = dirty[k]; const from = Math.min(d0 == null ? 0 : d0, h ? h.chunks * CHUNK : 0);
+  const L = F.log; const d0 = dirty[k]; const from = force ? 0 : Math.min(d0 == null ? 0 : d0, h ? h.chunks * CHUNK : 0); /* r2.2.7 (Codex SV-01a): a forced save writes the chosen copy's whole page sequence; the other head's pages may be another branch */
   const nChunks = Math.ceil(L.length / CHUNK); const c0 = Math.floor(from / CHUNK); const cw = [];
   const st = F.stJson;
   const gen = h && (h.gen === 0 || h.gen === 1) ? 1 - h.gen : no % 2; const parts = Math.ceil(st.length / PART) || 1; /* never overwrite the parts the head points to */
@@ -107,6 +107,11 @@ async function cloudLoad(k, h, pagesOnly) {
   if (!pagesOnly && h.uw) { const u = await db.doc(path(k, `u${h.gen}`)).get().catch(() => null); const x = u && u.exists ? u.data() : null; if (x && x.w === h.uw) attachUndo(S, x.u, 0); }
   return S;
 }
+async function fillGap(S) { /* r2.2.7 (Codex SV-01b): a device copy loaded offline lacks its oldest pages; once online, take them from the very cloud save it was made from (same save number, matching page), else leave it to the player */
+  const k = S.slot, g = S.meta.logGap; if (!g || !cloudOK()) return false; const h = await readHead(k).catch(() => null); if (!h || h.saveNo !== S.meta.saveNo) return false;
+  const full = await cloudLoad(k, h, true).catch(() => null); if (!full || full.meta.logCut || full.log.length < g) return false;
+  const same = (a, b) => JSON.stringify(stripSnap(a)) === JSON.stringify(stripSnap(b)); if (full.log.length > g && S.log.length && !same(full.log[g], S.log[0])) return false;
+  S.log = full.log.slice(0, g).map(stripSnap).concat(S.log); delete S.meta.logGap; if (dirty[k] != null) dirty[k] += g; return true; }
 async function cloudDelete(k) { if (!cloudOK()) return; const h = await readHead(k); if (!h) return; await db.doc(path(k, 'head')).delete(); }
 /* ---- slots ---- */
 async function slotInfo() {
@@ -126,5 +131,5 @@ async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { lz, unlz, packIdle, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
