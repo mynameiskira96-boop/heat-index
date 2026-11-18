@@ -56,7 +56,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 | A missing claim is recorded with its reason and a recovery path | **Partial** | Pilot: the reason and the line are recorded, and the writer repairs it on the page. There is no player-side "fix it" action, by design (no extra call) |
 | Contradictions about a purchase, promise, journey or access get a coherent repair | **Partial** | Access (homes) and numbers only. Promise (plans), purchase (SPEND) and journey (PLACE) are planned after M2, once the pilot holds in play |
 | Every LAW check on every channel and the streaming preview | **Verified** | SC-*, H6-S04 (texts), PERF-1 (stream), H20-IC2 (cutaways) |
-| No added confirmation calls | **Verified** | None added (r2.2.9, r2.3, r2.3.1 add no call) |
+| No added confirmation calls | **Verified** | None added (r2.2.9, r2.3, r2.3.1, r2.3.2 add no call) |
 
 ## Situation brief and memory
 
@@ -81,7 +81,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 | Brief item | Status | Evidence |
 |---|---|---|
-| Keep unit, mutation, safety and compatibility checks | **Verified** | 451 tests, 580 mutants, baseline both ways, Node 22 and 24 |
+| Keep unit, mutation, safety and compatibility checks | **Verified** | 454 tests, 589 mutants, baseline both ways, Node 22 and 24 (r2.3.2) |
 | Journey tests that inspect what was shown and what changed | **Partial** | Flow tests through the real reader (H19-R1, H20-IC6, H22-IC1); `npm run sims` is a smoke test (Codex G-01). No Day 1–3 journey yet |
 | **F7 Recorded writer outputs replayed for free** | **Planned (M1)** | The debug trail keeps only 10 calls and no starting state (Codex). Needs a recorder: starting state plus every accepted reply, exported in one file |
 | Opening through Day 3 | Planned | Needs F7 and the owner's run |
@@ -96,7 +96,7 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 ## Cost so far (the brief's report rule)
 
-r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects).
+r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects). r2.3.2 adds no call and no prompt text (831,652 bytes).
 
 ## M3: interfaces to freeze after M2
 `applyReply(S, P, mode, opt)` and its result shape (`ok, fails, dropped, moves, end, heat, planned, placeFrom, placeMarks, ic, unkept`) · the tag contract (DEV-NOTES §5) · the save format and `ADDED` · the event data schema (`G.events`: window, needs, purpose, outcomes, cooldown, `force`, `enters`) · `PIC.set`/`prefetch` · `icPick`/`vnCG` · `IO.cloudSave`/`loadSlot`/`fillGap`.
