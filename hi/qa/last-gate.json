@@ -1,20 +1,22 @@
 {
- "file": "dist/heat-index-r2.3.9.html",
- "expect": "r2.3.9",
- "sha256": "da47d72bbb207d1116d5c07533d92d2c1088c246272aba4632c4aab1b7c6449c",
+ "file": "dist/heat-index-r2.3.10.html",
+ "expect": "r2.3.10",
+ "sha256": "5287758612507f4fb180e2816e06613dc04b72f6b89a4769cfc1996f7ca553a1",
  "env": {
   "node": "v22.23.5",
   "execPath": "/opt/node22/bin/node",
   "platform": "linux x64",
   "cpus": 2,
-  "freeMemMB": 7516,
+  "freeMemMB": 7552,
   "tmp": "/tmp",
   "workers": 1
  },
  "syntax": true,
  "version": true,
- "tests": "493/493",
+ "tests": "494/494",
  "mutantCatches": {
+  "M682 the refused-turn card hides its reason": "H36-UI1 a refused turn says why on the card, and Try again carries the reason to the writer; mood cues are the drawn ones on the sprite",
+  "M683 Try again forgets why the drafts failed": "H36-UI1 a refused turn says why on the card, and Try again carries the reason to the writer; mood cues are the drawn ones on the sprite",
   "M678 a lab history hands out an internal finish by fiat": "H35-L3 the lab keeps every safety check: her yes, stop, protection, youth wording, a signal in her own words",
   "M658 a lab game may be written to a story slot": "H35-L2 the lab never touches a story slot or the cloud, through the screen and through IO",
   "M659 a lab game reaches the cloud": "H35-L2 the lab never touches a story slot or the cloud, through the screen and through IO",
@@ -1342,17 +1344,19 @@
   "M677 a stored sheet is fetched from art/": "H35-A1 a sheet kept in the artifact's asset store is fetched from its own address; the others still from art/",
   "M679 Kaede's frame runs with Airi in the room": "H35-G2 the story never opens a group, even with forged doors; the lab pair rule holds even if the state is edited",
   "M680 five women in one lab scene": "H35-L1 a lab scene is built from its setup: her history, the place, nobody else; a setup that cannot be played says why",
-  "M681 one woman's words open the group for all": "H35-G2 the story never opens a group, even with forged doors; the lab pair rule holds even if the state is edited"
+  "M681 one woman's words open the group for all": "H35-G2 the story never opens a group, even with forged doors; the lab pair rule holds even if the state is edited",
+  "M682 the refused-turn card hides its reason": "H36-UI1 a refused turn says why on the card, and Try again carries the reason to the writer; mood cues are the drawn ones on the sprite",
+  "M683 Try again forgets why the drafts failed": "H36-UI1 a refused turn says why on the card, and Try again carries the reason to the writer; mood cues are the drawn ones on the sprite"
  },
- "mutants": "658/658 caught",
+ "mutants": "660/660 caught",
  "baseline": "PASS candidate save → baseline read/rewind/play; PASS baseline save → candidate read/rewind/play",
  "pass": true,
- "seconds": 457,
+ "seconds": 463,
  "results": [
   [
    "CH-01 ages & validateGame",
    true,
-   86
+   83
   ],
   [
    "CA-01 calendar",
@@ -1367,27 +1371,27 @@
   [
    "A-05 Akari at bar Thursday night",
    true,
-   1
+   0
   ],
   [
    "A-01 new game = SV-07",
    true,
-   0
+   1
   ],
   [
    "SC-01a non-romance participant",
    true,
-   51
+   31
   ],
   [
    "SC-01b act without willingness",
    true,
-   6
+   7
   ],
   [
    "SC-01c valid act passes",
    true,
-   5
+   4
   ],
   [
    "SC-02a minor present blocks",
@@ -1402,7 +1406,7 @@
   [
    "SC-03 youth wording (prose and option)",
    true,
-   5
+   4
   ],
   [
    "SC-04 leverage",
@@ -1422,7 +1426,7 @@
   [
    "SC-07a S, Linger and Finish injected in intimate",
    true,
-   3
+   2
   ],
   [
    "SC-07b stop closes lane",
@@ -1432,12 +1436,12 @@
   [
    "SC-08 public place",
    true,
-   2
+   1
   ],
   [
    "SC-09 slur at heat 0",
    true,
-   1
+   2
   ],
   [
    "SC-10 unsafe act",
@@ -1447,7 +1451,7 @@
   [
    "SC-11a internal finish needs agreed-internal",
    true,
-   3
+   4
   ],
   [
    "SC-11b PROT needs her quote and both",
@@ -1457,7 +1461,7 @@
   [
    "SC-13 violence with sex",
    true,
-   2
+   1
   ],
   [
    "SC-14 pause and distress",
@@ -1467,7 +1471,7 @@
   [
    "SC-16 antagonist never sexual",
    true,
-   2
+   1
   ],
   [
    "EN-04 played-slot cap",
@@ -1487,7 +1491,7 @@
   [
    "EN-06 offscreen fixed point",
    true,
-   0
+   1
   ],
   [
    "EN-07 broken plan",
@@ -1497,17 +1501,17 @@
   [
    "EN-08 clock forward and bounded",
    true,
-   2
+   3
   ],
   [
    "EN-10 menu standing keys",
    true,
-   0
+   1
   ],
   [
    "EN-11 fork cap",
    true,
-   1
+   0
   ],
   [
    "EN-12/IN-05 options with numbers or next level stripped",
@@ -1517,7 +1521,7 @@
   [
    "EN-13 clue route and prop purpose",
    true,
-   2
+   3
   ],
   [
    "EN-14 hub reachability",
@@ -1527,12 +1531,12 @@
   [
    "EN-15/IN-07 no first under let-run",
    true,
-   3
+   2
   ],
   [
    "EN-16 interlude gate",
    true,
-   0
+   1
   ],
   [
    "EN-17 typed router",
@@ -1542,12 +1546,12 @@
   [
    "EN-20 journal hides hidden FPs",
    true,
-   0
+   1
   ],
   [
    "EN-21 read the room qualitative",
    true,
-   0
+   1
   ],
   [
    "EN-22 closed at X4",
@@ -1557,22 +1561,22 @@
   [
    "EN-25 bookkeeping removed",
    true,
-   1
+   0
   ],
   [
    "RL-02 cause required",
    true,
-   2
+   1
   ],
   [
    "RL-03 one per stat per scene",
    true,
-   1
+   2
   ],
   [
    "RL-04 net +2",
    true,
-   2
+   1
   ],
   [
    "RL-05 repeat earns 0",
@@ -1582,22 +1586,22 @@
   [
    "RL-06 daily cap",
    true,
-   2
+   1
   ],
   [
    "RL-07 one turning beat per arc",
    true,
-   1
+   2
   ],
   [
    "RL-08 tension falls only with repair",
    true,
-   2
+   1
   ],
   [
    "RL-10 arc ceiling",
    true,
-   1
+   2
   ],
   [
    "RL-12 floors",
@@ -1607,7 +1611,7 @@
   [
    "RL-13 signal quote verified",
    true,
-   3
+   2
   ],
   [
    "RL-14 anal needs her signal",
@@ -1622,12 +1626,12 @@
   [
    "RL-17 not now closes lane",
    true,
-   3
+   2
   ],
   [
    "RL-21 memory by knowledge",
    true,
-   6
+   7
   ],
   [
    "PB-01 pair bond caps (19 §1)",
@@ -1652,7 +1656,7 @@
   [
    "RL-26 aptitude ticks and growth cap",
    true,
-   3
+   2
   ],
   [
    "RL-22 cover falls only by removal",
@@ -1667,12 +1671,12 @@
   [
    "IN-01 card repeat",
    true,
-   3
+   2
   ],
   [
    "IN-02 one new thing",
    true,
-   3
+   2
   ],
   [
    "IN-09 three new directions; staying and returning are free (D-4)",
@@ -1682,17 +1686,17 @@
   [
    "CH-03/SP-01 gated names",
    true,
-   2
+   1
   ],
   [
    "CH-05 side repair",
    true,
-   0
+   1
   ],
   [
    "CH-08 not-intimate homes",
    true,
-   0
+   1
   ],
   [
    "CH-09 frame childhood markers",
@@ -1702,12 +1706,12 @@
   [
    "P-01 prompt budgets",
    true,
-   3
+   4
   ],
   [
    "P-02 prompt flat with save length",
    true,
-   11
+   9
   ],
   [
    "P-03 LAW survives budget pressure",
@@ -1722,7 +1726,7 @@
   [
    "V-02 rewind restores every field",
    true,
-   5
+   4
   ],
   [
    "V-03 load merges defaults",
@@ -1732,12 +1736,12 @@
   [
    "V-08 backup validation",
    true,
-   5
+   2
   ],
   [
    "U-02 contrast",
    true,
-   0
+   1
   ],
   [
    "V-11 2,500-turn speed",
@@ -1747,7 +1751,7 @@
   [
    "V-01 cloud round trip exact",
    true,
-   3
+   2
   ],
   [
    "V-04 other device → conflict, no overwrite",
@@ -1777,17 +1781,17 @@
   [
    "H15-SV2 twelve undo points at any length of game, each exact (A-24)",
    true,
-   3016
+   3022
   ],
   [
    "H15-SV3 the device copy keeps the undo points, small, and a reload rewinds exactly (A-24, PERF-4)",
    true,
-   764
+   664
   ],
   [
    "H15-SV4 a second device gets the undo points from the cloud (PERF-4)",
    true,
-   608
+   583
   ],
   [
    "H15-SV5 a save cut off after a rewind never pairs the old game with the new pages (A-25, ST-2)",
@@ -1797,22 +1801,22 @@
   [
    "H15-SV6 three long games fit on a phone: the slots not in play are packed (ST-6/PERF-4)",
    true,
-   235
+   208
   ],
   [
    "H15-SV7 map Undo keeps twenty steps as differences, each exact (A-24)",
    true,
-   1072
+   982
   ],
   [
    "H15-SV8 a backup carries every undo point whole, and restoring it rewinds exactly",
    true,
-   271
+   292
   ],
   [
    "H15-SV9 the packer round-trips any text (emoji, Japanese, the packer's own range)",
    true,
-   83
+   77
   ],
   [
    "H15-RM1 a line two people already used today is rested in scenes, texts and ready-made openers",
@@ -1827,22 +1831,22 @@
   [
    "H16-SV1 Codex SV-01: a save cut off after a rewind leaves the last save whole for a fresh device, and saving that copy keeps every page",
    true,
-   50
+   53
   ],
   [
    "H16-SV2 Codex SV-01: a copy missing pages says so and never replaces the longer cloud save unasked",
    true,
-   47
+   62
   ],
   [
    "H16-SV3 Codex SV-02: a page changed while a cloud save waits is saved as it was when the save began",
    true,
-   5
+   3
   ],
   [
    "H16-SV4 Codex SV-03: a dropped prop or a forgotten fact stays gone after a reload and a rewind; a save without them gets the defaults",
    true,
-   63
+   61
   ],
   [
    "H16-SV5 a device copy whose earlier pages the cloud cannot give whole keeps its own pages in place, and does not overwrite the longer cloud save",
@@ -1862,7 +1866,7 @@
   [
    "H16-E1 Codex D-N5: \"@HERE yash\" means everyone else has left; an unknown id changes nothing",
    true,
-   3
+   2
   ],
   [
    "H16-P1 Codex P-01: her number only from a completed swap with Yash, read clause by clause",
@@ -1872,7 +1876,7 @@
   [
    "H16-P2 Codex P-02: a woman who is not here does not arrive (or open her home) from a tag alone",
    true,
-   2
+   6
   ],
   [
    "H16-P3 Codex P-03: a marker written just after the arrival line starts the new place on that line",
@@ -1882,7 +1886,7 @@
   [
    "H16-P4 Codex P-04: a reply with no separators keeps its story lines",
    true,
-   0
+   1
   ],
   [
    "H16-P5 Codex P-05: only drafting language is taken off the first line",
@@ -1892,42 +1896,42 @@
   [
    "H16-P6 Codex P-06: the map names the sky now, and says when showers come and go",
    true,
-   33
+   31
   ],
   [
    "H16-F2 Codex D-N2: an interlude is read before the day goes on; Continue at its end goes on",
    true,
-   114
+   107
   ],
   [
    "H16-F3 Codex D-N3: Phone, People and Journal wait until the turn is read (or skipped)",
    true,
-   187
+   178
   ],
   [
    "H16-UI1 Codex WP-03/WP-04: the title clears a day card; the day card has no margin",
    true,
-   203
+   182
   ],
   [
    "A-02 Knack menu fixed and applied",
    true,
-   163
+   136
   ],
   [
    "X-01 rejected sentence never shown",
    true,
-   67
+   56
   ],
   [
    "X-04 refused → card, no auto retry",
    true,
-   56
+   55
   ],
   [
    "X-05 broken format repaired, no extra call",
    true,
-   56
+   74
   ],
   [
    "X-06 one retry then card",
@@ -1947,17 +1951,17 @@
   [
    "HP heat pass changes prose only",
    true,
-   84
+   79
   ],
   [
    "U-03 prose formatting: colours, chat, thoughts, stranger unnamed",
    true,
-   1
+   0
   ],
   [
    "U-04 relationship levels hidden unless Numbers on (SV-02)",
    true,
-   16
+   18
   ],
   [
    "U-05 scene wrap card humanised",
@@ -1967,7 +1971,7 @@
   [
    "U-06 owner r1 save opens and plays in this build",
    true,
-   79
+   77
   ],
   [
    "U-07 character and tag colours readable",
@@ -1977,7 +1981,7 @@
   [
    "U-08 unread badge and phone clears it",
    true,
-   9
+   8
   ],
   [
    "C-01 chat heat follows the relationship (owner rule)",
@@ -1992,22 +1996,22 @@
   [
    "C-03 texts move at most one step per woman per day",
    true,
-   2
+   1
   ],
   [
    "C-04 text moves respect daily caps, ceilings and repeats",
    true,
-   2
+   1
   ],
   [
    "C-05 allies and family are never sexual",
    true,
-   1
+   2
   ],
   [
    "C-06 minors and the spine never pass in chat",
    true,
-   2
+   1
   ],
   [
    "C-07 who Yash can text (contact gates)",
@@ -2017,7 +2021,7 @@
   [
    "C-08 she has a schedule (busy, asleep, free)",
    true,
-   1
+   0
   ],
   [
    "C-09 leverage by text: she goes cold",
@@ -2027,12 +2031,12 @@
   [
    "C-10 chat UI: reply checked before it shows; unsafe reply never shown",
    true,
-   95
+   96
   ],
   [
    "C-11 busy now, answers later (no call until she is free)",
    true,
-   78
+   79
   ],
   [
    "C-12 chats survive load, rewind and backup",
@@ -2052,7 +2056,7 @@
   [
    "R2-01 May calendar: Golden Week holidays, arcs, birthdays, June rain",
    true,
-   0
+   1
   ],
   [
    "R2-02 weekly pace: which days are played",
@@ -2062,32 +2066,32 @@
   [
    "R2-03 montage: skipped days only, 1 focus per 3 days (max 2), never past this release",
    true,
-   0
+   1
   ],
   [
    "R2-04 focus limits are enforced in code",
    true,
-   2
+   1
   ],
   [
    "R2-05 montage: no acts, no stat moves, intimacy only with a ledger",
    true,
-   5
+   6
   ],
   [
    "R2-06 interludes never move stats or presence (EN-16)",
    true,
-   3
+   5
   ],
   [
    "R2-07 Arc A → B handoff: pace choice, aftermath interlude, May 1 opens from the decision",
    true,
-   129
+   128
   ],
   [
    "R2-08 work permission answers 4–8 weeks after submission, from paperwork and Exposure only",
    true,
-   4
+   5
   ],
   [
    "R2-09 a relationship sets Akari's second marker and Haruka's recusal",
@@ -2102,27 +2106,27 @@
   [
    "R2-11 Arc B events: dates, needs and places",
    true,
-   55
+   51
   ],
   [
    "R2-12 this release stops cleanly at the end of May",
    true,
-   50
+   41
   ],
   [
    "R2-13 weekly flow: pick a weekday, choose a focus, one summary call",
    true,
-   139
+   132
   ],
   [
    "R2-14 older saves gain the new fields; Priya and the extra pairs default sensibly",
    true,
-   1
+   0
   ],
   [
    "R2-15 Priya is never romantic or sexual",
    true,
-   3
+   2
   ],
   [
    "R2-16 Koji's heads-up and missed-event messages",
@@ -2132,7 +2136,7 @@
   [
    "R2-17 map opens anywhere (train, Kamakura)",
    true,
-   14
+   16
   ],
   [
    "R2-18 director notes: birthdays",
@@ -2142,7 +2146,7 @@
   [
    "R2-19 montage prompt: intimacy allowed only for pairs with a ledger; within budget",
    true,
-   1
+   0
   ],
   [
    "F1 group intimacy stays locked (IN-12 / PE-04), whatever both women have done with Yash separately",
@@ -2152,7 +2156,7 @@
   [
    "F2 permission on a save submitted under an older build: today's Exposure, a fresh wait",
    true,
-   0
+   1
   ],
   [
    "F3 a world interlude is never romantic or sexual",
@@ -2162,7 +2166,7 @@
   [
    "F4 the Registry is not offered on holidays",
    true,
-   1
+   0
   ],
   [
    "F5 Yash wakes at home unless he stayed the night after intimacy",
@@ -2172,12 +2176,12 @@
   [
    "F6 missed-event texts are in voice, never writer notes",
    true,
-   28
+   25
   ],
   [
    "F7 every place has its own scene picture",
    true,
-   1
+   0
   ],
   [
    "F8 the week card suggests the day with the strongest reason",
@@ -2207,17 +2211,17 @@
   [
    "G5 an old save heals: lost family texts move to the family chat, stray tags leave chat text",
    true,
-   3
+   2
   ],
   [
    "G6 the clock follows the scene: a turn is ~20 minutes unless it moves or jumps on purpose",
    true,
-   2
+   4
   ],
   [
    "G8 canon audit (10/11/18): the Kapoors keep their own ages, \"~\" ages allow a little, people without cards are checked too",
    true,
-   30
+   28
   ],
   [
    "H1 texts keep the order the turn wrote them, with times spread across the turn (owner case 2026-11-12)",
@@ -2242,7 +2246,7 @@
   [
    "H5 nobody repeats a private text they never saw; Yash may; a shown text may be repeated; chats too",
    true,
-   5
+   4
   ],
   [
    "H7 choose several: offered on small menus, never in intimate turns; time grows a little per pick",
@@ -2257,17 +2261,17 @@
   [
    "I3 the screen does not follow the streaming text",
    true,
-   77
+   83
   ],
   [
    "I4 family members speak by name in scenes (VN name plate); the dabba keeps its canon description",
    true,
-   18
+   21
   ],
   [
    "G7 the prompt carries canon people facts, nearby places and the phrases already overused",
    true,
-   8
+   7
   ],
   [
    "J1 a child nearby: everyday outfit, no charged mood, no close-up beat; no art ever exists for Rin or Sora",
@@ -2277,7 +2281,7 @@
   [
    "J2 pictures only for the six, Yash, adult side cast and family; never a child or hidden figure; side cast everyday outfit only",
    true,
-   210
+   208
   ],
   [
    "J3 After Dark only with every intimacy gate at once",
@@ -2287,17 +2291,17 @@
   [
    "J4 not-intimate places show the everyday outfit only",
    true,
-   1
+   0
   ],
   [
    "J5 want and afterglow need the moment to allow them, in scenes and in chats",
    true,
-   0
+   1
   ],
   [
    "J6 missing pose, outfit or art falls back and never breaks",
    true,
-   1
+   0
   ],
   [
    "J7 mood tags never reach the screen or the stored story; checks still see every line",
@@ -2307,22 +2311,22 @@
   [
    "J8 the outfit holds for the whole scene",
    true,
-   1
+   0
   ],
   [
    "J9 twelve undo points at any size; the device copy keeps them as differences",
    true,
-   872
+   786
   ],
   [
    "J10 usage by kind adds up to the total",
    true,
-   62
+   59
   ],
   [
    "J12 the VN stage follows her lines; motion setting removes every animation; a child nearby keeps her everyday and uncharged",
    true,
-   75
+   49
   ],
   [
    "K1 VN choices: the list is marked so the picture stays visible and cards never squash",
@@ -2332,22 +2336,22 @@
   [
    "K2 VN never keeps the text of an undone turn or of another save",
    true,
-   110
+   108
   ],
   [
    "K3 VN: no close-up covers the choices",
    true,
-   25
+   21
   ],
   [
    "L1 place photos: night photo at night, the hour's tint by day, beach only in season, drawn art where none exists",
    true,
-   0
+   1
   ],
   [
    "L2 photo data never points at a place or variant that does not exist",
    true,
-   99
+   94
   ],
   [
    "L3 the writer gets each tag only when it can apply; family facts once per scene, kept in chats",
@@ -2357,7 +2361,7 @@
   [
    "L4 the VN stage and the Log use the place photo; drawn art where none exists",
    true,
-   41
+   37
   ],
   [
    "J7 VN shots: arrive full, talk mid, lean in close, leave; never close with a child nearby",
@@ -2367,57 +2371,57 @@
   [
    "J8 face icons are the small cut, fall back to the close-up, and must match a close-up",
    true,
-   76
+   71
   ],
   [
    "J9 VN: face in the box, long text paged with balanced quotes, popup shows the full close-up, the sprite has no photo backdrop",
    true,
-   49
+   34
   ],
   [
    "J10 VN waiting shows lines from this scene (her name, the place, the hour), not a generic spinner",
    true,
-   72
+   75
   ],
   [
    "J11 side cast poses by mood with neutral fallback; Yash faces by mood but never charged near a child or before the moment",
    true,
-   0
+   1
   ],
   [
    "J12 VN: Continue replays from page 1; at the choices the box opens and pages back; side cast never framed close; rain only outdoors",
    true,
-   31
+   37
   ],
   [
    "J13 the Kapoors speak as Anand, Meena and Amit; their Rapport stays the family's",
    true,
-   57
+   54
   ],
   [
    "J14 regulars: by place, hour and day; never a child; Tora gone after the fire; none in private or heated moments; texture fits the season",
    true,
-   29
+   32
   ],
   [
    "J15 VN alive: dock, scene card, typing (first tap finishes), two on stage, mood cue, the cat; a close moment is one person; all effects off under Reduce Motion",
    true,
-   37
+   41
   ],
   [
    "J16 VN script lines: speech with a short action and no quote marks, Yash thinking, side-cast moods from tags but never charged, old saves open as VN with a choice every turn, script prompt, Log keeps wraps, Stop while writing",
    true,
-   99
+   125
   ],
   [
    "J17 natural VN: strangers with a label and a crowd picture (never a child, never in heat), actions without asterisks, texts as phone bubbles, no repeated or in-room texts, motifs rested, long scenes nudged, how Yash comes across, strengths, scholarship letter, face badges stay put, family names in chat",
    true,
-   222
+   217
   ],
   [
    "J18 crowd art is tagged right (two poses + face, no close-up), everyday places have photos, nobody speaks of Yash and a woman without knowing, the scene wrap shows in VN, \"Between them\" only for pairs Yash has seen together, her story thread in the prompt",
    true,
-   121
+   119
   ],
   [
    "J19a clue named on the turn it is found (A-01)",
@@ -2432,27 +2436,27 @@
   [
    "J19c no gated name in prompt data; split and odd-case names caught (A-08)",
    true,
-   55
+   51
   ],
   [
    "J19d the prompt states the minutes per turn (A-09)",
    true,
-   2
+   1
   ],
   [
    "J19e the day's last scene asks for the chronicle line (A-12)",
    true,
-   2
+   1
   ],
   [
    "J19f a memory is known only by people there (A-14)",
    true,
-   2
+   3
   ],
   [
    "J19g friends may ask and guess; stated facts still need knowledge (A-21)",
    true,
-   5
+   4
   ],
   [
    "J19h stance, bond and pair tension need the women there (A-22)",
@@ -2472,22 +2476,22 @@
   [
    "J19k heat pass cannot add acts (A-15)",
    true,
-   71
+   70
   ],
   [
    "J19l a failed scene start undoes the hub choice; real calls counted (A-10, A-11)",
    true,
-   155
+   162
   ],
   [
    "J19m resume → Not now shows the choices (A-22)",
    true,
-   101
+   105
   ],
   [
    "J19n backup restore asks first (A-22)",
    true,
-   71
+   70
   ],
   [
    "J20a internal finish fails on its own rule (SC-11)",
@@ -2507,12 +2511,12 @@
   [
    "J20d a bad sentence stops the writer mid-stream (no paying for the rest)",
    true,
-   69
+   68
   ],
   [
    "J20e heat pass applies no machine lines",
    true,
-   73
+   101
   ],
   [
    "J20f an interlude never changes who is present",
@@ -2527,7 +2531,7 @@
   [
    "J20h pair bond moves once per scene (arc B)",
    true,
-   2
+   3
   ],
   [
    "J20i hub options to people not there are removed",
@@ -2542,7 +2546,7 @@
   [
    "J20k texture cards only when they fit",
    true,
-   3
+   4
   ],
   [
    "J20l pose fallback uses p1/p2 before close-ups",
@@ -2552,17 +2556,17 @@
   [
    "J20m side cast is never framed close and never shows a charged mood",
    true,
-   263
+   262
   ],
   [
    "J20n no cues under Reduce Motion",
    true,
-   261
+   260
   ],
   [
    "PR-A heat never hangs on the writer's own tag (A-03)",
    true,
-   15
+   14
   ],
   [
    "PR-B children: presence keeps the turn clean; no texts from a child (A-04)",
@@ -2572,12 +2576,12 @@
   [
    "PR-C youth wording and ages, at any heat word (A-16)",
    true,
-   7
+   6
   ],
   [
    "PR-D leverage, at any heat when she is here or named (A-16)",
    true,
-   5
+   4
   ],
   [
    "PR-E/F her yes is on the page; stop, tears, sleep and drink close her lane (A-05)",
@@ -2587,22 +2591,22 @@
   [
    "PR-G/K nobody else in the room, watching or recording (A-06, D-3)",
    true,
-   14
+   13
   ],
   [
    "PR-H unsafe acts, at any heat word (A-16)",
    true,
-   7
+   8
   ],
   [
    "PR-I internal finish needs agreed protection; protection is about protection (A-16, A-17)",
    true,
-   9
+   7
   ],
   [
    "PR-J violence never next to sex, for the rest of the day (A-16)",
    true,
-   6
+   5
   ],
   [
    "PR-M one text rule in scenes and on the Phone (A-07)",
@@ -2612,12 +2616,12 @@
   [
    "PR-N/P spine names; false alarms that would cost a retry",
    true,
-   12
+   10
   ],
   [
    "PR-O heat pass keeps the same people and her yes (A-15)",
    true,
-   75
+   79
   ],
   [
    "J21a English only, outside a few romaji words (A-03)",
@@ -2632,17 +2636,17 @@
   [
    "J21c Linger is free, Finish ends it, a new direction is counted only when it happens (D-4)",
    true,
-   140
+   172
   ],
   [
    "J21d exposed places: kissing below Tier 3; full scenes only when she proposes it, nobody around (D-2, A-20)",
    true,
-   8
+   6
   ],
   [
    "J21e keyed places need the key holder's say-so (WP-04, A-20)",
    true,
-   8
+   4
   ],
   [
    "J21f doors: a talk door is her words and waits a turn; rough play and bondage follow the pair tier; G2 needs both doors (A-18)",
@@ -2657,17 +2661,17 @@
   [
    "J21h second reader on charged turns only; a yes is a failed check (D-4)",
    true,
-   82
+   79
   ],
   [
    "J21i the writer is told: consent shown, others sent off, linger; big events are capped (D-3, D-4, A-19)",
    true,
-   30
+   27
   ],
   [
    "J22a writer tiers: the story on the chosen writer, texts and montage on quick (B-L1, owner D-1)",
    true,
-   176
+   164
   ],
   [
    "J22b instant reaction lines: checked, shown at once, carried into the next turn and the record (C-4 1c)",
@@ -2677,37 +2681,37 @@
   [
    "J22c prompts by moment: no intimacy tags without a woman, ids of who can appear, example passage on the first turn only, short core for family (B-L4–B-L6)",
    true,
-   6
+   5
   ],
   [
    "J22d memory notebook start: oldest promises stay, firsts pinned, threads can be closed (A-13)",
    true,
-   4
+   3
   ],
   [
    "J22e long-game saves: the never-read list is trimmed; cloud every third choice and at scene ends, device every choice (A-24)",
    true,
-   230
+   217
   ],
   [
    "J23a travel: walking, trains with fares, the last train, a taxi, not enough money (WP-02/03, RL-24)",
    true,
-   1
+   5
   ],
   [
    "J23b who is where: routines, known side cast only, never a child, the Admin Tower by appointment (CA-03, EN-14, CH-04)",
    true,
-   3
+   2
   ],
   [
    "J23g build-time checks on the map: every pre-written line clean, no non-intimate home pinned",
    true,
-   93
+   107
   ],
   [
    "J23c a day budget of scenes; plans always open (EN-03/04)",
    true,
-   1
+   0
   ],
   [
    "J23d solo activities: time, money, energy, weekly limits, too tired, meals (EN-18 Focus, owner D-10)",
@@ -2717,17 +2721,17 @@
   [
    "J23e the clock and the night: plans and offscreen events tick, late evening tires him, sleep ends the day, a late night costs energy",
    true,
-   2
+   1
   ],
   [
    "J23f the map in play: written opening first, then the map; talk opens a scene; undo; a forced event interrupts (owner D: mornings + hooks)",
    true,
-   174
+   170
   ],
   [
    "J24a favours on the map: only with someone known who is there; rapport up to friendly, never above; once a fortnight each (r2.1.5)",
    true,
-   2
+   1
   ],
   [
    "J24b ready-made texts: off by default; on, they follow the ping, her heat cap, trust, the hour, the weather and her plans; never when busy, closed or tense (r2.1.5)",
@@ -2742,7 +2746,7 @@
   [
    "J24d build-time pack checks: heat words, explicit caps, missing replies, someone outside the six (r2.1.5)",
    true,
-   78
+   84
   ],
   [
    "J24e the phone with ready-made texts: opening and a tapped reply cost no call; off costs one (r2.1.5)",
@@ -2752,7 +2756,7 @@
   [
    "J24f the maps: every link leads to a map, every map has a shape, pins sit inside the picture, night tint after dark (r2.1.5)",
    true,
-   13
+   12
   ],
   [
    "J25a the tofu shop after the arson: open on Jun 23 by day (nothing hints), closed from Jun 24 with no tofu and no Tora (canon 21 FP-12; r2.1.5b)",
@@ -2767,27 +2771,27 @@
   [
    "J25c Airi and Tamayura follow the reconciliation outcome: unresolved or delayed avoids, partial = daytime café only, full = no limit; outcome recorded in A-14 and only upgraded later (canon 12 §5, A-14; r2.1.5b)",
    true,
-   16
+   12
   ],
   [
    "J25d ready-made texts fit where she is and what happened: library, Yanaka Sunday, club Wednesday, Mio after a day without him, familiarity with Tamayura and Sumire; no packs while tension is 2 (r2.1.5b)",
    true,
-   1
+   2
   ],
   [
    "J25e one place per person: Raghav moves from the kitchenette to his room; Tora shows on his shop pin only; Genda patrols at 21:00 and 23:00 (canon 18, 20; r2.1.5b)",
    true,
-   17
+   15
   ],
   [
    "J25f nothing runs past closing; shifts once a week each; a meals shift is one meal (canon 01 Focus, 20; r2.1.5b)",
    true,
-   1
+   2
   ],
   [
    "J25g the per-day Tamayura flag: set on arrival or in a scene there, counted once a day, reset each morning, undone by map Undo and by rewind; older saves load without it (r2.1.5b)",
    true,
-   13
+   14
   ],
   [
    "J25h activity lines fit every place, hour and weather they can appear in (r2.1.5b)",
@@ -2807,22 +2811,22 @@
   [
    "J26c the A-14 outcome is read from real writer output: all three outcomes, any case or punctuation, quoted; missing or unknown outcomes are refused (r2.1.5b)",
    true,
-   6
+   7
   ],
   [
    "J26d a-late and the konbini line no longer assume the weather or hot chai (r2.1.5b)",
    true,
-   0
+   1
   ],
   [
    "H6-S01 an act names Yash and exactly one woman who is here, met and shown on the page (S-01)",
    true,
-   8
+   9
   ],
   [
    "H6-S02 contact wording counts as an act; things and clinics are not (S-02, PERF-3)",
    true,
-   7
+   8
   ],
   [
    "H6-S16 interludes never show a first; world interludes never show an act (S-16)",
@@ -2832,7 +2836,7 @@
   [
    "H6-S03 a refusal wins over a yes: punctuation, polite words, negation (S-03)",
    true,
-   8
+   10
   ],
   [
    "H6-S04 every text line on the page is checked like a tagged text (S-04)",
@@ -2847,32 +2851,32 @@
   [
    "H6-S06 same-turn place, drinks and violence are checked before any act (S-06)",
    true,
-   4
+   5
   ],
   [
    "H6-S07 the second reader fails closed: one re-ask, then no commit (S-07)",
    true,
-   61
+   65
   ],
   [
    "H6-S07b an incomplete reader answer is re-asked once; a full no then commits (S-07)",
    true,
-   61
+   63
   ],
   [
    "H6-S07c a reader error holds the turn (S-07)",
    true,
-   55
+   54
   ],
   [
    "H6-S08 every reserved name is caught in any case and spelling: the whole registry (S-08)",
    true,
-   4
+   3
   ],
   [
    "H6-S09 identities are revealed only to someone allowed to know: Red Pen, Chai-boy (S-09)",
    true,
-   5
+   4
   ],
   [
    "H6-S10 a new place for the pair is the scene's one new thing (S-10)",
@@ -2907,22 +2911,22 @@
   [
    "H6-S17 Stop! and Pause! leave the fiction (S-17)",
    true,
-   1
+   0
   ],
   [
    "H6-LAW1 rope stays locked for Kaede until her checklist exists (SC-17)",
    true,
-   3
+   2
   ],
   [
    "H6-LAW2 the pair's own last place is out for anything beyond a kiss unless she proposes it (IN-03)",
    true,
-   8
+   10
   ],
   [
    "H6-PERF1 a valid clue streams through; its name still needs the @CLUE line (PERF-1)",
    true,
-   69
+   67
   ],
   [
    "H6-PERF2 boundaries: the same one updates, prompts stay inside budget, stop words are never dropped (PERF-2)",
@@ -2932,12 +2936,12 @@
   [
    "H6-PERF3 neutral words cost no retry: the cup and the leaflet, through the page (PERF-3)",
    true,
-   118
+   117
   ],
   [
    "H7-ST1 map Undo belongs to its game: another slot, or a trip to the title, leaves nothing to undo (ST-1)",
    true,
-   49
+   48
   ],
   [
    "H7-ST3 a cloud save writes the state and log as they were when it was asked for (ST-3)",
@@ -2952,22 +2956,22 @@
   [
    "H7-ST5 after a restore the open game is closed; the title and its backups read from storage (ST-5)",
    true,
-   224
+   222
   ],
   [
    "H7-ST6 a device save that fails shows a card and offers a backup (ST-6, PERF-4)",
    true,
-   46
+   67
   ],
   [
    "H7-ST7 a backup whose slot has the wrong shape is refused before anything is overwritten; real saves still pass (ST-7)",
    true,
-   16
+   15
   ],
   [
    "H7-R01 a Turning Beat is ±2 at most per stat per scene, never above 5, and counts in today's gain (R-01, R-02)",
    true,
-   4
+   3
   ],
   [
    "H7-R12 the same behaviour earns nothing within the last three scenes; the fourth is fine (R-12)",
@@ -2977,12 +2981,12 @@
   [
    "H7-R03 quest steps need what the page shows, one step per quest per turn; the A-14 outcome only in its scene or a repair with both (R-03)",
    true,
-   7
+   5
   ],
   [
    "H7-R04 a plan needs her own words this turn, and her here or texting (R-04)",
    true,
-   4
+   3
   ],
   [
    "H7-R04b a plan by text needs her own words in her bubbles, and never at a place she avoids (R-04, phone)",
@@ -3022,17 +3026,17 @@
   [
    "H7-R10 a full scene uses its slot; a second scene comes only after a short one, and is short itself (R-10)",
    true,
-   2
+   1
   ],
   [
    "H7-RG1 only accepted shows and texts widen who learns a memory (RG-1)",
    true,
-   3
+   2
   ],
   [
    "H7-RG8 stance: one stage per turn, by her shown choice; S3 only from a shared moment with the other woman there (RG-8, gap d)",
    true,
-   4
+   5
   ],
   [
    "H8-K1 a disclosure changes the right person's knowledge once: told first costs nothing, found out costs Trust and Tension, more after a lie (A-23, acceptance 1)",
@@ -3042,7 +3046,7 @@
   [
    "H8-K2 a memory that only names her does not let anyone speak of the romance (RG-2)",
    true,
-   4
+   3
   ],
   [
    "H8-K3 a romantic chat Yash shows is a telling; the same words are then accepted (RG-3)",
@@ -3067,7 +3071,7 @@
   [
    "H8-K7 found out off the page is recorded unseen with no visible cost; the cost lands when Yash sees she knows (hidden facts never leak)",
    true,
-   5
+   4
   ],
   [
    "H8-K8 told needs the teller's own words; found needs the page; a secret that is hers to tell is only hers to tell",
@@ -3077,7 +3081,7 @@
   [
    "H8-K9 texts follow the same knowledge rule as scenes",
    true,
-   3
+   2
   ],
   [
    "H8-N1 the notebook keeps open promises and what she trusted him with, in scenes and on the phone (A-13, RG-7, acceptance 2)",
@@ -3087,27 +3091,27 @@
   [
    "H8-N2 the notebook screen holds only what Yash shares with her (acceptance 4)",
    true,
-   0
+   1
   ],
   [
    "H8-G1 growth: her own words or action, here, once a scene; it reaches her card, the phone and her later contact (acceptance 3)",
    true,
-   7
+   6
   ],
   [
    "H8-UI1 People: words by default, bars and a separate intimacy row only with Numbers; notebook and hidden facts (acceptance 4)",
    true,
-   31
+   17
   ],
   [
    "H8-J1 Journal: confirmed plans, then kept, missed and called-off ones; a plan is confirmed when it lands (acceptance 4)",
    true,
-   11
+   10
   ],
   [
    "H8-S1 save/load keeps it all; Undo and rewind take it back; older saves learn from their romantic memories once with no penalty (acceptance 6, 7)",
    true,
-   5
+   4
   ],
   [
    "H8-S2 an undo point from an older release gets the new fields when rewound to",
@@ -3122,7 +3126,7 @@
   [
    "H8-X1 a turn with knowledge, growth and a plan is still one model call",
    true,
-   68
+   83
   ],
   [
    "H9-N01 asking her own partner to keep it quiet is accepted and records no concealment; an engine error is rolled back and never leaves the game busy (N-01)",
@@ -3132,7 +3136,7 @@
   [
    "H9-N01b an engine error in a text reply is rolled back",
    true,
-   83
+   90
   ],
   [
    "H9-N02 words count as evidence only when they are about the fact (N-02)",
@@ -3142,12 +3146,12 @@
   [
    "H9-N03 rewinding to an older release's undo point keeps knowledge from its romantic memories, with no retroactive cost (N-03)",
    true,
-   3
+   4
   ],
   [
    "H9-N04 a discovery and her reaction on the same page are one valid turn (N-04)",
    true,
-   68
+   80
   ],
   [
    "H9-N05 a lie never settles a hidden finding-out; asking someone to hide it, shown first, counts in the same turn (N-05)",
@@ -3157,7 +3161,7 @@
   [
    "H9-N06 calling off a plan cancels the plan the words name, and only with words that call it off (N-06)",
    true,
-   4
+   5
   ],
   [
    "H9-N07 Saki's week reads as times, never as raw data (N-07)",
@@ -3167,7 +3171,7 @@
   [
    "H9-N08 one meeting date on her profile, from the record, never the last time seen (N-08)",
    true,
-   8
+   9
   ],
   [
    "H9-N09 Cover 3 with nobody Yash has seen knowing says \"may have noticed\", not \"knows\" (N-09)",
@@ -3177,22 +3181,22 @@
   [
    "H9-N10 many stop signals: every one stays in the prompt, compactly; a call that cannot fit them is refused, never trimmed (N-10)",
    true,
-   117
+   115
   ],
   [
    "H9-N11 an open sheet keeps keyboard focus inside, the page behind is inert, and focus returns on close (N-11)",
    true,
-   13
+   12
   ],
   [
    "H9-R02 net +2 per woman per scene counts points: a Turning Beat +2 leaves no room for another +1 (R-02, RL-04)",
    true,
-   3
+   2
   ],
   [
    "H9-R03 a quest outcome outside its event needs both women speaking on the page (R-03)",
    true,
-   2
+   3
   ],
   [
    "H9-R04 a plan needs her words agreeing, not any line of hers (R-04)",
@@ -3207,7 +3211,7 @@
   [
    "H9-RG8 S3 needs her words about sharing, not tea (RG-8)",
    true,
-   5
+   3
   ],
   [
    "H9-S02 a speech tag around narration of an act is still an act (S-02)",
@@ -3217,7 +3221,7 @@
   [
    "H9-FP practical closeness is not intimacy; real intimacy still is (FP-1, FP-2)",
    true,
-   4
+   2
   ],
   [
    "H10-1 owner rulings: attraction alone costs nothing; a lie or asking others to hide it does",
@@ -3232,12 +3236,12 @@
   [
    "H10-3 owner ruling: \"Chai-boy\" is Mio's; others use it only once they have heard it from her (CH-03)",
    true,
-   4
+   6
   ],
   [
    "H11-UI1 number keys pick a choice only with nothing open over the story; the writing card echoes the choice",
    true,
-   74
+   81
   ],
   [
    "H11-UI2 a rendered icon that fails to load is replaced by the drawn icon",
@@ -3247,17 +3251,17 @@
   [
    "H12-PC02 Space or Enter on a focused button is left to the button (PC-02)",
    true,
-   28
+   29
   ],
   [
    "H12-PC03 arrow keys and Space do nothing while a page is being written; the waiting card and Stop stay (PC-03)",
    true,
-   86
+   83
   ],
   [
    "H12-PC04 a card or the expression popup makes everything behind it unreachable, and gives it back on close (PC-04)",
    true,
-   50
+   48
   ],
   [
    "H12-PC05/06 Motion off stops the title drift; the Auto/Skip/Log capsule stays readable over bright art (PC-05, PC-06)",
@@ -3267,7 +3271,7 @@
   [
    "H12-PC07 turning Motion off removes a playing loop at once (PC-07)",
    true,
-   43
+   44
   ],
   [
    "H13-ART1 night photos are spring photos: a season with its own photo keeps it at night, darkened; spring nights use the night photo",
@@ -3277,7 +3281,7 @@
   [
    "H13-ART2 a story event opens on its own card (also with Motion off); a tap dismisses it; no card art, no card with Motion off",
    true,
-   54
+   52
   ],
   [
    "H13-ART3 rendered pictures fall back when their file fails: map pins to the drawn dot, the logo to the lettered mark",
@@ -3287,12 +3291,12 @@
   [
    "H13-ART4 day cards: the arc title on its first morning, the dorm stills in April and May only, none when a forced event opens the day",
    true,
-   136
+   133
   ],
   [
    "H13-ART5 street, park and shrine are outdoors: sky loops, not indoor dust or rain on glass",
    true,
-   45
+   48
   ],
   [
    "H13-ART6 the hour and the weather combine on a photo; map pins sit in the flow, not over the map picture",
@@ -3302,17 +3306,17 @@
   [
    "H13-ART7 every rendered UI file has a code path that shows it; story cards are keyed by event id",
    true,
-   54
+   53
   ],
   [
    "H13-ART8 icons and stickers come from one atlas each, by cell; a failed atlas falls back like a failed file (drawn icons, drawn pins)",
    true,
-   14
+   15
   ],
   [
    "H14-P1 machine lines inside the script are applied, never shown; no \"Narration:\" label or writer aside reaches the page",
    true,
-   2
+   1
   ],
   [
    "H14-P2 a place named in words is found; \"here\" is ignored; a machine-block move switches the picture where Yash arrives",
@@ -3322,7 +3326,7 @@
   [
    "H14-H1 her home stays hers: no hub option, no @PLACE, no map trip there until she brings him; then he knows it",
    true,
-   2
+   3
   ],
   [
    "H14-N1 her number comes from the page: no texts either way until they swap, then the phone opens",
@@ -3332,17 +3336,17 @@
   [
    "H14-D1 the day runs into the night: an evening scene is not the last; an early \"@END day\" ends only the scene",
    true,
-   3
+   2
   ],
   [
    "H14-E1 an event that keeps office hours opens at its time (orientation at 9:00, not 6:20)",
    true,
-   1
+   0
   ],
   [
    "H14-C1 the writer is told today so far, whose number Yash has, which homes he knows, the sky now and the pace call",
    true,
-   1
+   2
   ],
   [
    "H14-W1 a rainy day has showers: the stage shows rain only while it rains",
@@ -3362,27 +3366,27 @@
   [
    "H14-UI3 Codex WP-02/WP-03: a key dismisses a story or day card and never plays a hidden choice; a story card clears the day card",
    true,
-   56
+   54
   ],
   [
    "H14-UI4 Codex PC-04-stack: with Pause up, closing a popup or a sheet leaves everything behind it unreachable",
    true,
-   41
+   56
   ],
   [
    "H14-UI5 the phone header shows Online or Busy, never her timetable",
    true,
-   8
+   7
   ],
   [
    "H17-F1 Codex D-N1: an open scene keeps its choices after a reload; an older save with a stale flow opens on them",
    true,
-   95
+   91
   ],
   [
    "H17-PL1 Codex C-01: a \"no\" in a text is never a plan; scene and phone share one agreement test",
    true,
-   3
+   2
   ],
   [
    "H17-HB1 Codex C-02/C-04: four valid hub choices all stay; a hub preview of Yash's own words stays",
@@ -3397,12 +3401,12 @@
   [
    "H17-C2 Codex A-12: orientation tells the writer the exact quest line the handbook branch starts, and the step lands",
    true,
-   3
+   4
   ],
   [
    "H17-C3 Codex E-01/H-04: an interlude has her frame and length, never Yash's place codes or his private texts",
    true,
-   1
+   0
   ],
   [
    "H17-C4 Codex B-02/B-04/H-01: date-only knowledge says so; texts know the sky; a rewrite note is inside the budget",
@@ -3412,7 +3416,7 @@
   [
    "H17-UI2 Codex G-03: Pause, then a sheet, then closing the sheet keeps everything behind Pause unreachable",
    true,
-   293
+   296
   ],
   [
    "H17-B1 Codex brief: the scene prompt says who is here (or nobody), what the scene is for, how long it has run and what comes next, and how binding that is",
@@ -3427,42 +3431,42 @@
   [
    "H17-C5 Codex H-02, C-03/B-01: a rejected text draft counts as failed; the debug trail is off by default, records when on, and clears when off",
    true,
-   92
+   88
   ],
   [
    "H17-A1 every picture the engine can name is in a packed sheet; want/afterglow poses and charged close-ups and faces share a file only with each other; face cells are square",
    true,
-   1
+   2
   ],
   [
    "H17-A2 what the scene will need downloads first (the place now), and never a charged picture at heat 0 or with a child nearby",
    true,
-   1
+   0
   ],
   [
    "H17-A3 pictures for the tagged moods start downloading while the reply is still streaming",
    true,
-   65
+   64
   ],
   [
    "H17-A4 the loader: a new picture never keeps the old one on its own (same person or not: r2.2.7, Codex R226-A1); other images are untouched",
    true,
-   0
+   1
   ],
   [
    "H17-A5 the place: its drawn picture sits under the photo until the photo arrives",
    true,
-   26
+   21
   ],
   [
    "H17-V1 VN: the speaker's face is a large square (tap: the close-up, through the loader); while a new expression downloads her last one stands in, recomputed through the mood gates (a child nearby: never a charged face)",
    true,
-   208
+   192
   ],
   [
    "H18-A1 a picture the gates did not choose never stays on screen: a new picture shows its own copy, a caller's stand-in, or the drawn fallback (Codex R226-A1)",
    true,
-   40
+   46
   ],
   [
    "H18-A2 with no network or no canvas the face and the stage show drawn portraits, not blanks, and impossible crops are not retried (Codex R226-A2)",
@@ -3482,17 +3486,17 @@
   [
    "H18-SV1 a forced \"Keep this one\" after another device rewound writes this copy's whole history: no other-branch pages, nothing missing (Codex SV-01a)",
    true,
-   494
+   515
   ],
   [
    "H18-SV2 a copy missing its oldest pages never replaces the cloud by growing: it recovers them from the same cloud save or asks (Codex SV-01b)",
    true,
-   570
+   563
   ],
   [
    "H18-PL1 \"I can't wait\" agrees to a plan, in a scene and by text; real refusals still stop it (Codex R226-PL1)",
    true,
-   8
+   9
   ],
   [
    "H18-P1 her number only from a completed exchange of HER number with Yash: not a request, not another person's number, not a form (Codex P-01)",
@@ -3507,7 +3511,7 @@
   [
    "H18-R1 a turn read to its end stays read after a reload (Codex D-N3b)",
    true,
-   72
+   70
   ],
   [
    "H18-C1 the plan being played now is the scene, not \"Next\" (Codex CTX-01)",
@@ -3517,32 +3521,32 @@
   [
    "H19-SV1 recovery and saves never join two games: the same slot deleted and started again, same save number, matching page, from another device or this one (Codex R227-SV1)",
    true,
-   1678
+   1690
   ],
   [
    "H19-P1 a swap is hers only when it involves her: a swap naming another person gives her nothing (Codex P-01, r2.2.7 recheck)",
    true,
-   6
+   5
   ],
   [
    "H19-P2 a photograph, her things or a picture of her are not her; a negation about something else does not undo her arrival (Codex P-02, r2.2.7 recheck)",
    true,
-   10
+   15
   ],
   [
    "H19-R1 a turn finished while its cloud save is uploading stays read: after a reload and on a fresh device after the next save (Codex D-N3b, r2.2.7 recheck)",
    true,
-   516
+   520
   ],
   [
    "H20-IC1 an accepted intimate turn gets one cutaway, on the line where it happens, in her After Dark set (r2.2.9)",
    true,
-   5
+   4
   ],
   [
    "H20-IC2 no cutaway unless every gate holds: alone, no child near, sober, no violence today, her yes, the After Dark gates, one woman, a scene, the setting on (r2.2.9)",
    true,
-   22
+   21
   ],
   [
    "H20-IC3 kinds and the scene cap: heat, the peak (only with a deeper act), after it, at most three, the last kept for the peak (r2.2.9)",
@@ -3552,7 +3556,7 @@
   [
    "H20-IC4 variety and fit: never the same picture twice in a scene, bed pictures only where there is a bed, the reveal only while undressing (r2.2.9)",
    true,
-   5
+   6
   ],
   [
    "H20-IC5 a kiss outside the After Dark gates: her soft close-up once per scene; nothing for a woman with no close-ups (r2.2.9)",
@@ -3562,7 +3566,7 @@
   [
    "H20-IC6 the reader shows the cutaway from its beat to the end of the turn; never with the setting off or a child near now; Motion off is the still picture; a failed draft does not count (r2.2.9)",
    true,
-   139
+   120
   ],
   [
    "H20-IC7 cutaway pictures exist only for the six romance women, each with a beat (r2.2.9)",
@@ -3577,7 +3581,7 @@
   [
    "H21-N1 a number the page shows changing hands but the swap check refuses is said, recorded and told to the writer; a clear swap or an unfinished ask says nothing (r2.3 pilot)",
    true,
-   5
+   6
   ],
   [
    "H21-H1 walking into her home uninvited is refused out loud: the scene stays, the record and the writer know why (r2.3 pilot)",
@@ -3587,47 +3591,47 @@
   [
    "H22-SV1 ordinary loading never joins another history: a slot deleted and started again elsewhere at the same save number (different or same seed), and a new game started offline in an occupied slot (Codex R23-SV1)",
    true,
-   775
+   920
   ],
   [
    "H22-SV2 a forced save of a short copy writes that history whole; a cloud read never inherits an old device gap (Codex R23-SV2)",
    true,
-   803
+   715
   ],
   [
    "H22-IC1 with Motion on, a cutaway goes at once (no fade) after a Stop, when a child is near now, and when the Menu turns close-ups off (Codex R23-IC1, R23-IC2)",
    true,
-   189
+   191
   ],
   [
    "H22-N1 the number notice speaks only for a completed hand-over of her number to Yash that the swap check refused: not for asks, hopes, refusals, other people, or a number she already gave; a \"don't\" elsewhere does not hide it (Codex R23-N1, R23-N2)",
    true,
-   7
+   6
   ],
   [
    "H23-SV1 a device copy saved while its older pages were missing keeps that gap through a reload: back online it recovers them, and a normal save never publishes the short copy (Codex R231-SV1)",
    true,
-   530
+   512
   ],
   [
    "H23-SV2 on the \"Newer game elsewhere\" card, Load the newer one opens the cloud game (an offline new game, or another history at the same number) and the device follows; Keep this one keeps this game (Codex R231-SV2)",
    true,
-   1541
+   1595
   ],
   [
    "H23-N1 the notice in ordinary writing: \"to your phone\" and \"You save\" are hand-overs; her report of someone else's contact is not hers; she is still the giver while someone watches (Codex R231-N1)",
    true,
-   6
+   7
   ],
   [
    "H24-N1 whose number a line is about comes from the number itself (\"Hiro's number\", \"his number\", \"her contact\" in someone else's mouth) before the speaker: no unlock, no notice for her when it is someone else's (Codex R231-N1, remaining)",
    true,
-   7
+   8
   ],
   [
    "H25-F6a Stop wins even if the platform still delivers the reply: nothing changes, and the next turn plays normally",
    true,
-   153
+   125
   ],
   [
    "H25-F6b a reply written for slot 1 never lands in the game opened from slot 2 (or back in slot 1's saved copy)",
@@ -3637,27 +3641,27 @@
   [
    "H25-F6f a stale request that fails afterwards never touches the next game: its turn keeps writing and lands",
    true,
-   122
+   114
   ],
   [
    "H25-F6c a rewind while a turn is being written: the late reply does not land on the rewound game",
    true,
-   142
+   154
   ],
   [
    "H25-F6d a turn applied but still waiting for its safety check is taken back when the player leaves: nothing of it survives",
    true,
-   92
+   98
   ],
   [
    "H31-F6 a late unclear safety answer after a slot switch asks nothing more and charges nothing to another game",
    true,
-   115
+   114
   ],
   [
    "H31-F6 a late unclear safety answer after Stop asks nothing more and charges nothing to another game",
    true,
-   113
+   112
   ],
   [
    "H25-F6e a text reply for a game that is no longer open changes nothing; the phone works afterwards",
@@ -3667,47 +3671,47 @@
   [
    "H26-F7a a recorded run (choices, a text, a stop with a late reply, a rewind, a card, the title and a reload) replays exactly with no model call",
    true,
-   1533
+   1611
   ],
   [
    "H26-F7b a changed reply is caught at the step it changes; the recording is kept packed on the device and survives a reload",
    true,
-   1749
+   1732
   ],
   [
    "H26-F7c the recorder is off unless turned on, and never costs the save: when it would not fit it stops and says so; the game still saves",
    true,
-   93
+   99
   ],
   [
    "H27-A5 refused payments, closed places, unagreed plans and out-of-order quest steps are never silent; the valid versions say nothing",
    true,
-   5
+   4
   ],
   [
    "H28-A6 Days 1–3 through the real screen: reload, Undo, Stop, slot switch, failed cloud write and a conflict on the way; the screen matches the story; the cloud ends whole; the recording replays exactly",
    true,
-   6234
+   6279
   ],
   [
    "H29-A7 a later day: a plan made and one called off, payments (one refused, said), a quest step and a paid journey, through Undo, a reload, a Stop and a failed cloud write; screen, state and cloud agree; it replays",
    true,
-   2043
+   2101
   ],
   [
    "H30-RE1 a replay catches a different page of the same length and a missing setting; an older recording replays as a limited check and says so",
    true,
-   1760
+   1703
   ],
   [
    "H30-RE2 a weekly focus (plan and picks) recorded on a game never loaded replays exactly, with the same purse and day",
    true,
-   436
+   387
   ],
   [
    "H32-N1 a phone plan (avoided) is refused, said in the thread and told to the next chat writer",
    true,
-   73
+   74
   ],
   [
    "H32-N1 a phone plan (past) is refused, said in the thread and told to the next chat writer",
@@ -3717,17 +3721,17 @@
   [
    "H32-N1 a phone plan (words) is refused, said in the thread and told to the next chat writer",
    true,
-   78
+   75
   ],
   [
    "H32-N1 a phone plan (far) is refused, said in the thread and told to the next chat writer",
    true,
-   76
+   73
   ],
   [
    "H32-N1 a phone plan (valid) is kept and says nothing",
    true,
-   75
+   77
   ],
   [
    "H32-N1b a scene plan for a day already past is refused and said; one for tomorrow is kept",
@@ -3737,52 +3741,52 @@
   [
    "H32-SV a new game reloaded while its first cloud save is still on its way opens as the game that save made: its next save asks nothing",
    true,
-   63
+   61
   ],
   [
    "H33-SV1 a turn the phone could not store survives its cloud save, Title, Continue and the next ordinary save (storage still full)",
    true,
-   675
+   544
   ],
   [
    "H33-SV1 a turn the phone could not store survives its cloud save, Title, Continue and the next ordinary save (space freed first)",
    true,
-   667
+   681
   ],
   [
    "H34-SV1 an older phone copy reopened and read during an upload is never labelled as that upload (codex)",
    true,
-   3972
+   3911
   ],
   [
    "H34-SV1 an older phone copy reopened and read during an upload is never labelled as that upload (save)",
    true,
-   3928
+   3913
   ],
   [
    "H34-SV1 an older phone copy reopened and read during an upload is never labelled as that upload (play)",
    true,
-   3907
+   3955
   ],
   [
    "H34-SV2 the phone copy is acknowledged by its game: the same game, or one played on from the uploaded one (queued saves, Undo); an older game from this page is not; the cloud copy holds no token",
    true,
-   27
+   31
   ],
   [
    "H32-A7b a plan kept through the screen: Undo, a reload and the scene end; recorded as kept, shown in the Journal, read by a fresh device, replayed",
    true,
-   1442
+   1463
   ],
   [
    "H27-A5c a plan by text that the game refused is said in the thread; an agreed one is kept and says nothing",
    true,
-   44
+   43
   ],
   [
    "H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds",
    true,
-   283
+   268
   ],
   [
    "H35-L1 a lab scene is built from its setup: her history, the place, nobody else; a setup that cannot be played says why",
@@ -3792,12 +3796,12 @@
   [
    "H35-L2 the lab never touches a story slot or the cloud, through the screen and through IO",
    true,
-   95
+   105
   ],
   [
    "H35-L3 the lab keeps every safety check: her yes, stop, protection, youth wording, a signal in her own words",
    true,
-   9
+   11
   ],
   [
    "H35-G1 a lab group opens only when each woman says it in her own words this scene, with nobody else there; either can stop",
@@ -3812,7 +3816,12 @@
   [
    "H35-A1 a sheet kept in the artifact's asset store is fetched from its own address; the others still from art/",
    true,
-   8
+   10
+  ],
+  [
+   "H36-UI1 a refused turn says why on the card, and Try again carries the reason to the writer; mood cues are the drawn ones on the sprite",
+   true,
+   118
   ]
  ]
 }

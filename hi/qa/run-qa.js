@@ -1857,7 +1857,7 @@ t('H32-A7b a plan kept through the screen: Undo, a reload and the scene end; rec
 t('H27-A5c a plan by text that the game refused is said in the thread; an agreed one is kept and says nothing', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.clock.min = 900; W.UI.S = S; W.UI.render(); W.E.chatThread(S, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Library tomorrow evening?' });
   await W.UI.chatReply('airi', 'reply'); await settle(W); const th = W.E.chatThread(S, 'airi'); ok(th.m.some((x) => x.f === 'sys' && /^Not kept: the plan with Airi/.test(x.t)) && !S.plans.length, 'said in the thread: ' + JSON.stringify(th.m.slice(-2))); },
   { script: [{ text: '<< airi: Hmm, maybe.\n===\n@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."' }] });
-t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.8.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.8 missing');
+t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.9.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.9 missing');
   const S = stateWith(W.E); S.log.push({ n: 0, d: 14, kind: 'scene', prose: 'You pay for dinner.', unx: [{ k: 'spend', yen: 900, have: 100, why: 'Yash has ¥100' }], unk: [{ k: 'num', w: 'airi', why: 'the page did not show a clear swap', q: 'x' }] });
   ok(/¥900 payment/.test(W.E.unkeptLine(S)) && /Airi's number/.test(W.E.unkeptLine(S)), 'both kinds told: ' + W.E.unkeptLine(S));
   const O = await makeWin(fs.readFileSync(old, 'utf8')); try { const T = O.E.load(JSON.parse(JSON.stringify(S))); let err = null, p = null; try { p = O.E.buildPrompt(T, 'scene', { choice: 'Wait' }).prompt; } catch (e) { err = e.message; } ok(!err && p && /Airi's number/.test(p) && /¥900 payment/.test(p), 'the rollback builds its prompt and tells both kinds: ' + err); } finally { O.w.close(); } });
@@ -1931,7 +1931,15 @@ t('H35-G2 the story never opens a group, even with forged doors; the lab pair ru
 t('H35-A1 a sheet kept in the artifact\'s asset store is fetched from its own address; the others still from art/', async (W) => {
   const L = await picLab(W.html, 'stored', 2); try { for (const n of ['airi-o1-p1', 'airi-o1-p3']) { const im = L.doc.createElement('img'); L.doc.body.append(im); L.PIC.set(im, 'art/' + n + '.webp', 0); } await L.flush(); await L.advance(2000);
     ok(L.fetched.some((u) => /^\/_blob\/qa-s0/.test(u)) && !L.fetched.some((u) => /art\/s0\.webp/.test(u)), 'the stored sheet comes from the store: ' + L.fetched); ok(L.fetched.some((u) => /art\/s1\.webp/.test(u)), 'a page sheet still from art/: ' + L.fetched); } finally { L.close(); } });
+t('H36-UI1 a refused turn says why on the card, and Try again carries the reason to the writer; mood cues are the drawn ones on the sprite', async (W) => { await W.IO.init(); const { UI } = W; const d = W.w.document;
+  UI.labStart(Object.assign({}, LAB1)); await settle(W); for (let i = 0; i < 300 && !d.querySelector('.cardov'); i++) await sleep(5);
+  const c = d.querySelector('.cardov'); ok(c && /Why: no willingness shown/.test(c.textContent), 'the card names the reason: ' + (c ? c.textContent.slice(0, 200) : 'no card'));
+  [...c.querySelectorAll('button')].find((b) => b.textContent === 'Try again').click(); await settle(W); const last = W.sample.calls.filter((x) => !/^SAFETY READER/.test(x)).at(-1); ok(/earlier drafts of this turn broke these rules: .*no willingness shown/.test(last), 'the writer is told why');
+  ok(!/uaURL\('fx-'/.test(d.querySelector('script').textContent), 'no rendered stickers'); },
+  { script: [{ text: R(SEXP, ['@HEAT 2', '@ACT yash,airi A undress']) }, { text: R(SEXP, ['@HEAT 2', '@ACT yash,airi A undress']) }, { text: R('{airi:happy} "Hi."') }] });
 const MUT = [
+  ["M682 the refused-turn card hides its reason", "(why ? ' Why: ' + why + '.' : '')", "''", "H36-UI1"],
+  ["M683 Try again forgets why the drafts failed", "runTurn(kind, again, true); }],", "runTurn(kind, action, true); }],", "H36-UI1"],
   ["M678 a lab history hands out an internal finish by fiat", "prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: []", "prot: 'agreed-internal', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: []", "H35-L3"],
   ["M658 a lab game may be written to a story slot", "if (labMismatch(S)) return { ok: false,", "if (false) return { ok: false,", "H35-L2"],
   ["M659 a lab game reaches the cloud", "if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' });", "", "H35-L2"],
