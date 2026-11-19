@@ -4,11 +4,11 @@
   "description": "Heat Index single-page game: source, build script and QA gate (export for review).",
   "scripts": {
     "art": "node ../tools/prepare-art.js",
-    "build": "node src/build.js r2.3.16",
-    "check": "node -e \"const fs=require('fs');const h=fs.readFileSync('dist/heat-index-r2.3.16.html','utf8');const s=h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>'));fs.writeFileSync('dist/page-script.js',s)\" && node --check dist/page-script.js",
-    "gate": "node qa/run-qa.js dist/heat-index-r2.3.16.html --expect r2.3.16 --baseline releases/heat-index-r2.3.15.html",
-    "gate:quick": "node qa/run-qa.js dist/heat-index-r2.3.16.html --expect r2.3.16 --baseline releases/heat-index-r2.3.15.html --no-mutants",
-    "sims": "node qa/flow-sim.js dist/heat-index-r2.3.16.html && node qa/flow-sim-may.js dist/heat-index-r2.3.16.html week && node qa/flow-sim-may.js dist/heat-index-r2.3.16.html day && echo SIMS PASS"
+    "build": "node src/build.js r2.3.17",
+    "check": "node -e \"const fs=require('fs');const h=fs.readFileSync('dist/heat-index-r2.3.17.html','utf8');const s=h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>'));fs.writeFileSync('dist/page-script.js',s)\" && node --check dist/page-script.js",
+    "gate": "node qa/run-qa.js dist/heat-index-r2.3.17.html --expect r2.3.17 --baseline releases/heat-index-r2.3.16.html",
+    "gate:quick": "node qa/run-qa.js dist/heat-index-r2.3.17.html --expect r2.3.17 --baseline releases/heat-index-r2.3.16.html --no-mutants",
+    "sims": "node qa/flow-sim.js dist/heat-index-r2.3.17.html && node qa/flow-sim-may.js dist/heat-index-r2.3.17.html week && node qa/flow-sim-may.js dist/heat-index-r2.3.17.html day && echo SIMS PASS"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"
