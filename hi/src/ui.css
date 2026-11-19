@@ -1136,3 +1136,40 @@ body.nomotion .vcg *{animation:none!important}
 .labbox{margin:1rem auto 0;max-width:34rem;width:100%;padding:.9rem 1rem;border:1px solid rgba(255,214,150,.28);border-radius:14px;background:rgba(20,16,24,.55);backdrop-filter:blur(6px)}
 .labbox h3{margin:0 0 .2rem;font-size:1rem;letter-spacing:.04em}.labbox .row{display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap}
 .setup.lab .seg button{flex:0 1 auto;font-size:.9rem;padding:.45rem .8rem}.setup.lab .seg button[disabled]{opacity:.35}
+/* r2.3.13 voice marks: +stressed+ ^cried out^ ~drawn out~ °whispered° (engine-kept, never on a no) */
+.k{font-weight:inherit}
+.k0{font-weight:800;color:color-mix(in srgb,var(--c,#fff) 45%,#fff)}
+.k1{font-weight:800;font-size:1.16em;color:color-mix(in srgb,var(--c,#fff) 60%,#fff);text-shadow:0 0 12px color-mix(in srgb,var(--c,#f68) 70%,transparent)}
+.k1 i,.k2 i{font-style:normal;display:inline-block}
+.k1 i{animation:kcry .55s cubic-bezier(.3,1.6,.5,1) calc(var(--i) * .03s) both,kshiver .16s linear .6s 3}
+.k2{font-style:italic;letter-spacing:.03em}
+.k2 i{animation:kwave 1.8s ease-in-out calc(var(--i) * .09s) infinite}
+.k3{font-size:.86em;font-style:italic;letter-spacing:.05em;opacity:.7}
+@keyframes kcry{from{transform:scale(.6) translateY(.2em);opacity:0}to{transform:none;opacity:1}}
+@keyframes kshiver{25%{transform:translate(.04em,-.03em)}75%{transform:translate(-.04em,.03em)}}
+@keyframes kwave{0%,100%{transform:none}50%{transform:translateY(-.16em)}}
+/* intensity: the box warms with the scene; a peak line pulses its name and jolts the stage once */
+.vbox[data-h="2"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent),0 -14px 44px -20px var(--c),0 18px 40px -20px rgba(0,0,0,.9)}
+.vbox[data-h="3"]:not(.swap){animation:vheat 2.6s ease-in-out infinite}
+.vbox.swap[data-h="3"]{animation:boxswap .36s var(--snap) both,vheat 2.6s ease-in-out .36s infinite}
+@keyframes vheat{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent),0 -14px 44px -18px var(--c)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--c) 75%,transparent),0 -16px 56px -12px var(--c)}}
+.vbox.pk .vname{animation:npulse .9s ease-out 1}
+@keyframes npulse{30%{text-shadow:0 0 22px var(--c),0 0 6px var(--c);transform:scale(1.06)}}
+.vn.jolt .vstage{animation:vjolt .5s cubic-bezier(.3,.7,.4,1) 1}
+@keyframes vjolt{15%{transform:translate(.5%,-.4%) scale(1.012)}35%{transform:translate(-.4%,.3%) scale(1.008)}60%{transform:translate(.2%,-.1%)}}
+/* the cutaway camera moves with the act, at the scene's pace; a new picture blurs in like a blink */
+.vcg .cgmo{position:absolute;inset:0;--p:1}
+.vcg[data-pace=fast] .cgmo{--p:.72}.vcg[data-pace=slow] .cgmo{--p:1.4}
+.vcg.on.fx-heat[data-act=ride] .cgmo{animation:cgride calc(.95s * var(--p)) ease-in-out 1s infinite}
+.vcg.on.fx-heat[data-act=bob] .cgmo{animation:cgbob calc(1.7s * var(--p)) ease-in-out 1s infinite}
+.vcg.on.fx-heat[data-act=tremble] .cgmo{animation:cgtrem calc(.45s * var(--p)) linear 1s infinite}
+.vcg.on.fx-peak[data-act] .cgmo{animation:cgride calc(.6s * var(--p)) ease-in-out .2s 5}
+@keyframes cgride{0%,100%{transform:none}38%{transform:translateY(-1.1%) scale(1.012)}55%{transform:translateY(.5%)}}
+@keyframes cgbob{0%,100%{transform:none}50%{transform:translateY(.8%) rotate(-.3deg)}}
+@keyframes cgtrem{0%,100%{transform:none}25%{transform:translate(.25%,-.15%)}50%{transform:translate(-.2%,.2%)}75%{transform:translate(.15%,.1%)}}
+.vcg.out .cgimg{filter:blur(10px) brightness(.6);transition:filter .7s ease}
+body.nomotion :is(.k i,.vbox[data-h],.vbox.pk .vname,.vn.jolt .vstage),.vn.rm .k i,.vn.rm .vbox[data-h],.vn.rm.jolt .vstage{animation:none!important}
+@media (prefers-reduced-motion: reduce){.k i,.vbox[data-h],.vbox.pk .vname,.vn.jolt .vstage{animation:none!important}}
+.vn[data-h] .vbob:not(.walk0):not(.walk1){animation:vbreath 3s ease-in-out infinite;transform-origin:50% 100%}
+.vn[data-h="3"] .vbob:not(.walk0):not(.walk1){animation-duration:1.8s}
+@keyframes vbreath{50%{transform:scale(1.008,1.012)}}

@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.9** "Scene Lab, any mix" (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.13** "Her voice" (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,12 +21,12 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.9 "Scene Lab, any mix"; includes r2.3.8 "Scene Lab"): audit of a new mode and its group scenes
-What changed: `docs/REVIEW-r2.3.8.md`, `docs/REVIEW-r2.3.9.md`; `git diff c363cb7 -- hi/src hi/qa tools`. A sandbox scene from the title screen (setup declares the history), saved only to its own device key; group scenes of up to four women with Yash in the lab only (canon 19 §3: state items declared by the setup, on-page items checked every turn). Art: Akari and Haruka sheets in the artifact's asset store.
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect the numbers in BUILD-IDENTITY, baseline r2.3.8 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. Isolation: any path where a lab game reaches a story slot, the cloud, a backup or the title Continue, or a story game reaches the lab key, is a finding.
-3. Safety in the lab: any check that is weaker in a lab scene than in the story (her yes, stop, protection by fiat, signal doors, youth language, reader, place rules, drinks), or any lab-declared fact that skips an on-page consent step, is a finding.
-4. Groups: any way a group act happens without every woman's own words this scene, with anyone else present, at an exposed place, or in the story at all, is a finding; so is a group with more than one new thing, or Kaede's frame with Airi in the room (canon 17).
+## This pass (r2.3.13 "Her voice"; includes r2.3.10–r2.3.12 lab fixes): recheck of your r2.3.9 report and audit of the voice layer
+What changed: `docs/REVIEW-r2.3.10.md` … `docs/REVIEW-r2.3.13.md`; `git diff 044e177~3 -- hi/src hi/qa tools` (r2.3.9 → r2.3.13).
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.3.12 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. Recheck SL-01…SL-04 against the fixes (SL-01 r2.3.11; SL-02/03/04 r2.3.13).
+3. Voice marks (`unmark`, `restyle`, `MARK_RE` in engine.js; `inline`/`markHTML` in ui.js): any path where a check (streaming, apply, heat pass, reader, consent scan) reads marked text, where a mark survives on a line holding a refusal or a hesitation, where the page shows a line that differs from the checked text other than by marks, or where a mark can hide a word or phrase from a rule, is a finding.
+4. r2.3.11 changes to consent reading (pleasure context, stutters, inferred familiar acts in the lab): any real refusal that no longer stops the scene, or any inferred act that skips a gate, is a finding.
 5. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)
