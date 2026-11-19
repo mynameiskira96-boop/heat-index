@@ -27,7 +27,7 @@ BOX = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'f
 SIDE_FACES = 'mummy papa dadi diya amit anand genda hamada hiro ihara koji meena minh miyu natsu okabe ono priya raghav ren rika sumire tanabe tora ume'.split()   # family first: they share an atlas
 SIDE_CLOSE = 'amit anand dadi diya genda hamada hiro ihara koji meena minh miyu mummy natsu okabe ono papa priya raghav ren rika sumire tanabe tora ume'.split()
 CROWD = 'clerk offm offw oldm oldw staff stum stuw'.split()
-MAIN_CLOSE = ('airi', 'mio', 'yash')
+MAIN_CLOSE = ('airi', 'mio', 'yash', 'saki', 'akari', 'haruka', 'kaede')   # r2.3.8: the others as their originals arrive
 Q = dict(quality=90, method=6)
 pics = {'v': 1, 'sheets': {}}
 

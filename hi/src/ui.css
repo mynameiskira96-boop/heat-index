@@ -1132,3 +1132,7 @@ body.nomotion .vbox.hasface .vface,.vn.rm .vbox.hasface .vface{animation:none!im
 body.nomotion .vcg *{animation:none!important}
 @media (prefers-reduced-motion: reduce){.vcg *{animation:none!important}.vcg{transition:none}.vcg .cglid{display:none}}
 .vn.choosing .vcg::after{height:46%}
+/* r2.3.8 Scene Lab */
+.labbox{margin:1rem auto 0;max-width:34rem;width:100%;padding:.9rem 1rem;border:1px solid rgba(255,214,150,.28);border-radius:14px;background:rgba(20,16,24,.55);backdrop-filter:blur(6px)}
+.labbox h3{margin:0 0 .2rem;font-size:1rem;letter-spacing:.04em}.labbox .row{display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap}
+.setup.lab .seg button{flex:0 1 auto;font-size:.9rem;padding:.45rem .8rem}.setup.lab .seg button[disabled]{opacity:.35}

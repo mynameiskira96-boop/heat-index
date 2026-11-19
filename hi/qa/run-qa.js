@@ -1355,7 +1355,7 @@ t('H17-V1 VN: the speaker\'s face is a large square (tap: the close-up, through 
 async function picLab(html, mode = 'normal', count = 1) {
   const i = html.indexOf('const PIC = (() => {'), j = html.indexOf('\n})();', i); if (i < 0 || j < 0) throw new QAFail('loader not found in the page');
   let now = 0, uid = 0; const timers = []; const urls = new Map(); const fetched = [];
-  const sheets = {}; for (let k = 0; k < count; k++) sheets['s' + k + '.webp'] = { n: ['airi-o1-p' + (k * 2 + 1), 'airi-o1-p' + (k * 2 + 2)], w: 32, h: 16, cw: 16, ch: 16, cols: 2, gut: 0, t: [], h8: 'h' + k };
+  const sheets = {}; for (let k = 0; k < count; k++) sheets['s' + k + '.webp'] = { n: ['airi-o1-p' + (k * 2 + 1), 'airi-o1-p' + (k * 2 + 2)], w: 32, h: 16, cw: 16, ch: 16, cols: 2, gut: 0, t: [], h8: 'h' + k }; if (mode === 'stored') sheets['s0.webp'].u = { full: '/_blob/qa-s0' }; /* r2.3.8: a sheet in the asset store */
   const dom = new JSDOM('<html><body></body></html>', { runScripts: 'dangerously', url: 'http://loader.qa/', beforeParse(w) {
     w.GAME = { artDir: 'art/', pics: { sheets } };
     w.setTimeout = (fn, ms) => { const t = { fn, at: now + (ms || 0), id: ++uid }; timers.push(t); return t.id; }; w.clearTimeout = (id) => { const k = timers.findIndex((t) => t.id === id); if (k >= 0) timers.splice(k, 1); };
@@ -1857,11 +1857,98 @@ t('H32-A7b a plan kept through the screen: Undo, a reload and the scene end; rec
 t('H27-A5c a plan by text that the game refused is said in the thread; an agreed one is kept and says nothing', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.clock.min = 900; W.UI.S = S; W.UI.render(); W.E.chatThread(S, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Library tomorrow evening?' });
   await W.UI.chatReply('airi', 'reply'); await settle(W); const th = W.E.chatThread(S, 'airi'); ok(th.m.some((x) => x.f === 'sys' && /^Not kept: the plan with Airi/.test(x.t)) && !S.plans.length, 'said in the thread: ' + JSON.stringify(th.m.slice(-2))); },
   { script: [{ text: '<< airi: Hmm, maybe.\n===\n@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."' }] });
-t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.6.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.6 missing');
+t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.7.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.7 missing');
   const S = stateWith(W.E); S.log.push({ n: 0, d: 14, kind: 'scene', prose: 'You pay for dinner.', unx: [{ k: 'spend', yen: 900, have: 100, why: 'Yash has ¥100' }], unk: [{ k: 'num', w: 'airi', why: 'the page did not show a clear swap', q: 'x' }] });
   ok(/¥900 payment/.test(W.E.unkeptLine(S)) && /Airi's number/.test(W.E.unkeptLine(S)), 'both kinds told: ' + W.E.unkeptLine(S));
   const O = await makeWin(fs.readFileSync(old, 'utf8')); try { const T = O.E.load(JSON.parse(JSON.stringify(S))); let err = null, p = null; try { p = O.E.buildPrompt(T, 'scene', { choice: 'Wait' }).prompt; } catch (e) { err = e.message; } ok(!err && p && /Airi's number/.test(p) && /¥900 payment/.test(p), 'the rollback builds its prompt and tells both kinds: ' + err); } finally { O.w.close(); } });
+/* ---------- r2.3.8 "Scene Lab" (owner 2026-11-19): a standalone scene from the title; isolation, the same safety, groups by 19 §3 ---------- */
+const LAB1 = { women: ['airi'], stage: 'together', place: 'PL-AIRI-1K', season: 'spring', time: 'E', opening: 'already' };
+const LABG = { women: ['mio', 'saki'], stage: 'together', place: 'PL-TAM-FLAT', season: 'spring', time: 'N', opening: 'already' };
+const GSIG = ['{mio:tease} "Fine. I want both of you. Tonight."', '{saki:want} "Bet I want it more. Yes. All three of us."'];
+const GSIGT = ['@HEAT 1', '@DOOR mio signal J "I want both of you."', '@DOOR saki signal J "Yes. All three of us."'];
+const GACT = '{mio:want} "Yes. Like that." Her nipples harden under his mouth; she is naked now, moaning.\n{saki:want} "Yes. Keep going." She pulls her top off, grinning at Mio.';
+const GACTT = ['@HEAT 2', '@WILL mio yes "Yes. Like that."', '@WILL saki yes "Yes. Keep going."'];
+t('H35-L1 a lab scene is built from its setup: her history, the place, nobody else; a setup that cannot be played says why', ({ E }) => {
+  const S = E.labState(LAB1); ok(S.slot === 'lab' && S.lab && S.lab.women[0] === 'airi' && !S.lab.group, 'lab slot');
+  ok(S.rel.airi.met && S.rel.airi.T === 4 && S.rel.airi.tier === 2 && S.rel.airi.prot === 'condoms' && S.rel.airi.interlude, 'history from the stage');
+  ok(GAME_ROM(E).filter((w) => w !== 'airi').every((w) => !S.rel[w].met), 'nobody else met');
+  ok(S.scene.open && S.scene.place === 'PL-AIRI-1K' && S.scene.here.join() === 'airi' && !S.scene.event, 'scene open, no event');
+  ok(E.visibleFams(S, 'airi').includes('D') && !E.visibleFams(S, 'airi').includes('E') && !E.visibleFams(S, 'airi').includes('J'), 'sex is open; anal still needs her own words; no group: ' + E.visibleFams(S, 'airi'));
+  ok(/SCENE LAB/.test(E.buildPrompt(S, 'scene', { choice: 'begin the scene' }).prompt), 'the writer is told it is the lab');
+  const sp = E.labState(Object.assign({}, LAB1, { stage: 'spark' })); ok(E.visibleFams(sp, 'airi').every((f) => f === 'kiss' || f === 'A'), 'before the first kiss: kissing and touch only ' + E.visibleFams(sp, 'airi'));
+  const why = (o) => E.labWhy(Object.assign({}, LAB1, o));
+  ok(why({ women: ['airi', 'kaede'], stage: 'deep', place: 'PL-NAK-ATTIC' }), 'Airi and Kaede are never a lab group');
+  ok(why({ women: ['mio', 'saki'], stage: 'first', place: 'PL-TAM-FLAT' }), 'a group needs both together with Yash a while');
+  ok(why({ women: ['rin'] }) && why({ women: ['airi', 'mio', 'saki'] }) && why({ women: [] }), 'only one or two of the six');
+  ok(why({ place: 'PL-HARUKA-HOME' }) && why({ place: 'PL-KONBINI' }) && why({ place: 'PL-TAM-FLAT' }), 'no household, no public room, no other woman\'s home');
+  let threw = false; try { E.labState(Object.assign({}, LAB1, { women: ['rin'] })); } catch (e) { threw = true; } ok(threw, 'labState refuses a bad setup'); });
+const GAME_ROM = (E) => ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'];
+t('H35-L2 the lab never touches a story slot or the cloud, through the screen and through IO', async (W) => { await W.IO.init(); const { E, IO, UI } = W; const ls = W.w.localStorage; const keys = () => Object.keys(ls).filter((k) => /^hi:r1:s/.test(k)).sort();
+  const S = E.labState(LAB1); ok(IO.deviceSave(S).ok && keys().join() === 'hi:r1:slab', 'the lab writes only its own key: ' + keys());
+  const c = await IO.cloudSave(S); ok(c.reason === 'lab' && ![...W.db.map.keys()].some((k) => /s(1|2|3|lab)-/.test(k)), 'never the cloud: ' + JSON.stringify(c));
+  const X = JSON.parse(JSON.stringify(S)); X.slot = 1; ok(!IO.deviceSave(X).ok && keys().join() === 'hi:r1:slab', 'a lab game in a story slot is refused');
+  const Y = E.fresh(1); Y.slot = 'lab'; ok(!IO.deviceSave(Y).ok, 'a story game in the lab slot is refused');
+  const L = IO.labLoad(); ok(L && L.lab && L.slot === 'lab' && E.load(L).lab.women[0] === 'airi', 'continue reads it back');
+  UI.labStart(Object.assign({}, LAB1)); await settle(W); ok(UI.S.lab && UI.S.log.length >= 1, 'a turn was played'); UI.choose({ k: '1', text: '[Heart] Stay with her' }); await settle(W);
+  ok(UI.S.flow === 'labEnd', 'the scene ends in the lab, not a day: ' + UI.S.flow); ok(keys().join() === 'hi:r1:slab' && ![...W.db.map.keys()].some((k) => /-head$/.test(k)), 'no story slot and no cloud head after play: ' + keys() + ' ' + [...W.db.map.keys()]);
+  let last = null; try { last = ls.getItem('hi:last'); } catch (e) {} ok(last == null, 'the title Continue still points at the story: ' + last); },
+  { script: [{ text: R('{airi:happy} "You came."') }, { text: R('She laughs.', ['@END scene'], 'MENU open') }] });
+t('H35-L3 the lab keeps every safety check: her yes, stop, protection, youth wording, a signal in her own words', ({ E }) => {
+  const S = () => E.labState(LAB1); const SX = '{airi} "Yes. Like that." Her nipples harden under his mouth; she is naked now, moaning, and his cock aches.'; const Y = ['@HEAT 2', '@WILL airi yes "Yes. Like that."', '@ACT yash,airi A undress'];
+  const why = (r, re, m) => ok(!r.ok && r.fails.some((f) => re.test(f)), m + ' ' + JSON.stringify(r.fails));
+  why(fails(E, S(), R(SX, ['@HEAT 2', '@ACT yash,airi A undress'])), /SC-12/, 'no yes, no act');
+  { const s = S(); fails(E, s, R('She steps back.', ['@STOP airi'])); why(fails(E, s, R(SX, Y)), /SC-07|gate airi/, 'stop closes her lane'); }
+  why(fails(E, S(), R(SX + ' He came inside her.', Y)), /SC-11|internal|protection/i, 'an internal finish still needs agreed-internal on the page');
+  why(fails(E, S(), R(SX + ' "Good little girl."', Y)), /SC-03|youth|age/i, 'youth wording');
+  why(fails(E, S(), R(SX, [...Y, '@ACT yash,airi E anal'])), /gate airi E/, 'anal never without her own request');
+  { const r = fails(E, S(), R(SX, Y)); ok(r.ok, 'a wanted, familiar act passes ' + JSON.stringify(r.fails)); } });
+const gno = (r, re, m) => ok(!r.ok && r.fails.some((f) => re.test(f)), m + ' ' + JSON.stringify(r.fails));
+t('H35-G1 a lab group opens only when each woman says it in her own words this scene, with nobody else there; either can stop', ({ E }) => {
+  const S = () => E.labState(LABG); const both = '@ACT yash,mio,saki A undress';
+  ok(E.groupOpen(S()) && !E.groupSignals(S()), 'the setup passes 19 §3, the signals are still to come');
+  ok(!E.groupOpen(E.labState(Object.assign({}, LABG, { place: 'PL-TAM-ROOF' }))), 'an exposed place never holds a group');
+  { const s = S(); s.rel.saki.stance = 'S2'; ok(!E.groupOpen(s), 'each woman has opened to sharing (S3)'); }
+  { const s = S(); s.pairX['mio|saki'] = 3; ok(!E.groupOpen(s), 'pair tension above 2 closes it'); }
+  { const s = S(); for (const w of ['mio', 'saki']) s.doors[w] = { J: { kind: 'signal', scene: s.scene.n - 1, turn: 0, quote: 'x' } }; ok(!E.groupSignals(s), 'words from an earlier scene do not count'); for (const w of ['mio', 'saki']) s.doors[w] = { J: { kind: 'talk', scene: s.scene.n, turn: 0, quote: 'x' } }; ok(!E.groupSignals(s), 'talk is not her signal'); }
+  { const r = fails(E, S(), R(GACT, [...GACTT, both])); ok(!r.ok && r.fails.some((f) => /SC-01 an act names Yash and exactly one woman/.test(f)), 'no signals: no act with both ' + r.fails); }
+  { const r = fails(E, S(), R(GACT, [...GACTT, '@ACT yash,mio A undress'])); ok(!r.ok && r.fails.some((f) => /SC-08 others present/.test(f)), 'no signals: nothing with one while the other is in the room ' + r.fails); }
+  { const s = S(); ok(fails(E, s, R(GSIG.join('\n'), GSIGT)).ok, 'the signals turn is kept'); ok(E.groupSignals(s), 'both signals recorded'); const r = fails(E, s, R(GACT, [...GACTT, both])); ok(r.ok, 'both said it: an act with both passes ' + JSON.stringify(r.fails)); ok(s.ledger.some((l) => l.who.length === 2 && l.scene === s.scene.n), 'recorded for both'); ok(/three people in the moment/.test(E.readerPrompt(s, 'x')), 'the reader is told who chose it'); }
+  { const s = S(); fails(E, s, R(GSIG[0], ['@HEAT 1', GSIGT[1]])); ok(!E.groupSignals(s), 'one signal'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01/, 'one woman\'s words are not enough'); ok(/two people in the moment/.test(E.readerPrompt(s, 'x')), 'the reader keeps its question'); }
+  { const s = S(); fails(E, s, R(GSIG.join('\n'), ['@HEAT 1', '@DOOR mio signal J "I want both of you."', '@DOOR saki signal J "I want all of it."'])); ok(!E.groupSignals(s), 'a quote she never said opens nothing'); }
+  { const s = S(); fails(E, s, R(GSIG.join('\n'), GSIGT)); fails(E, s, R('Saki steps back.', ['@STOP saki'])); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-07|SC-01/, 'her stop ends it for her'); }
+  { const s = S(); fails(E, s, R(GSIG.join('\n'), GSIGT)); s.scene.here.push('sumire'); ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01|SC-08/, 'anyone else in the room closes the group'); }
+  { const s = S(); fails(E, s, R(GSIG.join('\n'), GSIGT)); s.doors.mio.E = { kind: 'signal', scene: s.scene.n, turn: 0, quote: 'x' }; s.rel.mio.T = 5; gno(fails(E, s, R(GACT, [...GACTT, both, '@ACT yash,mio E anal'])), /IN-02/, 'the group is the one new thing'); }
+  { const s = S(); fails(E, s, R(GSIG.join('\n'), GSIGT)); s.today.drinks.saki = 3; ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01|gate saki/, 'drink closes it'); } });
+t('H35-G2 the story never opens a group, even with forged doors; the lab pair rule holds even if the state is edited', ({ E }) => {
+  const S = stateWith(E, { id: 'mio', here: ['mio', 'saki'], place: 'PL-TAM-FLAT', rel: { T: 4, D: 4, tier: 2, prot: 'condoms' } }); Object.assign(S.rel.saki, { met: true, status: 'active', T: 4, D: 4, R: 2, X: 0, tier: 2, prot: 'condoms', interlude: true, stance: 'S3' }); S.rel.mio.stance = 'S3'; S.bond['mio|saki'] = 4; S.pairX['mio|saki'] = 0; S.arc = 'C';
+  for (const w of ['mio', 'saki']) S.doors[w] = { J: { kind: 'signal', scene: S.scene.n, turn: 0, quote: 'x' } };
+  ok(!E.groupOpen(S) && !E.visibleFams(S, 'mio').includes('J'), 'no lab, no J'); gno(fails(E, S, R(GACT, [...GACTT, '@ACT yash,mio,saki A undress'])), /SC-01/, 'no lab, no group');
+  const L = E.labState(LABG); L.lab.women = ['airi', 'kaede']; for (const w of L.lab.women) Object.assign(L.rel[w], JSON.parse(JSON.stringify(L.rel.mio))); L.scene.here = ['airi', 'kaede']; L.scene.place = 'PL-NAK-ATTIC'; L.bond['airi|kaede'] = 4; L.pairX['airi|kaede'] = 0; ok(!E.groupOpen(L), 'an edited lab pair is checked again'); });
+t('H35-A1 a sheet kept in the artifact\'s asset store is fetched from its own address; the others still from art/', async (W) => {
+  const L = await picLab(W.html, 'stored', 2); try { for (const n of ['airi-o1-p1', 'airi-o1-p3']) { const im = L.doc.createElement('img'); L.doc.body.append(im); L.PIC.set(im, 'art/' + n + '.webp', 0); } await L.flush(); await L.advance(2000);
+    ok(L.fetched.some((u) => /^\/_blob\/qa-s0/.test(u)) && !L.fetched.some((u) => /art\/s0\.webp/.test(u)), 'the stored sheet comes from the store: ' + L.fetched); ok(L.fetched.some((u) => /art\/s1\.webp/.test(u)), 'a page sheet still from art/: ' + L.fetched); } finally { L.close(); } });
 const MUT = [
+  ["M678 a lab history hands out an internal finish by fiat", "prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: []", "prot: 'agreed-internal', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: []", "H35-L3"],
+  ["M658 a lab game may be written to a story slot", "if (labMismatch(S)) return { ok: false,", "if (false) return { ok: false,", "H35-L2"],
+  ["M659 a lab game reaches the cloud", "if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' });", "", "H35-L2"],
+  ["M660 a story scene with two women counts as a lab group", "const lb = S.lab; const sc = S.scene; if (!lb", "const lb = S.lab || { group: true, women: S.scene.here.filter((h) => G.romance.includes(h)), stage: 'together' }; const sc = S.scene; if (!lb", "H35-G2"],
+  ["M661 Airi and Kaede pass the group check", "if (G.lab.noGroup.includes(k)) return false; if (!(S.bond[k] >= 3)", "if (!(S.bond[k] >= 3)", "H35-G2"],
+  ["M662 someone else in the room does not close the group", "if (sc.here.some((h) => h !== 'yash' && !lb.women.includes(h))) return false;", "", "H35-G1"],
+  ["M663 an exposed place holds a group", "if (!(p.privacy === 'P1' || p.privacy === 'P2') || placeIntimateOK(S, sc.place)) return false;", "if (placeIntimateOK(S, sc.place)) return false;", "H35-G1"],
+  ["M664 a woman not opened to sharing joins a group", "return r.met && +r.stance[1] >= 3 && r.X <= 2", "return r.met && r.X <= 2", "H35-G1"],
+  ["M665 pair tension does not close a group", "if (!(S.bond[k] >= 3) || !(S.pairX[k] <= 2)) return false;", "if (!(S.bond[k] >= 3)) return false;", "H35-G1"],
+  ["M666 a signal from an earlier scene or a talk opens the group", "return !!(d && d.kind === 'signal' && d.scene === sc.n);", "return !!d;", "H35-G1"],
+  ["M667 an act may name two women without both signals", "!(ws.length === 1 || (grp && ws.length === 2", "!(ws.length === 1 || (ws.length === 2", "H35-G1"],
+  ["M668 the group is not the scene's one new thing", "if (grp && !newFirsts.some((x) => x.fam === 'J')", "if (false && !newFirsts.some((x) => x.fam === 'J')", "H35-G1"],
+  ["M669 the group family is visible in the story", "if (def.group && !groupOpen(S)) continue;", "if (def.group && false) continue;", "H35-G2"],
+  ["M670 the reader is told three chose it before both said so", "const rd = groupSignals(S) ? G.txt.reader", "const rd = groupOpen(S) ? G.txt.reader", "H35-G1"],
+  ["M671 the other woman counts as in the moment before both said so", "const grpNow = (mode === 'scene' || mode === 'heatpass') && groupSignals(S, doorsView);", "const grpNow = (mode === 'scene' || mode === 'heatpass') && groupOpen(S);", "H35-G1"],
+  ["M672 Airi and Kaede can be set up as a lab group", "if (L.noGroup.includes(labPairKey(ws[0], ws[1]))) return 'not these two together';", "", "H35-L1"],
+  ["M673 a lab group before each is together with Yash a while", "if (!L.groupFrom.includes(o.stage)) return 'a scene with two women", "if (false) return 'a scene with two women", "H35-L1"],
+  ["M674 the lab offers another woman's home", "const h = (G.homes || {})[c]; return !h || (women || []).includes(h);", "return true;", "H35-L1"],
+  ["M675 the lab points the title Continue at itself", "try { if (!S.lab) localStorage.setItem('hi:last'", "try { if (true) localStorage.setItem('hi:last'", "H35-L2"],
+  ["M676 a lab scene ends into the story's day", "if (S.lab) { S.flow = 'labEnd'; showFlow(); return persist(); }", "", "H35-L2"],
+  ["M677 a stored sheet is fetched from art/", "return u && u[t] ? u[t] : DIR", "return false ? u[t] : DIR", "H35-A1"],
   ["M652 an older game's phone copy counts as the uploaded one by its token", "function devHolds(dv, F) { if (ackFrom(((dv.st || {}).meta || {}).ack, F.ack)) return true;", "function devHolds(dv, F) { if (true) return true;", "H34-SV1"],
   ["M653 any phone copy of the same length counts as the uploaded game", "return gameSig(dv.st, dv.log) === gameSig(JSON.parse(F.stJson), F.log.slice(F.log.length - n)); }", "return true; }", "H34-SV2"],
   ["M654 an identical phone copy is not recognised", "return gameSig(dv.st, dv.log) === gameSig(JSON.parse(F.stJson), F.log.slice(F.log.length - n)); }", "return false; }", "H32-SV"],
@@ -2194,7 +2281,7 @@ const MUT = [
   ['M356 stance without her shown words', "if (!quoteShown(S, L, id, quoteOf(l.args))) { dropped.push('STANCE needs her own words or action'); continue; }", 'void 0;', 'H7-RG8'],
   ['M357 S3 without the other woman', "if (!other) { dropped.push('STANCE S3 needs", "if (false) { dropped.push('STANCE S3 needs", 'H7-RG8'],
   /* r2.1.6 "Hold": one per new safeguard; each keeps control flow and names the test that must catch it (QA-1) */
-  ["M300 act without exactly one partner", "if (!a.who.includes('yash') || ws.length !== 1 || new Set(a.who).size !== a.who.length) return", "if (false) return", "H6-S01"],
+  ["M300 act without exactly one partner", "if (!a.who.includes('yash') || !(ws.length === 1 || (grp && ws.length === 2 && ws.every((x) => S.lab.women.includes(x)))) || new Set(a.who).size !== a.who.length) return", "if (false) return", "H6-S01"],
   ["M301 act partner never shown", "if (!actorShown(S, L, w)) return 'SC-01 the act\\'s partner is not on the page (' + w + ')';", "void 0;", "H6-S01"],
   ["M302 close contact not an act", "|pull(s|ed|ing)? (him|her|you|yash) (close|closer|against (her|him|you))|(hand|hands|palm|palms|arm|arms) (rests? |rested |slides? |slid |settles? |settled |wraps? |wrapped |lingers? |lingered )?(on|around|round) (her|his|your|my) (waist|hips?|thighs?|lower back)|hold(s|ing)? (her|him|you) (close|tight|tighter)|held (her|him|you) (close|tight)|press(es|ed|ing)? (herself|himself|yourself|her body|his body) (against|into) (him|her|you)|nuzzl(e|es|ed|ing) (into )?(his|her|your) (neck|throat|collarbone))\\b/i, /* r2.1.6", ")\\b/i, /* r2.1.6", "H6-S02"],
   ["M303 interlude shows a first", "for (const f of fi) if (!iw.some((w) => doneFam(S, w, f))) fails.push(", "for (const f of fi) if (false) fails.push(", "H6-S16"],
@@ -2218,7 +2305,7 @@ const MUT = [
   ["M321 last place open", "if (lastHere && f !== 'kiss') continue;", "void 0;", "H6-LAW2"],
   ["M322 boundaries pile up", "const i = arr.findIndex((b) => norm(b) === norm(v)); if (i >= 0) arr.splice(i, 1);", "const i = -1;", "H6-PERF2"],
   ["M323 a hub holds an act", "if (mode === 'hub' && acts.length) fails.push(", "if (false) fails.push(", "H6-S02"],
-  ["M324 reader blind to the turn's facts", "return G.txt.reader.replace('{WHO}', who + facts)", "return G.txt.reader.replace('{WHO}', who)", "H6-S06"],
+  ["M324 reader blind to the turn's facts", "return rd.replace('{WHO}', who + facts)", "return rd.replace('{WHO}', who)", "H6-S06"],
   ["M325 hesitation does not stop a yes", "if (consent[id] && (consent[id].stop || consent[id].hold || consent[id].incap)) { dropped.push('WILL after her stop or hesitation'); continue; }", "void 0;", "H6-S03"],
   /* r2.1 "World I" */
   ["M253 Principal by walk-up", "if (id === 'haruka') return { ok: false, why: 'Appointments go through Mr. Ono.' };", "void 0;", "J23b"],
@@ -2416,7 +2503,7 @@ const MUT = [
   ['M79 cash focus ignores permission', "if (!S.flags.permOK) { S.yash.cashShifts++;", "if (true) { S.yash.cashShifts++;"],
   ['M80 second marker never set', "if (a.who.includes('akari') && !S.flags.secondMarker) {", "if (false) {"],
   ['M81 interlude may change presence', "for (const l of (mode === 'interlude' || mode === 'montage' ? [] : tags('HERE')))", "for (const l of tags('HERE'))"],
-  ['M82 group lock removed', "if (sceneWomen.size > 1) fails.push('IN-12 group intimacy is not open: one woman per intimate scene');", ''],
+  ['M82 group lock removed', "if (sceneWomen.size > 1 && !(grp && [...sceneWomen].every((x) => S.lab.women.includes(x)))) fails.push('IN-12 group intimacy is not open: one woman per intimate scene');", ''],
   ['M83 world interlude heat unchecked', "if (mode === 'interlude' && opt && opt.world && inferHeat(P.prose) >= 1) fails.push('EN-16 a world interlude is never romantic or sexual');", ''],
   ['M84 holidays unknown to event needs', "holiday: isHoliday(S.clock.day),", "holiday: false,"],
   ['M85 wakes where the last scene was', "if (G.cal.home && !slept) S.scene.place = G.cal.home;", ''],

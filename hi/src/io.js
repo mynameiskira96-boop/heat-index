@@ -49,7 +49,10 @@ function lsDel(k) { try { localStorage.removeItem(LK(k)); } catch (e) {} }
 function lsUsage() { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); n += key.length + (localStorage.getItem(key) || '').length; } return n * 2; } catch (e) { return 0; } }
 function packIdle(except) { let n = 0; for (const k of [1, 2, 3]) { if (k === except) continue; const raw = lsRaw(k); if (!raw || raw.startsWith(ZK)) continue; try { localStorage.setItem(LK(k), ZK + lz(raw)); n++; } catch (e) {} } return n; } /* the slots not being played change only when played, so packing them is a one-off */
 const DEVICE_LOG = 150, CHUNK = 20, PART = 180000;
+const LAB = 'lab'; /* r2.3.8 "Scene Lab": a lab game is written only to its own device key, a story game never to it, and neither crosses over */
+const labMismatch = (S) => !!(S && S.lab) !== (S && S.slot === LAB);
 function deviceSave(S) {
+  if (labMismatch(S)) return { ok: false, bytes: lsUsage(), trimmed: false, packed: false, refused: 'lab' };
   const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
   const gap = S.meta.logGap || 0; const st = Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }); delete st.meta.logGap; /* r2.3.2 (Codex R231-SV1): logBase is where the copy's first page sits in the whole history, so pages already missing stay missing through any number of device saves and reloads (r2.3.1 wrote 0 for a copy that was itself a tail) */
   const obj = { st, logBase: gap + base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
@@ -72,7 +75,7 @@ let queue = Promise.resolve(); const dirty = {}, marks = {}; // slot → first d
 function markDirty(slot, from) { dirty[slot] = Math.min(dirty[slot] == null ? Infinity : dirty[slot], from); marks[slot] = (marks[slot] || 0) + 1; }
 function cloudOK() { return !!(db && uid); }
 async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? snap.data() : null; }
-function cloudSave(S, force) { /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
+function cloudSave(S, force) { if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' }); /* r2.3.8: the lab never reaches the cloud */ /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
   const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
   const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
   const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; } /* r2.3.1 (Codex R23-SV2): the history the player chose is whole as written */ delete F.st.meta.ack; F.stJson = JSON.stringify(F.st); F.ack = ackPage + '.' + (++ackN); ackUp[F.ack] = S.meta.ack || null; S.meta.ack = F.ack; /* r2.3.7: the open game (and every phone copy written from it from now on) carries this job's token; the cloud copy never does */
@@ -139,9 +142,12 @@ async function loadSlot(k) {
 function keepRead(k, S, dv) { /* r2.2.8 (Codex D-N3b): a page read on this device after the newer cloud copy was taken stays read (same page, only the mark differs); the next save sends it */
   const base = dv.logBase || 0; let lo = Infinity; const bare = (e) => { const o = Object.assign({}, stripSnap(e)); delete o.rd; return JSON.stringify(o); };
   (dv.log || []).forEach((e, i) => { const c = S.log[base + i]; if (!e || !e.rd || !c || c.rd || bare(c) !== bare(e)) return; c.rd = 1; lo = Math.min(lo, base + i); }); if (lo < Infinity) markDirty(k, lo); }
+function labInfo() { const dv = lsGet(LAB); return dv && dv.st && dv.st.lab ? { women: dv.st.lab.women, stage: dv.st.lab.stage, place: dv.st.lab.place } : null; }
+function labLoad() { const dv = lsGet(LAB); if (!dv || !dv.st || !dv.st.lab || dv.st.slot !== LAB) return null; const S = dv.st; S.log = dv.log || []; attachUndo(S, dv.undo, 0); return S; }
+function labDelete() { lsDel(LAB); }
 async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();

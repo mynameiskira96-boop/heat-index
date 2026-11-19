@@ -16,7 +16,7 @@ const PIC = (() => {
   const fileOf = (src) => { const k = key(src); if (idx[k]) return idx[k]; return /^bg-/.test(k) ? [k + '.webp', 0, true] : null; };
   const owns = (src) => typeof src === 'string' && src.startsWith(DIR) && !!fileOf(src);
   const tiersOf = (f) => [...((P.sheets[f] || {}).t || []), 'full'];
-  const urlOf = (f, t) => DIR + (t === 'full' ? '' : t + '/') + f;
+  const urlOf = (f, t) => { const u = P.sheets[f] && P.sheets[f].u; return u && u[t] ? u[t] : DIR + (t === 'full' ? '' : t + '/') + f; }; /* r2.3.8: a sheet in the artifact's asset store has its own address per tier */
   const hashOf = (f) => (P.sheets[f] || {}).h8 || HASH[f] || '';
   const canNet = typeof fetch === 'function' && typeof URL !== 'undefined' && !!URL.createObjectURL;
   const stats = { net: 0, phone: 0, kb: 0, fail: 0 };

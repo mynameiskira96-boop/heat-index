@@ -172,7 +172,7 @@ G.chars = {
     desire: 'Controlled, deliberate, verbal; she directs. A chosen professor/student frame (entry and exit words theirs, real grades never leverage), edging and denial both ways, elegant restraint, praise like grading. Control breaks at "please, professor". Register: low, precise, exact anatomical nouns first, syntax failing under intensity into short crude words; at most one academic line per scene. Peak tells (mix): narrates until syntax fails mid-clause, long silent flutter, eye contact to the last second. Afterwards softer, quiet talk, being held. Kazuya is never contempt or leverage.',
     grid: { mon: { M: 'seminar', A: 'office', E: 'home', N: 'home' }, wk: { M: 'teaching / admin', A: 'office (red door), Rika around', E: 'home or colleagues', N: 'home' }, thu: { M: 'seminar', A: 'office hours', E: 'walks; Tamayura from ~20:00', N: 'Tamayura until ~22:30' }, sat: { M: 'home', A: 'writing / concert', E: 'home', N: 'home' }, sun: { M: 'home', A: 'music', E: 'home', N: 'home' } } }),
   haruka: C({ name: 'Haruka Voss', age: 36, born: '09-05', role: 'romance', start: { T: 0, D: 0, R: 1, X: 0 }, entrance: 'A-19', cover: true, softDay: 90,
-    look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, deep hazel-brown eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; very long black hair in a sleek chignon at work; stockings.',
+    look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full, wavy shoulder-length bob; deep berry lips, small gold hoops, a fine gold chain; stockings.', /* r2.3.8: the owner's new look (Haruka art, Nov 2026) */
     card: 'Principal of the University of Tokyo. Born in London (English father, Japanese mother). Husband Hiroshi Mizuno (Meiwa Foods), home in Seijo; chief of staff Mr. Ono; a locked desk drawer; Earl Grey with two sugars when nervous. Voice: velvet British-inflected authority, complete sentences that end by surprise, a precise question that is an order, one dry joke at her own expense. "Mr. Verma" in public. Admin Tower needs a reason; Ono guards the schedule. Earns: plain honesty, competence beyond her title, being asked her opinion where nothing is in her gift. Costs: name-dropping, grovelling, exposure, treating her as a prize. Firewall: recuses from anything touching Yash once a relationship exists.',
     fear: { text: 'that competence is the only thing she has ever been loved for', tell: 'a perfectly level voice, then a sudden procedural question', answer: 'he wants her when she has nothing to offer, or includes her as a person in a decision' },
     redirects: ['"Not in this building, Mr. Verma."', 'a long pause, then "Sit down. I\'ll tell you when."', 'straightens a pen that was already straight'],
@@ -831,7 +831,7 @@ G.ui = {
     mio: { skin: '#eac4a2', hair: '#7a4a24', style: 'high-knot', eyes: '#7a4c1e', lips: '#d9707a', mark: 'lip', acc: ['studs', 'pendant'], top: ['#3b2a2a', 'apron'] },
     saki: { skin: '#c99062', hair: '#6a2e1c', style: 'half-up', eyes: '#3a2414', lips: '#b44a5a', mark: null, acc: ['choker', 'cartilage'], top: ['#1f3b5a', 'track'] },
     akari: { skin: '#ecc9a8', hair: '#0f1016', style: 'low-bun', eyes: '#1f1612', lips: '#a33a4e', mark: 'R', acc: ['glasses', 'studs'], top: ['#ece6f2', 'blouse'] },
-    haruka: { skin: '#ecc6a4', hair: '#0e0e14', style: 'chignon', eyes: '#5a3a1a', lips: '#8e2a44', mark: 'R', acc: ['gold'], top: ['#262a3a', 'suit'] },
+    haruka: { skin: '#ecc6a4', hair: '#7d5f96', style: 'waves', eyes: '#8a9aa6', lips: '#7e2240', mark: 'R', acc: ['gold'], top: ['#262a3a', 'suit'] },
     kaede: { skin: '#f3d8bf', hair: '#1e1612', style: 'low-twist', eyes: '#6e4524', lips: '#c25a5e', mark: null, acc: ['kanzashi'], top: ['#3a3f6a', 'kimono'] }
   }
 };
@@ -857,6 +857,47 @@ G.persona = [ // how Yash comes across, read from the player's last 40 choices (
   ['warm', 'cool', { tags: { heart: 2, romance: 1 }, plus: /\b(warm|kind|gentle|caring|sweet|sincere|soft|reassur)/i, minus: /\b(cold|blunt|dry|curt|distant|aloof)/i }],
   ['bold', 'careful', { tags: { nerve: 2, heat: 1, romance: 1 }, plus: /\b(bold|brave|daring|direct|confident|flirt|cheeky|reckless)/i, minus: /\b(careful|cautious|quiet|shy|polite|safe|hesitant|patient)/i }],
   ['playful', 'earnest', { tags: { wit: 2 }, plus: /\b(teas|joke|joking|funny|playful|silly|light|cheeky|wry)/i, minus: /\b(earnest|serious|honest|plain|sincere|straight)/i }]];
+/* r2.3.8 "Scene Lab" (owner 2026-11-19): a standalone scene from the title screen, outside the story. Personalities, voices and the
+   relationships web come from the cards above; the setup declares the history. Consent, protection, stop, the reader and every other
+   safety check run exactly as in the story. Group: two women with Yash, only from "together" up (canon 19 §6, dyad first), each woman's
+   own signal on the page this scene (19 §3 items 3 and 8). Airi and Kaede are never put together in a lab group (owner may decide later). */
+G.lab = {
+  stages: {
+    spark: { name: 'Before the first kiss', hint: 'Charged, nothing physical yet. Kissing and touch can happen.', T: 2, D: 2, R: 2, X: 1, tier: 0, prot: 'none', done: [], talk: [] },
+    first: { name: 'First time', hint: 'They have kissed and touched; nothing further yet. One new thing this scene.', T: 3, D: 3, R: 2, X: 1, tier: 1, prot: 'none', done: ['kiss', 'A'], talk: [] },
+    together: { name: 'Together a while', hint: 'Lovers for weeks. Condoms are their habit.', T: 4, D: 4, R: 3, X: 1, tier: 2, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: [] },
+    deep: { name: 'Deep in it', hint: 'Months in. Toys, light ties and her frame have been talked about. Anything else still needs her own words on the page.', T: 5, D: 5, R: 4, X: 1, tier: 3, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1', 'Ctoy', 'I1', 'frame'], talk: ['Ctoy', 'I1', 'frame'] }
+  },
+  groupFrom: ['together', 'deep'],
+  openings: {
+    date: 'the end of a date, walking her back, neither wanting it to end',
+    already: 'already alone together somewhere private, the evening going slow',
+    morning: 'the morning after, in no hurry to get up',
+    rain: 'caught in sudden rain, soaked, ducking in somewhere',
+    tease: 'a running tease between them all day finally comes to a head',
+    reunion: 'seeing each other after days apart'
+  },
+  seasons: { spring: [20, 'April'], summer: [111, 'July'], autumn: [204, 'October'], winter: [295, 'January'] },
+  times: { M: [600, 'Morning'], A: [900, 'Afternoon'], E: [1170, 'Evening'], N: [1350, 'Late night'] },
+  outfits: { o1: 'Everyday', o2: 'Beach', o3: 'Yukata', o4: 'At home' },
+  noGroup: ['airi|kaede'],
+  web: { 'airi|mio': 'childhood best friends, the rift mended; the sweet one and the loud one, still bickering like sisters',
+    'airi|saki': 'sun and storm: Saki teases her as too sweet and quietly protects her; Airi sees through her armour',
+    'airi|akari': 'student and idol: Airi still half-worships her; Akari is careful and exact with her',
+    'airi|haruka': 'a student and the Principal: Airi is dazzled, Haruka amused and generous',
+    'mio|saki': 'two alphas: rivals on sight, respect earned over after-closing talk; everything becomes a contest',
+    'mio|akari': 'the bartender and her quiet Thursday regular (Mio knows who "Red Pen" is now); Akari still corrects the menu',
+    'mio|haruka': 'wary at first; trust earned; Mio does not defer to titles and Haruka likes her for it',
+    'mio|kaede': 'second-mother warmth; Kaede fed her for years and still scolds her',
+    'saki|akari': 'coach-and-scholar energy: Saki\'s directness against Akari\'s precision; unexpected affection',
+    'saki|haruka': 'the Principal funds the track club: awe, ethics and a funny kind of respect',
+    'saki|kaede': 'warily courteous: Kaede\'s calm against Saki\'s pace',
+    'akari|haruka': 'rank and collegiality: Akari is a little afraid of her, Haruka respects the work',
+    'akari|kaede': 'craft against scholarship: two precise women who notice each other',
+    'haruka|kaede': 'two women of control, careful with each other, then curious',
+    'airi|kaede': 'stepdaughter and stepmother; family' }
+};
+G.txt.lab = `SCENE LAB (a standalone scene, outside the story): the player opened this from the title screen to play one scene. Nothing here is the story. No plot, mystery, clues, quests, events, plans, money or calendar business; nobody else arrives unless the player asks for it; the women's lives outside this moment are background only. Write these people exactly as their cards make them: voice, wants, limits, how she says yes and no, how she redirects. The setup below is history both of them lived; build on it, never contradict it. Every rule above (consent shown by her, protection, stop, the gate packet, the safety rules) applies exactly as in the story. End the scene when it truly lands (@END scene).`;
 G.warnings = { from: 'tanabe', standing: 'Mr. Verma, the scholarship office asked me to check in. Your attendance and coursework flags need attention this month. Please come by the office. — Tanabe', exposure: 'Mr. Verma, a routine reminder: scholarship students may only work with a permit. If anything is unclear, please ask me before it becomes a problem. — Tanabe' };
 return G;
 })();

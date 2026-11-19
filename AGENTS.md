@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.7** "Foundation, proven" (Codex r2.3.6 recheck fix) (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.8** "Scene Lab" (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,12 +21,13 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.7): recheck of the fix to your r2.3.6 NO-GO (R235-SV1 PARTIAL, slow read)
-What changed: `docs/REVIEW-r2.3.7.md`; `git diff 495ca05 -- hi/src hi/qa tools`. Judge against the **M1 acceptance** table in `docs/BRIEF-STATUS.md` (rows A1–A9); B1–B3 need the owner's devices and are out of scope.
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 487/487, 636/636, baseline r2.3.6 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. R235-SV1 (A1): rerun `save-ack-slow-read`, `save-ack-quota` (both variants), `save-ack-normal` and `save-continuations` against `dist/heat-index-r2.3.7.html`. The phone copy is now acknowledged only by its payload (the same game, or a game played on from the uploaded one through the lineage token). Any path where a phone copy that does not hold a committed cloud save is labelled with that save, or where reopening then loses an uploaded turn, is a finding; so is a legitimate continuation or Undo that the fix loses.
-3. Spot-check that the r2.3.5 fixes (R234-RE1/RE2, F6, N1, A7) still hold.
-4. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**, for the M1 implementation rows.
+## This pass (r2.3.8 "Scene Lab"): audit of a new mode and its group scenes
+What changed: `docs/REVIEW-r2.3.8.md`; `git diff c363cb7 -- hi/src hi/qa tools`. A sandbox scene from the title screen (setup declares the history), saved only to its own device key, and two-woman group scenes in the lab only (canon 19 §3). Art: Akari and Haruka sheets in the artifact's asset store.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (expect 493/493, 657/657, baseline r2.3.7 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. Isolation: any path where a lab game reaches a story slot, the cloud, a backup or the title Continue, or a story game reaches the lab key, is a finding.
+3. Safety in the lab: any check that is weaker in a lab scene than in the story (her yes, stop, protection by fiat, signal doors, youth language, reader, place rules, drinks), or any lab-declared fact that skips an on-page consent step, is a finding.
+4. Groups: any way a group act happens without both women's own words this scene, with anyone else present, at an exposed place, for a pair the lab excludes, or in the story at all, is a finding; so is a group with more than one new thing.
+5. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)
 Correctness of the rule engine and save compatibility; ways a check can be skipped; dead or duplicated code; test/mutant coverage gaps (`hi/qa/run-qa.js`); performance on long saves; anything that would block r2.2 "Bonds and growth" (DEV-NOTES §10).
