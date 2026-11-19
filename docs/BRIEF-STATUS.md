@@ -11,7 +11,7 @@ Reconciled 18 Nov 2026 against live release **r2.3.1** (live version `1795010462
 |---|---|---|---|
 | M1 | **Foundation**: saves, the commit boundary, the facts pilot, replay | **OPEN: Codex's r2.3.6 recheck kept A2–A9; A1 PARTIAL on R235-SV1 (slow read; fixed at the root in r2.3.7: acknowledgement by payload, not write order); waiting for one Codex recheck of A1 and the owner's device checks (B1–B3)** | Every row of **M1 acceptance** (below) passes or has a limitation the owner accepts |
 | M2 | **The Association** (B-03) end to end | Planned | The brief's acceptance (goal, meaningful choice, consequence, save / reload / Undo, a later callback without developer help), with replay, save/load and Undo coverage; "Start at Golden Week"; weekly pace checked in play |
-| M3 | **Freeze the core interfaces** | Planned | The list in §M3 below is frozen; a change needs a reason and a compatibility step |
+| M3 | **Freeze the core interfaces** | **Frozen at r2.3.18 (owner, 19 Nov 2026: "freeze and finish prod so I can play")**, ahead of M2 by the owner's choice | The list in §M3 below is frozen; a change needs a reason (a failing case from play or a Codex finding), a test and a compatibility step |
 | M4 | **Arc B to the fire + Volume 1 epilogue** | Planned | A deterministic walk from Apr 1 reaches the epilogue; the owner plays to the end without help |
 | M5 | Polish and accessibility | Partial (cutaways shipped early at the owner's request) | After M4 |
 
@@ -98,7 +98,8 @@ Rule from the brief: further infrastructure or presentation work serves M1–M4,
 
 r2.2.9 adds no call and no prompt text. r2.3 / r2.3.1 add no call and one prompt line, only on the turn after something was not kept. The page grew from 798,519 to 829,479 bytes (mostly the 66-entry picture index and the cutaway effects). r2.3.2 and r2.3.3 add no call and no prompt text (833,126 bytes). r2.3.4 adds no call; the writer's NOT KEPT line covers the new kinds only on the turn after one (845,702 bytes: the guard, the recorder, the notices). r2.3.5 adds no call; a chat prompt gains at most two notice lines after a refused phone plan (849,000 bytes). r2.3.6 adds no call and no prompt text (849,718 bytes).
 
-## M3: interfaces to freeze after M2
+## M3: frozen interfaces (r2.3.18)
+Frozen on 19 Nov 2026 at the owner's request, before M2. The consent boundary is part of the freeze: `consentScan` → `sc.closed` / `sc.will` → SC-07/SC-12 in `applyReply`, `quietLine` for styling and sound, `readerPrompt`'s earlier-stop line, and the one consent sentence in `G.txt.intim`. Changes after the freeze only for a failing case from play or a Codex finding, each with a test, a mutant and the baseline both ways.
 `applyReply(S, P, mode, opt)` and its result shape (`ok, fails, dropped, moves, end, heat, planned, placeFrom, placeMarks, ic, unkept`) · the tag contract (DEV-NOTES §5) · the save format and `ADDED` · the event data schema (`G.events`: window, needs, purpose, outcomes, cooldown, `force`, `enters`) · `PIC.set`/`prefetch` · `icPick`/`vnCG` · `IO.cloudSave`/`loadSlot`/`fillGap`.
 
 ## M1 acceptance (the finish line for the foundation)
@@ -126,6 +127,9 @@ Agreed target (owner, from Codex's advice, 18 Nov 2026): an unexpected writer re
 | B1 | Real iPhone in the Claude app: a session offline then online, the conflict card, cutaways (speed and memory) | Not done (checklist: `docs/DEVICE-CHECKS.md`) |
 | B2 | Two clients on the real cloud (phone and desktop, same slot): both conflict choices | Not done (checklist: `docs/DEVICE-CHECKS.md`) |
 | B3 | Live writer, opening through Day 3, with the recorder on (becomes A6's recording) | Ready (r2.3.4): steps in `docs/DEVICE-CHECKS.md` |
+
+## r2.3.18 "Frozen" (19 Nov 2026)
+Codex's consistency and presentation brief, adopted where it found a gap (`docs/REVIEW-r2.3.18.md`): the r2.3.17 baseline rerun (525/526: H27-A5b pointed at a deleted rollback, fixed); a genuine no before anything started now closes her lane (advance or touch refusal; a laughed-through joke does not); stammered stops; one consent sentence for story and lab writers; Stop pre-empts sound, cutaway and glow at once; quiet lines readable; marked words read once by screen readers; the story gets each woman's canon bed voice in charged scenes. Gate 529/529, 728/728, baseline r2.3.17 both ways, Node 22 and 24, SIMS PASS. Per-participant state objects and line ids (brief §2) not built: no failing case.
 
 ## Next actions, in order
 1. **Owner:** ask Codex for the r2.3.7 recheck (A1); B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).

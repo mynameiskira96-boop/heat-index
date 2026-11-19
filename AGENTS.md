@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.17** "Withdrawal holds" (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.18** "Frozen" (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,11 +21,11 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.17 "Withdrawal holds"): recheck of your r2.3.16 production check (NO-GO, 10 findings)
-What changed: `docs/REVIEW-r2.3.17.md`; `git diff 008f425 -- hi/src hi/qa`. Every finding has a test built from your exact inputs (H43-1…H43-9) and a mutant per new safeguard (M732…M742).
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.3.16 PASS both ways: the gate's own configured baseline); `npm run sims` prints `SIMS PASS`.
-2. Recheck R316-C01, R316-C02, R316-C03, R316-P01, R316-V01, R314-M01, R314-C01, SL-01, R315-ACT01, R315-ACT02 with your reproduction file.
-3. Look for siblings: a withdrawal that a lead exception, a preposition or a missing tag can still hide; a stop on a quiet turn that later acts can still lean on (`sc.closed`, `readerPrompt`); ordinary touch read as an act; a group signal that is not a yes to the group; novelty kept by a dropped act; styling that disagrees with `quietLine`.
+## This pass (r2.3.18 "Frozen"): recheck after your consistency and presentation brief
+What changed: `docs/REVIEW-r2.3.18.md`; `git diff 7863b67 -- hi/src hi/qa`. The core interfaces are now frozen (`docs/BRIEF-STATUS.md` §M3), so this pass decides whether the freeze holds.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.3.17 PASS both ways); `npm run sims` prints `SIMS PASS`. Note: the r2.3.17 snapshot's H27-A5b pointed at a deleted rollback (fixed here).
+2. Check the new paths: a refusal before anything started (H44-1: an advance by a [Heat]/[Romance] choice, or "don't touch me"; a laughed-through joke closes nothing), stammered stops (H44-2), Stop pre-empting sound, cutaway and glow before the reply (H44-3), the one consent sentence in both writers.
+3. Look for siblings: a genuine no before the first act that still leaves an act possible later in the scene; a joke exemption that hides a real refusal; a cue or picture that can outlive a Stop, a pause or backgrounding.
 4. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)

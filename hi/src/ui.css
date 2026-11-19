@@ -732,7 +732,7 @@ svg.i.dn{transform:rotate(-90deg)}
 .vn.choosing .vdock{min-height:48px;margin-bottom:calc(6px + env(safe-area-inset-bottom))}/* r2.0.11 script lines: speech, a short action above it, Yash's thought, narration */
 .vact{font-family:var(--sans);font-size:.8rem;font-style:italic;line-height:1.3;color:rgba(244,236,239,.6);margin:1px 0 3px}
 .vbox.said .vtext{color:#fff}
-.vtext em{color:rgba(244,236,239,.64);font-size:.94em}
+.vtext em{color:rgba(244,236,239,.8)}
 .vbox.thought .vtext{font-style:italic;color:#d4c8f2}
 .vbox.thought .vtext::before{content:"( "}.vbox.thought .vtext::after{content:" )"}
 .vbox.narr .vtext{color:rgba(244,236,239,.82);font-weight:400}
@@ -1143,8 +1143,8 @@ body.nomotion .vcg *{animation:none!important}
 .k1 i,.k2 i{font-style:normal;display:inline-block}
 .k1 i{animation:kcry .55s cubic-bezier(.3,1.6,.5,1) calc(var(--i) * .03s) both,kshiver .16s linear .6s 3}
 .k2{font-style:italic;letter-spacing:.03em}
-.k2 i{animation:kwave 1.8s ease-in-out calc(var(--i) * .09s) infinite}
-.k3{font-size:.86em;font-style:italic;letter-spacing:.05em;opacity:.7}
+.k2 i{animation:kwave 1.8s ease-in-out calc(var(--i) * .09s) 2}
+.k3{font-style:italic;letter-spacing:.04em}
 @keyframes kcry{from{transform:scale(.6) translateY(.2em);opacity:0}to{transform:none;opacity:1}}
 @keyframes kshiver{25%{transform:translate(.04em,-.03em)}75%{transform:translate(-.04em,.03em)}}
 @keyframes kwave{0%,100%{transform:none}50%{transform:translateY(-.16em)}}
@@ -1175,11 +1175,14 @@ body.nomotion :is(.k i,.vbox[data-h],.vbox.pk .vname,.vn.jolt .vstage),.vn.rm .k
 @keyframes vbreath{50%{transform:scale(1.008,1.012)}}
 /* r2.3.16 voice on every spoken line: sounds, bed words, a whisper, an exclamation, her mood */
 .k.ks{font-style:italic;font-weight:600;color:color-mix(in srgb,var(--c,#f9a) 60%,#fff);letter-spacing:.03em}
-.vbox.wh .vtext{font-size:.93em;font-style:italic;opacity:.84;letter-spacing:.03em}
+.vbox.wh .vtext{font-style:italic;letter-spacing:.02em}
 .vbox.ex .vtext{font-weight:600}
 .vbox[data-mood=tease] .vtext{font-style:italic}
 .vbox[data-mood=want] .vtext,.vbox[data-mood=afterglow] .vtext{text-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
-.vbox[data-mood=shy] .vtext,.vbox[data-mood=flustered] .vtext{opacity:.92;letter-spacing:.01em}
-.vbox[data-mood=surprised] .vtext,.vbox[data-mood=excited] .vtext,.vbox[data-mood=laugh] .vtext{font-size:1.04em}
-.vbox[data-mood=sad] .vtext,.vbox[data-mood=hurt] .vtext,.vbox[data-mood=crying] .vtext{opacity:.84}
+.vbox[data-mood=shy] .vtext,.vbox[data-mood=flustered] .vtext{letter-spacing:.01em}
+.vbox[data-mood=surprised] .vtext,.vbox[data-mood=excited] .vtext,.vbox[data-mood=laugh] .vtext{font-weight:600}
+.vbox[data-mood=sad] .vtext,.vbox[data-mood=hurt] .vtext,.vbox[data-mood=crying] .vtext{font-style:italic}
 .prose .dl[data-m=tease] .q{font-style:italic}
+
+/* r2.3.18 (brief §4–5): quiet lines keep full size and contrast; a drawn-out word waves twice, not forever; screen readers hear marked words once */
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
