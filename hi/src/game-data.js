@@ -859,8 +859,9 @@ G.persona = [ // how Yash comes across, read from the player's last 40 choices (
   ['playful', 'earnest', { tags: { wit: 2 }, plus: /\b(teas|joke|joking|funny|playful|silly|light|cheeky|wry)/i, minus: /\b(earnest|serious|honest|plain|sincere|straight)/i }]];
 /* r2.3.8 "Scene Lab" (owner 2026-11-19): a standalone scene from the title screen, outside the story. Personalities, voices and the
    relationships web come from the cards above; the setup declares the history. Consent, protection, stop, the reader and every other
-   safety check run exactly as in the story. Group: two women with Yash, only from "together" up (canon 19 §6, dyad first), each woman's
-   own signal on the page this scene (19 §3 items 3 and 8). Airi and Kaede are never put together in a lab group (owner may decide later). */
+   safety check run exactly as in the story. Groups: any mix of up to four of the six with Yash (owner 2026-11-19: "a female or a
+   combination of them"); 19 §3's state items are declared by the setup, its on-page items (each woman's own words this scene, nobody else
+   there, a private place) are checked every turn. */
 G.lab = {
   stages: {
     spark: { name: 'Before the first kiss', hint: 'Charged, nothing physical yet. Kissing and touch can happen.', T: 2, D: 2, R: 2, X: 1, tier: 0, prot: 'none', done: [], talk: [] },
@@ -868,19 +869,29 @@ G.lab = {
     together: { name: 'Together a while', hint: 'Lovers for weeks. Condoms are their habit.', T: 4, D: 4, R: 3, X: 1, tier: 2, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: [] },
     deep: { name: 'Deep in it', hint: 'Months in. Toys, light ties and her frame have been talked about. Anything else still needs her own words on the page.', T: 5, D: 5, R: 4, X: 1, tier: 3, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1', 'Ctoy', 'I1', 'frame'], talk: ['Ctoy', 'I1', 'frame'] }
   },
-  groupFrom: ['together', 'deep'],
+  groupFrom: ['first', 'together', 'deep'],
   openings: {
     date: 'the end of a date, walking her back, neither wanting it to end',
     already: 'already alone together somewhere private, the evening going slow',
     morning: 'the morning after, in no hurry to get up',
     rain: 'caught in sudden rain, soaked, ducking in somewhere',
     tease: 'a running tease between them all day finally comes to a head',
-    reunion: 'seeing each other after days apart'
+    reunion: 'seeing each other after days apart',
+    invited: 'they asked Yash over, and from the way they look at him and at each other they already talked about tonight',
+    dare: 'a dare at the end of a long night has everyone looking at Yash',
+    bath: 'a bath or a hot shower that was never going to stay innocent'
   },
   seasons: { spring: [20, 'April'], summer: [111, 'July'], autumn: [204, 'October'], winter: [295, 'January'] },
   times: { M: [600, 'Morning'], A: [900, 'Afternoon'], E: [1170, 'Evening'], N: [1350, 'Late night'] },
   outfits: { o1: 'Everyday', o2: 'Beach', o3: 'Yukata', o4: 'At home' },
-  noGroup: ['airi|kaede'],
+  knowsWhen: [[['mio', 'akari'], 'K-MIO-REDPEN']], /* together in the lab, Mio knows who "Red Pen" is */
+  voice: { /* canon 12–17 §6 condensed: lexicon, filth signature, aftermath (only in intimate lab turns) */
+    airi: '"pussy", "tits", "cum inside me" whispered like a revised sentence; oppai, chinchin (giggle first, plain later), manko (a whisper that shocks her), iku, motto, kimochii, daisuki; "Yash-kun" climbs through the scene. A literary register shattering into one-syllable urgency; shy first, then asks for worse in her own words. Breasts very sensitive. Afterwards: long cuddle, water or snacks, wants it to have meant something (shown, never said).',
+    mio: 'bar and kitchen profanity; chinko, manko, kuso, baka, iku; food-critic verdicts on him (overcooked, rare, well-done); tits, rack, dick, load, wet, dripping, greedy cunt. Orders first, then melts when he turns it; keeps score aloud, volume is a contest; holds back "please" until out-argued; praise is what breaks her. Afterwards: stalks off, comes back with something hot ("eat"), falls asleep mid-insult.',
+    saki: 'track slang and clipped orders; kuso, yabai, mō dame, motto tsuyoku; dick, tits, ass, pussy, wet; "go", "faster", "pin me", "again", "mine"; counts aloud at most once, as a dare. Starts it and wants to be overpowered; laughs mid-filth; turns her own peak into a race; breaks when pinned and called mine. Afterwards: massage both ways, water, unexpectedly clingy and soft.',
+    akari: 'exact nouns first (clit, labia, nipples, cock; "cunt" like a clinical noun), short crude ones as her syntax fails (wet, fuck, come, fill me); onegai shimasu, sensei, dame desu; swears rarely, so every "fuck" lands; at most one academic line per scene. She directs; graded aloud; breaks at "please, professor". Afterwards: softer, quiet talk, being held.',
+    haruka: 'British filth: arse, cunt, cock, bollocks, knickers, shag, bloody, fanny, spunk, sodding; "on your knees", "show me"; "darling" only in private; never "please" until it breaks her. Commands in full sentences, pronouncements as praise; vulnerability leaks through repetition; breaks when made to wait or when the title comes off. Afterwards: dishevelled, affectionate, praise like a pronouncement.',
+    kaede: 'ara, goyukkuri, itte goran (say it), watashi no (mine), yoku dekita; clinical nouns murmured like margin notes (nipples, cock, cunt, slick); low commands ("open", "hold", "show me", "whose"). Slow, ritual, artful; quiet exact instruction; plain and unsteady when known by name and asked. Afterwards: tea, a blanket, being held; she sketches him asleep. Rope stays locked in the game.' },
   web: { 'airi|mio': 'childhood best friends, the rift mended; the sweet one and the loud one, still bickering like sisters',
     'airi|saki': 'sun and storm: Saki teases her as too sweet and quietly protects her; Airi sees through her armour',
     'airi|akari': 'student and idol: Airi still half-worships her; Akari is careful and exact with her',
@@ -895,8 +906,10 @@ G.lab = {
     'akari|haruka': 'rank and collegiality: Akari is a little afraid of her, Haruka respects the work',
     'akari|kaede': 'craft against scholarship: two precise women who notice each other',
     'haruka|kaede': 'two women of control, careful with each other, then curious',
-    'airi|kaede': 'stepdaughter and stepmother; family' }
+    'airi|kaede': 'stepdaughter and stepmother, no blood: Kaede raised her and sees everything; anything between the two of them happens only if both choose it on the page, and Kaede\'s frame never runs with Airi in the room' }
 };
+G.frameApart = [['kaede', 'airi']]; /* canon 17 LAW: Kaede's frame never runs with Airi in the room */
+G.txt.labGroup = `GROUP ({N} women with Yash). It becomes a group only when EACH woman says she wants it in her own words on the page (@DOOR <id> signal J "her words", one line per woman). When the opening or the player's choice makes it plain, let them say it early and in voice (a dare, an order, a laugh, a hand pulling someone in), not as a permission speech; one woman may want to watch first or wait, and that is fine. Until every one of them has said it, nothing beyond a kiss happens while another woman is in the room. Once they have: one POV (Yash); keep the room readable, who is where and touching whom, by name; each woman keeps her own voice, pace, wants and peak; they talk to and touch each other, not only him (rivalry, teasing, tenderness, commentary); no attention by quota; anyone can step out at any moment with no comment and no cost. Group menus are about whose lead to follow: follow one woman's lead, follow another's, invite two of them to each other, step back and watch, change the room, plus Linger and Slow down.`;
 G.txt.lab = `SCENE LAB (a standalone scene, outside the story): the player opened this from the title screen to play one scene. Nothing here is the story. No plot, mystery, clues, quests, events, plans, money or calendar business; nobody else arrives unless the player asks for it; the women's lives outside this moment are background only. Write these people exactly as their cards make them: voice, wants, limits, how she says yes and no, how she redirects. The setup below is history both of them lived; build on it, never contradict it. Every rule above (consent shown by her, protection, stop, the gate packet, the safety rules) applies exactly as in the story. End the scene when it truly lands (@END scene).`;
 G.warnings = { from: 'tanabe', standing: 'Mr. Verma, the scholarship office asked me to check in. Your attendance and coursework flags need attention this month. Please come by the office. — Tanabe', exposure: 'Mr. Verma, a routine reminder: scholarship students may only work with a permit. If anything is unclear, please ask me before it becomes a problem. — Tanabe' };
 return G;

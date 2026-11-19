@@ -197,15 +197,15 @@ async function start(slot, set) {
 }
 async function cont(slot) { newEpoch(); const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); REC.attach(S); render(); resume(); }
 /* ---------- r2.3.8 "Scene Lab" ---------- */
-function labDefaults() { let o = null; try { o = JSON.parse(localStorage.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'together', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', card: null, outfit: null }, o || {}); }
+function labDefaults() { let o = null; try { o = JSON.parse(localStorage.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'deep', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', card: null, outfit: null }, o || {}); }
 function labSetup(o0) {
   screen('setup'); const app = $('#app'); const L = GAME.lab; const o = o0 || labDefaults();
   const draw = () => { app.innerHTML = ''; const places = E.labPlaces(o.women); if (!places.includes(o.place)) o.place = places[0]; const why = E.labWhy(o);
-    const seg = (label, key, opts, hint, multi) => h('div', { class: 'choicebox' }, h('h3', {}, label), h('div', { class: 'seg wrap', role: 'group', 'aria-label': label }, opts.map(([v, t, off]) => h('button', { 'aria-pressed': (multi ? o[key].includes(v) : o[key] === v) ? 'true' : 'false', disabled: off ? true : null, title: off || null, onclick: () => { if (multi) { o[key] = o[key].includes(v) ? o[key].filter((x) => x !== v) : o[key].concat(v).slice(-2); if (!o[key].length) o[key] = [v]; } else o[key] = v; draw(); } }, t))), hint ? h('p', { class: 'hint' }, hint) : null);
-    const pair = o.women.length === 2;
+    const seg = (label, key, opts, hint, multi) => h('div', { class: 'choicebox' }, h('h3', {}, label), h('div', { class: 'seg wrap', role: 'group', 'aria-label': label }, opts.map(([v, t, off]) => h('button', { 'aria-pressed': (multi ? o[key].includes(v) : o[key] === v) ? 'true' : 'false', disabled: off ? true : null, title: off || null, onclick: () => { if (multi) { o[key] = o[key].includes(v) ? o[key].filter((x) => x !== v) : o[key].concat(v).slice(-4); if (!o[key].length) o[key] = [v]; } else o[key] = v; draw(); } }, t))), hint ? h('p', { class: 'hint' }, hint) : null);
+    const pair = o.women.length > 1;
     app.append(h('section', { class: 'setup lab' }, h('h1', { class: 'mark', style: 'font-size:2.4rem' }, 'Scene Lab'), h('p', { class: 'tagline' }, 'One scene, outside the story. Their personalities and how they get on stay true; the history is what you pick here.'),
-      seg('Who (one, or two together)', 'women', GAME.romance.map((id) => [id, nameOf(id)]), pair ? 'Two women: it becomes a group scene only if each of them says so in her own words.' : null, true),
-      seg('Where they stand with Yash', 'stage', Object.entries(L.stages).map(([k, v]) => [k, v.name, pair && !L.groupFrom.includes(k) ? 'With two women, each needs to be together with Yash a while first' : null]), L.stages[o.stage].hint),
+      seg('Who (tap one, or up to four together)', 'women', GAME.romance.map((id) => [id, nameOf(id)]), pair ? 'Together: it turns into a group as soon as each of them says she wants it, in her own words.' : null, true),
+      seg('Where they stand with Yash', 'stage', Object.entries(L.stages).map(([k, v]) => [k, v.name, pair && !L.groupFrom.includes(k) ? 'With more than one woman, pick First time or later' : null]), L.stages[o.stage].hint),
       seg('Where', 'place', places.map((c) => [c, GAME.places[c].name])),
       seg('When', 'time', Object.entries(L.times).map(([k, v]) => [k, v[1]])),
       seg('Season', 'season', Object.entries(L.seasons).map(([k, v]) => [k, v[1]])),
@@ -215,8 +215,8 @@ function labSetup(o0) {
       why ? h('p', { class: 'note warn' }, why) : null,
       h('div', { class: 'row' }, h('button', { onclick: title }, 'Back'), h('button', { onclick: () => { labRandom(o); draw(); } }, ic('spark'), 'Surprise me'), h('button', { class: 'primary', style: 'flex:1', disabled: why ? true : null, onclick: () => labStart(o) }, ic('play'), 'Start the scene')))); };
   draw(); }
-function labRandom(o) { const L = GAME.lab, pick = (a) => a[Math.floor(Math.random() * a.length)]; const two = Math.random() < 0.3; o.women = [pick(GAME.romance)]; if (two) { const b = pick(GAME.romance.filter((x) => x !== o.women[0])); if (!L.noGroup.includes([o.women[0], b].sort().join('|')) && !L.noGroup.includes([b, o.women[0]].join('|'))) o.women.push(b); }
-  o.stage = o.women.length === 2 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.card = null; o.outfit = null; }
+function labRandom(o) { const L = GAME.lab, pick = (a) => a[Math.floor(Math.random() * a.length)]; const n = Math.random() < 0.55 ? 1 : Math.random() < 0.7 ? 2 : 3; o.women = GAME.romance.slice().sort(() => Math.random() - 0.5).slice(0, n);
+  o.stage = o.women.length > 1 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.card = null; o.outfit = null; }
 async function labStart(o) {
   if (E.labWhy(o)) return; try { localStorage.setItem('hi:lab:last', JSON.stringify(o)); } catch (e) {}
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
