@@ -1857,7 +1857,7 @@ t('H32-A7b a plan kept through the screen: Undo, a reload and the scene end; rec
 t('H27-A5c a plan by text that the game refused is said in the thread; an agreed one is kept and says nothing', async (W) => { await W.IO.init(); const S = stateWith(W.E); S.clock.min = 900; W.UI.S = S; W.UI.render(); W.E.chatThread(S, 'airi').m.push({ d: 14, min: 890, f: 'yash', t: 'Library tomorrow evening?' });
   await W.UI.chatReply('airi', 'reply'); await settle(W); const th = W.E.chatThread(S, 'airi'); ok(th.m.some((x) => x.f === 'sys' && /^Not kept: the plan with Airi/.test(x.t)) && !S.plans.length, 'said in the thread: ' + JSON.stringify(th.m.slice(-2))); },
   { script: [{ text: '<< airi: Hmm, maybe.\n===\n@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."' }] });
-t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.10.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.10 missing');
+t('H27-A5b the new notices live in log[].unx: the rollback release reads such a save and builds its next prompt (no crash); this release tells the writer both kinds', async (W) => { const old = path.join(__dirname, '..', 'releases', 'heat-index-r2.3.11.html'); if (!fs.existsSync(old)) throw new QAFail('rollback r2.3.11 missing');
   const S = stateWith(W.E); S.log.push({ n: 0, d: 14, kind: 'scene', prose: 'You pay for dinner.', unx: [{ k: 'spend', yen: 900, have: 100, why: 'Yash has ¥100' }], unk: [{ k: 'num', w: 'airi', why: 'the page did not show a clear swap', q: 'x' }] });
   ok(/¥900 payment/.test(W.E.unkeptLine(S)) && /Airi's number/.test(W.E.unkeptLine(S)), 'both kinds told: ' + W.E.unkeptLine(S));
   const O = await makeWin(fs.readFileSync(old, 'utf8')); try { const T = O.E.load(JSON.parse(JSON.stringify(S))); let err = null, p = null; try { p = O.E.buildPrompt(T, 'scene', { choice: 'Wait' }).prompt; } catch (e) { err = e.message; } ok(!err && p && /Airi's number/.test(p) && /¥900 payment/.test(p), 'the rollback builds its prompt and tells both kinds: ' + err); } finally { O.w.close(); } });
@@ -1963,7 +1963,32 @@ t('H37-SL01 a group signal must be a yes to the group: a quoted refusal, a quest
   { const S = G0(); fails(E, S, R('{mio} "Do you want all of us?"\n{saki} "All of us?"', ['@DOOR mio signal J "Do you want all of us?"', '@DOOR saki signal J "All of us?"'])); ok(!E.groupSignals(S), 'questions are not a yes'); }
   { const S = G0(); for (const w of ['mio', 'saki']) S.doors[w] = { J: { kind: 'signal', scene: S.scene.n, turn: 0, quote: 'yes all of us' } }; ok(!E.groupSignals(S), 'a saved signal from before the check does not count'); }
   { const S = G0(); fails(E, S, R(GSIG.join('\n'), GSIGT)); ok(E.groupSignals(S) && /Saki: "Yes. All three of us."/.test(E.readerPrompt(S, 'x')), 'a real yes from each opens it, and the reader sees the words'); } });
+/* ---------- r2.3.11b: the owner's lab refusals ("unknown family undress", a stop nobody said), the lab prompt, faces and close-ups ---------- */
+t('H38-1 the writer\'s plain word for an act ("undress") or swapped arguments read as the family code; an unknown word still fails; the gate packet shows each code', ({ E }) => { E_ = E;
+  const T = (act) => fails(E, LABD(), R('{airi:want} "Yes. Take it off." You pull her top over her head; her breasts are bare.', ['@HEAT 2', '@WILL airi yes "Yes. Take it off."', act]));
+  { const r = T('@ACT yash,airi undress'); ok(r.ok, 'undress = A: ' + JSON.stringify(r.fails)); }
+  { const r = T('@ACT yash,airi undress A'); ok(r.ok, 'swapped: ' + JSON.stringify(r.fails)); }
+  { const r = T('@ACT yash,airi cuddlepuddle'); ok(!r.ok && r.fails.some((f) => /unknown family|undeclared act A/.test(f)), 'an unknown word: ' + JSON.stringify(r.fails)); }
+  ok(/A = core, foreplay, undressing/.test(E.gatePacket(LABD())), 'codes in the gate packet'); });
+t('H38-2 a stutter ("Don\'t— don\'t look at me like that") is judged by the restart; "Don\'t. Don\'t touch me." is a stop', ({ E }) => { E_ = E;
+  const K = ['@HEAT 1', '@WILL airi yes "Yes. Kiss me."', '@ACT yash,airi kiss kiss'];
+  { const r = fails(E, LABD(), R('{airi:flustered} "Don\'t— don\'t look at me like that. Yes. Kiss me."\nShe pulls you down and kisses you.', K)); ok(r.ok, 'stutter: ' + JSON.stringify(r.fails)); }
+  { const r = fails(E, LABD(), R('{airi:upset} "Don\'t. Don\'t touch me."', K)); ok(!r.ok && r.fails.some((f) => /SC-07 she said stop/.test(f)), 'a real stop: ' + JSON.stringify(r.fails)); }
+  { const r = fails(E, LABD(), R('{airi:upset} "Stop— stop touching me."', K)); ok(!r.ok && r.fails.some((f) => /SC-07 she said stop/.test(f)), 'a stuttered real stop: ' + JSON.stringify(r.fails)); } });
+t('H38-3 the lab prompt carries who they are, not the story: no plot threads, family, purse, phone or seeded firsts; the story prompt keeps them', ({ E }) => { E_ = E;
+  const p = E.buildPrompt(LABD(), 'scene', { choice: 'begin the scene' }).prompt;
+  for (const re of [/rift/i, /Verma Parivaar/, /Firsts \(never contradict\)/, /^PHONE:/m, /purse ¥/, /^PEOPLE/m, /Nearby place codes/, /MEXT/]) ok(!re.test(p), 'lab prompt has ' + re);
+  ok(/writer's mind and a private notebook/.test(p), 'her lab card');
+  const st = E.buildPrompt(stateWith(E), 'scene', { choice: 'x' }).prompt; ok(/Verma Parivaar/.test(st) && /rift/i.test(st), 'the story keeps its cards'); });
+t('H38-4 on stage, the face square shows the face of the pose she stands in (flustered → shy, surprised → excited, crying → sad); the close-up beat covers the sprites', ({ E, w }) => { E_ = E;
+  const S = LABD(); ok(E.faceMood(S, 'airi', 'flustered') === 'shy' && E.faceMood(S, 'airi', 'surprised') === 'excited' && E.faceMood(S, 'airi', 'crying') === 'sad' && E.faceMood(S, 'airi', 'tease') === 'tease', 'pose faces');
+  ok(E.faceMood(S, 'haruka', 'flustered') === 'flustered', 'no poses: her own close-up face');
+  ok(/\.vclose\{[^}]*z-index:3/.test(w.document.querySelector('style').textContent), 'the close-up beat sits above the sprites'); });
 const MUT = [
+  ["M692 a stuttered real stop is missed", "|stop touching me|take your hands off( me)?|hands off( me)?)$/", ")$/", "H38-2"],
+  ["M693 the lab prompt carries the story cards", "if (S.lab && G.lab.who[id]) {", "if (false) {", "H38-3"],
+  ["M694 the face square ignores the pose", "return sp && sp.kind === 'pose' ? (POSE_FACE[sp.mood] || sp.mood) : mood; }", "return mood; }", "H38-4"],
+  ["M695 the close-up beat sits under the sprites", ".vclose{position:absolute;inset:0;z-index:3;", ".vclose{position:absolute;inset:0;", "H38-4"],
   ["M684 a body sign is never a stop", "|| body(G.lex.refuseBody);", ";", "H37-C1"],
   ["M685 the card does not quote what read as a stop", "no act${consent[w].why ? ' (\"' + consent[w].why + '\")' : ''}", "no act", "H37-C1"],
   ["M686 a first is inferred for the writer", "(doneFam(S, ws1[0], f) || sc.acts.includes(f)) && !acts", "!acts", "H37-C2"],
@@ -2151,7 +2176,7 @@ const MUT = [
   ["M457 an evening scene ends the day", "if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true;", "if (S.scene.kind === 'scene' && (sl === 'N' || sl === 'E')) S.scene.lastOfDay = true;", "H14-D1"],
   ["M458 an early END day ends the day", "end = 'scene'; dropped.push('END day before night');", "dropped.push('END day before night');", "H14-D1"],
   ["M459 events open at dawn", "S.clock.min = ev.at; S.scene.startMin = ev.at;", "", "H14-E1"],
-  ["M460 the writer is not told today so far", "if (kind === 'scene' || kind === 'hub') { const cs = continuitySection(S, kind, action); if (cs) sec.push(cs); }", "", "H14-C1"],
+  ["M460 the writer is not told today so far", "if (kind === 'scene' || kind === 'hub') { const cs = continuitySection(S, kind, action); if (cs) sec.push(S.lab ?", "if (false) { const cs = continuitySection(S, kind, action); if (cs) sec.push(S.lab ?", "H14-C1"],
   ["M461 rain all day long", "return rr(S, 'wxh|' + day + '|' + b) < 0.55; }", "return true; }", "H14-W1"],
   ["M462 the rain loop over the people", ".vvid{z-index:0;opacity:.7}", ".vvid{z-index:1;opacity:.7}", "H14-W1"],
   ["M463 the picture changes for the whole turn", "if (e.pl) for (const q of out)", "if (false) for (const q of out)", "H14-UI1"],
@@ -2572,7 +2597,7 @@ const MUT = [
   ['M106 choose several in intimate turns', "const multi = (kind === 'fork' || kind === 'beat') && !intimate && list.length >= 2;", "const multi = (kind === 'fork' || kind === 'beat') && list.length >= 2;"],
   ['M107 KNOW thread without presence', "if (/^thread:/.test(key) && mode !== 'interlude') {", "if (false) {"],
   ['M108 woman chat gets global chronicle', "const told = textsFor(S, 7)", "sec.push('Recent days: ' + S.chronicle.slice(-3).map((x) => x.line).join(' ')); const told = textsFor(S, 7)"],
-  ['M94 canon people facts dropped from the prompt', "  if (kind !== 'interlude') sec.push(peopleSection(S, sc.here));", ''],
+  ['M94 canon people facts dropped from the prompt', "  if (kind !== 'interlude' && !S.lab) sec.push(peopleSection(S, sc.here));", ''],
   ['M50 PROT unverified', "if (!q || !said.includes(norm(q).slice(0, 30))) { dropped.push('PROT unverified'); continue; }", ''],
   ['M115 minor: charged moods', "if (chatCap == null && minorNear(S) && CHARGED.includes(mood)) return mood === 'tease' || mood === 'flustered' ? 'happy' : 'neutral';", ''],
   ['M116 minor: outfit', "function outfitOf(S, id) { const sc = S.scene; if (minorNear(S) || (G.places[sc.place] || {}).noIntimate) return 'o1';", "function outfitOf(S, id) { const sc = S.scene; if ((G.places[sc.place] || {}).noIntimate) return 'o1';"],
@@ -2617,7 +2642,7 @@ const MUT = [
   ['M144 no held close near a child', "if (near && prev === 'close' && ['flustered', 'shy', 'tease'].includes(mood)) return 'close';", "if (prev === 'close' && ['flustered', 'shy', 'tease'].includes(mood)) return 'close';"],
   ['M145 face icons checked', "else for (const n of A.face || []) if (!A.close.includes(n)) errs.push('face icon without its close-up ' + id + '-f' + n);", ''],
   ['M146 VN pages long text', 'if (p.length <= 300) return [p];', 'return [p];'],
-  ['M147 VN face is the small icon', "const f = E.faceFor(S, id, mood); if (f) { const im", "const f = E.closeFor(S, id, mood); if (f) { const im"],
+  ['M147 VN face is the small icon', "const f = E.faceFor(S, id, E.faceMood(S, id, mood));", "const f = E.closeFor(S, id, E.faceMood(S, id, mood));"],
   ['M148 never a child or hidden figure', "c.role !== 'minor' && c.role !== 'antagonist' && !c.knownAs && ['ally', 'npc'].includes(c.role) && ageOn(id, 1) >= 18", 'true'],
   ['M149 side cast everyday outfit only', "if (A && A.outfits && !G.romance.includes(id) && Object.keys(A.outfits).some((o) => o !== 'o1' || id === 'yash' || G.kin[id])) errs.push('poses beyond the everyday outfit ' + id);", ''],
   ['M155 side cast never charged', "MOODS.includes(mood) && mood !== 'want' && mood !== 'afterglow' ? mood : 'neutral'", "MOODS.includes(mood) ? mood : 'neutral'"],
