@@ -131,6 +131,9 @@ Agreed target (owner, from Codex's advice, 18 Nov 2026): an unexpected writer re
 ## r2.3.18 "Frozen" (19 Nov 2026)
 Codex's consistency and presentation brief, adopted where it found a gap (`docs/REVIEW-r2.3.18.md`): the r2.3.17 baseline rerun (525/526: H27-A5b pointed at a deleted rollback, fixed); a genuine no before anything started now closes her lane (advance or touch refusal; a laughed-through joke does not); stammered stops; one consent sentence for story and lab writers; Stop pre-empts sound, cutaway and glow at once; quiet lines readable; marked words read once by screen readers; the story gets each woman's canon bed voice in charged scenes. Gate 529/529, 728/728, baseline r2.3.17 both ways, Node 22 and 24, SIMS PASS. Per-participant state objects and line ids (brief §2) not built: no failing case.
 
+## r2.3.19 "Set up, not re-proved" (20 Nov 2026)
+A failing case from play reopened the frozen consent boundary for the lab group only (`docs/REVIEW-r2.3.19.md`): the lab setup is the group agreement; each woman's own yes per act, her stop and her refusal of the group still close it; one bystander rule; the reader asks about anyone unwilling; lab-only prompt tags. Gate 531/531, 729/729, baseline r2.3.18 both ways, Node 22 and 24, SIMS PASS. Frozen again at r2.3.19.
+
 ## Next actions, in order
 1. **Owner:** ask Codex for the r2.3.7 recheck (A1); B3 (record Days 1–3 and send the file), B1, B2 (`docs/DEVICE-CHECKS.md`).
 2. **Claude:** replay the owner's recording as the opening's permanent check (it replaces H28's scripted writer); fix only what it or B1/B2 show.

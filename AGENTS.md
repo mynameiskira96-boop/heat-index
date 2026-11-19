@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.18** "Frozen" (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.19** "Set up, not re-proved" (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,11 +21,11 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.18 "Frozen"): recheck after your consistency and presentation brief
-What changed: `docs/REVIEW-r2.3.18.md`; `git diff 7863b67 -- hi/src hi/qa`. The core interfaces are now frozen (`docs/BRIEF-STATUS.md` §M3), so this pass decides whether the freeze holds.
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.3.17 PASS both ways); `npm run sims` prints `SIMS PASS`. Note: the r2.3.17 snapshot's H27-A5b pointed at a deleted rollback (fixed here).
-2. Check the new paths: a refusal before anything started (H44-1: an advance by a [Heat]/[Romance] choice, or "don't touch me"; a laughed-through joke closes nothing), stammered stops (H44-2), Stop pre-empting sound, cutaway and glow before the reply (H44-3), the one consent sentence in both writers.
-3. Look for siblings: a genuine no before the first act that still leaves an act possible later in the scene; a joke exemption that hides a real refusal; a cue or picture that can outlive a Stop, a pause or backgrounding.
+## This pass (r2.3.19 "Set up, not re-proved"): the Scene Lab group, after the owner's Airi + Mio rejections
+What changed: `docs/REVIEW-r2.3.19.md`; `git diff d014d31 -- hi/src hi/qa`. A change to the frozen core, made for a failing case from play.
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.3.18 PASS both ways); `npm run sims` prints `SIMS PASS`.
+2. The lab setup is now the group's agreement (`groupSignals` = `groupOpen`); each woman's own yes per act (SC-12), her stop and her refusal of the group (`G.lex.groupOut`) still close it. Check H45-1, H45-2 and the rewritten H35-G1/G2, H37-SL01, H41-2, H43-7, H43-8.
+3. Look for: any path where a woman who has not shown her own yes is drawn into a group act (the untagged-act repair in particular); an unwilling woman left in the room while the others go on; the story ever opening a group; lab-only text or tags leaking into the story prompt, or story tags the lab parser still needs.
 4. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)
