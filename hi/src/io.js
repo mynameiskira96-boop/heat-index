@@ -19,6 +19,7 @@ function trailGet() { try { return JSON.parse(localStorage.getItem(TRAIL_K) || '
 function trailSave(a) { try { while (a.length > TRAIL_N) a.shift(); if (lsUsage() > 3.4e6) { a.splice(0, Math.max(0, a.length - 2)); } localStorage.setItem(TRAIL_K, JSON.stringify(a)); } catch (e) { try { localStorage.removeItem(TRAIL_K); } catch (e2) {} } }
 function trailPush(ent) { if (!trailOn) return; const a = trailGet(); a.push(ent); trailSave(a); }
 function trailNote(o) { if (!trailOn) return; const a = trailGet(); const l = a[a.length - 1]; if (!l || l.outcome) return; Object.assign(l, o); trailSave(a); }
+function trailMedia(o) { if (!trailOn) return; const a = trailGet(); const l = [...a].reverse().find((x) => x.kind === 'scene'); if (!l) return; l.media = Object.assign(l.media || {}, o); const ks = Object.keys(l.media); if (ks.length > 12) delete l.media[ks[0]]; trailSave(a); } /* r2.3.20: what the page showed for the newest scene call (cutaway requested/shown), bounded, device only */
 function setTrail(on) { trailOn = !!on; try { if (on) localStorage.setItem('hi:trail:on', '1'); else { localStorage.removeItem('hi:trail:on'); localStorage.removeItem(TRAIL_K); } } catch (e) {} }
 /* ---- device copy ---- */
 /* r2.2.4 (A-24, ST-6/PERF-4): the device copy holds the state, the last 150 pages and the undo points as differences (small at any length of game).
@@ -149,5 +150,5 @@ async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
