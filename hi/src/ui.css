@@ -1173,3 +1173,13 @@ body.nomotion :is(.k i,.vbox[data-h],.vbox.pk .vname,.vn.jolt .vstage),.vn.rm .k
 .vn[data-h] .vbob:not(.walk0):not(.walk1){animation:vbreath 3s ease-in-out infinite;transform-origin:50% 100%}
 .vn[data-h="3"] .vbob:not(.walk0):not(.walk1){animation-duration:1.8s}
 @keyframes vbreath{50%{transform:scale(1.008,1.012)}}
+/* r2.3.16 voice on every spoken line: sounds, bed words, a whisper, an exclamation, her mood */
+.k.ks{font-style:italic;font-weight:600;color:color-mix(in srgb,var(--c,#f9a) 60%,#fff);letter-spacing:.03em}
+.vbox.wh .vtext{font-size:.93em;font-style:italic;opacity:.84;letter-spacing:.03em}
+.vbox.ex .vtext{font-weight:600}
+.vbox[data-mood=tease] .vtext{font-style:italic}
+.vbox[data-mood=want] .vtext,.vbox[data-mood=afterglow] .vtext{text-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.vbox[data-mood=shy] .vtext,.vbox[data-mood=flustered] .vtext{opacity:.92;letter-spacing:.01em}
+.vbox[data-mood=surprised] .vtext,.vbox[data-mood=excited] .vtext,.vbox[data-mood=laugh] .vtext{font-size:1.04em}
+.vbox[data-mood=sad] .vtext,.vbox[data-mood=hurt] .vtext,.vbox[data-mood=crying] .vtext{opacity:.84}
+.prose .dl[data-m=tease] .q{font-style:italic}
