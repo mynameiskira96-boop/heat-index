@@ -2278,12 +2278,17 @@ t('H49-1 contextual corrections, pauses and action-specific agreement', ({ E }) 
     ['May I kiss you?', 'Yes. The book is ready.', false],
     ['', 'Yes. I was there on Tuesday.', false],
     ['May I kiss you?', 'Yes. I was there on Tuesday.', false],
+    ['', 'Yes. The word kiss is in the title.', false],
     ['', 'Yes, thank you for the glass.', false],
     ['May I kiss you?', 'Yes.', true]
   ]) {
     const S = make(), p = (question ? '{yash} "' + question + '"\n' : '') + '{airi} "' + reply + '"\nAiri kisses you.';
     ok(fails(E, S, R(p, ['@HEAT 1', '@WILL airi yes act=kiss "' + reply + '"', kiss])).ok === allow, question + ' / ' + reply);
   }
+  const real = 'adjusts the silver picture frame above your desk';
+  const madeUp = real + ', then pulls you closer';
+  const p = '{airi} *' + real + '* "Hello."\nAiri kisses you.';
+  ok(!fails(E, make(), R(p, ['@HEAT 1', '@WILL airi yes act=kiss "' + madeUp + '"', kiss])).ok, 'matching the first forty characters is not evidence for an invented action');
 });
 t('H49-2 retained facts require attributable evidence and remain private in another viewpoint', ({ E }) => {
   const S = stateWith(E, { place: 'PL-LIB' });
@@ -2409,7 +2414,7 @@ t('H49-6 committed wardrobe matches the stage and only the current eligible imag
 const MUT = [
   ["M820 an unrelated independent correction closes the lane", "if (!independent || optFams(context).length", "if (true || optFams(context).length", "H49-1"],
   ["M821 a refusal introduced by a comma always loses its no", "return 'no. ' + rest;\n      return rest;", "return rest;\n      return rest;", "H49-1"],
-  ["M822 a yes affirming unrelated information proves the act", "if (standalone && !specific.length) {", "if (false) {", "H49-1"],
+  ["M822 a yes affirming unrelated information proves the act", "if (standalone) {", "if (false) {", "H49-1"],
   ["M823 staged changes affect the real game before validation", "const result = kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);", "const result = kind === 'chat' ? applyChat(S, opt.who, proposal) : applyReply(S, proposal, kind, opt);", "H49-2"],
   ["M824 an open promise needs no evidence", "if (directive === 'thread=open') return /", "if (directive === 'thread=open') return true; if (false) return /", "H49-2"],
   ["M825 a streamed stop is not retained", "complete > checkedLines", "false && complete > checkedLines", "H49-5"],

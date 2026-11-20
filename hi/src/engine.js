@@ -368,7 +368,7 @@ function turnProposal(P, mode, speaker) {
   };
   return Object.freeze({ page: Object.freeze(page), evidence });
 }
-function actionScope(proposal, id, quote, acts, claim, already) {
+function actionScope(S, proposal, id, quote, acts, claim, already) {
   const possible = [...new Set(acts.filter((a) => a.who.includes(id)).map((a) => a.fam))];
   if (!possible.length) return [];
   const evidence = proposal.evidence(quote, [id], true);
@@ -380,8 +380,10 @@ function actionScope(proposal, id, quote, acts, claim, already) {
       const target = possible.length === 1 ? possible : pending;
       return target.length === 1 && G.lex.willYes.test(quote) && (!claim || target[0] === claim) ? target : [];
     }
-    const spokenByHer = proposal.page.some((l) => l.kind === 'speech' && l.who === id && norm(l.words).includes(norm(quote).slice(0, 40)));
-    if (spokenByHer) return [];
+    const quoteWords = ' ' + norm(quote) + ' ';
+    const ownAction = proposal.evidence(quote, [id]).length ||
+      herSide(S, proposal.page, id).acts.split(' | ').some((part) => (' ' + norm(part) + ' ').includes(quoteWords));
+    if (!ownAction) return [];
     const directed = family(quote);
     return directed.length ? directed.filter((f) => !claim || f === claim) :
       possible.length === 1 && (!claim || possible[0] === claim) && (G.lex.willAct.test(normText(quote)) || G.lex.pleasure.test(normText(quote))) ? possible : [];
@@ -394,11 +396,12 @@ function actionScope(proposal, id, quote, acts, claim, already) {
   const brief = /^(?:yes|yeah|yep|okay|ok|absolutely|of course|mhm|mm yes)(?:[.!…]|$)/i;
   const declarative = /^(?:(?:yes|yeah|yep|okay|ok),?\s+)?(?:the|a|an|my|his|her|your|that|it)\s+[a-z]+\s+(?:is|was|has|will|can)\b/i;
   if (declarative.test(line.words.replace(/^(?:yes|yeah|yep|ok(?:ay)?)[.!…]\s*/i, '')) || /\b(?:yesterday|earlier|not|never)\b/.test(word)) return [];
-  if (specific.length && /^(?:(?:yes|yeah|okay|please|i want(?: you)? to) )?(?:kiss|touch|undress|hold|pull|use|have|go)\b/.test(word)) {
+  const standalone = /^(?:yes|yeah|yep|ok(?:ay)?)[.,!…]\s*(.+)/i.exec(line.words);
+  const instruction = norm(standalone?.[1] || quote);
+  if (specific.length && /^(?:(?:please|i want(?: you)? to) )?(?:kiss|touch|undress|hold|pull|use|have|go)\b/.test(instruction)) {
     return specific.filter((f) => !claim || f === claim);
   }
-  const standalone = /^(?:yes|yeah|yep|ok(?:ay)?)[.,!…]\s*(.+)/i.exec(line.words);
-  if (standalone && !specific.length) {
+  if (standalone) {
     const rest = standalone[1];
     if (/^(?:i|we|he|she|they|it|the|a|an|my|his|her|your)\b/i.test(rest) ||
         (!brief.test(line.words) && !G.lex.willYes.test(rest))) return [];
@@ -695,7 +698,7 @@ function applyReply(S, P, mode, opt) {
   for (const l of tags('WILL')) { const [id, v] = plain(l.args); if (!S.rel[id]) continue; if (v === 'notnow' || v === 'no') { willNow[id] = v; sc.closed[id] = v; continue; }
     if (['yes', 'diff'].includes(v)) { if (negQuote(quoteOf(l.args))) { dropped.push('WILL quote is a refusal or a negation'); willDrop[id] = 'the quote holds a no or a not'; continue; } if (consent[id] && (consent[id].stop || consent[id].hold || consent[id].incap)) { dropped.push('WILL after her stop or hesitation'); continue; } if (!quoteShown(S, L, id, quoteOf(l.args))) { dropped.push('WILL needs her words or her action, shown'); willDrop[id] = 'the quote is not her words on the page'; continue; } const familyTag = plain(l.args).find((x) => x.startsWith('act='));
       const family = famCode(familyTag?.slice(4));
-      const scoped = familyTag && !family ? [] : actionScope(proposal, id, quoteOf(l.args), acts, family, willAt[id]?.fams || []); if (!scoped.length) { dropped.push('WILL quote shows no yes'); willDrop[id] = 'her quoted words are not a yes to this (no wish, no answer, no move toward it)'; continue; } /* r2.3.20b (review R320-02) */ willNow[id] = v; willedNow.set(id, [...new Set([...(willedNow.get(id) || []), ...scoped])]); } } /* A-05: her yes is on the page */
+      const scoped = familyTag && !family ? [] : actionScope(S, proposal, id, quoteOf(l.args), acts, family, willAt[id]?.fams || []); if (!scoped.length) { dropped.push('WILL quote shows no yes'); willDrop[id] = 'her quoted words are not a yes to this (no wish, no answer, no move toward it)'; continue; } /* r2.3.20b (review R320-02) */ willNow[id] = v; willedNow.set(id, [...new Set([...(willedNow.get(id) || []), ...scoped])]); } } /* A-05: her yes is on the page */
   for (const l of tags('STOP')) { const id = plain(l.args)[0]; if (S.rel[id]) sc.closed[id] = 'stop'; }
   // doors (need quotes for signal: RL-13)
   const newDoors = [];
