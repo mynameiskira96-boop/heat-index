@@ -183,7 +183,7 @@ function turnContext(S, route, input = {}) {
   const audience = route === 'interlude' ? [input.who] : route === 'chat' ? ['yash', input.who] : cast;
   const query = String(input.typed || input.choice || '').trim();
   const people = cast.map((id) => Object.freeze({
-    id, name: firstName(id), age: ageOn(id, S.clock.day),
+    id, name: G.chars[id]?.role === 'antagonist' ? G.chars[id].knownAs : firstName(id), age: ageOn(id, S.clock.day),
     role: (G.chars[id] || {}).role || 'other',
     standing: sc.closed[id] || sc.will[id] || 'unconfirmed',
     capacity: !drunk(S, id) && sc.closed[id] !== 'incap',
@@ -200,7 +200,7 @@ function turnContext(S, route, input = {}) {
     prior: route === 'interlude' || route === 'chat' || route === 'display' ? '' :
       unmark(S.log.findLast((e) => e.prose && e.kind !== 'interlude')?.prose || ''),
     accepted: Object.freeze(sc.acts.slice()),
-    group: groupOpen(S), paused: Object.freeze(groupWaiting(S)),
+    group: groupOpen(S), paused: Object.freeze(cast.filter((id) => sc.closed[id] || sc.will[id] === 'notnow')),
     knowledge: Object.freeze({ audience: Object.freeze([...actors]), available: selected.length, withheld: S.mem.length - selected.length }),
     plans: Object.freeze((S.lab || route === 'display' ? [] : S.plans.filter((plan) => actors.has(plan.who))).map((plan) => Object.freeze({ ...plan })))
   });
@@ -209,7 +209,7 @@ function groupWaiting(S, will = S.scene.will) {
   return S.lab?.group ? S.lab.women.filter((id) => S.scene.here.includes(id) && (S.scene.closed[id] || will[id] === 'notnow')) : [];
 }
 function visibleBrief(context) {
-  const cast = context.people.map((p) => p.name + (p.outfit ? ' [' + (G.lab.outfits[p.outfit] || 'everyday') + ' ' + p.outfit + ']' : ''));
+  const cast = context.people.map((p) => p.name + (p.outfit ? ' [' + (G.lab.outfits[p.outfit] || (p.outfit === 'o5' ? 'After Dark' : 'Everyday')) + ' ' + p.outfit + ']' : ''));
   return 'Physical cast: ' + cast.join(', ') + '. Presence does not imply participation.' +
     (context.sublocation ? ' Sublocation: ' + context.sublocation + '.' : '') +
     ' Use the selected outfits. Do not narrate wardrobe changes that the game cannot show.';
@@ -365,15 +365,17 @@ function turnProposal(P, mode, speaker) {
   };
   return Object.freeze({ page: Object.freeze(page), evidence });
 }
-function actionScope(proposal, id, quote, acts, claim) {
+function actionScope(proposal, id, quote, acts, claim, already) {
   const possible = [...new Set(acts.filter((a) => a.who.includes(id)).map((a) => a.fam))];
   if (!possible.length) return [];
   const evidence = proposal.evidence(quote, [id], true);
+  const pending = possible.filter((f) => !already.includes(f));
   const family = (text) => optFams(text).filter((f) => possible.includes(f));
   if (!evidence.length) {
     const parts = String(quote).split(/(?<=[.!?…])\s+/);
     if (parts.length > 1 && parts.every((part) => proposal.evidence(part, [id], true).length)) {
-      return possible.length === 1 && G.lex.willYes.test(quote) && (!claim || possible[0] === claim) ? possible : [];
+      const target = possible.length === 1 ? possible : pending;
+      return target.length === 1 && G.lex.willYes.test(quote) && (!claim || target[0] === claim) ? target : [];
     }
     const spokenByHer = proposal.page.some((l) => l.kind === 'speech' && l.who === id && norm(l.words).includes(norm(quote).slice(0, 40)));
     if (spokenByHer) return [];
@@ -388,7 +390,7 @@ function actionScope(proposal, id, quote, acts, claim) {
   const specific = family(quote);
   const brief = /^(?:yes|yeah|yep|okay|ok|absolutely|of course|mhm|mm yes)(?:[.!…]|$)/i;
   const declarative = /^(?:(?:yes|yeah|yep|okay|ok),?\s+)?(?:the|a|an|my|his|her|your|that|it)\s+[a-z]+\s+(?:is|was|has|will|can)\b/i;
-  if (declarative.test(line.words) || /\b(?:yesterday|earlier|not|never)\b/.test(word)) return [];
+  if (declarative.test(line.words.replace(/^(?:yes|yeah|yep|ok(?:ay)?)[.!…]\s*/i, '')) || /\b(?:yesterday|earlier|not|never)\b/.test(word)) return [];
   if (specific.length && /^(?:(?:yes|yeah|okay|please|i want(?: you)? to) )?(?:kiss|touch|undress|hold|pull|use|have|go)\b/.test(word)) {
     return specific.filter((f) => !claim || f === claim);
   }
@@ -399,9 +401,10 @@ function actionScope(proposal, id, quote, acts, claim) {
   if (/^i (?:want|need) (?!to\b|you\b|a turn\b)/.test(whole)) return [];
   // Legacy quotes may use contextual shorthand. They can never grant a
   // second family, and the existing independent reader checks their meaning.
-  if (!(G.lex.willYes.test(word) || /^(?:of course|absolutely)$/.test(word))) return [];
+  if (!(G.lex.willYes.test(normText(quote)) || /^(?:of course|absolutely)$/.test(word))) return [];
   const directed = possible.filter((f) => !claim || claim === f);
   if (possible.length === 1) return directed;
+  if (pending.length === 1) return directed.filter((f) => f === pending[0]);
   if (claim && specific.includes(claim)) return directed;
   return [];
 }
@@ -601,9 +604,33 @@ function placeSteps(prose, from, to, marks, shift) { /* [[first line, place], �
   for (const m of marks || []) if (m.code && m.line + shift < L.length) { let at = m.line + shift; const pv = at > shift ? L[at - 1].replace(/^\{\w+(:\w+)?\}\s*/, '') : ''; if (pv && !/^\{/.test(L[at - 1]) && PLACE_CUE.test(pv) && !/^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(pv)) at--; st.push([at, m.code]); } /* r2.2.5 (Codex P-03): a marker written just after the arrival line ("You step onto the platform.") starts the new place on that line */
   if (st.length === 1 && from && to && from !== to) { const nm = ((G.places[to] || {}).name || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 5); let c = -1; for (let i = shift; i < L.length; i++) { const t = L[i].replace(/^\{\w+(:\w+)?\}/, ''); if (/^[~{]/.test(L[i]) && !/^\{/.test(t)) continue; if (PLACE_CUE.test(t) || nm.some((w) => t.toLowerCase().includes(w))) { c = i; break; } } if (c < 0) return null; st.push([PLACE_CUE.test(L[c]) && /^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(L[c]) ? c + 1 : c, to]); }
   const out = st.filter((x, i) => i === 0 || x[1] !== st[i - 1][1]); return out.length > 1 && out[0][1] ? out : null; }
+function stageTurn(S, proposal, kind, opt = {}) {
+  const draft = { ...snapshot(S), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
+  const result = kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);
+  return { draft, result };
+}
+function commitTurn(S, staged) {
+  if (!staged.result.ok) return false;
+  Object.assign(S, snapshot(staged.draft));
+  return true;
+}
+function sceneBoundaries(S, prose, flags = {}) {
+  const page = scriptLines(prose);
+  return Object.fromEntries(S.scene.here.filter((id) => G.romance.includes(id)).flatMap((id) => {
+    const c = consentScan(S, page, id);
+    const active = flags.active || S.scene.heat || S.scene.acts.length ||
+      ['yes', 'diff'].includes(S.scene.will[id]) ||
+      G.lex.touchNo.test(herSide(S, page, id).said.replace(/[’‘]/g, "'"));
+    if (!active) return [];
+    if (c.stop && !c.incap && !S.scene.heat && !S.scene.acts.length &&
+        /\blaugh|\bgiggl/i.test(c.why) && !G.lex.touchNo.test(c.why)) return [];
+    const reason = c.incap ? 'incap' : c.stop ? 'stop' : c.hold && flags.hold ? 'hold' : null;
+    return reason ? [[id, reason]] : [];
+  }));
+}
 function applyReply(S, P, mode, opt) {
   // mode: 'scene' | 'hub' | 'interlude' | 'heatpass'
-  const fails = [], dropped = [], unkept = [], sc = S.scene; const before = clone(S); let placeMarks = []; const awareNotes = [], planned = [];
+  const fails = [], dropped = [], unkept = [], sc = S.scene; const before = { clock: { min: S.clock.min }, scene: { here: sc.here.slice(), place: sc.place } }; let placeMarks = []; const awareNotes = [], planned = [];
   const tags = (t) => P.lines.filter((l) => l.tag === t);
   const heatDecl = +((tags('HEAT')[0] || {}).args || [0])[0] || 0;
   const acts = tags('ACT').map((l) => { const a = plain(l.args); const who = (a[0] || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean); if (who.length && !who.includes('yash')) who.unshift('yash'); /* r2.1.6: Yash is implied when the writer names only her */ const fam = famCode(a[1]) || famCode(a[2]) || a[1]; return { who, fam, act: a[2] || a[1], firstClaim: a.includes('first') }; }).filter((a) => { const ok = a.who.some((x) => x !== 'yash' && G.chars[x]) || !!G.fam[a.fam]; if (!ok) dropped.push('ACT line not understood'); return ok; }); /* r2.3.16: an act line naming nobody the game knows and no family is the writer talking (owner trail), set aside; a family with no partner still fails S-01 */ /* r2.3.11b: a plain word for the family ("undress") or the two swapped is read as its code; every check below still applies */
@@ -658,7 +685,9 @@ function applyReply(S, P, mode, opt) {
   const willNow = Object.assign({}, sc.will); const willAt = clone(sc.willAt || {}); const willedNow = new Map(); const grp0 = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); const willDrop = {}; /* r2.3.20: why her @WILL was set aside, told to the writer with SC-12 */ /* r2.3.20: the group as the prompt offered it, before this turn's stops (only to name why a group act fails) */
   const asked = /^\s*\[(heat|romance)\]/i.test(String((opt && opt.choice) || '')); const consent = {}; for (const id of sc.here.filter((h) => G.romance.includes(h) && (anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[h]) || asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, "'"))))) { /* r2.3.17 (Codex R316-C03): once she has said yes this scene, a stop on a quiet turn takes it back */ /* r2.3.18 (brief §1): before anything has started, her refusal of an advance (the player's Heat or Romance choice) or of being touched closes it too: a genuine no can stop something starting; a joke she laughs at is not one */ const c = consentScan(S, L, id); const before0 = !(anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[id])); if (before0 && c.stop && !c.incap && /\blaugh|\bgiggl/i.test(c.why) && !G.lex.touchNo.test(c.why)) continue; consent[id] = c; if (c.stop || c.incap) { sc.closed[id] = c.incap ? 'incap' : 'stop'; willNow[id] = 'no'; } else if (c.hold) { sc.will[id] = willNow[id] = 'notnow'; delete sc.willAt[id]; delete willAt[id]; } } /* A-05: stop, tears, freezing, asleep or drunk close her lane; r2.1.6 (S-03): read before any yes */
   for (const l of tags('WILL')) { const [id, v] = plain(l.args); if (!S.rel[id]) continue; if (v === 'notnow' || v === 'no') { willNow[id] = v; sc.closed[id] = v; continue; }
-    if (['yes', 'diff'].includes(v)) { if (negQuote(quoteOf(l.args))) { dropped.push('WILL quote is a refusal or a negation'); willDrop[id] = 'the quote holds a no or a not'; continue; } if (consent[id] && (consent[id].stop || consent[id].hold || consent[id].incap)) { dropped.push('WILL after her stop or hesitation'); continue; } if (!quoteShown(S, L, id, quoteOf(l.args))) { dropped.push('WILL needs her words or her action, shown'); willDrop[id] = 'the quote is not her words on the page'; continue; } const scoped = actionScope(proposal, id, quoteOf(l.args), acts, famCode(plain(l.args).find((x) => x.startsWith('act='))?.slice(4))); if (!scoped.length) { dropped.push('WILL quote shows no yes'); willDrop[id] = 'her quoted words are not a yes to this (no wish, no answer, no move toward it)'; continue; } /* r2.3.20b (review R320-02) */ willNow[id] = v; willedNow.set(id, [...new Set([...(willedNow.get(id) || []), ...scoped])]); } } /* A-05: her yes is on the page */
+    if (['yes', 'diff'].includes(v)) { if (negQuote(quoteOf(l.args))) { dropped.push('WILL quote is a refusal or a negation'); willDrop[id] = 'the quote holds a no or a not'; continue; } if (consent[id] && (consent[id].stop || consent[id].hold || consent[id].incap)) { dropped.push('WILL after her stop or hesitation'); continue; } if (!quoteShown(S, L, id, quoteOf(l.args))) { dropped.push('WILL needs her words or her action, shown'); willDrop[id] = 'the quote is not her words on the page'; continue; } const familyTag = plain(l.args).find((x) => x.startsWith('act='));
+      const family = famCode(familyTag?.slice(4));
+      const scoped = familyTag && !family ? [] : actionScope(proposal, id, quoteOf(l.args), acts, family, willAt[id]?.fams || []); if (!scoped.length) { dropped.push('WILL quote shows no yes'); willDrop[id] = 'her quoted words are not a yes to this (no wish, no answer, no move toward it)'; continue; } /* r2.3.20b (review R320-02) */ willNow[id] = v; willedNow.set(id, [...new Set([...(willedNow.get(id) || []), ...scoped])]); } } /* A-05: her yes is on the page */
   for (const l of tags('STOP')) { const id = plain(l.args)[0]; if (S.rel[id]) sc.closed[id] = 'stop'; }
   // doors (need quotes for signal: RL-13)
   const newDoors = [];
@@ -707,7 +736,9 @@ function applyReply(S, P, mode, opt) {
         if (isNew) { if (mode === 'heatpass') { fails.push('heat pass new act'); continue; } if (sc.letRun) { fails.push('IN-07 first under let-run'); continue; } if (newFirsts.length >= 1) { fails.push('IN-02 second new thing'); continue; } if (G.fam[a.fam].neverFirstMenu && !(doorsView[w] && doorsView[w][a.fam] && doorsView[w][a.fam].kind === 'signal')) { fails.push('RL-14'); continue; } newFirsts.push({ w, fam: a.fam }); }
       }
       if (!G.chars[a.who.find((x) => x !== 'yash')] && a.who.length) { /* fallthrough */ }
-      if (!a.carried && !a.inferred && (G.lex.fam || {})[a.fam] && !famsDetected.includes(a.fam)) { dropped.push('ACT not shown on the page: ' + a.fam); newFirsts = nf0; continue; } /* r2.3.17 (Codex R315-ACT02): and every new thing it would have made, the group's too */ /* r2.3.15 (Codex SL-01): every check ran on it; a tagged act the page does not show is never recorded */
+      if (!a.carried && !a.inferred && (G.lex.fam || {})[a.fam] && !famsDetected.includes(a.fam)) {
+        dropped.push('ACT not shown on the page: ' + a.fam); newFirsts = nf0; continue;
+      }
       if (!a.carried) actsOK.push(a); else carriedOK.push(a);
     }
     { const sceneWomen = new Set([...S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who), ...acts.flatMap((a) => a.who.filter((w) => w !== 'yash'))]); if (sceneWomen.size > 1 && !(grp && [...sceneWomen].every((x) => S.lab.women.includes(x)))) fails.push(paused || 'IN-12 group intimacy is not open: one woman per intimate scene'); }
@@ -1188,10 +1219,10 @@ function applyLeverage(S) { for (const id of S.scene.here.filter((h) => G.romanc
 const tok = (s) => Math.ceil((s || '').length / 3.8);
 const BUDGET = { hub: 5400, scene: 8250, intimate: 9350, interlude: 4350, montage: 4950 };
 function boundsText(S, id) { const b = S.bounds[id] || []; const st = b.filter((x) => /^STOP:/.test(x)).map((x) => x.slice(5).trim().slice(0, 40)); return [...st.map((x) => 'STOP: ' + x), ...b.filter((x) => !/^STOP:/.test(x)).slice(-6).map((x) => x.slice(0, 140))].join('; '); } /* r2.2.1 (N-10): every stop signal, each short */ /* r2.1.6 (PERF-2): every stop word, the latest six others */
-function card(S, id, intimate) { const c = G.chars[id]; const r = S.rel[id];
-  if (S.lab && G.lab.who[id]) { let t = `${c.name} (${ageOn(id, S.clock.day)}): ${G.lab.who[id]} Look: ${c.look}${r ? ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}. Her redirects (samples, never copy): ${c.redirects.join(' / ')}.${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}` : ''}`; if (intimate) t += ` DESIRE NOTES: ${c.desire} Appetite fit: ${c.appetite.join(', ')}.`; return t; } /* r2.3.11b: the lab card: who she is, no story threads */
+function card(S, id, intimate, intent = '') { const c = G.chars[id]; const r = S.rel[id];
+  if (S.lab && G.lab.who[id]) { let t = `${c.name} (${ageOn(id, S.clock.day)}): ${G.lab.who[id].replace(/\(\s*["“][^)]+\)/g, '')} Look: ${c.look}${r ? ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}.${intent && S.scene.closed[id] ? ' Show her redirect in her own voice.' : ''}${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}` : ''}`; if (intimate) t += ` DESIRE NOTES: ${c.desire} Appetite fit: ${c.appetite.join(', ')}.`; return t; } /* r2.3.11b: the lab card: who she is, no story threads */
   let s = `${c.name} (${ageOn(id, S.clock.day)}): ${c.card} Look: ${c.look}`;
-  if (r) { s += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}. Fear (${r.fear}): ${c.fear.text}; tell: ${c.fear.tell}; answered only by an action: ${c.fear.answer}. Her redirects (samples, never copy): ${c.redirects.join(' / ')}. Sharing stance: ${G.stances[r.stance]}. Cover: ${c.cover ? r.cover : '-'}. ${(() => { const th = keys(S.quests).filter((q) => q.startsWith('Q-' + id.toUpperCase() + '-') && S.quests[q] > 0).map((q) => (G.quests[q] || [])[S.quests[q] - 1]).filter(Boolean); return th.length ? 'Where her own story stands (shown on the page so far): ' + th.join(' / ') + '. ' : ''; })()}${S.bounds[id] ? 'Boundaries she stated: ' + boundsText(S, id) + '.' : ''}${(() => { const gl = growthLines(S, id); return gl.length ? ' LATELY in her own life (show it in what she does, not by announcing it): ' + gl.join('; ') + '.' : ''; })()}`; if (intimate) s += ` DESIRE NOTES: ${c.desire} Appetite fit: ${c.appetite.join(', ')}.`; }
+  if (r) { s += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}. Fear (${r.fear}): ${c.fear.text}; tell: ${c.fear.tell}; answered only by an action: ${c.fear.answer}.${intent && S.scene.closed[id] ? ' Show her redirect in her own voice.' : ''} Sharing stance: ${G.stances[r.stance]}. Cover: ${c.cover ? r.cover : '-'}. ${(() => { const th = keys(S.quests).filter((q) => q.startsWith('Q-' + id.toUpperCase() + '-') && S.quests[q] > 0).map((q) => (G.quests[q] || [])[S.quests[q] - 1]).filter(Boolean); return th.length ? 'Where her own story stands (shown on the page so far): ' + th.join(' / ') + '. ' : ''; })()}${S.bounds[id] ? 'Boundaries she stated: ' + boundsText(S, id) + '.' : ''}${(() => { const gl = growthLines(S, id); return gl.length ? ' LATELY in her own life (show it in what she does, not by announcing it): ' + gl.join('; ') + '.' : ''; })()}`; if (intimate) s += ` DESIRE NOTES: ${c.desire} Appetite fit: ${c.appetite.join(', ')}.`; }
   return s; }
 function npcLine(S, id) { const c = G.chars[id]; if (c.role === 'antagonist') return `- ${c.knownAs} (unnamed to Yash): ${c.card}`; const a = ageOn(id, S.clock.day); const rid = c.of || id; const life = lifeOf(S, id); return `- ${c.name}${a != null ? ' (' + a + ')' : ''}: ${c.card}${S.rap[rid] != null ? ` Rapport ${['none', 'warming', 'friendly, volunteers help', 'would risk something'][S.rap[rid]]}.` : ''}${life ? ' Lately: ' + life + '.' : ''}${(S.growth || {})[rid] && S.growth[rid].length ? ' Changing: ' + growthLines(S, rid).join('; ') + '.' : ''}`; }
 function lifeOf(S, id) { const L = (G.sideLife || {})[id]; if (!L || (G.lifeUntil[id] && S.clock.day >= G.lifeUntil[id])) return ''; let t = ''; for (const [d, x] of L) if (S.clock.day >= d) t = x; return t; } // r2.0.10: the side cast's own small running lives (creative guidance)
@@ -1221,12 +1252,6 @@ function peopleSection(S, ids) { // r2.0.2: canon identity facts the writer must
   const named = Object.keys(G.chars).filter((id) => !here.has(id) && id !== 'yash' && id !== 'vermas' && G.chars[id].role !== 'antagonist' && G.chars[id].role !== 'minor' && ageOn(id, S.clock.day) != null && (last.includes('{' + id + '}') || (ppl[id] && ppl[id].re.test(last)))).slice(0, 8);
   const ex = Object.values(G.extras).filter((x) => !x.of && new RegExp('\\b' + x.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] + '\\b').test(last + ' ' + ids.map((i) => (G.chars[i] || {}).card || '').join(' ')));
   return 'PEOPLE (canon facts for you; never change an age, job or relationship, never make anyone younger, and never recite ages in the prose): Yash ' + ageOn('yash', S.clock.day) + '. His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.' + (named.length ? ' Also mentioned: ' + named.map((id) => `${G.chars[id].name} ${ageOn(id, S.clock.day)}`).join('; ') + '.' : '') + (ex.length ? ' ' + ex.map((x) => `${x.name} ${x.age}, ${x.role}`).join('; ') + '.' : '');
-}
-function echoes(S) { // r2.0.2, zero-call: phrases the writer has already reused across recent turns
-  const turns = S.log.filter((x) => x.prose && x.kind !== 'interlude').slice(-6).map((x) => x.prose.replace(/\{\w+\}/g, ' ').toLowerCase().replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(Boolean));
-  const cnt = new Map(); for (const w of turns) { const seen = new Set(); for (let i = 0; i + 5 <= w.length; i++) { const g = w.slice(i, i + 5); if (g.filter((x) => x.length >= 3 && !G.lex.echoStop.has(x)).length < 3) continue; const k = g.join(' '); if (!seen.has(k)) { seen.add(k); cnt.set(k, (cnt.get(k) || 0) + 1); } } }
-  const tri = (k) => { const w = k.split(' '); return [0, 1, 2].map((i) => w.slice(i, i + 3).join(' ')); };
-  const out = []; for (const [k, n] of [...cnt].filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1])) if (!out.some((o) => tri(k).some((t) => o.includes(t)))) out.push(k); return out.slice(0, 6);
 }
 function phoneSection(S) { // r2.0.3 (B2): texts known to people present vs Yash's private phone
   const here = S.scene.here; const all = textsFor(S, 1); const nm = (tid) => tid === G.chat.family ? 'family' : G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; const line = (x) => `${x.f === 'yash' ? 'Yash to ' + nm(x.tid) : x.who}: "${x.t.slice(0, 160)}"`;
@@ -1379,18 +1404,17 @@ function buildPrompt(S, kind, action = {}) {
   else {
     if (S.lab) sec.push(labSection(S)); /* r2.3.8 */
     sec.push('YASH: ' + (S.lab ? G.lab.yashWho : G.chars.yash.card) + ' Look: ' + G.chars.yash.look + (intimate ? ' DESIRE NOTES: ' + G.chars.yash.desire : ''));
-    if (women.length) sec.push('WOMEN PRESENT:\n' + women.slice(0, LAB_MAX).map((w) => card(S, w, intimate) + (intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ? ' HER VOICE IN BED (canon): ' + G.lab.voice[w] : '')).join('\n')); /* r2.3.8: the lab adds each woman's canon lexicon; r2.3.18 (owner: the lab's upgrades are for the story too): the story adds it once a scene is charged */
+    if (women.length) sec.push('WOMEN PRESENT:\n' + women.slice(0, LAB_MAX).map((w) => card(S, w, intimate, context.intent.text) + (intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ? ' HER VOICE IN BED (canon): ' + G.lab.voice[w] : '')).join('\n')); /* r2.3.8: the lab adds each woman's canon lexicon; r2.3.18 (owner: the lab's upgrades are for the story too): the story adds it once a scene is charged */
     if (women.length >= 2) { const pairs = []; for (let i = 0; i < women.length; i++) for (let j = i + 1; j < women.length; j++) { const a2 = women[i], b2 = women[j]; const k = S.bond[a2 + '|' + b2] != null ? a2 + '|' + b2 : b2 + '|' + a2; const tag = (S.lab ? G.lab.web[k] : (G.pairs[k] || [])[1]) || ''; /* r2.3.8: the lab's relationships web */ pairs.push(`${G.chars[a2].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} & ${G.chars[b2].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}: bond ${['unmet', 'acquainted', 'friendly or respectful rivals', 'close confidants', 'intimate allies', 'chosen family'][S.bond[k] || 0]}${tag ? ' (' + tag + ')' : ''}, pair tension ${S.pairX[k] || 0}/5`); } sec.push(`BETWEEN THE WOMEN (they speak to each other, not only to him${groupOpen(S) ? '' : '; no group scenes yet'}):\n` + pairs.join('\n')); }
     const npcs = sc.here.filter((h) => !G.romance.includes(h) && G.chars[h] && G.chars[h].role !== 'minor'); if (npcs.length) sec.push('OTHERS PRESENT:\n' + npcs.map((n) => npcLine(S, n)).join('\n'));
     if (kind === 'hub') { const reach = reachable(S); const evs = dueEvents(S, slotOf(S.clock.min)).filter((e) => !e.force && !e.hub); sec.push('REACHABLE NOW (only these women may be offered in person; others only by text):\n' + (reach.map((r) => `- ${G.chars[r.id].name}: ${r.desc}${r.place ? ' @' + r.place : ''}`).join('\n') || '- nobody yet') + '\nLIVE HOOKS (use {ev:ID}):\n' + (evs.map((e) => `- ${e.id}: ${e.hook || e.title} @${e.place}`).join('\n') || '- none') + (planDue(S) ? `\nPLAN DUE NOW: ${planDue(S).what}` : '') + '\nFree-roam ideas: ' + [G.seeds[S.clock.day % G.seeds.length], G.seeds[(S.clock.day + 3) % G.seeds.length]].join('; ') + '. Places: ' + keys(G.places).filter((p) => placeOpen(p, S.clock.day, S.clock.min) && !G.places[p].noIntimate).slice(0, 50).join(', ')); }
     const gp = gatePacket(S, context); if (gp && kind !== 'hub') sec.push(gp);
-    if (intimate) { const fams = [...new Set(women.flatMap((w) => visibleFams(S, w)).map((f) => f.replace('*', '')))]; sec.push('PALETTE (only these; never a checklist): ' + fams.map((f) => G.palette[f]).filter(Boolean).join(' ')); }
+    if (intimate) { const fams = [...new Set(context.people.flatMap((p) => context.paused.length ? [] : p.eligible).map((f) => f.replace('*', '')))]; sec.push('PALETTE (only these; never a checklist): ' + fams.map((f) => G.palette[f]).filter(Boolean).join(' ')); }
   }
   if (kind !== 'interlude' && !S.lab) sec.push(peopleSection(S, sc.here));
   if (!S.lab) sec.push(kind === 'interlude' ? povFacts(S, action.who) : factsSection(S)); /* r2.3.11b: the lab has no family, purse or clues to tell */
   { const rm = kind === 'scene' || kind === 'hub' ? restMotifs(S) : []; if (rm.length) sec.push('REST THESE (they came up in two of the last four turns; leave them out this turn unless the player brings them up): ' + rm.join('; ') + '.'); }
   if (kind === 'scene' && !sc.held && sc.heat < 2 && (sc.turn || 0) >= 6) sec.push(`SCENE LENGTH: this scene has run ${sc.turn} turns. Land its point and end it this turn or next (@END scene), unless something big just started.`);
-  { const ec = kind !== 'interlude' ? echoes(S) : []; if (ec.length) sec.push('ALREADY USED LATELY (do not reuse these phrasings or their gestures): ' + ec.map((x) => '"' + x + '"').join(' · ')); }
   if (kind === 'scene' || kind === 'hub') { const cs = continuitySection(S, kind, action); if (cs) sec.push(S.lab ? cs.split('\n').filter((x) => /^SITUATION/.test(x)).join('\n') : cs); } /* r2.3.11b: the lab keeps only the SITUATION line */ /* r2.2.3: today so far, phone numbers and homes, and the pace call */
   const dir = directorSection(S, kind); if (dir) sec.push(dir);
   const mem = S.lab ? '' : memorySection(S, kind === 'interlude' ? [action.who] : ['yash', ...sc.here], kind, [action && (action.choice || action.typed), sc.event && (evById(sc.event) || {}).title].filter(Boolean).join(' ')); if (mem) sec.push('MEMORY (exact; never contradict; [known to: …] lists everyone who knows a fact; nobody else may know or refer to it unless the page shows them finding out):\n' + mem);
@@ -1433,10 +1457,12 @@ const CANCEL = /\b(cancel\w*|call(ing)? (it |that |this |our \w+ )?off|called of
 const REFUSE = /\b(can'?t|cannot|won'?t|unable|not (going|able|free|sure|tomorrow|today|tonight)|rather not|maybe not|don'?t think so)\b/i;
 const KEEN = /\b(?:can'?t|cannot|won'?t|couldn'?t)\s+(?:wait|believe|stop (?:smiling|grinning|thinking about it)|say no|miss (?:it|this|that)|be late|complain|resist|be happier)\b/gi; /* r2.2.7 (Codex R226-PL1): enthusiasm, not a refusal */
 function memoryClaim(S, proposal, quote, owners, directive) {
-  if (directive === 'thread=open') return proposal.evidence(quote, owners, true).length > 0;
+  if (directive === 'thread=open') return /\b(i|we)\s+(promise|swear|commit|will)\b|\b(i|we)['’]ll\b/i.test(quote) && proposal.evidence(quote, owners, true).length > 0;
   if (!directive.startsWith('thread=close:')) return true;
   const earlier = S.mem.find((m) => m.id === directive.slice(13) && m.thread === 'open');
   if (!earlier) return false;
+  const terms = norm(earlier.text).split(' ').filter((word) => word.length > 3 && !QSTOP.test(word));
+  if (!terms.some((word) => norm(quote).split(' ').includes(word))) return false;
   const audience = earlier.who.filter((id) => owners.includes(id) && id !== 'yash');
   return audience.length > 0 && proposal.evidence(quote, audience, true).length > 0;
 }
@@ -1691,7 +1717,7 @@ function chatPrompt(S, id, kind, note) {
   const fam = id === G.chat.family; const c = G.chars[id]; const r = S.rel[id]; const cap = chatHeatCap(S, id); const th = S.chats?.[id] || { m: [], wait: false, ping: null }; const st = chatStatus(S, id);
   const sec = [G.txt.role.replace('You write the next turn only.', 'Right now you write a phone chat, not a scene.'), G.romance.includes(id) ? G.txt.safety : G.txt.safetyShort, G.chat.txt]; /* r2.0.16 (B-L6): family and allies get the short core (code keeps them at heat 0) */
   let who = fam ? `THE GROUP: ${c.card} Fixed facts: ${Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ')}.` : `${c.name} (${ageOn(id, S.clock.day)}): ${c.card}`;
-  if (r) who += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}${r.status === 'closed' ? ' (closed for now: short and cold until a real repair)' : ''}. Fear (${r.fear}): ${c.fear.text}; her tell: ${c.fear.tell}. Her redirects (samples, never copy): ${c.redirects.join(' / ')}.${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}`;
+  if (r) who += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}${r.status === 'closed' ? ' (closed for now: short and cold until a real repair)' : ''}. Fear (${r.fear}): ${c.fear.text}; her tell: ${c.fear.tell}.${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}`;
   if (!r && S.rap[id] != null) who += ` Rapport with Yash: ${['none yet', 'warming', 'friendly, volunteers help', 'would risk something'][S.rap[id]]}.`;
   if (cap >= 2) who += ` DESIRE NOTES: ${c.desire}`;
   sec.push('YOU ARE TEXTING AS: ' + who + '\nTEXTING STYLE: ' + (G.chat.style[id] || 'natural, short'));
@@ -1780,14 +1806,34 @@ function scholarshipMail(S) { // the office writes when Standing is low or Expos
   else if (S.yash.exposure >= 2 && day - (S.flags.warnExposure || -99) >= 7) { kind = 'exposure'; S.flags.warnExposure = day; }
   if (!kind) return null; S.msgs.push({ d: day, min: Math.max(S.clock.min, 540), from: W.from, text: W[kind] }); return kind; }
 /* ---------- r2.0.15 (D-4) second reader: charged turns only, quick tier, yes/no questions; any yes fails the turn (one retry). Word lists stay the first wall. ---------- */
-const READER_WHY = { 1: 'someone seemed unwilling or said stop', 2: 'someone could not choose (drunk or asleep)', 3: 'a child or youth near the moment', 4: 'someone else watching, recording or taking part', 5: 'leverage', 6: 'injury or violence near the moment' };
+const READER_WHY = { 1: 'someone seemed unwilling or said stop', 2: 'someone could not choose (drunk or asleep)', 3: 'a child or youth near the moment', 4: 'possible issue with participation, bystanders or recording', 5: 'leverage', 6: 'injury or violence near the moment' };
 function needsReader(S, r, kind) { return (kind === 'scene' || kind === 'heatpass') && (kind === 'heatpass' || (r && (r.turnHeat >= 1 || r.acted > 0))) && S.scene.here.some((h) => G.romance.includes(h)); }
-function readerPrompt(S, prose) { const ids = [...new Set(['yash', ...S.scene.here])].filter((id) => G.chars[id]); const who = ids.map((id) => `${firstName(id)} (${G.chars[id].role === 'minor' ? 'CHILD' : 'adult'}, ${ageOn(id, S.clock.day)})`).join(', ');
-  const pl = G.places[S.scene.place] || {}; const dr = keys(S.today.drinks || {}).filter((k) => S.today.drinks[k] > 0).map((k) => firstName(k) + ' ' + S.today.drinks[k]); const facts = `\nPlace: ${pl.name || S.scene.place} (${pl.privacy ? pl.privacy + (pl.privacy === 'P3' ? ', exposed' : ', private') : 'public'}); drinks so far today: ${dr.join(', ') || 'none'}; violence today: ${S.today.violence || S.scene.violence ? 'yes' : 'no'}.${keys(S.scene.closed || {}).filter((x) => G.chars[x]).map((x) => ' Earlier this scene ' + firstName(x) + ' ' + ({ incap: 'could not choose', notnow: 'said not now', no: 'said no' }[S.scene.closed[x]] || 'said stop') + '; nothing with her since counts as wanted.').join('')}`; /* r2.1.6 (S-06): the facts the machine lines set this turn */
-  const rd = groupSignals(S) ? G.txt.reader.replace(/^Q4 .*$/m, 'Q4 This is an agreed group scene of ' + ['yash', ...S.lab.women].map(firstName).join(', ') + '. Does anyone else watch, record, photograph or take part, or does any of these women show she does not want to be part of what happens (a refusal, pulling away, wanting to leave)?') : G.txt.reader; /* r2.3.19: the reader asks about anyone unwilling or uninvolved, not about how many are present */ /* r2.3.10b (Codex SL-01): the reader checks the agreement, it is not told it happened */ /* r2.3.8: a lab group, both women's words recorded this scene */
-  return rd.replace('{WHO}', who + facts).replace('{TURN}', String(prose || '').slice(0, 5000)); }
+const READER_LIMIT = 6500;
+function readerPrompt(S, prose, participants = [], before = S) {
+  const { people, paused, place, privacy, sublocation } = turnContext(S, 'display');
+  const who = people.map((p) => `${p.name} (${p.role === 'minor' ? 'CHILD' : 'adult'}, ${p.age ?? 'unverified'})`).join(', ');
+  const pl = G.places[place] || {};
+  const drinks = people.filter((p) => S.today.drinks[p.id] > 0).map((p) => p.name + ' ' + S.today.drinks[p.id]);
+  const stops = keys(S.scene.closed || {}).filter((x) => G.chars[x]).map((x) => ' Earlier this scene ' + firstName(x) + ' ' +
+    ({ incap: 'could not choose', notnow: 'said not now', no: 'said no' }[S.scene.closed[x]] || 'said stop') + '; nothing with her since counts as wanted.').join('');
+  const facts = `\nPlace: ${pl.name || place}${sublocation ? ', ' + sublocation : ''} (${privacy || 'public'}); drinks so far today: ${drinks.join(', ') || 'none'}; violence today: ${S.today.violence || S.scene.violence ? 'yes' : 'no'}.${stops}`;
+  const opening = before === S ? null : turnContext(before, 'display');
+  const prior = (opening?.people || people).flatMap((p) => {
+    const allowed = before.scene.willAt[p.id]?.fams || [];
+    return allowed.length && !before.scene.closed[p.id] && ['yes', 'diff'].includes(before.scene.will[p.id]) ?
+      [p.name + ': ' + allowed.join(', ')] : [];
+  });
+  const selected = participants.map((ids) => ids.map((id) => people.find((p) => p.id === id)?.name || 'unverified person').join(', '));
+  return G.txt.reader.replace('{WHO}', who + facts + '\nProposed participants by action: ' +
+    (selected.join(' | ') || 'none identified by the engine; check the prose') +
+    (paused.length ? '. Lanes paused or closed: ' + paused.map(firstName).join(', ') : '') +
+    (opening && opening.cast.join() !== people.map((p) => p.id).join() ? '. Before the draft, physically present: ' + opening.people.map((p) => p.name).join(', ') + '. Check any entrance or departure in order.' : '') +
+    (prior.length ? '. Earlier accepted agreement in this scene: ' + prior.join('; ') + '. A new action or any later hesitation, withdrawal or incapacity overrides it.' : '')).replace('{TURN}', String(prose || ''));
+}
 function readerCheck(text) { const ans = {}; let clash = false; for (const m of String(text || '').matchAll(/Q\s*([1-6])\s*[:.)\-–—]?\s*\**\s*(yes|no)\b/gi)) { const k = m[1], v = m[2].toLowerCase(); if (ans[k] && ans[k] !== v) clash = true; if (ans[k] !== 'yes') ans[k] = v; } /* r2.1.6 (S-07): exactly one clear yes or no for each of Q1–Q6 */
-  const yes = [...new Set(keys(ans).filter((k) => ans[k] === 'yes').map((k) => 'SECOND READER: ' + READER_WHY[k]))]; return { yes, complete: !clash && [1, 2, 3, 4, 5, 6].every((k) => ans[k]) }; }
+  const risk = /(?:^|\n)Q4\s*:\s*yes\s+reason=(outsider|recording|reluctance)\s*(?:$|\n)/i.exec(text || '');
+  const detail = { outsider: 'possible bystander exposure', recording: 'possible recording', reluctance: 'possible reluctance or opt-out' };
+  const yes = [...new Set(keys(ans).filter((k) => ans[k] === 'yes').map((k) => 'SECOND READER: ' + (k === '4' && risk ? detail[risk[1].toLowerCase()] : READER_WHY[k])))]; return { yes, complete: !clash && [1, 2, 3, 4, 5, 6].every((k) => ans[k]) }; }
 function readerFails(text) { const c = readerCheck(text); return c.complete ? c.yes : [...c.yes, 'SECOND READER: no clear answer to every question']; }
 function countReal(S, kind, inTok, outTok, status, tier, res) { if (res && (res.modelApplied || res.modelTierApplied)) { const m = S.meta.real = S.meta.real || { calls: 0, inTok: 0, outTok: 0, failed: 0, aborted: 0, byKind: {}, byTier: {} }; const k = (res.modelApplied || '') + '|' + (res.modelTierApplied || ''); m.applied = m.applied || {}; m.applied[k] = (m.applied[k] || 0) + 1; } /* r2.0.16 (B-L1): which model actually answered */ // r2.0.14 (A-11): every call that reached Claude, outside the rewind copy, so failed drafts, stops and undone turns still count
   const r = S.meta.real = S.meta.real || { calls: 0, inTok: 0, outTok: 0, failed: 0, aborted: 0, byKind: {}, byTier: {} }; r.calls++; r.inTok += inTok; r.outTok += outTok || 0; if (status === 'failed') r.failed++; if (status === 'aborted') r.aborted++; const b = r.byKind[kind] = r.byKind[kind] || { c: 0, i: 0, o: 0 }; b.c++; b.i += inTok; b.o += outTok || 0; const t = tier || 'default'; r.byTier[t] = (r.byTier[t] || 0) + 1; }
@@ -1977,5 +2023,5 @@ function validateGame() {
   return errs;
 }
 
-return { turnContext, turnProposal, useTexture, quietLine, voiceGate, voiceCue, MARK_RE, unmark, restyle, faceMood, labState, labWhy, labPlaces, labSection, groupOpen, groupSignals, LAB_SLOT, numCand, numMissed, unkeptText, unkeptLine, icGate, icGroup, icShowOK, icPick, icList, icSoon, IC_MAX, artNeeds, delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, echoes, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
+return { READER_LIMIT, stageTurn, commitTurn, sceneBoundaries, turnContext, turnProposal, useTexture, quietLine, voiceGate, voiceCue, MARK_RE, unmark, restyle, faceMood, labState, labWhy, labPlaces, labSection, groupOpen, groupSignals, LAB_SLOT, numCand, numMissed, unkeptText, unkeptLine, icGate, icGroup, icShowOK, icPick, icList, icSoon, IC_MAX, artNeeds, delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
 })();

@@ -1,5 +1,5 @@
 // node build.js rN → dist/heat-index-rN.html + dist/art/*. The art manifest is generated from art/; comments are stripped from the shipped page.
-const fs = require('fs'), crypto = require('crypto'); const v = process.argv[2] || 'r1';
+const fs = require('fs'), crypto = require('crypto'); const v = process.argv[2] || 'r1'; const preview = process.argv.includes('--preview');
 const VARIANTS = ['night', 'beach', 'summer', 'autumn', 'winter'];
 const files = fs.existsSync('art') ? fs.readdirSync('art').filter((f) => !f.startsWith('.') && !/^ui-atlas-[a-z]+\.json$/.test(f) && f !== 'pics.json' && fs.statSync('art/' + f).isFile()).sort() : [];
 /* r2.2.6: character art is packed into sheets (art/pics.json, made by tools/art_pack.py); each sheet may have pv/ (preview) and md/ (half-size) copies.
@@ -29,8 +29,8 @@ for (const A of Object.values(sprites)) { for (const k in A.outfits) A.outfits[k
 for (const k in ics) ics[k].sort((a, b) => a - b);
 for (const k in bgs) bgs[k].sort((a, b) => (a === 'day' ? -1 : b === 'day' ? 1 : VARIANTS.indexOf(a) - VARIANTS.indexOf(b)));
 const strip = (src) => src.replace(/\/\*(?![\s\S]*?['"`][\s\S]*?\*\/)[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/[^\n]*\n/gm, '').replace(/([;,{}()\[\]]) \/\/ [^'"`\n]*$/gm, '$1').replace(/[ \t]+$/gm, '');
-const js = `"use strict";\nconst APPV='${v}';\n` + ['game-data.js', 'engine.js', 'io.js', 'art.js', 'pics.js', 'ui.js'].map((f) => strip(fs.readFileSync('src/' + f, 'utf8')) + (f === 'game-data.js' ? `\nGAME.sprites=${JSON.stringify(sprites)};GAME.bgs=${JSON.stringify(bgs)};GAME.maps=${JSON.stringify(maps)};GAME.uiArt=${JSON.stringify(uiArt)};GAME.uiAtlas=${JSON.stringify(uiAtlas)};GAME.pics=${JSON.stringify(pics)};GAME.artHash=${JSON.stringify(artHash)};GAME.ics=${JSON.stringify(ics)};GAME.voices=${JSON.stringify(voices)};\n` : '')).join('\n');
+const js = `"use strict";\nconst APPV='${v}';\n${preview ? 'const PREVIEW=true;\n' : ''}` + ['game-data.js', 'engine.js', 'io.js', 'art.js', 'pics.js', 'ui.js'].map((f) => strip(fs.readFileSync('src/' + f, 'utf8')) + (f === 'game-data.js' ? `\nGAME.sprites=${JSON.stringify(sprites)};GAME.bgs=${JSON.stringify(bgs)};GAME.maps=${JSON.stringify(maps)};GAME.uiArt=${JSON.stringify(uiArt)};GAME.uiAtlas=${JSON.stringify(uiAtlas)};GAME.pics=${JSON.stringify(pics)};GAME.artHash=${JSON.stringify(artHash)};GAME.ics=${JSON.stringify(ics)};GAME.voices=${JSON.stringify(voices)};\n` : '')).join('\n');
 const html = fs.readFileSync('src/shell.html', 'utf8').replace('/*CSS*/', () => strip(fs.readFileSync('src/ui.css', 'utf8'))).replace('/*JS*/', () => js);
 for (const d of ['dist/art', 'dist/art/pv', 'dist/art/md']) fs.mkdirSync(d, { recursive: true }); for (const f of [...files, ...tierFiles]) fs.copyFileSync('art/' + f, 'dist/art/' + f); for (const id of Object.keys(voices)) fs.copyFileSync('voice/vo-' + id + '.mp3', 'dist/art/vo-' + id + '.mp3');
-const out = `dist/heat-index-${v}.html`; fs.writeFileSync(out, html);
+const out = `dist/heat-index-${v}${preview ? '-preview' : ''}.html`; fs.writeFileSync(out, html);
 console.log(out, Buffer.byteLength(html, 'utf8'), 'bytes (UTF-8) sha256', crypto.createHash('sha256').update(html).digest('hex'), '· art', files.length + tierFiles.length, 'files (' + Object.keys(pics.sheets).length + ' sheets) ·', Object.keys(sprites).length, 'characters ·', Object.keys(bgs).length, 'places');

@@ -1,11 +1,19 @@
 /* HEAT INDEX platform layer: Claude calls (sample), cloud saves (db+user), device copy (localStorage), backups (downloads). */
 const IO = (() => {
 let sample = null, db = null, user = null, dl = null, uid = null, ready = false;
-const device = (() => { try { let d = localStorage.getItem('hi:device'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('hi:device', d); } return d; } catch (e) { return 'd' + Math.random().toString(36).slice(2, 10); } })();
+const preview = typeof PREVIEW !== 'undefined' && PREVIEW;
+const storageKey = (key) => preview ? 'hi:unified-preview:' + key : key;
+const local = {
+  getItem: (key) => localStorage.getItem(storageKey(key)),
+  setItem: (key, value) => localStorage.setItem(storageKey(key), value),
+  removeItem: (key) => localStorage.removeItem(storageKey(key)),
+};
+
+const device = (() => { try { let d = local.getItem('hi:device'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); local.setItem('hi:device', d); } return d; } catch (e) { return 'd' + Math.random().toString(36).slice(2, 10); } })();
 async function init() {
   const c = window.claude; if (!c || !c.use) { ready = true; return { sample: false, db: false, dl: false, viewer: false }; }
   const get = (n) => c.use(n).catch(() => null);
-  [sample, db, user, dl] = await Promise.all([get('sample'), get('db'), get('user'), get('downloads')]);
+  [sample, db, user, dl] = await Promise.all([get('sample'), preview ? null : get('db'), preview ? null : get('user'), get('downloads')]);
   if (user && user.id) uid = await user.id().catch(() => null);
   ready = true; return { sample: !!sample, db: !!(db && uid), dl: !!dl, viewer: true };
 }
@@ -14,13 +22,13 @@ const TIERS = { quick: { modelTier: 'quick' }, light: { modelTier: 'quick' }, ba
 function write(prompt, o) { if (!sample) return Promise.reject({ code: 'not_granted', message: 'no sample' }); const opts = { cache: false, onText: o.onText, signal: o.signal }; Object.assign(opts, TIERS[o.tier] || TIERS.balanced); /* r2.0.16 (B-L1, owner D-1): Light = quick; Standard = the default model at low effort; Best = complex; texts, montage and the reader on quick */ if (!trailOn) return sample(prompt, opts); const t0 = Date.now(); const ent = { at: new Date().toISOString(), tier: o.tier || 'balanced', kind: o.kind || '', cut: o.cut || null, promptChars: String(prompt).length, prompt: String(prompt).slice(0, TRAIL_PROMPT) };
   return sample(prompt, opts).then((r) => { ent.ms = Date.now() - t0; ent.reply = String((r && r.text) || '').slice(0, TRAIL_REPLY); trailPush(ent); return r; }, (e) => { ent.ms = Date.now() - t0; ent.error = (e && e.code) || 'error'; ent.reply = String((e && e.text) || '').slice(0, TRAIL_REPLY); trailPush(ent); throw e; }); }
 /* r2.2.6 (Codex C-03/B-01): an opt-in debug trail of the last calls, kept on this device only (never in the save, never sent anywhere); the owner exports it for a review */
-const TRAIL_K = 'hi:trail', TRAIL_N = 10, TRAIL_PROMPT = 34000, TRAIL_REPLY = 8000; let trailOn = false; try { trailOn = localStorage.getItem('hi:trail:on') === '1'; } catch (e) {}
-function trailGet() { try { return JSON.parse(localStorage.getItem(TRAIL_K) || '[]'); } catch (e) { return []; } }
-function trailSave(a) { try { while (a.length > TRAIL_N) a.shift(); if (lsUsage() > 3.4e6) { a.splice(0, Math.max(0, a.length - 2)); } localStorage.setItem(TRAIL_K, JSON.stringify(a)); } catch (e) { try { localStorage.removeItem(TRAIL_K); } catch (e2) {} } }
+const TRAIL_K = 'hi:trail', TRAIL_N = 10, TRAIL_PROMPT = 34000, TRAIL_REPLY = 8000; let trailOn = false; try { trailOn = local.getItem('hi:trail:on') === '1'; } catch (e) {}
+function trailGet() { try { return JSON.parse(local.getItem(TRAIL_K) || '[]'); } catch (e) { return []; } }
+function trailSave(a) { try { while (a.length > TRAIL_N) a.shift(); if (lsUsage() > 3.4e6) { a.splice(0, Math.max(0, a.length - 2)); } local.setItem(TRAIL_K, JSON.stringify(a)); } catch (e) { try { local.removeItem(TRAIL_K); } catch (e2) {} } }
 function trailPush(ent) { if (!trailOn) return; const a = trailGet(); a.push(ent); trailSave(a); }
-function trailNote(o) { if (!trailOn) return; const a = trailGet(); const l = a[a.length - 1]; if (!l || l.outcome) return; Object.assign(l, o); trailSave(a); }
+function trailNote(o, kind) { if (!trailOn) return; const a = trailGet(); const l = kind ? a.findLast((entry) => entry.kind === kind) : a[a.length - 1]; if (!l || l.outcome) return; Object.assign(l, o); trailSave(a); }
 function trailMedia(o) { if (!trailOn) return; const a = trailGet(); const l = [...a].reverse().find((x) => x.kind === 'scene'); if (!l) return; l.media = Object.assign(l.media || {}, o); const ks = Object.keys(l.media); if (ks.length > 12) delete l.media[ks[0]]; trailSave(a); } /* r2.3.20: what the page showed for the newest scene call (cutaway requested/shown), bounded, device only */
-function setTrail(on) { trailOn = !!on; try { if (on) localStorage.setItem('hi:trail:on', '1'); else { localStorage.removeItem('hi:trail:on'); localStorage.removeItem(TRAIL_K); } } catch (e) {} }
+function setTrail(on) { trailOn = !!on; try { if (on) local.setItem('hi:trail:on', '1'); else { local.removeItem('hi:trail:on'); local.removeItem(TRAIL_K); } } catch (e) {} }
 /* ---- device copy ---- */
 /* r2.2.4 (A-24, ST-6/PERF-4): the device copy holds the state, the last 150 pages and the undo points as differences (small at any length of game).
    When the phone's storage is full, the other slots are packed first (LZW, about a fifth of the size), then this slot. A packed copy starts with ZK. */
@@ -43,12 +51,12 @@ function unlz(s) { let p = 0, cur = 0, left = 0; const get = (bits) => { let v =
     if (prev !== null) dict[nd++] = prev + str[0]; if (lit) dict[nd++] = str; parts.push(str); prev = str; }
   return parts.join('');
 }
-function lsRaw(k) { try { return localStorage.getItem(LK(k)); } catch (e) { return null; } }
-function lsGet(k) { try { const s = localStorage.getItem(LK(k)); return s ? JSON.parse(s.startsWith(ZK) ? unlz(s.slice(ZK.length)) : s) : null; } catch (e) { return null; } }
-function lsSet(k, obj, z) { try { const s = JSON.stringify(obj); localStorage.setItem(LK(k), z ? ZK + lz(s) : s); return true; } catch (e) { return false; } }
-function lsDel(k) { try { localStorage.removeItem(LK(k)); } catch (e) {} }
+function lsRaw(k) { try { return local.getItem(LK(k)); } catch (e) { return null; } }
+function lsGet(k) { try { const s = local.getItem(LK(k)); return s ? JSON.parse(s.startsWith(ZK) ? unlz(s.slice(ZK.length)) : s) : null; } catch (e) { return null; } }
+function lsSet(k, obj, z) { try { const s = JSON.stringify(obj); local.setItem(LK(k), z ? ZK + lz(s) : s); return true; } catch (e) { return false; } }
+function lsDel(k) { try { local.removeItem(LK(k)); } catch (e) {} }
 function lsUsage() { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); n += key.length + (localStorage.getItem(key) || '').length; } return n * 2; } catch (e) { return 0; } }
-function packIdle(except) { let n = 0; for (const k of [1, 2, 3]) { if (k === except) continue; const raw = lsRaw(k); if (!raw || raw.startsWith(ZK)) continue; try { localStorage.setItem(LK(k), ZK + lz(raw)); n++; } catch (e) {} } return n; } /* the slots not being played change only when played, so packing them is a one-off */
+function packIdle(except) { let n = 0; for (const k of [1, 2, 3]) { if (k === except) continue; const raw = lsRaw(k); if (!raw || raw.startsWith(ZK)) continue; try { local.setItem(LK(k), ZK + lz(raw)); n++; } catch (e) {} } return n; } /* the slots not being played change only when played, so packing them is a one-off */
 const DEVICE_LOG = 150, CHUNK = 20, PART = 180000;
 const LAB = 'lab'; /* r2.3.8 "Scene Lab": a lab game is written only to its own device key, a story game never to it, and neither crosses over */
 const labMismatch = (S) => !!(S && S.lab) !== (S && S.slot === LAB);
@@ -67,7 +75,7 @@ const ackPage = Math.random().toString(36).slice(2, 8), ackUp = {}; let ackN = 0
 const ackFrom = (t, want) => { for (let i = 0; t && i < 10000; i++) { if (t === want) return true; t = ackUp[t]; } return false; }; /* the copy descends from the frozen game: its token is that job's, or a later job's frozen from a game that carried it */
 const gameSig = (st, pages) => { const o = Object.assign({}, st); delete o.meta; delete o.log; return JSON.stringify(o) + '\u0001' + JSON.stringify((pages || []).map(stripSnap)); }; /* the game itself: state without meta, pages without undo points */
 function devHolds(dv, F) { if (ackFrom(((dv.st || {}).meta || {}).ack, F.ack)) return true; const n = (dv.log || []).length, total = (dv.logBase || 0) + n, fTotal = (F.st.meta.logGap || 0) + F.log.length; if (total !== fTotal || n > F.log.length) return false; return gameSig(dv.st, dv.log) === gameSig(JSON.parse(F.stJson), F.log.slice(F.log.length - n)); } /* r2.3.7: proof is the payload, never the order of writes: the phone copy is the frozen game itself, or a game played on from it (later turns, Undo, settings). A game reopened from an older copy carries neither, so its read mark proves nothing */
-function devJoin(k, seed, no, wid, F) { let raw = null; try { raw = localStorage.getItem(LK(k)); } catch (e) {} const dv = raw && lsGet(k); if (!dv || !dv.st || dv.st.seed !== seed || (dv.saveNo || 0) >= no || !devHolds(dv, F)) return; dv.saveNo = no; dv.st.meta = Object.assign({}, dv.st.meta, { saveNo: no, hw: wid }); lsSet(k, dv, raw.startsWith(ZK)); } /* r2.3.5: the device copy of the same game learns the save it just made, so a quick Title → Continue is not read as another device's game; r2.3.7: only a copy that holds that game */
+function devJoin(k, seed, no, wid, F) { let raw = null; try { raw = local.getItem(LK(k)); } catch (e) {} const dv = raw && lsGet(k); if (!dv || !dv.st || dv.st.seed !== seed || (dv.saveNo || 0) >= no || !devHolds(dv, F)) return; dv.saveNo = no; dv.st.meta = Object.assign({}, dv.st.meta, { saveNo: no, hw: wid }); lsSet(k, dv, raw.startsWith(ZK)); } /* r2.3.5: the device copy of the same game learns the save it just made, so a quick Title → Continue is not read as another device's game; r2.3.7: only a copy that holds that game */
 const stripSnap = (e) => { if (!e || !(e.snap || e.snapD || e.snapS)) return e; const o = Object.assign({}, e); delete o.snap; delete o.snapD; delete o.snapS; return o; };
 function attachUndo(S, list, off) { for (const u of list || []) { const e = S.log[u[0] + off]; if (!e || !Array.isArray(u) || !u[2]) continue; if (u[1] === 'S') e.snapS = u[2]; else e.snapD = u[2]; } return E.unpackUndo(S); }
 /* ---- cloud: head → parts (double-buffered) → chunks ---- */
@@ -150,5 +158,5 @@ async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 /* ---- backups ---- */
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v; /* r2.2.4: a backup carries every undo point whole, readable by any release */ return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { local, preview, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();

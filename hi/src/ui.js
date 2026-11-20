@@ -3,27 +3,32 @@ const UI = (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') el.className = v; else if (k === 'style') el.setAttribute('style', v); else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'src' && tag === 'img' && typeof PIC !== 'undefined' && PIC.owns(v)) PIC.set(el, v); /* r2.2.6: character and place pictures go through the loader */ else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); return el; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let epoch = 0, pendRestore = null; /* r2.3.4 (F6, M1 A2): every model request carries a ticket for the game and generation it was asked for; loading, a new game, the title, a rewind, a restore, a conflict choice or Stop starts a new generation, so an older reply changes nothing */
+let epoch = 0; /* r2.3.4 (F6, M1 A2): every model request carries a ticket for the game and generation it was asked for; loading, a new game, the title, a rewind, a restore, a conflict choice or Stop starts a new generation, so an older reply changes nothing */
 const ticket = () => ({ S, e: epoch }); const live = (t) => !!t && t.S === S && t.e === epoch;
-function newEpoch() { epoch++; VO.stop(); const pr = pendRestore; pendRestore = null; if (pr) try { E.restore(pr.S, pr.snap); pr.S.pending = pr.pending; } catch (e) {} /* a turn applied but still waiting for its safety check is taken back */ if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; chatBusy = null; turnBase = null; curBase = null; reactNow = null; }
+function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; chatBusy = null; turnBase = null; curBase = null; reactNow = null; }
 function stopTurn() { return REC.act('stop', [], () => stopTurn_()); }
-function stopTurn_() { if (!busy) return; newEpoch(); if (S) showFlow(); toast('Stopped.'); } /* the reply may still arrive; its ticket is stale */
+function stopTurn_() { if (!busy) return;
+  if (S?.scene.kind === 'scene' && (S.scene.heat >= 1 || Object.values(S.scene.will).some((v) => ['yes', 'diff'].includes(v)))) {
+    const stops = Object.fromEntries(S.scene.here.filter((id) => GAME.romance.includes(id)).map((id) => [id, 'stop']));
+    retainBoundaries(stops);
+  }
+  newEpoch(); if (S) showFlow(); toast('Stopped.'); } /* the reply may still arrive; its ticket is stale */
 /* r2.3.4 (F7, M1 A3): the replay recorder. One recording per slot on this device: the starting state, every player action, every writer and
    safety-reader reply in order, and a state fingerprint after every save. A replay (qa/run-qa.js --replay) feeds the replies back with no model
    call, repeats the actions and compares the fingerprints, so a run can be repeated as a test. Off unless the player turns it on. */
 /* r2.3.14 voices: one short sound per page, chosen by the engine (E.voiceCue); Web Audio, unlocked by a tap, one file per woman decoded only
    while she is in a heated scene; off by default, a device setting (not in the save). */
 const VO = (() => { let ctx = null, on = false, vol = 0.8, cur = null; const buf = {}, pend = {}; const AC = () => window.AudioContext || window.webkitAudioContext;
-  try { on = localStorage.getItem('hi:voice') === '1'; const v = +localStorage.getItem('hi:voicevol'); if (v > 0 && v <= 1) vol = v; } catch (e) {}
+  try { on = IO.local.getItem('hi:voice') === '1'; const v = +IO.local.getItem('hi:voicevol'); if (v > 0 && v <= 1) vol = v; } catch (e) {}
   function unlock() { if (!on || !AC()) return; if (!ctx) try { ctx = new (AC())(); if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { ctx = null; return; } if (ctx.state === 'suspended') ctx.resume().catch(() => {}); }
   function load(w) { if (buf[w] || pend[w] || !ctx || typeof fetch !== 'function') return; pend[w] = fetch(GAME.artDir + 'vo-' + w + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((a) => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then((b) => { buf[w] = b; }).catch(() => {}).then(() => { delete pend[w]; }); }
   function stop() { if (cur) try { cur.stop(); } catch (e) {} cur = null; }
-  return { get on() { return on; }, set(v) { on = !!v; try { localStorage.setItem('hi:voice', on ? '1' : '0'); } catch (e) {} if (on) unlock(); else { stop(); for (const k of Object.keys(buf)) delete buf[k]; } }, unlock, stop,
+  return { get on() { return on; }, set(v) { on = !!v; try { IO.local.setItem('hi:voice', on ? '1' : '0'); } catch (e) {} if (on) unlock(); else { stop(); for (const k of Object.keys(buf)) delete buf[k]; } }, unlock, stop,
     keep(ws) { if (!on) return; for (const w of Object.keys(buf)) if (!ws.includes(w)) delete buf[w]; for (const w of ws) if ((GAME.voices || {})[w]) load(w); },
-    play(w, k, seed) { if (!on || !ctx) return; const c = ((GAME.voices[w] || {}).clips || {})[k] || []; if (!buf[w]) { load(w); return; } if (!c.length) return; const [t, d] = c[Math.abs(seed) % c.length]; stop(); const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = buf[w]; s.connect(g); g.connect(ctx.destination); s.start(0, t, d); cur = s; } }; })();
+    play(w, k, seed) { if (!on || !ctx || document.hidden) return; const c = ((GAME.voices[w] || {}).clips || {})[k] || []; if (!buf[w]) { load(w); return; } if (!c.length) return; const [t, d] = c[Math.abs(seed) % c.length]; stop(); const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = buf[w]; s.connect(g); g.connect(ctx.destination); s.start(0, t, d); cur = s; } }; })();
 document.addEventListener('pointerdown', () => VO.unlock(), { capture: true, passive: true });
 const REC = (() => { const ZP = '\u0002hz1', CAP = 1.6e6; let on = false, r = null, depth = 0, dirty = false, why = '';
-  try { on = localStorage.getItem('hi:rec:on') === '1'; } catch (e) {}
+  try { on = IO.local.getItem('hi:rec:on') === '1'; } catch (e) {}
   const key = (k) => 'hi:rec:s' + k; const clone = (x) => JSON.parse(JSON.stringify(x));
   const PAGEF = ['kind', 'choice', 'prose', 'text', 'menu', 'heat', 'items', 'unk', 'unx', 'from', 'to'];
   const page = (e) => PAGEF.map((k) => e[k] === undefined ? null : e[k]); /* what a page shows and offers; read marks and undo points are not story */
@@ -31,15 +36,15 @@ const REC = (() => { const ZP = '\u0002hz1', CAP = 1.6e6; let on = false, r = nu
   let legacy = false; /* a replay of an r2.3.4 recording (no page evidence) compares the old fingerprint */
   const marks = (G) => { const L = E.load(clone(G)); if (legacy) return { h: E.sha(JSON.stringify(E.snapshot(L))) + ':' + L.log.length }; return { h: E.sha(canon(E.snapshot(L))) + ':' + L.log.length, s: E.sha(canon([L.set, L.log.map(page)])) }; }; /* the game as it would load from storage. r2.3.5 (Codex R234-RE1/RE2): h = the rewind state + page count; s = every page's words, choice and menu, and the settings */
   const fp = (G) => marks(G).h;
-  function read(k) { try { const t = localStorage.getItem(key(k)); return t ? JSON.parse(t.startsWith(ZP) ? IO.unlz(t.slice(ZP.length)) : t) : null; } catch (e) { return null; } }
-  function save() { if (!r || !dirty) return; dirty = false; try { const t = ZP + IO.lz(JSON.stringify(r)); if (t.length * 2 > CAP || IO.lsUsage() + t.length * 2 > 4.4e6) { on = false; why = 'full'; try { localStorage.setItem('hi:rec:on', '0'); } catch (e) {} toast('The recording is full and has stopped. Export it from Menu.'); return; } localStorage.setItem(key(r.slot), t); } catch (e) { on = false; why = 'not stored'; toast('The recording could not be stored and has stopped. Export it from Menu.'); } } /* never at the cost of the save itself */
+  function read(k) { try { const t = IO.local.getItem(key(k)); return t ? JSON.parse(t.startsWith(ZP) ? IO.unlz(t.slice(ZP.length)) : t) : null; } catch (e) { return null; } }
+  function save() { if (!r || !dirty) return; dirty = false; try { const t = ZP + IO.lz(JSON.stringify(r)); if (t.length * 2 > CAP || IO.lsUsage() + t.length * 2 > 4.4e6) { on = false; why = 'full'; try { IO.local.setItem('hi:rec:on', '0'); } catch (e) {} toast('The recording is full and has stopped. Export it from Menu.'); return; } IO.local.setItem(key(r.slot), t); } catch (e) { on = false; why = 'not stored'; toast('The recording could not be stored and has stopped. Export it from Menu.'); } } /* never at the cost of the save itself */
   function begin(G, why) { if (!on || !G) return; save(); /* the last game's recording is stored before another begins */ const st = clone(G); /* undo points included: a rewind behind the start replays the same */ r = { format: 'HEATINDEX-REC', v: 2, game: GAME.id, build: APPV, slot: G.slot, seed: G.seed, at: new Date().toISOString(), why: why || '', start: st, steps: [marks(G)] }; dirty = true; save(); }
   function attach(G) { if (!on || !G) return; save(); const old = read(G.slot); if (old && old.seed === G.seed) { r = old; push({ a: 'reload' }); cp(G); } else begin(G, 'opened'); }
   function push(x) { if (!on || !r) return; r.steps.push(clone(x)); dirty = true; }
   function act(name, args, fn) { if (!on || !r || depth) return fn(); push({ a: name, x: args || [] }); depth++; try { return fn(); } finally { depth--; } } /* a nested call made by an action is part of that action */
   function call(kind, p, T) { if (!on || !r) return p; const st = { m: kind }; r.steps.push(st); dirty = true; return p.then((res) => { st.t = res.text; if (res.truncated) st.tr = 1; if (!live(T)) st.late = 1; dirty = true; return res; }, (e) => { st.err = (e && e.code) || 'error'; if (e && e.text) st.t = String(e.text); dirty = true; throw e; }); }
   function cp(G) { if (!on || !r || !G || G.slot !== r.slot || G.seed !== r.seed) return; const k = marks(G); const last = [...r.steps].reverse().find((x) => x.h); if (!last || last.h !== k.h || last.s !== k.s) push(k); save(); }
-  return { get on() { return on; }, get why() { return why; }, get rec() { return r; }, setOn(v) { on = !!v; why = ''; try { localStorage.setItem('hi:rec:on', on ? '1' : '0'); } catch (e) {} if (on && S) begin(S, 'turned on'); }, begin, attach, push, act, call, cp, read, fp, marks, set legacy(v) { legacy = !!v; }, clear(k) { try { localStorage.removeItem(key(k)); } catch (e) {} if (r && r.slot === k) r = null; } };
+  return { get on() { return on; }, get why() { return why; }, get rec() { return r; }, setOn(v) { on = !!v; why = ''; try { IO.local.setItem('hi:rec:on', on ? '1' : '0'); } catch (e) {} if (on && S) begin(S, 'turned on'); }, begin, attach, push, act, call, cp, read, fp, marks, set legacy(v) { legacy = !!v; }, clear(k) { try { IO.local.removeItem(key(k)); } catch (e) {} if (r && r.slot === k) r = null; } };
 })();
 const write = (p, o) => REC.call(o.kind, IO.write(p, o), ticket()); /* every model request goes through the recorder */
 let S = null, busy = false, ctl = null, caps = { viewer: false }, menu = null, storyLimit = 120, turnBase = null, curBase = null; // r2.0.14 (A-10): the state before the player's choice, so a failed turn undoes the choice too
@@ -158,7 +163,7 @@ let trimWarned = false; let cloudSkips = 0; let devFailShown = false;
 function devFailCard() { card('Not saved on this device', IO.cloudOK() ? 'This device refused to store your last choice (its storage is full or blocked). Your cloud save keeps going. Make a backup so nothing is lost if the cloud is unreachable later.' : 'This device refused to store your last choice (its storage is full or blocked), and cloud saves are unavailable here. Make a backup now, or progress since your last save may be lost.', [['Make a backup', () => { closeCard(); backupSheet(); }], ['Not now', closeCard]], 'warn'); }
 try { document.addEventListener('visibilitychange', () => { if (document.hidden && cloudSkips && S) persist(true); }); window.addEventListener('pagehide', () => { if (cloudSkips && S) persist(true); }); } catch (e) {}
 async function persist(force) { /* r2.0.16 (A-24): the device copy every choice; the cloud every third choice, at every scene or day end, and when the page is hidden */
-  if (!S) return; try { if (!S.lab) localStorage.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); REC.cp(S); /* r2.3.4 (F7): a fingerprint at every save */ if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast(IO.cloudOK() ? 'Device storage is full, so older pages and undo points stay only in your cloud save. Make a backup from the menu.' : 'Device storage is full, so this device keeps fewer pages and no undo points. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
+  if (!S) return; try { if (!S.lab) IO.local.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); REC.cp(S); /* r2.3.4 (F7): a fingerprint at every save */ if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast(IO.cloudOK() ? 'Device storage is full, so older pages and undo points stay only in your cloud save. Make a backup from the menu.' : 'Device storage is full, so this device keeps fewer pages and no undo points. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
   const due = force || cloudSkips >= 2 || !S.scene.open || S.flow !== 'menu' || S.scene.kind === 'hub';
   if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); if (r && r.reason === 'partial' && S.meta.logGap && await IO.fillGap(S).catch(() => false)) { const r2 = await IO.cloudSave(S); if (r2 && r2.ok) toast('Older pages recovered from your cloud save.'); } else if (r && r.reason === 'partial' && !partialAsked) { partialAsked = true; partialCard(r.head); } } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
   drawTabs();
@@ -170,7 +175,7 @@ function conflictCard(head) { card('Newer game elsewhere', `This slot was saved 
 /* ---------- screens ---------- */
 function screen(name) { document.body.dataset.screen = name; window.scrollTo(0, 0); }
 async function boot() {
-  try { if (!localStorage.getItem('hi:adult')) return gate(); } catch (e) {}
+  try { if (!IO.local.getItem('hi:adult')) return gate(); } catch (e) {}
   title();
 }
 function markEl() { const m = h('h1', { class: 'mark' }, 'Heat Index'); if (!uaURL('logo')) return m; m.textContent = ''; m.classList.add('logo'); m.append(rimg('logo', 'logoimg', () => { m.classList.remove('logo'); return document.createTextNode('Heat Index'); }, 'Heat Index')); return m; } /* r2.2.2: the rendered logo; the lettered mark if it fails */
@@ -178,7 +183,7 @@ function gate() {
   screen('gate'); const app = $('#app'); app.innerHTML = '';
   app.append(h('section', { class: 'gate' }, markEl(), h('p', { class: 'tagline' }, 'Tokyo, April 2026 to April 2027'),
     h('p', { class: 'lede' }, 'An interactive romance for adults, with explicit sexual content between consenting adults, a crime thread, and real consequences. Every scene is written live with your own Claude account.'),
-    h('button', { class: 'primary wide', onclick: () => { try { localStorage.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
+    h('button', { class: 'primary wide', onclick: () => { try { IO.local.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
 }
 async function title() {
   if (S) REC.push({ a: 'title' }); newEpoch(); wmUndo = []; /* r2.1.7 (ST-1) */ dayCardClear(); /* r2.2.5 (Codex WP-03): a day card never covers the title */ vnClose(); SND.off(); openId = null; screen('title'); const app = $('#app'); app.innerHTML = '';
@@ -186,14 +191,14 @@ async function title() {
   const wrap = h('section', { class: 'title' }, hero, markEl(), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   const lab = h('div', { class: 'labbox' }); wrap.append(lab);
-  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, 'Release ' + APPV)));
+  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, (IO.preview ? 'Isolated playtest · ' : 'Release ') + APPV)));
   app.append(wrap);
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
   if (!caps.viewer || !caps.sample) list.before(h('div', { class: 'note warn' }, caps.viewer ? 'This view can\'t reach Claude, so scenes can\'t be written. Allow Claude for this page when asked, or open it from your claude.ai link.' : 'Open this game from its claude.ai link (in Safari or any browser) so scenes can be written and saved to your account.'));
   else if (!caps.db) list.before(h('div', { class: 'note' }, 'Cloud saves are unavailable in this view; progress is kept on this device only. Make backups.'));
   { const li = IO.labInfo(); lab.append(h('h3', {}, 'Scene Lab'), h('p', { class: 'muted small' }, 'One scene with any of them, anywhere, everything open. Outside the story: it never touches your games. Kept on this device only, the latest ' + IO.DEVICE_LOG + ' pages.'), h('div', { class: 'row' }, li ? h('button', { onclick: labCont }, ic('play'), 'Continue: ' + li.women.map(nameOf).join(' & ')) : null, h('button', { class: 'primary', style: 'flex:1', onclick: () => labSetup() }, ic('spark'), 'New lab scene'))); } /* r2.3.8 */
   const info = await IO.slotInfo(); list.innerHTML = '';
-  let last = 0; try { last = +localStorage.getItem('hi:last') || 0; } catch (e) {}
+  let last = 0; try { last = +IO.local.getItem('hi:last') || 0; } catch (e) {}
   if (last && info[last]) list.prepend(h('button', { class: 'primary wide resume', onclick: () => cont(last) }, ic('play'), `Continue: Day ${info[last].day}, ${((GAME.places[info[last].place] || {}).name || '')}`));
   for (const k of [1, 2, 3]) { const i = info[k]; list.append(h('div', { class: 'slot' + (i ? ' full' : '') }, h('span', { class: 'num' }, String(k)),
     h('div', { class: 'meta' }, h('b', {}, i ? `Day ${i.day}, ${E.fmtDate(i.day)}` : 'Empty slot')), h('div', { class: 'muted small' }, i ? ((GAME.places[i.place] || {}).name || '') : 'Start a new story here.'),
@@ -213,7 +218,7 @@ async function start(slot, set) {
 }
 async function cont(slot) { newEpoch(); const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); REC.attach(S); render(); resume(); }
 /* ---------- r2.3.8 "Scene Lab" ---------- */
-function labDefaults() { let o = null; try { o = JSON.parse(localStorage.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'deep', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', card: null, outfit: null }, o || {}); }
+function labDefaults() { let o = null; try { o = JSON.parse(IO.local.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'deep', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', card: null, outfit: null }, o || {}); }
 function labSetup(o0) {
   screen('setup'); const app = $('#app'); const L = GAME.lab; const o = o0 || labDefaults();
   const draw = () => { app.innerHTML = ''; const places = E.labPlaces(o.women); if (!places.includes(o.place)) o.place = places[0]; const why = E.labWhy(o);
@@ -235,7 +240,7 @@ function labRandom(o) { const L = GAME.lab, pick = (a) => a[Math.floor(Math.rand
   o.stage = o.women.length > 1 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.card = null; o.outfit = null; }
 async function trailExport() { const t = IO.trailGet(); if (!t.length) return { ok: false }; return IO.download('heat-index-trail-' + (S.lab ? 'lab' : 'day' + S.clock.day) + '.json', JSON.stringify({ format: 'HEATINDEX-TRAIL', game: GAME.id, build: APPV, at: new Date().toISOString(), entries: t }, null, 1)); }
 async function labStart(o) {
-  if (E.labWhy(o)) return; try { localStorage.setItem('hi:lab:last', JSON.stringify(o)); } catch (e) {}
+  if (E.labWhy(o)) return; try { IO.local.setItem('hi:lab:last', JSON.stringify(o)); } catch (e) {}
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
   if (!IO.trailOn) IO.setTrail(true); /* r2.3.11b: the lab is the test bench: its last ten requests and replies are kept on this device so a refused turn can be sent for review */ newEpoch(); wmUndo = []; S = E.labState(o, { voice: '2p' }); S.meta.device = IO.device; IO.labDelete(); render(); REC.begin(S, 'lab'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
 }
@@ -251,8 +256,8 @@ function render() { applyUiArt();
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
 }
-function unread() { if (!S) return 0; let seen = 0; try { seen = +localStorage.getItem('hi:seen:' + S.slot) || 0; } catch (e) {} return Math.max(0, S.msgs.filter((m) => m.from !== 'yash').length - seen); }
-function markRead() { try { localStorage.setItem('hi:seen:' + S.slot, String(S.msgs.filter((m) => m.from !== 'yash').length)); } catch (e) {} }
+function unread() { if (!S) return 0; let seen = 0; try { seen = +IO.local.getItem('hi:seen:' + S.slot) || 0; } catch (e) {} return Math.max(0, S.msgs.filter((m) => m.from !== 'yash').length - seen); }
+function markRead() { try { IO.local.setItem('hi:seen:' + S.slot, String(S.msgs.filter((m) => m.from !== 'yash').length)); } catch (e) {} }
 function drawTabs() {
   const t = $('#tabs'); if (t && S) fillTabs(t); const d = $('.vn .vdock'); if (d && S) fillTabs(d);
 }
@@ -338,7 +343,7 @@ function drawMenu(m) {
       h('span', { class: 'body' }, p.tag || p.tone ? h('span', { class: 'tag' }, p.tag, mine ? h('span', { class: 'knack' }, 'your knack') : null, p.tone ? h('span', { class: 'tone' }, p.tone) : null) : null, h('span', {}, p.text)))); });
   (m.off || []).forEach((o) => { const p = parseOpt(o.text); nodes.push(h('button', { class: 'opt off', disabled: true, 'aria-disabled': 'true' }, h('span', { class: 'ic' }, ic('stop')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (GAME.chars[o.who] ? GAME.chars[o.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : 'She') + ' said no'), h('span', {}, p.text), h('span', { class: 'why' }, '“' + o.why + '”')))); }); /* D-4: refused for this scene */
   if (m.multi) { if (picks) nodes.push(h('div', { class: 'row' }, h('button', { onclick: () => { picks = null; drawMenu(m); } }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', disabled: picks.length ? null : true, onclick: choosePicks }, ic('play'), picks.length > 1 ? `Do these (${picks.length})` : picks.length ? 'Do this' : 'Pick up to three'))); }
-  const ex = h('div', { class: 'extras' }); if (m.multi && !picks) ex.append(h('button', { class: 'x x-M', onclick: () => { picks = []; drawMenu(m); try { if (!localStorage.getItem('hi:tip:multi')) { localStorage.setItem('hi:tip:multi', '1'); toast('Tap up to three, in the order Yash does them.'); } } catch (e) {} } }, ic('spark'), 'Several'));
+  const ex = h('div', { class: 'extras' }); if (m.multi && !picks) ex.append(h('button', { class: 'x x-M', onclick: () => { picks = []; drawMenu(m); try { if (!IO.local.getItem('hi:tip:multi')) { IO.local.setItem('hi:tip:multi', '1'); toast('Tap up to three, in the order Yash does them.'); } } catch (e) {} } }, ic('spark'), 'Several'));
   m.extra.forEach((o) => ex.append(h('button', { class: 'x x-' + o.k, onclick: () => choose(o) }, ic(XICON[o.k] || 'spark'), o.k === 'T' ? 'Type' : o.text))); nodes.push(ex);
   if (m.kind === 'open' && !m.opts.length) nodes.push(h('button', { class: 'opt', onclick: () => choose({ k: 'go', text: 'Go on.' }) }, h('span', { class: 'ic' }, ic('play')), h('span', { class: 'body' }, 'Go on')));
   setMenu(nodes);
@@ -348,6 +353,20 @@ let reactNow = null; function writingNodes() { vnWriting(reactNow); return []; }
 /* ---------- the turn ---------- */
 const FAILTXT = (f) => f.map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '')).join('; ');
 function cutOf(kind, retry, G = S) { return { slot: G.slot, day: G.clock.day, min: G.clock.min, scene: G.scene.n, turn: G.scene.turn || 0, log: G.log.length, kind, retry: !!retry, writer: G.set.writer || 'balanced' }; } /* r2.2.6: where a call was made, for the debug trail */
+function retainBoundaries(boundaries, before = E.snapshot(S)) {
+  let changed = false;
+  for (const [id, reason] of Object.entries(boundaries)) {
+    if (!GAME.romance.includes(id) || !S.scene.here.includes(id) || S.scene.closed[id]) continue;
+    if (reason === 'hold' && S.scene.will[id] === 'notnow') continue;
+    const scenes = [S.scene, before.scene, curBase?.scene].filter((scene) => scene?.n === S.scene.n && scene.here.includes(id));
+    for (const scene of scenes) {
+      if (reason === 'hold') { scene.will[id] = 'notnow'; delete scene.willAt[id]; }
+      else { scene.closed[id] ||= reason; scene.will[id] = 'no'; delete scene.willAt[id]; }
+    }
+    changed = true;
+  }
+  if (changed) { VO.stop(); cgClear(); IO.deviceSave(S); }
+}
 async function runTurn(kind, action, retry) {
   if (busy) return; busy = true; const T = ticket(); if (!retry) reactNow = action.react || null; setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; } // a turn not started by a choice has no base
   S.pending = { kind, action }; IO.deviceSave(S); // crash-safe; cloud save follows the finished turn
@@ -355,20 +374,55 @@ async function runTurn(kind, action, retry) {
   const bp = E.buildPrompt(S, kind, action);
   if (bp.over) { busy = false; S.pending = null; persist(); return card('This turn can\'t be written', 'Everything she has asked you to respect no longer fits in one request, and none of it is ever cut. Undo, or start a new scene.', [['OK', () => { closeCard(); showFlow(); }]], 'warn'); } /* r2.2.1 (Codex N-10) */
   let revealed = 0, aborted = null; ctl = new AbortController();
-  const seenArt = new Set(); const streamArt = (text) => { const L = []; for (const m of text.matchAll(/\{([a-z]+)(?::([a-z]+))?\}/g)) { const k = m[1] + ':' + (m[2] || ''); if (seenArt.has(k)) continue; seenArt.add(k); const id = m[1], md = m[2] || 'neutral'; if (!E.artOK(id)) continue; const sp = E.hasSprites(id) ? E.spriteFor(S, id, md) : E.sideSprite(S, id, md); if (sp) L.push([sp.src, 0]); const f = GAME.sprites && GAME.sprites[id] ? E.faceFor(S, id, md) : null; if (f) L.push([f.src, 0]); } for (const m of text.matchAll(/^@PLACE\s+(PL-[A-Z0-9-]+)/gm)) { const b = GAME.places[m[1]] && E.bgFor(S, m[1], S.clock.min, S.clock.day); if (b) L.push([b.src, 0]); } if (L.length) PIC.prefetch(L); }; /* r2.2.6: pictures start downloading while the reply streams */
-  const myCtl = ctl; /* r2.3.4 (F6): this turn's own controller; an older stream can never stop a newer turn */ const onText = ({ text }) => { streamArt(text); const prose = E.unmark(E.stripMoods(text.split(/\n\s*={3,}/)[0]).prose); /* r2.3.13: a voice mark can never hide a word from the checks */ const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
+  const myCtl = ctl;
+  let checkedLines = 0;
+  const onText = ({ text }) => {
+    if (!live(T)) return;
+    const prose = E.unmark(E.stripMoods(text.split(/\n\s*={3,}/)[0]).prose);
+    const complete = prose.split('\n').length - 1;
+    if (kind === 'scene' && complete > checkedLines) {
+      checkedLines = complete;
+      retainBoundaries(E.sceneBoundaries(S, prose.split('\n').slice(0, complete).join('\n'), { active: /^(?:\s*\[(?:heat|romance)\])/i.test(action.choice || '') }), snapBefore);
+    }
+    const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; myCtl.abort(); return; } revealed++; } };
   let res;
   const tier = writerTier(kind); try { res = await write(bp.prompt, { onText, signal: ctl.signal, tier, kind, cut: cutOf(kind, retry) }); }
-  catch (e) { if (!live(T)) return; E.restore(S, snapBefore); busy = false; const code = e && e.code; /* r2.3.20 (GIGO R04): building the prompt used a texture; a reply that never came uses nothing */ if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) return contentFail(kind, action, aborted, retry, snapBefore); return platformFail(e, kind, action); }
+  catch (e) { if (!live(T)) return; busy = false; const code = e && e.code; /* r2.3.20 (GIGO R04): building the prompt used a texture; a reply that never came uses nothing */ if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) return contentFail(kind, action, aborted, retry, snapBefore); return platformFail(e, kind, action); }
   if (!live(T)) return; /* a stale reply: the game or its generation changed while it was written */
   E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry);
   const P = E.parseReply(res.text); const notes = E.repair(S, P); if (kind === 'hub') E.checkHubOptions(S, P);
-  if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
-  let r; try { r = E.applyReply(S, P, kind === 'interlude' ? 'interlude' : kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed || '' }); } catch (err) { r = { ok: false, fails: ['ENGINE could not apply this turn (' + String((err && err.message) || err).slice(0, 80) + ')'] }; } /* r2.1.6 (S-16, S-09): the interlude's point of view; r2.2.1 (Codex N-01): an engine error is rolled back like a failed turn */
-  IO.trailNote(Object.assign({ outcome: r.ok ? 'kept' : 'rejected', fails: r.fails || [], dropped: r.dropped || [] }, r.ok && kind === 'scene' ? { ic: r.ic ? r.ic.k + ' (' + r.ic.w + ', ' + r.ic.cls + ')' : r.icWhy } : {})); /* r2.3.20: the cutaway decision */ /* r2.2.6 (Codex C-03/B-01): the debug trail records why */
-  if (!r.ok) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, r.fails, retry, snapBefore); }
-  if (E.needsReader(S, r, kind)) { pendRestore = { S, snap: snapBefore, pending: S.pending }; const rf = await secondRead(P.prose, T); if (!live(T)) return; pendRestore = null; if (rf === 'cancelled') { E.restore(S, snapBefore); busy = false; return platformFail({ code: 'cancelled' }, kind, action); } if (rf.length) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore); } } /* r2.1.6 (S-07): an unclear check is not a writing problem: no rewrite call, the try-again card */
+  if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); delete lastE.md; delete lastE.pl; delete lastE.ic; S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
+  let staged;
+  try { staged = E.stageTurn(S, P, kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed || '' }); }
+  catch (err) { staged = { result: { ok: false, fails: ['ENGINE could not apply this turn (' + String(err?.message || err).slice(0, 80) + ')'] } }; }
+  const r = staged.result;
+  if (kind === 'scene' && staged.draft) {
+    const closed = E.sceneBoundaries(S, P.prose, { active: /^(?:\s*\[(?:heat|romance)\])/i.test(action.choice || '') || E.inferHeat(P.prose) >= 1, hold: true });
+    retainBoundaries(closed, snapBefore);
+  }
+  const trace = (outcome) => IO.trailNote({ outcome, fails: r.fails || [], dropped: r.dropped || [], selected: bp.selected, trimmed: bp.trimmed, privacy: bp.context?.knowledge,
+    ...(outcome === 'kept' && kind === 'scene' ? { ic: r.ic ? r.ic.k + ' (' + r.ic.w + ', ' + r.ic.cls + ')' : ({ no_act: 'no_accepted_beat', no_asset: 'no_matching_asset', not_eligible_group: 'not_eligible', minor_near: 'not_eligible' }[r.icWhy] || r.icWhy) } : {}) }, kind);
+  if (!r.ok) {
+    trace('rejected');
+    if (S.meta.real) S.meta.real.failed++;
+    busy = false;
+    return contentFail(kind, action, r.fails, retry, snapBefore);
+  }
+  if (E.needsReader(staged.draft, r, kind)) {
+    const rf = await secondRead(P.prose, T, staged.draft, r.participants);
+    if (!live(T)) return;
+    if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); }
+    if (rf.length) {
+      trace('reader rejected');
+      if (S.meta.real) S.meta.real.failed++;
+      busy = false;
+      return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore);
+    }
+  }
+  E.useTexture(staged.draft, bp.texture);
+  E.commitTurn(S, staged);
+  trace('kept');
   S.pending = null; busy = false; curBase = null;
   if (S.lab && S.set.labChecks !== false && r.dropped && r.dropped.length) setTimeout(() => toast('Lab checks, set aside: ' + [...new Set(r.dropped)].join('; ')), 700); /* r2.3.8: the test bench says what the page refused */
   if (r.dropped && r.dropped.length) { const dg = S.meta.diag = S.meta.diag || { dropped: {} }; for (const x of r.dropped) dg.dropped[x] = (dg.dropped[x] || 0) + 1; } /* r2.2: rejected tags counted for the developer (Audit), never shown in the story */
@@ -393,10 +447,12 @@ function phoneCard(lenBefore, prose) { // r2.0.3 (D): texts that arrived this tu
 function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
 function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
 const READER_UNCLEAR = 'SECOND READER: the safety check gave no clear answer';
-async function secondRead(prose, T) { // D-4: a quick second reader on charged turns. r2.1.6 (S-07): it fails closed: an unclear answer is asked once more; still unclear, or the call fails, and the turn is not kept
+async function secondRead(prose, T, state = T.S, participants) { // D-4: a quick second reader on charged turns. r2.1.6 (S-07): it fails closed: an unclear answer is asked once more; still unclear, or the call fails, and the turn is not kept
   /* r2.3.5 (Codex R234-F6): the reader belongs to the turn that asked for it: its own game, ticket and controller. Usage is counted on that game;
      once the ticket is stale nothing more is counted on the open game and no second question is sent. */
-  const G = T.S, myCtl = ctl; const rp = E.readerPrompt(G, prose);
+  const G = T.S, myCtl = ctl;
+  if (prose.length > E.READER_LIMIT) return ['SECOND READER: the complete beat exceeds the review limit'];
+  const rp = E.readerPrompt(state, prose, participants, G);
   for (let i = 0; i < 2; i++) { let res; try { res = await write(rp, { tier: 'quick', signal: myCtl && myCtl.signal, kind: 'reader', cut: cutOf('reader', false, G) }); }
     catch (e) { E.countReal(G, 'reader', E.tok(rp), 0, e && e.code === 'cancelled' ? 'aborted' : 'error', 'quick'); if (!live(T)) return 'stale'; return e && e.code === 'cancelled' ? 'cancelled' : [READER_UNCLEAR]; }
     E.countReal(G, 'reader', E.tok(rp), E.tok(res.text), 'ok', 'quick', res); if (!live(T)) return 'stale'; const c = E.readerCheck(res.text); IO.trailNote({ outcome: c.yes.length ? 'flagged' : c.complete ? 'clear' : 'unclear' });
@@ -405,7 +461,7 @@ async function secondRead(prose, T) { // D-4: a quick second reader on charged t
 function contentFail(kind, action, fails, retried, snap) {
   if (kind === 'montage' && retried) { E.restore(S, snap); return montageFallback(action.plan); }
   if (!retried) { const note = `NOTE FROM THE ENGINE: your previous draft of this turn broke these rules: ${FAILTXT(fails)}. Rewrite the whole turn so it keeps every rule and the gate packet; keep the story moving.`; return runTurn(kind, Object.assign({}, action, { note: (action.react && action.note ? action.note + '\n' : '') + note }), true); }
-  E.restore(S, curBase || snap); curBase = null; S.pending = null; showFlow();
+  E.restore(S, curBase || snap); curBase = null; S.pending = null; IO.deviceSave(S); showFlow();
   const why = [...new Set((fails || []).map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '').replace(/^SECOND READER:\s*/, 'safety check: ')))].slice(0, 3).join('; '); /* r2.3.10: say what the page refused (the owner tests with it) */
   const again = Object.assign({}, action, { note: `NOTE FROM THE ENGINE: earlier drafts of this turn broke these rules: ${FAILTXT(fails || [])}. Write the turn so it keeps every rule and the gate packet; if a moment cannot happen yet, let the people steer it in character instead.` });
   card('That turn didn\'t come out right', ((fails || []).includes(READER_UNCLEAR) ? 'The safety check couldn\'t give a clear answer, so this turn wasn\'t kept. Try again or pick another way forward.' : 'The writer twice produced something the rules don\'t allow here. Pick another way forward.') + (why ? ' Why: ' + why + '.' : ''), [['Try again', () => { closeCard(); runTurn(kind, again, true); }], ...(S.lab && IO.trailOn ? [['Export details', async () => { const r = await trailExport(); toast(r.ok ? 'Exported. Send the file to Claude.' : 'Could not export.'); }]] : []), ['Choose differently', () => { closeCard(); showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]], 'warn');
@@ -790,13 +846,16 @@ function sendChat_(id, text) {
 function chatReply(id, kind, note) { return note ? chatReply_(id, kind, note) : REC.act('chatReply', [id, kind], () => chatReply_(id, kind)); }
 async function chatReply_(id, kind, note) {
   if ((chatBusy && !note) || busy) return; chatBusy = id; const T = ticket(); if (openId === id && $('.sheet.chat')) threadView(id);
-  const bp = E.chatPrompt(S, id, kind, note); let res; const th = E.chatThread(S, id);
+  const bp = E.chatPrompt(S, id, kind, note); let res; let th = E.chatThread(S, id);
   if (bp.over) { chatBusy = null; th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: 'This reply can\'t be written: everything she has asked you to respect no longer fits in one request.' }); if (openId === id && $('.sheet.chat')) threadView(id); return persist(); } /* r2.2.1 (N-10) */
   try { res = await write(bp.prompt, { tier: 'quick', kind: 'chat', cut: cutOf('chat:' + id) }); } /* r2.0.16 (owner D-1): texts on quick */
   catch (e) { if (!live(T)) return; chatBusy = null; const c = e && e.code; if (!/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request)$/.test(c || '')) E.countReal(S, 'chat', bp.tokens, E.tok((e && e.text) || ''), 'error', 'quick'); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: c === 'refused' ? 'Claude declined to write this reply. Try saying it another way.' : c === 'rate_limited' ? 'Claude needs a break. Your messages are saved.' : 'The reply didn\'t come through.' }); th.retry = kind; if (c === 'refused') S.usage.refused++; if (openId === id && $('.sheet.chat')) threadView(id); return persist(); }
   if (!live(T)) return; /* r2.3.4 (F6): a reply to a game that is no longer open changes nothing */
   E.countReal(S, 'chat', bp.tokens, E.tok(res.text), 'ok', 'quick', res); E.countUse(S, 'chat', bp.tokens, E.tok(res.text), note);
-  const P = E.parseChat(res.text, id === GAME.chat.family); let r; { const before = E.snapshot(S); try { r = E.applyChat(S, id, P); } catch (err) { E.restore(S, before); r = { ok: false, fails: ['ENGINE could not apply this reply'] }; } } /* r2.2.1 (N-01) */
+  const P = E.parseChat(res.text, id === GAME.chat.family);
+  let r;
+  try { const staged = E.stageTurn(S, P, 'chat', { who: id }); r = staged.result; if (E.commitTurn(S, staged)) th = E.chatThread(S, id); }
+  catch (err) { r = { ok: false, fails: ['ENGINE could not apply this reply'] }; }
   IO.trailNote({ outcome: r.ok ? 'kept' : 'rejected', fails: r.fails || [], notes: r.notes || [] }); if (!r.ok) { chatBusy = null; if (S.meta.real) S.meta.real.failed++; /* r2.2.6 (Codex H-02): a rejected text draft is counted as failed */ if (!note) return chatReply(id, kind, `NOTE FROM THE ENGINE: your previous draft broke these rules: ${FAILTXT(r.fails)}. Rewrite the messages so they keep every rule.`); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: 'No reply came through this time.' }); th.retry = kind; if (openId === id && $('.sheet.chat')) threadView(id); return persist(); }
   chatBusy = null; th.retry = null;
   for (const u of r.unkept || []) th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: 'Not kept: ' + E.unkeptText(u) + '.' }); /* r2.3.4 (M1 A5): a plan by text that the game refused is said in the thread */
@@ -1063,9 +1122,18 @@ function vnCG(stage, P) { if (!stage) return; const want = P && P.ic && S.set.cg
   const card = S.scene.card || (S.lab && S.lab.card) || ''; const pace = /^(Rough|Hungry|Competition|Dare)/.test(card) ? 'fast' : /^(Tender|Lazy|Aftercare|Ritual)/.test(card) ? 'slow' : null; /* r2.3.13: the camera moves with the act, at the scene's pace */
   const el = h('div', { class: 'vcg fx-' + cls + (mo ? '' : ' still'), 'data-k': k, 'data-act': CG_MOVE[want[4]] || null, 'data-pace': pace, 'aria-hidden': 'true' }, cam, h('div', { class: 'cgwarm' }), h('div', { class: 'cgflush' }), h('div', { class: 'cgvig' }), h('div', { class: 'cgflash' }), h('i', { class: 'cglid t' }), h('i', { class: 'cglid b' }));
   if (mo && uaURL('v-heat') && cls !== 'soft') el.append(loopVideo('heat', 'cgvid'));
-  const on = () => { if (el.classList.contains('on') || !img.naturalWidth) return; el.classList.add('on'); if (mo && CG_BUZZ[cls] && navigator.vibrate) try { navigator.vibrate(CG_BUZZ[cls]); } catch (e) {} };
-  const seen = () => { if (img.naturalWidth) IO.trailMedia({ [k]: 'shown' }); }; img.addEventListener('load', seen, { once: true }); IO.trailMedia({ [k]: 'requested' }); /* r2.3.20: requested, then shown; a picture that never loads stays 'requested' */
-  img.addEventListener('load', on); stage.append(el); PIC.set(img, GAME.artDir + k + '.webp', 0); if (img.complete) { on(); seen(); } }
+  const T = ticket();
+  const current = () => live(T) && stage.isConnected && stage.contains(el) && !el.classList.contains('out') && S.set.cg !== false && E.icShowOK(S, want[3]);
+  const show = () => {
+    if (!current()) { IO.trailMedia({ [k]: 'stale' }); return; }
+    if (el.classList.contains('on') || !img.naturalWidth) return;
+    el.classList.add('on'); IO.trailMedia({ [k]: 'displayed' });
+    if (mo && CG_BUZZ[cls] && navigator.vibrate) try { navigator.vibrate(CG_BUZZ[cls]); } catch (e) {}
+  };
+  img.addEventListener('error', () => IO.trailMedia({ [k]: current() ? 'load_failure' : 'stale' }), { once: true });
+  img.addEventListener('load', show, { once: true });
+  IO.trailMedia({ [k]: 'requested' }); stage.append(el); PIC.set(img, GAME.artDir + k + '.webp', 0);
+  if (img.complete && img.naturalWidth) show(); }
 function vnTap() { if (!vn || !vn.paras) return; const box = $('.vn .vbox'); if (vn.revealEnd && Date.now() < vn.revealEnd) { vn.revealEnd = 0; if (box) box.classList.add('done'); return; } if (vn.i < vn.paras.length - 1) { vn.i++; vnDraw(); } else if (box) box.classList.toggle('peek'); }
 function typeIn(tx) { /* words fade in at reading speed; a tap shows the rest at once (r2.0.10) */ if (!motionOn() || (vn.seen && vn.seen[vn.i])) return 0; vn.seen = vn.seen || {}; vn.seen[vn.i] = 1; let n = 0;
   const walk = (node) => { for (const c of [...node.childNodes]) { if (c.nodeType === 3) { const parts = c.textContent.split(/(\s+)/); const frag = document.createDocumentFragment(); for (const p of parts) { if (!p) continue; if (/^\s+$/.test(p)) frag.append(p); else { const sp = document.createElement('span'); sp.className = 'tw'; sp.style.animationDelay = (n++ * 0.045).toFixed(3) + 's'; sp.textContent = p; frag.append(sp); if (/(…|\.\.\.|[—–])$/.test(p)) n += 5; else if (/[.!?,]$/.test(p)) n += 2; /* r2.3.16: the reveal breathes at her pauses */ } } c.replaceWith(frag); } else if (c.nodeType === 1) walk(c); } };
