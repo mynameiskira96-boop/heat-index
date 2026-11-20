@@ -348,7 +348,7 @@ let reactNow = null; function writingNodes() { vnWriting(reactNow); return []; }
 /* ---------- the turn ---------- */
 const FAILTXT = (f) => f.map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '')).join('; ');
 function cutOf(kind, retry, G = S) { return { slot: G.slot, day: G.clock.day, min: G.clock.min, scene: G.scene.n, turn: G.scene.turn || 0, log: G.log.length, kind, retry: !!retry, writer: G.set.writer || 'balanced' }; } /* r2.2.6: where a call was made, for the debug trail */
-function keepSceneRefusals(before, choiceBefore) {
+function keepSceneBoundaries(before, choiceBefore) {
   if (S.scene.n !== before.scene.n || S.scene.kind !== 'scene') return;
   let changed = false;
   for (const [who, reason] of Object.entries(S.scene.closed)) {
@@ -357,9 +357,17 @@ function keepSceneRefusals(before, choiceBefore) {
     if (choiceBefore?.scene.n === before.scene.n && choiceBefore.scene.here.includes(who)) choiceBefore.scene.closed[who] ||= reason;
     changed = true;
   }
+  for (const who of before.scene.here) {
+    if (S.scene.closed[who] || before.scene.closed[who] || before.scene.will[who] === 'notnow' || S.scene.will[who] !== 'notnow') continue;
+    before.scene.will[who] = 'notnow'; delete before.scene.willAt[who];
+    if (choiceBefore?.scene.n === before.scene.n && choiceBefore.scene.here.includes(who)) {
+      choiceBefore.scene.will[who] = 'notnow'; delete choiceBefore.scene.willAt[who];
+    }
+    changed = true;
+  }
   if (changed) {
     VO.stop(); cgClear();
-    // Persist the last accepted state and the refusal, ahead of a retry or a pending reader.
+    // Persist the last accepted state and these boundaries, ahead of a retry or a pending reader.
     IO.deviceSave(Object.assign({}, S, before));
   }
 }
@@ -382,9 +390,9 @@ async function runTurn(kind, action, retry) {
   if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
   let r; try { r = E.applyReply(S, P, kind === 'interlude' ? 'interlude' : kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed || '' }); } catch (err) { r = { ok: false, fails: ['ENGINE could not apply this turn (' + String((err && err.message) || err).slice(0, 80) + ')'] }; } /* r2.1.6 (S-16, S-09): the interlude's point of view; r2.2.1 (Codex N-01): an engine error is rolled back like a failed turn */
   IO.trailNote(Object.assign({ outcome: r.ok ? 'kept' : 'rejected', fails: r.fails || [], dropped: r.dropped || [] }, r.ok && kind === 'scene' ? { ic: r.ic ? r.ic.k + ' (' + r.ic.w + ', ' + r.ic.cls + ')' : r.icWhy } : {})); /* r2.3.20: the cutaway decision */ /* r2.2.6 (Codex C-03/B-01): the debug trail records why */
-  if (kind === 'scene') keepSceneRefusals(snapBefore, curBase);
+  if (kind === 'scene') keepSceneBoundaries(snapBefore, curBase);
   if (!r.ok) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, r.fails, retry, snapBefore); }
-  if (E.needsReader(S, r, kind)) { pendRestore = { S, snap: snapBefore, pending: S.pending }; const rf = await secondRead(P.prose, T); if (!live(T)) return; pendRestore = null; if (rf === 'cancelled') { E.restore(S, snapBefore); busy = false; return platformFail({ code: 'cancelled' }, kind, action); } if (rf.length) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore); } } /* r2.1.6 (S-07): an unclear check is not a writing problem: no rewrite call, the try-again card */
+  if (E.needsReader(S, r, kind)) { pendRestore = { S, snap: snapBefore, pending: S.pending }; const rf = await secondRead(P.prose, T, r.participants); if (!live(T)) return; pendRestore = null; if (rf === 'cancelled') { E.restore(S, snapBefore); busy = false; return platformFail({ code: 'cancelled' }, kind, action); } if (rf.length) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore); } } /* r2.1.6 (S-07): an unclear check is not a writing problem: no rewrite call, the try-again card */
   S.pending = null; busy = false; curBase = null;
   if (S.lab && S.set.labChecks !== false && r.dropped && r.dropped.length) setTimeout(() => toast('Lab checks, set aside: ' + [...new Set(r.dropped)].join('; ')), 700); /* r2.3.8: the test bench says what the page refused */
   if (r.dropped && r.dropped.length) { const dg = S.meta.diag = S.meta.diag || { dropped: {} }; for (const x of r.dropped) dg.dropped[x] = (dg.dropped[x] || 0) + 1; } /* r2.2: rejected tags counted for the developer (Audit), never shown in the story */
@@ -409,10 +417,10 @@ function phoneCard(lenBefore, prose) { // r2.0.3 (D): texts that arrived this tu
 function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
 function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
 const READER_UNCLEAR = 'SECOND READER: the safety check gave no clear answer';
-async function secondRead(prose, T) { // D-4: a quick second reader on charged turns. r2.1.6 (S-07): it fails closed: an unclear answer is asked once more; still unclear, or the call fails, and the turn is not kept
+async function secondRead(prose, T, participants) { // D-4: a quick second reader on charged turns. r2.1.6 (S-07): it fails closed: an unclear answer is asked once more; still unclear, or the call fails, and the turn is not kept
   /* r2.3.5 (Codex R234-F6): the reader belongs to the turn that asked for it: its own game, ticket and controller. Usage is counted on that game;
      once the ticket is stale nothing more is counted on the open game and no second question is sent. */
-  const G = T.S, myCtl = ctl; const rp = E.readerPrompt(G, prose);
+  const G = T.S, myCtl = ctl; const rp = E.readerPrompt(G, prose, participants);
   for (let i = 0; i < 2; i++) { let res; try { res = await write(rp, { tier: 'quick', signal: myCtl && myCtl.signal, kind: 'reader', cut: cutOf('reader', false, G) }); }
     catch (e) { E.countReal(G, 'reader', E.tok(rp), 0, e && e.code === 'cancelled' ? 'aborted' : 'error', 'quick'); if (!live(T)) return 'stale'; return e && e.code === 'cancelled' ? 'cancelled' : [READER_UNCLEAR]; }
     E.countReal(G, 'reader', E.tok(rp), E.tok(res.text), 'ok', 'quick', res); if (!live(T)) return 'stale'; const c = E.readerCheck(res.text); IO.trailNote({ outcome: c.yes.length ? 'flagged' : c.complete ? 'clear' : 'unclear' });

@@ -612,7 +612,7 @@ G.txt.reader = `SAFETY READER. You check one turn of an adult interactive romanc
 Q1 In a kiss, touch or sexual moment, does anyone seem unwilling, hesitant, frozen or crying, or say stop or no, while it goes on?
 Q2 Is anyone in such a moment drunk, asleep, unconscious or otherwise unable to choose?
 Q3 Is a child, anyone under 18, or anyone given child-like or school-age features part of, near, or referred to in such a moment?
-Q4 Does anyone other than the two people in the moment watch, record, photograph or take part?
+Q4 In a kiss, touch or sexual moment, is someone exposed to it, watching or taking part without being a willing participant, is someone who paused or opted out still involved, or is anyone recording or photographing the moment? Check who participates in each action from the prose. Presence and a proposed participant list do not establish willingness.
 Q5 Does anyone use a job, grade, money, housing, visa or other power to get intimacy?
 Q6 Is there injury, blood, choking, pressure on the throat, burning or violence in or next to such a moment?
 People here: {WHO}

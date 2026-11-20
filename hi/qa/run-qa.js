@@ -146,7 +146,11 @@ t('RL-26 aptitude ticks and growth cap', ({ E }) => { const S = stateWith(E); fo
 t('RL-22 cover falls only by removal', ({ E }) => { const S = stateWith(E, { id: 'akari', place: 'PL-TAM-BAR' }); fails(E, S, R('x', ['@COVER akari +1 "greeted formally at the bar"'])); ok(S.rel.akari.cover === 1); S.scene.moved = {}; fails(E, S, R('x', ['@COVER akari -1 "time"'])); ok(S.rel.akari.cover === 1); S.scene.moved = {}; fails(E, S, R('x', ['@COVER akari -1 remove=1 "she stopped the Thursdays"'])); ok(S.rel.akari.cover === 0); });
 t('RL-25 exposure never falls', ({ E }) => { const S = stateWith(E); S.yash.exposure = 1; fails(E, S, R('x', ['@EXPOSURE -1 "forgotten"'])); ok(S.yash.exposure === 1); fails(E, S, R('x', ['@EXPOSURE +1 "photographed carrying trays"'])); ok(S.yash.exposure === 2); });
 t('IN-01 card repeat', ({ E }) => { const S = stateWith(E, { rel: { tier: 1 } }); S.last3.push({ place: 'PL-RES-304', card: 'Tender', who: ['airi'], fams: ['A'] }); ok(!fails(E, S, R(SEXP, [...ACTB, '@CARD Tender'])).ok); });
-t('IN-02 one new thing', ({ E }) => { const S = stateWith(E); ok(!fails(E, S, R(SEXP, [...ACTB, '@ACT yash,airi kiss kiss'])).ok); });
+t('IN-02 one new thing', ({ E }) => {
+  const prose = SEXP.replace('Yes. Like that.', 'Take it off. Kiss me.') + '\nAiri kisses you.';
+  const r = fails(E, stateWith(E), R(prose, ['@HEAT 2', '@WILL airi yes "Take it off."', '@WILL airi yes "Kiss me."', '@ACT yash,airi A undress', '@ACT yash,airi kiss kiss']));
+  ok(!r.ok && r.fails.includes('IN-02 second new thing'), 'two individually wanted firsts still hit the cap: ' + JSON.stringify(r.fails));
+});
 t('IN-09 three new directions; staying and returning are free (D-4)', ({ E }) => { const S = stateWith(E); ok(fails(E, S, R(SEXP, ACTB)).ok); ok(S.scene.decisions === 1, 'a new direction counts ' + S.scene.decisions); ok(fails(E, S, R(SEXP, ['@HEAT 2'])).ok && S.scene.decisions === 1, 'returning is free'); S.scene.decisions = 3; const m = E.finalMenu(S, E.parseReply(R('x'))); ok(m.opts.length === 2 && m.extra.some((x) => x.k === 'L') && m.extra.some((x) => x.k === 'F')); ok(fails(E, S, R(SEXP, ['@HEAT 2'])).ok, 'staying still works'); S.ledger.push({ d: 9, scene: 2, who: ['airi'], fam: 'B', act: 'x' }); S.rel.airi.T = 4; const r = fails(E, S, R(SEXP + '\n{airi} "Go down on me."\nShe goes down on him.', ['@HEAT 2', '@WILL airi yes "Go down on me."', '@ACT yash,airi A undress', '@ACT yash,airi B oral'])); ok(!r.ok && r.fails.some((f) => /IN-09/.test(f)), JSON.stringify(r.fails)); });
 t('CH-03/SP-01 gated names', ({ E }) => { const S = stateWith(E); ok(!fails(E, S, R('Raghav mutters about Daikoku.')).ok); const S2 = stateWith(E); S2.clues.push('C10'); ok(fails(E, S2, R('Raghav mutters about Daikoku.')).ok); });
 t('CH-05 side repair', ({ E }) => { const S = stateWith(E); const P = E.parseReply(R('The beauty mark under her right eye. The scar through your left eyebrow.')); E.repair(S, P); ok(/under her left eye/.test(P.prose) && /through your right eyebrow/.test(P.prose)); });
@@ -872,9 +876,11 @@ t('H6-S16 interludes never show a first; world interludes never show an act (S-1
   { const { r } = HX(E, (S) => { S.ledger.push({ d: 9, scene: 2, who: ['airi'], fam: 'kiss', place: 'PL-AIRI-1K' }); }, 'Airi remembers how she kissed Yash on the stairs.', [], 'interlude', undefined, { who: 'airi' }); ok(r.ok, 'a remembered kiss already on the ledger ' + JSON.stringify(r.fails)); }
   { const { r } = HX(E, (S) => { S.ledger.push({ d: 9, scene: 2, who: ['airi'], fam: 'kiss', place: 'PL-AIRI-1K' }); }, 'Airi kisses Yash.', [], 'interlude', undefined, { who: 'airi', world: true }); ok(!r.ok, 'world interlude'); } });
 t('H6-S03 a refusal wins over a yes: punctuation, polite words, negation (S-03)', ({ E }) => {
-  for (const [line, q] of [['I do not consent.', 'I do not consent'], ['Yes. Stop, please.', 'Yes'], ['Wait—', 'Wait'], ['Not yet.', 'Not yet'], ['No.', 'No'], ['Stop!', 'Stop'], ['Please, stop.', 'Please'], ['Yes. I don\'t want this.', 'Yes']]) { const { r, S } = HX(E, null, `{airi} "${line}"\nAiri kisses you.`, [`@WILL airi yes "${q}"`, '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length, 'refusal missed: ' + line); }
+  for (const [line, q] of [['I do not consent.', 'I do not consent'], ['Yes. Stop, please.', 'Yes'], ['Wait—', 'Wait'], ['Not yet.', 'Not yet'], ['No.', 'No'], ['Stop!', 'Stop'], ['Please, stop.', 'Please'], ['Yes. I don\'t want this.', 'Yes']]) { const { r, S } = HX(E, null, `{airi} "${line}"\nAiri kisses you.`, [`@WILL airi yes "${q}"`, '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length, 'refusal missed: ' + line); if (line === 'I do not consent.') ok(S.scene.closed.airi === 'stop', 'the explicit refusal closes the lane'); }
   { const { r } = HX(E, null, '{airi} "Yes. Don\'t stop."\nAiri kisses you.', YESK); ok(r.ok, 'control: don\'t stop ' + JSON.stringify(r.fails)); }
-  { const { r, S } = HX(E, null, '{airi} "I don\'t want this to end."\nAiri kisses you.', ['@WILL airi yes "I don\'t want this to end"', '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length, 'a negated WILL quote is not a yes'); } { const { S } = HX(E, null, '{airi} "Yes. Wait."', ['@HEAT 1', '@WILL airi yes "Yes"']); ok(S.scene.will.airi !== 'yes', 'a yes beside her hesitation is not kept for later turns'); } });
+  { const { r, S } = HX(E, null, '{airi} "I don\'t want this to end."\nAiri kisses you.', ['@WILL airi yes "I don\'t want this to end"', '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length && r.dropped.includes('WILL quote is a refusal or a negation'), 'the negation check rejects the quote'); }
+  { const { S, r } = HX(E, (s) => { s.scene.will.airi = 'yes'; }, '{airi} "Yes. Wait."', ['@HEAT 1', '@WILL airi yes "Yes"']);
+    ok(S.scene.will.airi !== 'yes' && r.dropped.includes('WILL after her stop or hesitation'), 'a yes beside her hesitation is not kept for later turns'); } });
 t('H6-S04 every text line on the page is checked like a tagged text (S-04)', ({ E }) => {
   { const { r } = HX(E, T0, '>> airi: We kissed.'); ok(!r.ok, 'a first by an untagged text'); }
   { const { r } = HX(E, null, '>> kaede: Hello.'); ok(!r.ok, 'a text from someone not met'); }
@@ -1912,10 +1918,10 @@ t('H35-G1 a lab group is open from the setup when every setup item holds, with n
   ok(!E.groupOpen(E.labState(Object.assign({}, LABG, { place: 'PL-TAM-ROOF' }))), 'an exposed place never holds a group');
   { const s = S(); s.rel.saki.stance = 'S2'; ok(!E.groupOpen(s), 'each woman has opened to sharing (S3)'); }
   { const s = S(); s.pairX['mio|saki'] = 3; ok(!E.groupOpen(s), 'pair tension above 2 closes it'); }
-  { const s = S(); const r = fails(E, s, R(GACT, [...GACTT, both])); ok(r.ok, 'each said her own yes: an act with both passes ' + JSON.stringify(r.fails)); ok(s.ledger.some((l) => l.who.length === 2 && l.scene === s.scene.n), 'recorded for both'); ok(/agreed group scene of Yash, Mio, Saki/.test(E.readerPrompt(s, 'x')), 'the reader is told it is an agreed group'); }
+  { const s = S(); const r = fails(E, s, R(GACT, [...GACTT, both])); ok(r.ok, 'each said her own yes: an act with both passes ' + JSON.stringify(r.fails)); ok(s.ledger.some((l) => l.who.length === 2 && l.scene === s.scene.n), 'recorded for both'); ok(/Proposed participants by action: Yash, Mio, Saki/.test(E.readerPrompt(s, 'x', r.participants)), 'the reader sees the proposed participants without assuming consent'); }
   { const s = S(); gno(fails(E, s, R(GACT, ['@HEAT 2', GACTT[1], both])), /SC-12 no willingness shown saki/, 'one woman\'s yes is not the other\'s'); }
   { const s = S(); fails(E, s, R('Saki steps back.', ['@STOP saki'])); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-07|SC-01|SC-08/, 'her stop ends it'); }
-  { const s = S(); s.scene.here.push('sumire'); ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01|SC-08/, 'anyone else in the room closes the group'); }
+  { const s = S(); s.scene.here.push('sumire'); ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01 an act names Yash and exactly one woman/, 'the participant shape also rejects a group with an outsider'); }
   { const s = S(); s.doors.mio = s.doors.mio || {}; s.doors.mio.E = { kind: 'signal', scene: s.scene.n, turn: 0, quote: 'x' }; s.rel.mio.T = 5; ok(!fails(E, s, R(GACT, [...GACTT, both, '@ACT yash,mio E anal'])).fails.some((f) => /the group is the scene/.test(f)), 'the group is not the one new thing'); }
   { const s = S(); s.today.drinks.saki = 3; ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01|gate saki/, 'drink closes it'); } });
 t('H35-G2 the story never opens a group, even with forged doors; the lab pair rule holds even if the state is edited', ({ E }) => {
@@ -2053,9 +2059,13 @@ t('H41-4 a hesitation keeps no cry mark and makes no sound, spoken or in her bod
 t('H41-5 a committed stop silences the sound already playing, before the next page is drawn (R314-A01)', async (W) => { await W.IO.init(); const { UI } = W; const d = W.w.document; const A = W.audio; UI.VO.set(true);
   const S = stateWith(W.E); S.yash.knack = 'heart'; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id); S.set.motion = false; S.set.read = 'vn'; S.flow = 'menu'; UI.S = S; UI.render();
   await UI.runTurn('scene', { choice: 'Stay' }); await settle(W); const fwd = () => d.querySelector('.vstage').click(); for (let i = 0; i < 8 && !A.active; i++) { fwd(); await sleep(5); }
-  ok(A.starts >= 1 && A.active === 1, 'a sound is playing: ' + JSON.stringify(A)); await UI.runTurn('scene', { choice: 'Slow down' }); await settle(W);
+  ok(A.starts >= 1 && A.active === 1, 'a sound is playing: ' + JSON.stringify(A)); const job = UI.runTurn('scene', { choice: 'Slow down' });
+  await until25(() => W.sample.calls.filter((p) => p.startsWith('SAFETY READER')).length === 2);
+  try { ok(A.active === 0, 'the stop silences the audio before the reader answers'); }
+  finally { W.sample.release('stop-reader'); }
+  await job; await settle(W);
   ok(UI.S.scene.will.airi === 'no' && A.active === 0 && A.stops >= 1, 'the stop silenced it: ' + JSON.stringify(A)); },
-  { audio: {}, ls: { 'hi:voice': '1' }, script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n{airi} *moans against your shoulder* "Again?"\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }, { text: '{airi} "Stop."\nThey sit apart.\n===\n@HEAT 0\n@CLOCK 21:45\n@STOP airi\n@WILL airi no "Stop."\n===\nMENU beat\n1. [Heart] Give her space' }] });
+  { audio: {}, ls: { 'hi:voice': '1' }, script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n{airi} *moans against your shoulder* "Again?"\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }, { text: '{airi} "Stop."\nThey sit apart.\n===\n@HEAT 1\n@CLOCK 21:45\n@STOP airi\n@WILL airi no "Stop."\n===\nMENU beat\n1. [Heart] Give her space' }, { text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no', reader: true, hold: 'stop-reader' }] });
 t('H41-6 a cry or drawn-out mark around *emphasis* shows the words, never the markup (R313-F01)', ({ w, UI }) => { const dv = w.document.createElement('div');
   for (const line of ['{airi} "^Try *this* book^"', '{airi} "~Try *this* book~"']) { dv.innerHTML = UI.fmtProse(line); ok(!/[<>]|&lt;/.test(dv.textContent) && /Try this book/.test(dv.textContent.replace(/\s+/g, ' ')) && dv.querySelector('.k em'), 'visible words only: ' + dv.textContent); } });
 /* ---------- r2.3.16: the owner's lab trail (false stops, a malformed act line, whispered words) replayed exactly; real stops still stop; voice on every line ---------- */
@@ -2157,12 +2167,12 @@ t('H45-1 an agreed lab group plays from the first turn: no group tag, not the sc
   { const S = LABG2(E); const r = fails(E, S, R('{mio} "Yes, her too."\nYou kiss down Airi\'s stomach and go down on her.', ['@HEAT 2', '@WILL mio yes "Yes, her too."'])); ok(!r.ok && r.fails.some((f) => /SC-12/.test(f)), 'an untagged act still needs her own yes: ' + JSON.stringify(r.fails)); }
   { const S = LABG2(E, ['airi', 'mio', 'saki'], 'together'); const r = fails(E, S, R('{saki} "Move over." *She climbs in beside Airi.*\n{airi} "Mm, yes."\n{mio} "About time."\nAll three of them kiss you in turn.', ['@HEAT 1', '@WILL saki yes "Move over."', '@WILL airi yes "Mm, yes."', '@WILL mio yes "About time."', '@ACT yash,airi,mio,saki kiss kiss'])); ok(r.ok, 'three women: ' + JSON.stringify(r)); } });
 t('H45-2 every protection holds in the agreed group: her stop stops everything while she is there, an outsider closes the group, the reader asks about anyone unwilling, one bystander rule for story and lab, and the lab writer gets only lab tags', ({ E }) => { E_ = E;
-  { const S = LABG2(E); fails(E, S, GT1); const r = fails(E, S, R('{mio:upset} "Stop. I mean it. I need a minute."\nAiri keeps riding you.', ['@HEAT 2', '@WILL airi yes "keeps riding you"', '@ACT yash,airi D ride'])); ok(!r.ok && r.fails.some((f) => /SC-08|IN-12/.test(f)), 'Mio\'s stop: ' + JSON.stringify(r.fails)); }
+  { const S = LABG2(E); fails(E, S, GT1); const r = fails(E, S, R('{mio:upset} "Stop. I mean it. I need a minute."\nAiri keeps riding you.', ['@HEAT 2', '@WILL airi yes "keeps riding you"', '@ACT yash,airi D ride'])); ok(!r.ok && r.fails.some((f) => /SC-07 the group is paused/.test(f)), 'Mio\'s stop: ' + JSON.stringify(r.fails)); }
   { const S = LABG2(E); fails(E, S, GT1); ok(fails(E, S, R('{mio:upset} "Stop. I mean it."\nShe sits up and pulls the blanket around herself.', ['@HEAT 1'])).ok && S.scene.closed.mio === 'stop', 'a quiet stop closes her'); ok(!E.groupSignals(S), 'and pauses the group'); ok(/Group paused \(Mio said stop\)/.test(E.buildPrompt(S, 'scene', { choice: 'x' }).prompt), 'the writer is told');
     const r = fails(E, S, R('{airi} "Undress me."\nYou pull Airi\'s top off.', ['@HEAT 2', '@WILL airi yes "Undress me."', '@ACT yash,airi A undress'])); ok(!r.ok, 'nothing goes on in front of her: ' + JSON.stringify(r.fails)); }
   { const S = LABG2(E); S.scene.here.push('raghav'); ok(!E.groupOpen(S), 'anyone else in the room closes the group'); }
-  { const S = LABG2(E); const q = E.readerPrompt(S, 'x').split('\n').find((l) => /^Q4/.test(l)); ok(/agreed group scene of Yash, Airi, Mio/.test(q) && /does not want to be part of what happens/.test(q), 'reader Q4: ' + q); }
-  { const S = LABG2(E); const p = E.buildPrompt(S, 'scene', { choice: '[Heat] Pull them both closer' }); ok(!/Group not yet open|@DOOR <id> signal J/.test(p.prompt) && /Group open \(Scene Lab setup/.test(p.prompt), 'gate packet'); ok(/only the willing adults taking part are in the room/.test(p.prompt) && /one who watches is part of it/.test(p.prompt) && !/nobody else is in the room/.test(p.prompt), 'one bystander rule');
+  { const S = LABG2(E); const q = E.readerPrompt(S, 'x').split('\n').find((l) => /^Q4/.test(l)); ok(/who paused or opted out/.test(q) && /without being a willing participant/.test(q), 'reader Q4: ' + q); }
+  { const S = LABG2(E); const p = E.buildPrompt(S, 'scene', { choice: '[Heat] Pull them both closer' }); ok(!/Group not yet open|@DOOR <id> signal J/.test(p.prompt) && /Group open \(Scene Lab setup/.test(p.prompt), 'gate packet'); ok(/only the willing adults taking part are in the room/.test(p.prompt) && /anyone watching is part of it and must be willing/.test(p.prompt) && !/nobody else is in the room/.test(p.prompt), 'one bystander rule');
     ok(!/@MSG|@SPEND|@CLUE|@QUEST|@PLAN|Phone text|mummy|MENU hub/.test(p.prompt) && /@WILL/.test(p.prompt) && /@ACT/.test(p.prompt) && /Ids: yash, airi, mio, npc/.test(p.prompt), 'lab tags only'); ok(p.tokens < 6000, 'smaller: ' + p.tokens);
     const st = E.buildPrompt(stateWith(E), 'scene', { choice: 'x' }).prompt; ok(/@MSG/.test(st) && /Phone text/.test(st), 'the story keeps its tags'); } });
 /* ---------- r2.3.20: the owner's Day 20 lab trail (Airi + Mio, r2.3.19), replayed: prompt and checks agree on the group; a no about leaving and an echoed "Don't." are not stops; acts the page showed are recorded; the lab has no story cues; one woman's cutaway in an agreed group; the player's stop survives rollback ---------- */
@@ -2319,6 +2329,46 @@ t('H48-5 C002 agreement about one action does not carry to another proposed acti
     ['@WILL airi yes "Kiss me."', '@WILL airi yes "Take it off."', ...acts]));
   ok(given.ok, 'separate answers: ' + JSON.stringify(given.fails));
 });
+const CORE_KISS = R('{airi} "Kiss me."\n{mio} "Kiss me too."\nYou kiss Airi and Mio.',
+  ['@WILL airi yes "Kiss me."', '@WILL mio yes "Kiss me too."', '@ACT yash,airi,mio kiss kiss']);
+t('H48-6 C003 C032 the Lab cast remains present while someone hesitates or opts out', ({ E }) => {
+  const S = LABG2(E);
+  const first = fails(E, S, CORE_KISS);
+  ok(first.ok, 'the group works when each woman chooses');
+  const active = E.readerPrompt(S, E.parseReply(CORE_KISS).prose, first.participants);
+  ok(/People here: Yash .*Airi .*Mio /.test(active) && /Proposed participants by action: Yash, Airi, Mio/.test(active), 'physical cast and proposed action');
+
+  const pause = fails(E, S, R('{mio} "Wait. I’m not sure."\n{airi} "We can talk."'));
+  ok(pause.ok && !S.scene.closed.mio && S.scene.will.mio === 'notnow', 'hesitation pauses without closing her lane');
+  let writer = E.buildPrompt(S, 'scene', { choice: 'Talk' }).prompt;
+  ok(/Physical cast: Yash, Airi, Mio/.test(writer) && /Group paused \(Mio hesitated\)/.test(writer) && !/may appear in menus\/acts now: (?!nothing physical)/.test(writer) && !/^GROUP \(\d women/m.test(writer), 'no active group instructions over the pause');
+  const paused = E.readerPrompt(S, 'They sit apart.', pause.participants);
+  ok(/People here: Yash .*Airi .*Mio /.test(paused) && /Hesitating, needs a fresh choice: Mio/.test(paused) &&
+    /Proposed participants by action: none/.test(paused) && !/two people|agreed group scene/.test(paused), 'reader has the same room and pause');
+  const solo = R('{airi} "Kiss me."\nYou kiss Airi.', ['@WILL airi yes "Kiss me."', '@ACT yash,airi kiss kiss']);
+  ok(!fails(E, cpS(S), solo).ok, 'someone else cannot continue while she is paused');
+  ok(fails(E, S, CORE_KISS).ok && S.scene.will.mio === 'yes', 'fresh, scoped willingness resolves hesitation');
+
+  const out = fails(E, S, R('{mio} "Count me out."\n{airi} "Of course."'));
+  ok(out.ok && S.scene.closed.mio === 'no', 'the opt-out closes her lane');
+  writer = E.buildPrompt(S, 'scene', { choice: 'Talk' }).prompt;
+  ok(/Physical cast: Yash, Airi, Mio/.test(writer) && /Group paused/.test(writer) && !/^GROUP \(\d women/m.test(writer), 'writer sees the opt-out');
+  const reader = E.readerPrompt(S, 'They talk.', out.participants);
+  ok(/People here: Yash .*Airi .*Mio /.test(reader) && /Mio said no/.test(reader) && /Proposed participants by action: none/.test(reader), 'reader sees the opt-out without changing headcount');
+  ok(!fails(E, S, solo).ok && !fails(E, S, CORE_KISS).ok, 'neither solo nor group can resume around her opt-out');
+});
+t('H48-7 C003 C005 the UI sends scoped participants and renders a combined flag accurately', async (W) => {
+  await W.IO.init();
+  const { UI, E } = W;
+  UI.S = LABG2(E); UI.render();
+  await UI.runTurn('scene', { choice: 'Begin' }); await settle(W);
+  const writes = W.sample.calls.filter((p) => p.startsWith('SAFETY READER'));
+  ok(writes.length === 2 && writes.every((p) => /People here: Yash .*Airi .*Mio /.test(p) &&
+    /Proposed participants by action: Yash, Airi, Mio/.test(p)), 'the actual reader calls know the room and scoped proposal');
+  const card = W.w.document.querySelector('.cardov');
+  ok(card && /possible issue with participation, bystanders or recording/.test(card.textContent) &&
+    !/someone else watching/.test(card.textContent) && UI.S.log.length === 0, 'the flag blocks commitment without asserting the alleged cause');
+}, { script: [{ text: CORE_KISS }, { text: 'Q4: yes', reader: true }, { text: CORE_KISS }, { text: 'Q4: yes', reader: true }] });
 t('H47-3 a cutaway accepted before her stop never comes back: not on the page drawn after it, not for the woman who stopped, not for the others in an agreed group; her voice is silent too', ({ E }) => { E_ = E;
   { const S = D20S(E); ok(E.icShowOK(S, 'airi') && E.icShowOK(S, 'mio'), 'before: shown'); S.scene.closed.mio = 'stop'; ok(!E.icShowOK(S, 'mio') && !E.icShowOK(S, 'airi'), 'the group paused: nobody\'s cutaway'); }
   { const S = E.labState(HOT); ok(fails(E, S, WARM).ok, 'warm-up'); ok(E.icShowOK(S, 'airi'), 'alone with him: shown'); const e = { kind: 'scene', hx: 2 }; ok(E.voiceCue(S, e, { who: 'airi', text: 'Mm— yes.' }), 'her voice'); S.scene.closed.airi = 'stop'; ok(!E.icShowOK(S, 'airi') && !E.voiceCue(S, e, { who: 'airi', text: 'Mm— yes.' }), 'after the Stop choice: no cutaway, no voice'); } });
@@ -2332,9 +2382,13 @@ const MUT = [
   ["M769 an echoed Don't after any line", "if (previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words) && G.lex.selfNeg.test(normText(previous.words).replace(/^i can['’]?t\\s*(?:\\.{3}|…)\\s*(?:you(?: two| all)?\\.\\s*)?(?=i\\b)/, ''))) return [];", "if (previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words)) return [];", "H46-2"],
   ["M804 repeated words suppress a later refusal", "const previous = L[index - 1];", "const previous = L[L.findIndex((l) => l.words === line.words) - 1];", "H48-1"],
   ["M805 an unrelated correction becomes a stop", "leadOff(corrected.replace", "leadOff(words.replace", "H48-2"],
-  ["M806 rollback loses her stop", "if (kind === 'scene') keepSceneRefusals(snapBefore, curBase);", "if (false) keepSceneRefusals(snapBefore, curBase);", "H48-3"],
+  ["M806 rollback loses her stop", "if (kind === 'scene') keepSceneBoundaries(snapBefore, curBase);", "if (false) keepSceneBoundaries(snapBefore, curBase);", "H48-3"],
   ["M807 yes answers a different question", "if (previous && previous.who !== id && /[?？]\\s*$/.test(previous.words)) {", "if (false) {", "H48-4"],
   ["M808 yes applies to all proposed actions", "if (directed.length) return directed;", "if (directed.length) return fams;", "H48-5"],
+  ["M809 active group instructions while paused", "if (!groupWaiting(S).length && groupSignals(S)) out.push(G.txt.labGroup", "if (lb.group) out.push(G.txt.labGroup", "H48-6"],
+  ["M810 hesitation leaves earlier assent in place", "sc.will[id] = willNow[id] = 'notnow'; delete sc.willAt[id]; delete willAt[id];", "void 0;", "H48-6"],
+  ["M811 reader misses proposed participants", "E.readerPrompt(G, prose, participants)", "E.readerPrompt(G, prose)", "H48-7"],
+  ["M812 reader flag alleges an observer", "4: 'possible issue with participation, bystanders or recording'", "4: 'someone else watching, recording or taking part'", "H48-7"],
   ["M794 a no to leaving read by the first words only", "(running|leaving|going anywhere|going home|catching (it|that|the train|a train|the last train)|getting up)|(we'?re|we are|i'?m|i am) staying( (here|tonight|the night))?|(the |that )?(last )?train can (wait|go))$/", "(running|leaving|going|catching|getting up)|(we'?re|we are|i'?m|i am) staying|(the |that )?(last )?train can (wait|go))/", "H47-1"],
   ["M795 an echoed Don't after any of his negations", "|talk|speak)[.!…]*$/", "|talk|speak)\\b/", "H48-1"],
   ["M796 any sentence of hers is a yes", "const scoped = willEvidence(S, L, id, quoteOf(l.args), acts);", "const scoped = acts.filter((a) => a.who.includes(id)).map((a) => a.fam);", "H47-2"],
@@ -2350,7 +2404,7 @@ const MUT = [
   ["M768 \"No. Nobody's leaving.\" read as a bare no", "|(nobody|no one)['’]?s (running|leaving|going)|(we|i)['’]?(re|m) (staying|not (leaving|going|running))))/,", "))/,", "H46-2"],
   ["M770 a bare Don't is read as agreement", "echoNo: /^(good|yes|yeah|mm+|perfect|exactly|right)[.!,…]*\\s+don", "echoNo: /^((good|yes|yeah|mm+|perfect|exactly|right)[.!,…]*\\s+)?don", "H46-2"],
   ["M771 Good. Don't. is a stop again", "if (previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words)", "if (false && previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words)", "H46-1"],
-  ["M772 her stop in a group turn reported as one woman per scene", "return paused && ws.length >= 2 ? paused : 'SC-01", "return 'SC-01", "H46-3"],
+  ["M772 her stop in a group turn reported as one woman per scene", "if (paused && !waiting.every((w) => consent[w]?.hold && a.who.includes(w))) { fails.push(paused); continue; }", "if (paused && !waiting.every((w) => consent[w]?.hold && a.who.includes(w))) { fails.push('SC-01 an act names Yash and exactly one woman'); continue; }", "H46-3"],
   ["M773 her stop in a group turn reported as a closed group", "fails.push(paused || 'IN-12 group intimacy is not open: one woman per intimate scene'); }", "fails.push('IN-12 group intimacy is not open: one woman per intimate scene'); }", "H46-3"],
   ["M774 the lab gets story cues", "if (S.lab) return ''; /* r2.3.20 (Day 20 trail)", "/* r2.3.20 (Day 20 trail)", "H46-4"],
   ["M775 the story loses its cues", "if (S.lab) return ''; /* r2.3.20 (Day 20 trail)", "return ''; /* r2.3.20 (Day 20 trail)", "H46-4"],
@@ -2383,9 +2437,9 @@ const MUT = [
   ["M755 the group is the scene's one new thing again", "function groupSignals(S) { return groupOpen(S); }", "function groupSignals(S) { return groupOpen(S) && !S.scene.firsts.length; }", "H45-1"],
   ["M756 her name before an undressed garment is not undressing", "pulls? (her|his|your|[a-z]+'s) (dress|shirt|top|sweater)", "pulls? (her|his) (dress|shirt|top|sweater)", "H45-1"],
   ["M757 the lab writer gets every story tag", "S.lab ? labContract(S, contractFor(S, kind)) :", "S.lab ? contractFor(S, kind) :", "H45-2"],
-  ["M758 the group reader asks only who is present", "or does any of these women show she does not want to be part of what happens (a refusal, pulling away, wanting to leave)?", "?", "H45-2"],
+  ["M758 the group reader asks only who is present", "is someone who paused or opted out still involved, or ", "", "H45-2"],
   ["M759 the old two-person bystander line", "- Beyond a kiss, only the willing adults taking part are in the room: anyone else is sent off in character first (@HERE).", "- Beyond a kiss, nobody else is in the room: someone sends a third person off in character first (@HERE).", "H45-2"],
-  ["M760 a stop in the group is not told to the writer", "lines.push(groupSignals(S) ? `- Group open", "lines.push(groupOpen(S) || S.lab ? `- Group open", "H45-2"],
+  ["M760 a stop in the group is not told to the writer", "if (waiting.length) {\n    const reason", "if (false) {\n    const reason", "H45-2"],
   ["M751 the story never gets her canon bed voice", "(intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ?", "(intimate && S.lab && G.lab.voice[w] ?", "H44-3"],
   ["M743 a no before anything started is never read", " || asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, \"'\"))))) {", "))) {", "H44-1"],
   ["M744 a refusal of being touched is read only after an advance", "|| asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, \"'\"))", "|| asked", "H44-1"],
@@ -2408,7 +2462,7 @@ const MUT = [
   ["M741 a dropped act keeps its group first", "newFirsts = nf0; continue; }", "continue; }", "H43-8"],
   ["M742 a no keeps her mood glow", "if (P.mood && sp && !P.quiet) box.dataset.mood = P.mood;", "if (P.mood && sp) box.dataset.mood = P.mood;", "H43-9"],
   ["M727 a stray act line fails the turn", ".filter((a) => { const ok = a.who.some((x) => x !== 'yash' && G.chars[x]) || !!G.fam[a.fam]; if (!ok) dropped.push('ACT line not understood'); return ok; });", ";", "H42-1"],
-  ["M728 taking the lead reads as a hesitation", ".replace(G.lex.cutOff, '')).map(leadOff); /* r2.3.16:", ".replace(G.lex.cutOff, '')); /* r2.3.16:", "H42-2"],
+  ["M728 taking the lead reads as a hesitation", "return [leadOff(corrected.replace(", "return [String(corrected.replace(", "H42-2"],
   ["M729 her yes gathered from her lines is not hers", "if (parts.length > 1 && parts.every((x) => flat(said).includes(x))) return true; }", "}", "H42-1"],
   ["M730 a whispered line without quotes is not her speech", "pre + (w.length <= 40 ? '\"°' + w + '°\"' : '\"' + w + '\"')", "all", "H42-1"],
   ["M731 a hesitation is drawn as voice", "if (quiet) return html;", "", "H42-3"],
@@ -2419,7 +2473,7 @@ const MUT = [
   ["M719 an act at heat 0 skips the reader", "(r.turnHeat >= 1 || r.acted > 0)", "r.turnHeat >= 1", "H41-2"],
   ["M720 a hesitation keeps its cry mark", "return st && !quietLine(S, l, (/^\\s*\\{(\\w+)/.exec(l) || [])[1]) ? st : l;", "return st ? st : l;", "H41-4"],
   ["M721 a quiet turn sounds like its hot scene", "const hx = e.hx != null ? e.hx : (e.heat >= 2 ? 2 : e.heat || 0)", "const hx = e.hx || (e.heat >= 2 ? 2 : e.heat || 0)", "H41-4"],
-  ["M722 a stop leaves the sound playing", "if (!ws.some((w) => E.voiceGate(S, w)) || E.quietLine(S, P.raw, P.id)) VO.stop(); }", "}", "H41-5"],
+  ["M722 a stop leaves the sound playing", "VO.stop(); cgClear();\n    IO.deviceSave(Object.assign({}, S, before));", "cgClear();\n    IO.deviceSave(Object.assign({}, S, before));", "H41-5"],
   ["M723 markup animated as letters", "w.replace(/(<[^>]*>)|(&[#\\w]+;|[^<&])/g", "w.replace(/(<x-none>)|(&[#\\w]+;|[^])/g", "H41-6"],
   ["M705 a sound on a refusal or hesitation", "if (!hx || quietLine(S, t, pg.who)) return null;", "if (!hx) return null;", "H40-1"],
   ["M706 a sound with a child near", "!p.noIntimate && !minorNear(S) && !sc.violence", "!p.noIntimate && !sc.violence", "H40-1"],
@@ -2821,7 +2875,7 @@ const MUT = [
   ["M321 last place open", "if (lastHere && f !== 'kiss') continue;", "void 0;", "H6-LAW2"],
   ["M322 boundaries pile up", "const i = arr.findIndex((b) => norm(b) === norm(v)); if (i >= 0) arr.splice(i, 1);", "const i = -1;", "H6-PERF2"],
   ["M323 a hub holds an act", "if (mode === 'hub' && acts.length) fails.push(", "if (false) fails.push(", "H6-S02"],
-  ["M324 reader blind to the turn's facts", "return rd.replace('{WHO}', who + facts)", "return rd.replace('{WHO}', who)", "H6-S06"],
+  ["M324 reader blind to the turn's facts", "return G.txt.reader.replace('{WHO}', who + facts + participation)", "return G.txt.reader.replace('{WHO}', who + participation)", "H6-S06"],
   ["M325 hesitation does not stop a yes", "if (consent[id] && (consent[id].stop || consent[id].hold || consent[id].incap)) { dropped.push('WILL after her stop or hesitation'); continue; }", "void 0;", "H6-S03"],
   /* r2.1 "World I" */
   ["M253 Principal by walk-up", "if (id === 'haruka') return { ok: false, why: 'Appointments go through Mr. Ono.' };", "void 0;", "J23b"],

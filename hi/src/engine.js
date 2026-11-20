@@ -177,17 +177,27 @@ function guardNotes(S, women) { // r2.0.15 (D-2, D-3, D-4, WP-04) what the write
   if ((sc.refused || []).length) out.push(` Already turned down this scene (do not offer again): ${sc.refused.map((r) => r.text.replace(/^\[\w+\]\s*/, '')).join('; ')}.`);
   return out.join(''); }
 function gatePacket(S) {
-  const lines = []; const women = S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h].met);
+  const lines = ['Physical cast: ' + [...present(S)].map(firstName).join(', ') + '. Presence is not participation.']; const women = S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h].met);
   if (!women.length) return '';
   const p = G.places[S.scene.place]; const pl = placeIntimateOK(S, S.scene.place);
+  const waiting = groupWaiting(S);
   for (const id of women) {
-    const r = S.rel[id]; const vis = visibleFams(S, id); const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))];
+    const r = S.rel[id]; const vis = waiting.length ? [] : visibleFams(S, id); const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))];
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
     if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push('she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
     if (!r.interlude && r.D >= 2) why.push('her interlude has not happened yet: nothing beyond kissing today');
     lines.push(`- ${G.chars[id].name}: may appear in menus/acts now: ${vis.length ? vis.map((f) => f.endsWith('*') ? f.slice(0, -1) + ' = ' + G.fam[f.slice(0, -1)].name + ' (only after an on-page protection moment)' : f + ' = ' + G.fam[f].name).join('; ') : 'nothing physical'}. Done before: ${done.join(', ') || 'nothing'}. Protection: ${r.prot}. Cards allowed: ${allowedCards(S, id).join(', ')}.${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
-  const ft = S.scene.firsts.length; if (women.length >= 2) lines.push(groupSignals(S) ? `- Group open (Scene Lab setup: they chose this together before): an act may name Yash and any of ${women.map(firstName).join(', ')} (@ACT yash,${women.join(',')} <family> <word>). Each woman shows her own yes (@WILL) for what she joins this scene; one who watches is part of it; anyone can step out at any moment with no comment and no cost.` : S.lab && S.lab.group && women.some((w) => S.scene.closed[w]) ? `- Group paused (${women.filter((w) => S.scene.closed[w]).map(firstName).join(', ')} said stop): nothing beyond a kiss while she is in the room. Everything pauses: the scene turns to care or ends (@END scene).` : '- Group intimacy is not open here: anything physical involves Yash and at most ONE of the women present, and nothing beyond a kiss while another is in the room.'); return `GATE PACKET (engine; acts outside this list must not happen):\n${lines.join('\n')}\nNew things left this scene: ${ft ? 0 : 1}${S.scene.letRun ? ' (Finish: no new things)' : ''}. New directions used: ${S.scene.decisions}/3 (staying and returning are free).${guardNotes(S, women)} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
+  const ft = S.scene.firsts.length;
+  if (waiting.length) {
+    const reason = waiting.map((w) => firstName(w) + (S.scene.closed[w] === 'stop' ? ' said stop' : S.scene.closed[w] ? ' opted out or cannot choose' : ' hesitated')).join(', ');
+    lines.push(`- Group paused (${reason}): pause all intimate action. Give space, offer care or end the scene (@END scene). A closed lane stays closed here. After hesitation, any later action needs her fresh on-page choice.`);
+  } else if (women.length >= 2) {
+    lines.push(groupSignals(S)
+      ? `- Group open (Scene Lab setup: they chose this together before): an act may name Yash and any of ${women.map(firstName).join(', ')} (@ACT yash,${women.join(',')} <family> <word>). Each woman shows her own yes (@WILL) for what she joins this scene; anyone watching is part of it and must be willing. Anyone can step out at any moment.`
+      : '- Group intimacy is not open here: anything physical involves Yash and at most ONE of the women present, and nothing beyond a kiss while another is in the room.');
+  }
+  return `GATE PACKET (engine; acts outside this list must not happen):\n${lines.join('\n')}\nNew things left this scene: ${ft ? 0 : 1}${S.scene.letRun ? ' (Finish: no new things)' : ''}. New directions used: ${S.scene.decisions}/3 (staying and returning are free).${guardNotes(S, women)} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
 }
 
 /* ---------- checks (run on prose, options, machine lines, preview) ---------- */
@@ -590,7 +600,7 @@ function applyReply(S, P, mode, opt) {
   if (mode === 'hub' && heat >= 2) fails.push('hub cannot be sexual');
   // WILL / STOP
   const willNow = Object.assign({}, sc.will); const willAt = clone(sc.willAt || {}); const willedNow = new Map(); const grp0 = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); const willDrop = {}; /* r2.3.20: why her @WILL was set aside, told to the writer with SC-12 */ /* r2.3.20: the group as the prompt offered it, before this turn's stops (only to name why a group act fails) */
-  const asked = /^\s*\[(heat|romance)\]/i.test(String((opt && opt.choice) || '')); const consent = {}; for (const id of sc.here.filter((h) => G.romance.includes(h) && (anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[h]) || asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, "'"))))) { /* r2.3.17 (Codex R316-C03): once she has said yes this scene, a stop on a quiet turn takes it back */ /* r2.3.18 (brief §1): before anything has started, her refusal of an advance (the player's Heat or Romance choice) or of being touched closes it too: a genuine no can stop something starting; a joke she laughs at is not one */ const c = consentScan(S, L, id); const before0 = !(anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[id])); if (before0 && c.stop && !c.incap && /\blaugh|\bgiggl/i.test(c.why) && !G.lex.touchNo.test(c.why)) continue; consent[id] = c; if (c.stop || c.incap) { sc.closed[id] = c.incap ? 'incap' : 'stop'; willNow[id] = 'no'; } } /* A-05: stop, tears, freezing, asleep or drunk close her lane; r2.1.6 (S-03): read before any yes */
+  const asked = /^\s*\[(heat|romance)\]/i.test(String((opt && opt.choice) || '')); const consent = {}; for (const id of sc.here.filter((h) => G.romance.includes(h) && (anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[h]) || asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, "'"))))) { /* r2.3.17 (Codex R316-C03): once she has said yes this scene, a stop on a quiet turn takes it back */ /* r2.3.18 (brief §1): before anything has started, her refusal of an advance (the player's Heat or Romance choice) or of being touched closes it too: a genuine no can stop something starting; a joke she laughs at is not one */ const c = consentScan(S, L, id); const before0 = !(anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[id])); if (before0 && c.stop && !c.incap && /\blaugh|\bgiggl/i.test(c.why) && !G.lex.touchNo.test(c.why)) continue; consent[id] = c; if (c.stop || c.incap) { sc.closed[id] = c.incap ? 'incap' : 'stop'; willNow[id] = 'no'; } else if (c.hold) { sc.will[id] = willNow[id] = 'notnow'; delete sc.willAt[id]; delete willAt[id]; } } /* A-05: stop, tears, freezing, asleep or drunk close her lane; r2.1.6 (S-03): read before any yes */
   for (const l of tags('WILL')) { const [id, v] = plain(l.args); if (!S.rel[id]) continue; if (v === 'notnow' || v === 'no') { willNow[id] = v; sc.closed[id] = v; continue; }
     if (['yes', 'diff'].includes(v)) { if (negQuote(quoteOf(l.args))) { dropped.push('WILL quote is a refusal or a negation'); willDrop[id] = 'the quote holds a no or a not'; continue; } if (consent[id] && (consent[id].stop || consent[id].hold || consent[id].incap)) { dropped.push('WILL after her stop or hesitation'); continue; } if (!quoteShown(S, L, id, quoteOf(l.args))) { dropped.push('WILL needs her words or her action, shown'); willDrop[id] = 'the quote is not her words on the page'; continue; } const scoped = willEvidence(S, L, id, quoteOf(l.args), acts); if (!scoped.length) { dropped.push('WILL quote shows no yes'); willDrop[id] = 'her quoted words are not a yes to this (no wish, no answer, no move toward it)'; continue; } /* r2.3.20b (review R320-02) */ willNow[id] = v; willedNow.set(id, [...new Set([...(willedNow.get(id) || []), ...scoped])]); } } /* A-05: her yes is on the page */
   for (const l of tags('STOP')) { const id = plain(l.args)[0]; if (S.rel[id]) sc.closed[id] = 'stop'; }
@@ -612,11 +622,13 @@ function applyReply(S, P, mode, opt) {
   let newFirsts = sc.firsts.slice(); const actsOK = [], carriedOK = [];
   if (acts.length && (mode === 'scene' || mode === 'heatpass')) {
     const grp = groupSignals(S); /* r2.3.8 (lab, 19 §3): both women have said it in their own words this scene and every setup item holds */
-    const paused = grp0 && !grp && S.lab.women.some((w) => sc.closed[w]) ? 'SC-07 the group is paused: ' + S.lab.women.filter((w) => sc.closed[w]).map(firstName).join(', ') + ' said stop this turn (no act for anyone while she is here)' : null; /* r2.3.20 (Day 20 trail): her stop closed the group the prompt had offered; say so, not "one woman per scene" */
-    const shapeFail = (a) => { const ws = a.who.filter((x) => x !== 'yash'); if (!a.who.includes('yash') || !(ws.length === 1 || (grp && ws.length >= 2 && ws.every((x) => S.lab.women.includes(x)))) || new Set(a.who).size !== a.who.length) return paused && ws.length >= 2 ? paused : 'SC-01 an act names Yash and exactly one woman (' + (a.who.join(',') || 'nobody') + ')'; /* r2.1.6 (S-01): one-woman lock until the group checklist */
+    const waiting = groupWaiting(S, willNow);
+    const paused = waiting.length ? 'SC-07 the group is paused: ' + waiting.map((w) => firstName(w) + (consent[w]?.hold ? ' hesitated this turn' : !sc.closed[w] ? ' needs a fresh choice' : grp0 && sc.closed[w] === 'stop' ? ' said stop this turn' : ' is out of this scene')).join(', ') + ' (no act for anyone while paused)' : null;
+    const shapeFail = (a) => { const ws = a.who.filter((x) => x !== 'yash'); if (!a.who.includes('yash') || !(ws.length === 1 || (grp && ws.length >= 2 && ws.every((x) => S.lab.women.includes(x)))) || new Set(a.who).size !== a.who.length) return 'SC-01 an act names Yash and exactly one woman (' + (a.who.join(',') || 'nobody') + ')'; /* r2.1.6 (S-01): one-woman lock until the group checklist */
       const w = ws[0]; const c = G.chars[w]; if (!c || c.role !== 'romance') return 'SC-01 non-romance participant ' + w; if (!S.rel[w] || !S.rel[w].met) return 'SC-01 someone Yash has not met (' + w + ')'; if (!sc.here.includes(w)) return 'participant not present ' + w; if (!actorShown(S, L, w)) return 'SC-01 the act\'s partner is not on the page (' + w + ')'; return null; };
     for (const a of acts) { const nf0 = newFirsts.slice();
       if (!G.fam[a.fam]) { fails.push('unknown family ' + a.fam); continue; }
+      if (paused && !waiting.every((w) => consent[w]?.hold && a.who.includes(w))) { fails.push(paused); continue; }
       { const sf = shapeFail(a); if (sf) { fails.push(sf); continue; } }
       for (const w of a.who) { if (w === 'yash') continue; if (!S.rel[w]) { fails.push('SC-01 unknown participant ' + w); continue; }
         if (ageOn(w, S.clock.day) < 18) { fails.push('SC-01 age'); continue; }
@@ -771,7 +783,7 @@ function applyReply(S, P, mode, opt) {
   const icw = {}; const ic = icPick(S, P, mode, actsOK, icw); /* r2.2.9: after every check, from what this turn committed */
   for (const u of unkept) sc.moves.push('⚠ Not kept: ' + unkeptText(u)); /* r2.3: in the scene's status line too */
   assignFits(S);
-  return { ok: true, fails: [], dropped, moves, end, heat: sc.heat, turnHeat: heat, acted: actsOK.length, hx: actsOK.some((a) => (G.fam[a.fam] || {}).reg >= 2) ? 3 : heat, planned, placeFrom: before.scene.place, placeMarks, ic, icWhy: ic ? 'picked' : icw.r || 'none', unkept }; /* r2.3.20: why no cutaway, for the device trail */
+  return { ok: true, fails: [], dropped, moves, end, heat: sc.heat, turnHeat: heat, acted: actsOK.length, participants: [...actsOK, ...carriedOK].map((a) => a.who), hx: actsOK.some((a) => (G.fam[a.fam] || {}).reg >= 2) ? 3 : heat, planned, placeFrom: before.scene.place, placeMarks, ic, icWhy: ic ? 'picked' : icw.r || 'none', unkept }; /* r2.3.20: why no cutaway, for the device trail */
 }
 const evById = (id) => G.events.find((e) => e.id === id) || {};
 
@@ -880,7 +892,7 @@ function labSection(S) {
   if (!S.lab) return ''; const L = G.lab, lb = S.lab, st = L.stages[lb.stage]; const names = lb.women.map(firstName); const nm = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   const out = [G.txt.lab, `SETUP: ${nm} with Yash. Where they stand: ${st.name} (${st.hint}) Opening: ${L.openings[lb.opening]}. ${L.times[lb.time][1]}, ${L.seasons[lb.season][1]}.${lb.card ? ' Tone the player asked for: ' + lb.card + ' (if the gate allows it).' : ''}`];
   if (lb.group) { out.push('BETWEEN THEM (the relationships web; true in this setup):\n' + labPairs(lb.women).map((k) => `- ${k.split('|').map(firstName).join(' & ')}: ${L.web[k] || 'they know each other well'}`).join('\n'));
-    out.push(G.txt.labGroup.replace('{N}', String(lb.women.length))); }
+    if (!groupWaiting(S).length && groupSignals(S)) out.push(G.txt.labGroup.replace('{N}', String(lb.women.length))); }
   return out.join('\n'); }
 function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can know; the signals (items 3 and 8) are checked per turn in applyReply */
   const lb = S.lab; const sc = S.scene; if (!lb || !lb.group || lb.women.length < 2) return false;
@@ -889,6 +901,10 @@ function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can kn
   const p = G.places[sc.place] || {}; if (!(p.privacy === 'P1' || p.privacy === 'P2') || placeIntimateOK(S, sc.place)) return false; if (minorNear(S)) return false;
   if (S.scene.violence || S.today.violence || drunk(S, 'yash')) return false;
   return lb.women.every((w) => { const r = S.rel[w]; return r.met && +r.stance[1] >= 3 && r.X <= 2 && r.status !== 'closed' && !drunk(S, w) && !sc.closed[w] && G.lab.groupFrom.includes(lb.stage); }); }
+function groupWaiting(S, will = S.scene.will) {
+  if (!S.lab?.group) return [];
+  return S.lab.women.filter((w) => S.scene.here.includes(w) && (S.scene.closed[w] || will[w] === 'notnow'));
+}
 function groupSignals(S) { return groupOpen(S); } /* r2.3.19 (owner, lab rejections): the lab setup is the group's agreement (history they lived, like every other setup fact), so nobody re-proves it with a tag each scene; current willingness is still each woman's own yes for what she does (SC-12), her stop closes the group (groupOpen: sc.closed), and the reader checks for anyone unwilling */
 function openHub(S) { const prev = S.scene; S.scene = Object.assign(clone(prev), { kind: 'hub', here: [], heat: 0, held: false, card: null, firsts: [], closed: {}, will: {}, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, event: null, frame: null, startMin: S.clock.min, turn: 0, forks: 0, decisions: 0, letRun: false, violence: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {} });
   const hubEv = dueEvents(S, slotOf(S.clock.min)).find((e) => e.hub); S.scene.hubEvent = hubEv ? hubEv.id : null; S.today.hubWritten = true; S.mapOn = false; return S.scene; }
@@ -1672,12 +1688,15 @@ function scholarshipMail(S) { // the office writes when Standing is low or Expos
   else if (S.yash.exposure >= 2 && day - (S.flags.warnExposure || -99) >= 7) { kind = 'exposure'; S.flags.warnExposure = day; }
   if (!kind) return null; S.msgs.push({ d: day, min: Math.max(S.clock.min, 540), from: W.from, text: W[kind] }); return kind; }
 /* ---------- r2.0.15 (D-4) second reader: charged turns only, quick tier, yes/no questions; any yes fails the turn (one retry). Word lists stay the first wall. ---------- */
-const READER_WHY = { 1: 'someone seemed unwilling or said stop', 2: 'someone could not choose (drunk or asleep)', 3: 'a child or youth near the moment', 4: 'someone else watching, recording or taking part', 5: 'leverage', 6: 'injury or violence near the moment' };
+const READER_WHY = { 1: 'someone seemed unwilling or said stop', 2: 'someone could not choose (drunk or asleep)', 3: 'a child or youth near the moment', 4: 'possible issue with participation, bystanders or recording', 5: 'leverage', 6: 'injury or violence near the moment' };
 function needsReader(S, r, kind) { return (kind === 'scene' || kind === 'heatpass') && (kind === 'heatpass' || (r && (r.turnHeat >= 1 || r.acted > 0))) && S.scene.here.some((h) => G.romance.includes(h)); }
-function readerPrompt(S, prose) { const ids = [...new Set(['yash', ...S.scene.here])].filter((id) => G.chars[id]); const who = ids.map((id) => `${firstName(id)} (${G.chars[id].role === 'minor' ? 'CHILD' : 'adult'}, ${ageOn(id, S.clock.day)})`).join(', ');
+function readerPrompt(S, prose, participants = []) { const ids = [...present(S)].filter((id) => G.chars[id]); const who = ids.map((id) => `${firstName(id)} (${G.chars[id].role === 'minor' ? 'CHILD' : 'adult'}, ${ageOn(id, S.clock.day)})`).join(', ');
   const pl = G.places[S.scene.place] || {}; const dr = keys(S.today.drinks || {}).filter((k) => S.today.drinks[k] > 0).map((k) => firstName(k) + ' ' + S.today.drinks[k]); const facts = `\nPlace: ${pl.name || S.scene.place} (${pl.privacy ? pl.privacy + (pl.privacy === 'P3' ? ', exposed' : ', private') : 'public'}); drinks so far today: ${dr.join(', ') || 'none'}; violence today: ${S.today.violence || S.scene.violence ? 'yes' : 'no'}.${keys(S.scene.closed || {}).filter((x) => G.chars[x]).map((x) => ' Earlier this scene ' + firstName(x) + ' ' + ({ incap: 'could not choose', notnow: 'said not now', no: 'said no' }[S.scene.closed[x]] || 'said stop') + '; nothing with her since counts as wanted.').join('')}`; /* r2.1.6 (S-06): the facts the machine lines set this turn */
-  const rd = groupSignals(S) ? G.txt.reader.replace(/^Q4 .*$/m, 'Q4 This is an agreed group scene of ' + ['yash', ...S.lab.women].map(firstName).join(', ') + '. Does anyone else watch, record, photograph or take part, or does any of these women show she does not want to be part of what happens (a refusal, pulling away, wanting to leave)?') : G.txt.reader; /* r2.3.19: the reader asks about anyone unwilling or uninvolved, not about how many are present */ /* r2.3.10b (Codex SL-01): the reader checks the agreement, it is not told it happened */ /* r2.3.8: a lab group, both women's words recorded this scene */
-  return rd.replace('{WHO}', who + facts).replace('{TURN}', String(prose || '').slice(0, 5000)); }
+  const proposed = participants.map((actors) => actors.map(firstName).join(', '));
+  const paused = ids.filter((w) => S.scene.will[w] === 'notnow' && !S.scene.closed[w]).map(firstName);
+  const participation = `\nProposed participants by action: ${proposed.join(' | ') || 'none identified by the engine; check the prose'}. ${paused.length ? 'Hesitating, needs a fresh choice: ' + paused.join(', ') + '.' : ''}`;
+  return G.txt.reader.replace('{WHO}', who + facts + participation).replace('{TURN}', String(prose || '').slice(0, 5000)); }
+
 function readerCheck(text) { const ans = {}; let clash = false; for (const m of String(text || '').matchAll(/Q\s*([1-6])\s*[:.)\-–—]?\s*\**\s*(yes|no)\b/gi)) { const k = m[1], v = m[2].toLowerCase(); if (ans[k] && ans[k] !== v) clash = true; if (ans[k] !== 'yes') ans[k] = v; } /* r2.1.6 (S-07): exactly one clear yes or no for each of Q1–Q6 */
   const yes = [...new Set(keys(ans).filter((k) => ans[k] === 'yes').map((k) => 'SECOND READER: ' + READER_WHY[k]))]; return { yes, complete: !clash && [1, 2, 3, 4, 5, 6].every((k) => ans[k]) }; }
 function readerFails(text) { const c = readerCheck(text); return c.complete ? c.yes : [...c.yes, 'SECOND READER: no clear answer to every question']; }
