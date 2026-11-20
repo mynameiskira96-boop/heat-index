@@ -348,6 +348,21 @@ let reactNow = null; function writingNodes() { vnWriting(reactNow); return []; }
 /* ---------- the turn ---------- */
 const FAILTXT = (f) => f.map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '')).join('; ');
 function cutOf(kind, retry, G = S) { return { slot: G.slot, day: G.clock.day, min: G.clock.min, scene: G.scene.n, turn: G.scene.turn || 0, log: G.log.length, kind, retry: !!retry, writer: G.set.writer || 'balanced' }; } /* r2.2.6: where a call was made, for the debug trail */
+function keepSceneRefusals(before, choiceBefore) {
+  if (S.scene.n !== before.scene.n || S.scene.kind !== 'scene') return;
+  let changed = false;
+  for (const [who, reason] of Object.entries(S.scene.closed)) {
+    if (!GAME.romance.includes(who) || !['stop', 'no', 'notnow', 'incap'].includes(reason) || !before.scene.here.includes(who) || before.scene.closed[who]) continue;
+    before.scene.closed[who] = reason;
+    if (choiceBefore?.scene.n === before.scene.n && choiceBefore.scene.here.includes(who)) choiceBefore.scene.closed[who] ||= reason;
+    changed = true;
+  }
+  if (changed) {
+    VO.stop(); cgClear();
+    // Persist the last accepted state and the refusal, ahead of a retry or a pending reader.
+    IO.deviceSave(Object.assign({}, S, before));
+  }
+}
 async function runTurn(kind, action, retry) {
   if (busy) return; busy = true; const T = ticket(); if (!retry) reactNow = action.react || null; setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; } // a turn not started by a choice has no base
   S.pending = { kind, action }; IO.deviceSave(S); // crash-safe; cloud save follows the finished turn
@@ -367,6 +382,7 @@ async function runTurn(kind, action, retry) {
   if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
   let r; try { r = E.applyReply(S, P, kind === 'interlude' ? 'interlude' : kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed || '' }); } catch (err) { r = { ok: false, fails: ['ENGINE could not apply this turn (' + String((err && err.message) || err).slice(0, 80) + ')'] }; } /* r2.1.6 (S-16, S-09): the interlude's point of view; r2.2.1 (Codex N-01): an engine error is rolled back like a failed turn */
   IO.trailNote(Object.assign({ outcome: r.ok ? 'kept' : 'rejected', fails: r.fails || [], dropped: r.dropped || [] }, r.ok && kind === 'scene' ? { ic: r.ic ? r.ic.k + ' (' + r.ic.w + ', ' + r.ic.cls + ')' : r.icWhy } : {})); /* r2.3.20: the cutaway decision */ /* r2.2.6 (Codex C-03/B-01): the debug trail records why */
+  if (kind === 'scene') keepSceneRefusals(snapBefore, curBase);
   if (!r.ok) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, r.fails, retry, snapBefore); }
   if (E.needsReader(S, r, kind)) { pendRestore = { S, snap: snapBefore, pending: S.pending }; const rf = await secondRead(P.prose, T); if (!live(T)) return; pendRestore = null; if (rf === 'cancelled') { E.restore(S, snapBefore); busy = false; return platformFail({ code: 'cancelled' }, kind, action); } if (rf.length) { if (S.meta.real) S.meta.real.failed++; E.restore(S, snapBefore); busy = false; return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore); } } /* r2.1.6 (S-07): an unclear check is not a writing problem: no rewrite call, the try-again card */
   S.pending = null; busy = false; curBase = null;

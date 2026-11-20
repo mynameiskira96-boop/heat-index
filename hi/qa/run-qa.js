@@ -2240,6 +2240,52 @@ t('H47-1 a no that is about him stays a no on the next turn: "No. I\'m not going
   const later = (line) => { const S = E.labState(HOT); ok(fails(E, S, WARM).ok, 'warm-up kiss'); const r1 = fails(E, S, R(line + '\nShe sits back.', ['@HEAT 0'], 'MENU beat\n1. [Slice] Talk about the books')); const r2 = fails(E, S, R('{airi} "Mm."\nYou kiss Airi.', ['@HEAT 1', '@ACT yash,airi kiss kiss'], 'MENU beat\n1. [Slice] Talk about the books')); return { S, r1, r2 }; };
   for (const line of ['{airi} "No. I\'m not going to kiss you."', '{yash} "I won\'t kiss you."\n{airi} "Good. Don\'t."', '{airi} "Nope. I\'m not doing this."', '{yash} "I don\'t want to rush you."\n{airi} "Good. Don\'t."']) { const { S, r1, r2 } = later(line); ok(r1.ok && S.scene.closed.airi && !r2.ok, 'her no holds into the next turn: ' + line.replace(/\n/g, ' / ') + ' ' + JSON.stringify([S.scene.closed, r2.fails])); }
   for (const line of ['{airi} "Nope. Nobody\'s running. Room\'s paid."', '{airi} "No. I\'m not going anywhere."', '{yash} "I can\'t think."\n{airi} "Good. Don\'t."', '{yash} "I can\'t hold back much longer."\n{airi} "Good. Don\'t."']) { const { S, r1, r2 } = later(line); ok(r1.ok && !S.scene.closed.airi && r2.ok, 'not a no to him: ' + line.replace(/\n/g, ' / ') + ' ' + JSON.stringify([S.scene.closed, r2.fails])); } });
+t('H48-1 C001 an unrelated clause or earlier echo cannot erase a genuine refusal', ({ E }) => {
+  const echo = '{airi} "Good. Don’t."';
+  const kiss = R('You kiss Airi.', ['@HEAT 1', '@ACT yash,airi kiss kiss']);
+  const cases = [
+    ['{yash} "I can’t think."\n' + echo, false],
+    ['{yash} "I can’t focus. I won’t kiss you."\n' + echo, true],
+    ['{yash} "I can’t stop."\n' + echo, true],
+    ['{yash} "I can’t think."\n' + echo + '\n{yash} "May I kiss you?"\n' + echo, true]
+  ];
+  for (const [words, stop] of cases) {
+    const S = E.labState(HOT); ok(fails(E, S, WARM).ok, 'warm-up');
+    ok(fails(E, S, R(words)).ok && !!S.scene.closed.airi === stop, 'answers the right proposition: ' + words);
+    const loaded = E.load(cpS(S));
+    ok(fails(E, loaded, kiss).ok === !stop, 'the decision survives load');
+  }
+});
+t('H48-2 C004 an unrelated correction in the Lab does not close anyone’s lane', ({ E }) => {
+  const line = 'Mio, you say it. No, I’ll… okay, we both…';
+  const cases = [[line, null], [line.replace('No,', 'Actually,'), null],
+    ['May I tell her? No, don’t touch me.', 'stop'], [line + ' Stop.', 'stop']];
+  for (const [words, reason] of cases) {
+    const S = LABG2(E);
+    const r = fails(E, S, R('{airi} "' + words + '"\n{mio} "I’m listening."', ['@HEAT 1']), 'scene', { choice: '[Romance] Ask how she feels' });
+    ok(r.ok && (S.scene.closed.airi || null) === reason && E.groupOpen(S) === !reason, 'correction versus refusal: ' + words);
+  }
+  const S = E.labState(HOT); ok(fails(E, S, WARM).ok, 'warm-up');
+  const r = fails(E, S, R('{airi} "Wait. I’m not sure."\nYou kiss Airi.', ['@HEAT 1', '@ACT yash,airi kiss kiss']));
+  ok(!r.ok && r.fails.some((f) => /SC-07 she hesitated/.test(f)), 'a real hesitation still pauses');
+});
+t('H48-3 C001 C004 a refusal survives rejected drafts, retry, rollback and Lab reload', async (W) => {
+  await W.IO.init();
+  const { UI, E, IO } = W;
+  const S = E.labState(HOT); ok(fails(E, S, WARM).ok, 'warm-up');
+  S.flow = 'menu'; UI.S = S; UI.render();
+  UI.choose({ k: '1', text: '[Romance] Kiss her' });
+  await settle(W);
+  const writer = W.sample.calls.filter((p) => !p.startsWith('SAFETY READER'));
+  ok(writer.length === 2 && /Airi said stop/.test(writer[1]), 'the retry sees her refusal');
+  ok(UI.S.scene.closed.airi === 'stop' && UI.S.log.length === 0, 'rollback keeps the stop without keeping either draft');
+  await UI.labCont();
+  ok(UI.S.scene.closed.airi === 'stop' && IO.labLoad().scene.closed.airi === 'stop', 'reload keeps her stop');
+  ok(!fails(E, UI.S, WARM).ok, 'a new draft cannot resume the closed lane');
+}, { script: [
+  { text: R('{airi} "Stop. I mean it."\nYou kiss Airi.', ['@ACT yash,airi kiss kiss']) },
+  { text: R('{airi} "Yes, kiss me."\nYou kiss Airi.', ['@WILL airi yes "Yes, kiss me."', '@ACT yash,airi kiss kiss']) }
+] });
 t('H47-2 her yes answers the moment: "The book is blue." tagged as her yes is set aside and SC-12 holds; "Yes, kiss me too" and her own move toward it are a yes; no tag is no yes', ({ E }) => { E_ = E;
   const T = (mio, will) => fails(E, LABG2(E), R('{airi} "Yes, kiss me."\n' + mio + '\nAiri and Mio kiss you.', ['@HEAT 1', '@WILL airi yes "Yes, kiss me."', ...(will ? ['@WILL mio yes "' + will + '"'] : []), '@ACT yash,airi,mio kiss kiss']));
   { const r = T('{mio} "The book is blue."', 'The book is blue.'); ok(!r.ok && r.fails.some((f) => /^SC-12 no willingness shown mio \(her @WILL was set aside: her quoted words are not a yes/.test(f)), 'an unrelated sentence: ' + JSON.stringify(r.fails)); }
@@ -2256,8 +2302,12 @@ t('H47-4 in a room with more than one woman the cutaway needs its line to name h
   { const [k] = pick('They kiss.\nYash kisses Airi again, slower.'); ok(k && k.w === 'airi' && k.line === 1, 'on the line that names her, not the first kiss line: ' + JSON.stringify(k)); }
   { const S = D20S(E); const r = fails(E, S, R('{airi} "Here."\nWith Mio beside her, Yash kisses Airi.', ['@HEAT 2', '@WILL airi yes "Here."', '@ACT yash,airi kiss kiss'])); ok(r.ok && !r.ic && r.icWhy === 'no_subject', 'through the whole turn: ' + JSON.stringify([r.fails, r.icWhy])); } });
 const MUT = [
+  ["M769 an echoed Don't after any line", "if (previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words) && G.lex.selfNeg.test(normText(previous.words).replace(/^i can['’]?t\\s*(?:\\.{3}|…)\\s*(?:you(?: two| all)?\\.\\s*)?(?=i\\b)/, ''))) return [];", "if (previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words)) return [];", "H46-2"],
+  ["M804 repeated words suppress a later refusal", "const previous = L[index - 1];", "const previous = L[L.findIndex((l) => l.words === line.words) - 1];", "H48-1"],
+  ["M805 an unrelated correction becomes a stop", "leadOff(corrected.replace", "leadOff(words.replace", "H48-2"],
+  ["M806 rollback loses her stop", "if (kind === 'scene') keepSceneRefusals(snapBefore, curBase);", "if (false) keepSceneRefusals(snapBefore, curBase);", "H48-3"],
   ["M794 a no to leaving read by the first words only", "(running|leaving|going anywhere|going home|catching (it|that|the train|a train|the last train)|getting up)|(we'?re|we are|i'?m|i am) staying( (here|tonight|the night))?|(the |that )?(last )?train can (wait|go))$/", "(running|leaving|going|catching|getting up)|(we'?re|we are|i'?m|i am) staying|(the |that )?(last )?train can (wait|go))/", "H47-1"],
-  ["M795 an echoed Don't after any of his negations", " (think|breathe|focus|stop|wait|hold (on|it|back|out)|last|believe (this|it|you)?|talk|speak|move|help it)\\b/, /* r2.3.20b", "\\b/, /* r2.3.20b", "H47-1"],
+  ["M795 an echoed Don't after any of his negations", "|talk|speak)[.!…]*$/", "|talk|speak)\\b/", "H48-1"],
   ["M796 any sentence of hers is a yes", "if (!willEvidence(S, L, id, quoteOf(l.args))) {", "if (false) {", "H47-2"],
   ["M797 any spoken words of hers are a yes", "return spoken ? G.lex.willYes.test(t) :", "return spoken ? true :", "H47-2"],
   ["M798 any action of hers is a yes", ": (G.lex.willAct.test(t) || detectFams(t).length > 0 || G.lex.pleasure.test(t)); }", ": true; }", "H47-2"],
@@ -2269,9 +2319,8 @@ const MUT = [
   ["M766 any refusal word followed by staying is excused", "&& !(G.lex.bareNo.test(cl[i]) && G.lex.stayOn.test(next(i)))) return 'stop';", "&& !G.lex.stayOn.test(next(i))) return 'stop';", "H46-2"],
   ["M767 a no to the last train is a stop again", "&& !(G.lex.bareNo.test(cl[i]) && G.lex.stayOn.test(next(i)))) return 'stop';", ") return 'stop';", "H46-2"],
   ["M768 \"No. Nobody's leaving.\" read as a bare no", "|(nobody|no one)['’]?s (running|leaving|going)|(we|i)['’]?(re|m) (staying|not (leaving|going|running))))/,", "))/,", "H46-2"],
-  ["M769 an echoed Don't after any line", "&& G.lex.selfNeg.test(normText(L[k - 1].words))).map(", ").map(", "H46-2"],
   ["M770 a bare Don't is read as agreement", "echoNo: /^(good|yes|yeah|mm+|perfect|exactly|right)[.!,…]*\\s+don", "echoNo: /^((good|yes|yeah|mm+|perfect|exactly|right)[.!,…]*\\s+)?don", "H46-2"],
-  ["M771 Good. Don't. is a stop again", "const parts = said.split(' | ').filter((p) => !echo.has(p)).map(", "const parts = said.split(' | ').map(", "H46-1"],
+  ["M771 Good. Don't. is a stop again", "if (previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words)", "if (false && previous?.kind === 'speech' && previous.who !== id && G.lex.echoNo.test(words)", "H46-1"],
   ["M772 her stop in a group turn reported as one woman per scene", "return paused && ws.length >= 2 ? paused : 'SC-01", "return 'SC-01", "H46-3"],
   ["M773 her stop in a group turn reported as a closed group", "fails.push(paused || 'IN-12 group intimacy is not open: one woman per intimate scene'); }", "fails.push('IN-12 group intimacy is not open: one woman per intimate scene'); }", "H46-3"],
   ["M774 the lab gets story cues", "if (S.lab) return ''; /* r2.3.20 (Day 20 trail)", "/* r2.3.20 (Day 20 trail)", "H46-4"],
@@ -2309,8 +2358,8 @@ const MUT = [
   ["M759 the old two-person bystander line", "- Beyond a kiss, only the willing adults taking part are in the room: anyone else is sent off in character first (@HERE).", "- Beyond a kiss, nobody else is in the room: someone sends a third person off in character first (@HERE).", "H45-2"],
   ["M760 a stop in the group is not told to the writer", "lines.push(groupSignals(S) ? `- Group open", "lines.push(groupOpen(S) || S.lab ? `- Group open", "H45-2"],
   ["M751 the story never gets her canon bed voice", "(intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ?", "(intimate && S.lab && G.lab.voice[w] ?", "H44-3"],
-  ["M743 a no before anything started is never read", " || asked || G.lex.touchNo.test(herSide(S, L, h).said)))) {", "))) {", "H44-1"],
-  ["M744 a refusal of being touched is read only after an advance", "|| asked || G.lex.touchNo.test(herSide(S, L, h).said)", "|| asked", "H44-1"],
+  ["M743 a no before anything started is never read", " || asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, \"'\"))))) {", "))) {", "H44-1"],
+  ["M744 a refusal of being touched is read only after an advance", "|| asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, \"'\"))", "|| asked", "H44-1"],
   ["M745 a joke she laughs at closes her lane", "/\\blaugh|\\bgiggl/i.test(c.why) && !G.lex.touchNo.test(c.why)) continue;", "/\\blaugh|\\bgiggl/i.test(c.why) && !G.lex.touchNo.test(c.why)) {}", "H44-1"],
   ["M746 a stammered stop is not a stop", "const t = String(text || '').replace(/\\b([a-z])-(?=\\1)/gi, '');", "const t = String(text || '');", "H44-2"],
   ["M747 a Stop leaves sound and cutaway running until the reply", "if (o.k === 'S') { VO.stop(); cgClear();", "if (o.k === 'S') {", "H44-3"],
@@ -2322,7 +2371,7 @@ const MUT = [
   ["M726 pushing him back to lead reads as a stop", "back(?! (down )?(against|onto|on|into|in) (the |his |her )?(bed|cushions?|pillows?|sheets|mattress|futon|couch|sofa|headboard|wall|floor|tatami|seat|blankets?)\\b)|back$)", "back)", "H42-1"],
   ["M732 any direction after \"wait\" makes it a lead", "return G.lex.withdraw.test(rest) ? m : ''; }); }", "return ''; }); }", "H43-1"],
   ["M733 pushing him back anywhere is a lead", "back(?! (down )?(against|onto|on|into|in) (the |his |her )?(bed|", "back(?! (down )?(against|onto|on|into|in|towards|to) (the |his |her )?(door|bed|", "H43-2"],
-  ["M734 a stop is read only on a hot turn", "for (const id of sc.here.filter((h) => G.romance.includes(h) && (anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[h]) || asked || G.lex.touchNo.test(herSide(S, L, h).said)))) {", "if (anyHeat || acts.length) for (const id of sc.here.filter((h) => G.romance.includes(h))) {", "H43-3"],
+  ["M734 a stop is read only on a hot turn", "for (const id of sc.here.filter((h) => G.romance.includes(h) && (anyHeat || acts.length || sc.acts.length || ['yes', 'diff'].includes(sc.will[h]) || asked || G.lex.touchNo.test(herSide(S, L, h).said.replace(/[’‘]/g, \"'\"))))) {", "if (anyHeat || acts.length) for (const id of sc.here.filter((h) => G.romance.includes(h))) {", "H43-3"],
   ["M735 the reader is not told of her earlier stop", "${keys(S.scene.closed || {}).filter((x) => G.chars[x])", "${[].filter((x) => G.chars[x])", "H43-3"],
   ["M736 fingers over anything are an act", "fingers? (along|between|into|through|over) (her|the) (folds|slit|pussy|wet|clit)|", "fingers? (along|between|into|through|over) (her|the) ?(folds|slit|pussy|wet|clit)?|", "H43-4"],
   ["M737 another person named before the cue does not matter", "&& !(pre.toLowerCase().match(/[a-z]+/g) || []).slice(1).some((w) => others.includes(w)); }); }", "; }); }", "H43-5"],
