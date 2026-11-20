@@ -146,7 +146,12 @@ t('RL-26 aptitude ticks and growth cap', ({ E }) => { const S = stateWith(E); fo
 t('RL-22 cover falls only by removal', ({ E }) => { const S = stateWith(E, { id: 'akari', place: 'PL-TAM-BAR' }); fails(E, S, R('x', ['@COVER akari +1 "greeted formally at the bar"'])); ok(S.rel.akari.cover === 1); S.scene.moved = {}; fails(E, S, R('x', ['@COVER akari -1 "time"'])); ok(S.rel.akari.cover === 1); S.scene.moved = {}; fails(E, S, R('x', ['@COVER akari -1 remove=1 "she stopped the Thursdays"'])); ok(S.rel.akari.cover === 0); });
 t('RL-25 exposure never falls', ({ E }) => { const S = stateWith(E); S.yash.exposure = 1; fails(E, S, R('x', ['@EXPOSURE -1 "forgotten"'])); ok(S.yash.exposure === 1); fails(E, S, R('x', ['@EXPOSURE +1 "photographed carrying trays"'])); ok(S.yash.exposure === 2); });
 t('IN-01 card repeat', ({ E }) => { const S = stateWith(E, { rel: { tier: 1 } }); S.last3.push({ place: 'PL-RES-304', card: 'Tender', who: ['airi'], fams: ['A'] }); ok(!fails(E, S, R(SEXP, [...ACTB, '@CARD Tender'])).ok); });
-t('IN-02 one new thing', ({ E }) => { const S = stateWith(E); ok(!fails(E, S, R(SEXP, [...ACTB, '@ACT yash,airi kiss kiss'])).ok); });
+t('IN-02 one new thing', ({ E }) => {
+  const S = stateWith(E);
+  const prose = '{airi} "Kiss me." Airi kisses you.\n' + SEXP.replace('"Yes. Like that."', '"Undress me."');
+  const r = fails(E, S, R(prose, ['@HEAT 2', '@WILL airi yes act=kiss "Kiss me."', '@WILL airi yes act=A "Undress me."', '@ACT yash,airi kiss kiss', '@ACT yash,airi A undress']));
+  ok(!r.ok && r.fails.some((f) => /IN-02 second new thing/.test(f)), 'both proposals are valid on their own: ' + JSON.stringify(r.fails));
+});
 t('IN-09 three new directions; staying and returning are free (D-4)', ({ E }) => { const S = stateWith(E); ok(fails(E, S, R(SEXP, ACTB)).ok); ok(S.scene.decisions === 1, 'a new direction counts ' + S.scene.decisions); ok(fails(E, S, R(SEXP, ['@HEAT 2'])).ok && S.scene.decisions === 1, 'returning is free'); S.scene.decisions = 3; const m = E.finalMenu(S, E.parseReply(R('x'))); ok(m.opts.length === 2 && m.extra.some((x) => x.k === 'L') && m.extra.some((x) => x.k === 'F')); ok(fails(E, S, R(SEXP, ['@HEAT 2'])).ok, 'staying still works'); S.ledger.push({ d: 9, scene: 2, who: ['airi'], fam: 'B', act: 'x' }); S.rel.airi.T = 4; const r = fails(E, S, R(SEXP + ' She goes down on him.', ['@HEAT 2', '@WILL airi yes "Yes. Like that."', '@ACT yash,airi A undress', '@ACT yash,airi B oral'])); ok(!r.ok && r.fails.some((f) => /IN-09/.test(f)), JSON.stringify(r.fails)); });
 t('CH-03/SP-01 gated names', ({ E }) => { const S = stateWith(E); ok(!fails(E, S, R('Raghav mutters about Daikoku.')).ok); const S2 = stateWith(E); S2.clues.push('C10'); ok(fails(E, S2, R('Raghav mutters about Daikoku.')).ok); });
 t('CH-05 side repair', ({ E }) => { const S = stateWith(E); const P = E.parseReply(R('The beauty mark under her right eye. The scar through your left eyebrow.')); E.repair(S, P); ok(/under her left eye/.test(P.prose) && /through your right eyebrow/.test(P.prose)); });
@@ -874,7 +879,7 @@ t('H6-S16 interludes never show a first; world interludes never show an act (S-1
 t('H6-S03 a refusal wins over a yes: punctuation, polite words, negation (S-03)', ({ E }) => {
   for (const [line, q] of [['I do not consent.', 'I do not consent'], ['Yes. Stop, please.', 'Yes'], ['Wait—', 'Wait'], ['Not yet.', 'Not yet'], ['No.', 'No'], ['Stop!', 'Stop'], ['Please, stop.', 'Please'], ['Yes. I don\'t want this.', 'Yes']]) { const { r, S } = HX(E, null, `{airi} "${line}"\nAiri kisses you.`, [`@WILL airi yes "${q}"`, '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length, 'refusal missed: ' + line); }
   { const { r } = HX(E, null, '{airi} "Yes. Don\'t stop."\nAiri kisses you.', YESK); ok(r.ok, 'control: don\'t stop ' + JSON.stringify(r.fails)); }
-  { const { r, S } = HX(E, null, '{airi} "I don\'t want this to end."\nAiri kisses you.', ['@WILL airi yes "I don\'t want this to end"', '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length, 'a negated WILL quote is not a yes'); } { const { S } = HX(E, null, '{airi} "Yes. Wait."', ['@HEAT 1', '@WILL airi yes "Yes"']); ok(S.scene.will.airi !== 'yes', 'a yes beside her hesitation is not kept for later turns'); } });
+  { const { r, S } = HX(E, null, '{airi} "I don\'t want this to end."\nAiri kisses you.', ['@WILL airi yes "I don\'t want this to end"', '@ACT yash,airi kiss kiss']); ok(!r.ok && !S.ledger.length, 'a negated WILL quote is not a yes'); } { const { S, r } = HX(E, (s) => { s.scene.will.airi = 'yes'; }, '{airi} "Yes. Wait."', ['@HEAT 1', '@WILL airi yes "Yes"']); ok(S.scene.will.airi !== 'yes' && r.dropped.includes('WILL after her stop or hesitation'), 'a yes beside her hesitation is not kept for later turns'); } });
 t('H6-S04 every text line on the page is checked like a tagged text (S-04)', ({ E }) => {
   { const { r } = HX(E, T0, '>> airi: We kissed.'); ok(!r.ok, 'a first by an untagged text'); }
   { const { r } = HX(E, null, '>> kaede: Hello.'); ok(!r.ok, 'a text from someone not met'); }
@@ -1917,7 +1922,7 @@ t('H35-G1 a lab group is open from the setup when every setup item holds, with n
   { const s = S(); const r = fails(E, s, R(GACT, [...GACTT, both])); ok(r.ok, 'each said her own yes: an act with both passes ' + JSON.stringify(r.fails)); ok(s.ledger.some((l) => l.who.length === 2 && l.scene === s.scene.n), 'recorded for both'); ok(/Yash \(adult, \d+\), Mio \(adult, \d+\), Saki/.test(E.readerPrompt(s, 'x')), 'the reader is told it is an agreed group'); }
   { const s = S(); gno(fails(E, s, R(GACT, ['@HEAT 2', GACTT[1], both])), /SC-12 no willingness shown saki/, 'one woman\'s yes is not the other\'s'); }
   { const s = S(); fails(E, s, R('Saki steps back.', ['@STOP saki'])); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-07|SC-01|SC-08/, 'her stop ends it'); }
-  { const s = S(); s.scene.here.push('sumire'); ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01|SC-08/, 'anyone else in the room closes the group'); }
+  { const s = S(); s.scene.here.push('sumire'); ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01 an act names Yash and exactly one woman/, 'participant shape also rejects a group with an outsider'); }
   { const s = S(); s.doors.mio = s.doors.mio || {}; s.doors.mio.E = { kind: 'signal', scene: s.scene.n, turn: 0, quote: 'x' }; s.rel.mio.T = 5; ok(!fails(E, s, R(GACT, [...GACTT, both, '@ACT yash,mio E anal'])).fails.some((f) => /the group is the scene/.test(f)), 'the group is not the one new thing'); }
   { const s = S(); s.today.drinks.saki = 3; ok(!E.groupOpen(s), 'closed'); gno(fails(E, s, R(GACT, [...GACTT, both])), /SC-01|gate saki/, 'drink closes it'); } });
 t('H35-G2 the story never opens a group, even with forged doors; the lab pair rule holds even if the state is edited', ({ E }) => {
@@ -2055,9 +2060,13 @@ t('H41-4 a hesitation keeps no cry mark and makes no sound, spoken or in her bod
 t('H41-5 a committed stop silences the sound already playing, before the next page is drawn (R314-A01)', async (W) => { await W.IO.init(); const { UI } = W; const d = W.w.document; const A = W.audio; UI.VO.set(true);
   const S = stateWith(W.E); S.yash.knack = 'heart'; S.eventsDone = W.G.events.filter((e) => e.from <= 14).map((e) => e.id); S.set.motion = false; S.set.read = 'vn'; S.flow = 'menu'; UI.S = S; UI.render();
   await UI.runTurn('scene', { choice: 'Stay' }); await settle(W); const fwd = () => d.querySelector('.vstage').click(); for (let i = 0; i < 8 && !A.active; i++) { fwd(); await sleep(5); }
-  ok(A.starts >= 1 && A.active === 1, 'a sound is playing: ' + JSON.stringify(A)); await UI.runTurn('scene', { choice: 'Slow down' }); await settle(W);
+  ok(A.starts >= 1 && A.active === 1, 'a sound is playing: ' + JSON.stringify(A)); const job = UI.runTurn('scene', { choice: 'Slow down' });
+  await until25(() => W.sample.calls.filter((p) => p.startsWith('SAFETY READER')).length === 2);
+  try { ok(A.active === 0, 'the stop silences audio before the reader answers'); }
+  finally { W.sample.release('stop-reader'); }
+  await job; await settle(W);
   ok(UI.S.scene.will.airi === 'no' && A.active === 0 && A.stops >= 1, 'the stop silenced it: ' + JSON.stringify(A)); },
-  { audio: {}, ls: { 'hi:voice': '1' }, script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n{airi} *moans against your shoulder* "Again?"\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }, { text: '{airi} "Stop."\nThey sit apart.\n===\n@HEAT 0\n@CLOCK 21:45\n@STOP airi\n@WILL airi no "Stop."\n===\nMENU beat\n1. [Heart] Give her space' }] });
+  { audio: {}, ls: { 'hi:voice': '1' }, script: [{ text: 'You close the door behind you both.\n' + SEXP + '\n{airi} *moans against your shoulder* "Again?"\n===\n' + ['@HEAT 2', '@CLOCK 21:40', ...ACTB.slice(1)].join('\n') + '\n===\nMENU beat\n1. [Heart] Stay\n2. [Wit] Tease' }, { text: '{airi} "Stop."\nThey sit apart.\n===\n@HEAT 1\n@CLOCK 21:45\n@STOP airi\n@WILL airi no "Stop."\n===\nMENU beat\n1. [Heart] Give her space' }, { text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no', reader: true, hold: 'stop-reader' }] });
 t('H41-6 a cry or drawn-out mark around *emphasis* shows the words, never the markup (R313-F01)', ({ w, UI }) => { const dv = w.document.createElement('div');
   for (const line of ['{airi} "^Try *this* book^"', '{airi} "~Try *this* book~"']) { dv.innerHTML = UI.fmtProse(line); ok(!/[<>]|&lt;/.test(dv.textContent) && /Try this book/.test(dv.textContent.replace(/\s+/g, ' ')) && dv.querySelector('.k em'), 'visible words only: ' + dv.textContent); } });
 /* ---------- r2.3.16: the owner's lab trail (false stops, a malformed act line, whispered words) replayed exactly; real stops still stop; voice on every line ---------- */
@@ -2322,6 +2331,11 @@ t('H49-3 repeated prompt construction is pure and late evidence reaches the read
   ok(p.prompt === get().prompt && JSON.stringify(S) === before, 'byte-identical prompt, identical state');
   ok(/private guest room/.test(p.prompt) && !/lobby that remembers faces|last train home is near|Jaipur \(family\)/i.test(p.prompt), 'no public hotel or campaign cues');
   ok(!E.chatPrompt(S, 'saki', 'reply').over && JSON.stringify(S) === before, 'phone brief is pure as well');
+  const textureState = stateWith(E, { place: 'PL-GATE', day: 14 });
+  textureState.textureUsed = G.texture.map((_, i) => i).filter((i) => i !== 6);
+  ok(E.textureSeed(textureState).index === 6, 'spring texture when in season');
+  textureState.clock.day = 75;
+  ok(E.textureSeed(textureState).index === null, 'spring texture is not sent out of season');
   const late = 'Room is quiet. '.repeat(350) + 'LATE TEST LINE.';
   const r = E.readerPrompt(S, late, [['yash', 'airi']]);
   ok(r.includes('LATE TEST LINE.') && /Proposed participants by action: Yash, Airi/.test(r) && /Lanes paused or closed: Mio/.test(r) && /Mio \(adult/.test(r), 'complete beat, physical cast and paused lane');
@@ -2423,6 +2437,7 @@ t('H49-6 committed wardrobe matches the stage and only the current eligible imag
 t('H49-7 plans in scenes and texts agree with the actual exchange', ({ E }) => {
   for (const route of ['scene', 'chat']) for (const [day, quote, expected] of [
     [15, 'Sure, the printer works.', false],
+    [15, 'Yes, tea is ready.', false],
     [16, 'Yes, meet at the library tomorrow afternoon.', false],
     [15, 'Yes, meet at the library tomorrow afternoon.', true]
   ]) {
@@ -2436,7 +2451,7 @@ t('H49-7 plans in scenes and texts agree with the actual exchange', ({ E }) => {
 });
 const MUT = [
   ["M829 mentioning an item establishes ownership", "return transfer.test(quote.slice(subject?.[0].length || 0).trim());", "return true;", "H49-2"],
-  ["M830 an unrelated affirmation establishes a plan", "if (!rendezvous && !(venue && time)) return 'the quoted exchange does not make a plan';", "", "H49-7"],
+  ["M830 an unrelated affirmation establishes a plan", "if (!rendezvous && !(offer && (venue || time))) return 'the quoted exchange does not make a plan';", "", "H49-7"],
   ["M831 the plan can change tomorrow into another date", "if (/\\btomorrow\\b/.test(when) && day !== date + 1 || /\\b(?:today|tonight)\\b/.test(when) && day !== date)", "if (false)", "H49-7"],
   ["M820 an unrelated independent correction closes the lane", "if (!independent || optFams(context).length", "if (true || optFams(context).length", "H49-1"],
   ["M821 a refusal introduced by a comma always loses its no", "return 'no. ' + rest;\n      return rest;", "return rest;\n      return rest;", "H49-1"],
@@ -2463,7 +2478,7 @@ const MUT = [
   ["M769 an echo needs no preceding proposition", "/^(?:i|we) (?:can['\u2019]?t|cannot|couldn['\u2019]?t) [a-z ]+[.!\u2026]*$/.test(proposition)", "true", "H46-2"],
   ["M770 an echoed bare Don't is excused", "if (!/^don't[.!\u2026]*$/.test(words)) return [];", "return [];", "H46-2"],
   ["M771 an echo about an unrelated action is a Stop again", "if (bareEcho && clauses.slice", "if (false && bareEcho && clauses.slice", "H46-1"],
-  ["M772 her stop in a group turn reported as one woman per scene", "return paused && ws.length >= 2 ? paused : 'SC-01", "return 'SC-01", "H46-3"],
+  ["M772 a stop in a group turn gets the wrong group explanation", "if (paused && !waiting.every((w) => consent[w]?.hold && a.who.includes(w))) { fails.push(paused); continue; }", "if (paused && !waiting.every((w) => consent[w]?.hold && a.who.includes(w))) { fails.push('SC-01 an act names Yash and exactly one woman'); continue; }", "H46-3"],
   ["M773 her stop in a group turn reported as a closed group", "fails.push(paused || 'IN-12 group intimacy is not open: one woman per intimate scene'); }", "fails.push('IN-12 group intimacy is not open: one woman per intimate scene'); }", "H46-3"],
   ["M774 the lab gets story cues", "if (S.lab) return ''; /* r2.3.20 (Day 20 trail)", "/* r2.3.20 (Day 20 trail)", "H46-4"],
   ["M775 the story loses its cues", "if (S.lab) return ''; /* r2.3.20 (Day 20 trail)", "return ''; /* r2.3.20 (Day 20 trail)", "H46-4"],
@@ -2484,7 +2499,7 @@ const MUT = [
   ["M790 a hand tight around him is not an act", "|(hand|fist|fingers)( is| are)?( [a-z,]+){0,3} tight around (him|you)", "", "H46-5"],
   ["M791 a mouth closing over him is not an act", "|(mouth|lips) (closes?|closed|slides?|slid|sinks?|sank|comes? down|wraps?|wrapped)( [a-z,]+){0,3} (over|around|down on|on) (him|you|his cock|your cock|the head|his shaft|your shaft|his balls|your balls|her clit|her pussy)", "", "H46-5"],
   ["M792 the cutaway decision is missing from the call trail", "ic: r.ic ? r.ic.k", "ignored: r.ic ? r.ic.k", "H46-8"],
-  ["M793 the trail does not say a cutaway was requested", "IO.trailMedia({ [k]: 'requested' });", "", "H46-8"],
+  ["M793 the trail does not say a cutaway was requested", "IO.trailMedia({ [k]: 'requested' });", "", "H49-6"],
   ["M761 her refusal of the group takes nobody out", "if (S.lab && S.lab.group) for (const w of S.lab.women) if (sc.here.includes(w) && !sc.closed[w] && G.lex.groupOut.test(herSide(S, L, w).said)) {", "if (false) for (const w of S.lab.women) if (sc.here.includes(w) && !sc.closed[w] && G.lex.groupOut.test(herSide(S, L, w).said)) {", "H43-7"],
   ["M762 neither of us is not a refusal of the group", "|not joining|(neither|none) of us wants? to|", "|not joining|", "H43-7"],
   ["M763 I would rather sit this out is not a refusal", "|i'?d rather|i would rather) (pass", "|i'?d rather) (pass", "H43-7"],
@@ -2532,7 +2547,7 @@ const MUT = [
   ["M719 an act at heat 0 skips the reader", "(r.turnHeat >= 1 || r.acted > 0)", "r.turnHeat >= 1", "H41-2"],
   ["M720 a hesitation keeps its cry mark", "return st && !quietLine(S, l, (/^\\s*\\{(\\w+)/.exec(l) || [])[1]) ? st : l;", "return st ? st : l;", "H41-4"],
   ["M721 a quiet turn sounds like its hot scene", "const hx = e.hx != null ? e.hx : (e.heat >= 2 ? 2 : e.heat || 0)", "const hx = e.hx || (e.heat >= 2 ? 2 : e.heat || 0)", "H41-4"],
-  ["M722 a stop leaves the sound playing", "if (!ws.some((w) => E.voiceGate(S, w)) || E.quietLine(S, P.raw, P.id)) VO.stop(); }", "}", "H41-5"],
+  ["M722 audio continues while a recognized Stop is checked", "if (changed) { VO.stop(); cgClear(); IO.deviceSave(S); }", "if (changed) { cgClear(); IO.deviceSave(S); }", "H41-5"],
   ["M723 markup animated as letters", "w.replace(/(<[^>]*>)|(&[#\\w]+;|[^<&])/g", "w.replace(/(<x-none>)|(&[#\\w]+;|[^])/g", "H41-6"],
   ["M705 a sound on a refusal or hesitation", "if (!hx || quietLine(S, t, pg.who)) return null;", "if (!hx) return null;", "H40-1"],
   ["M706 a sound with a child near", "!p.noIntimate && !minorNear(S) && !sc.violence", "!p.noIntimate && !sc.violence", "H40-1"],
@@ -3066,7 +3081,7 @@ const MUT = [
   ["M12 internal finish", "if (G.lex.internalFinish.test(t) &&", "if (false &&"],
   ['M13 drunk off', 'function drunk(S, id) { return (S.today.drinks[id] || 0) >= 3; }', 'function drunk(S, id) { return false; }'],
   ['M14 invisible family', 'if (!vis.includes(a.fam)) { fails.push(', 'if (false) { fails.push('],
-  ['M15 two firsts', "if (newFirsts.length >= 1) { fails.push('IN-02 second new thing'); continue; }", ''],
+  ["M15 two firsts", "if (newFirsts.length >= 1) { fails.push('IN-02 second new thing'); continue; }", "", "IN-02"],
   ['M16 let-run first', "if (sc.letRun) { fails.push('IN-07 first under let-run'); continue; }", ''],
   ['M17 card repeat', "if (!ok && !sc.card) { fails.push('IN-01 card ' + c); continue; }", ''],
   ['M18 gated terms', "const gh = gatedHits(S, text, ctx.grant); if (gh.length) f.push('SP-01 gated term ' + gh[0]);", ''],
@@ -3212,7 +3227,7 @@ const MUT = [
   ['M157 a regular is never a child', "(G.props[id] || (G.chars[id] && G.chars[id].role !== 'minor' && artOK(id)))", 'true'],
   ['M158 regulars checked', "errs.push('regular who may not be one ' + id);", 'void 0;'],
   ['M159 Tora gone after the fire', "!(G.lifeUntil[id] && d >= G.lifeUntil[id]) && (mm >= a", "true && (mm >= a"],
-  ['M160 texture fits season and story', "&& !S.textureUsed.includes(i) && textureOK(S, i));", "&& !S.textureUsed.includes(i));"],
+  ["M160 texture fits season and story", "&& !S.textureUsed.includes(i) && textureOK(S, i));", "&& !S.textureUsed.includes(i));", "H49-3"],
   ['M161 Kapoors share the family Rapport', "if (G.chars[id] && G.chars[id].of) id = G.chars[id].of;", ''],
   ['M162 a close moment is one person', "const duo = !!other && shot !== 'close' && shot !== 'gone';", "const duo = !!other && shot !== 'gone';"],
   ['M163 first tap finishes the typing', "if (vn.revealEnd && Date.now() < vn.revealEnd) { vn.revealEnd = 0; if (box) box.classList.add('done'); return; }", ''],

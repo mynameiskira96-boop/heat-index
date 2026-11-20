@@ -1503,10 +1503,11 @@ function planGrounded(S, day, slot, place, quote, context) {
   const date = S.clock.day;
   const terms = norm(quote + ' ' + context);
   const where = G.places[place];
-  const rendezvous = /\b(?:meet(?:ing| up)?|see you|it s a date|lunch|dinner|breakfast|coffee|tea|study session|rehearsal|appointment)\b/.test(terms);
+  const rendezvous = /\b(?:meet(?: up)?|see you|it s a date)\b/.test(terms);
   const venue = where && norm(where.name).split(' ').some((part) => part.length > 3 && terms.split(' ').includes(part));
   const time = /\b(?:today|tonight|tomorrow|morning|afternoon|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|at \d{1,2})\b/.test(terms);
-  if (!rendezvous && !(venue && time)) return 'the quoted exchange does not make a plan';
+  const offer = /[?？]|,\s*then[.!]?\s*$/i.test(quote + ' ' + context);
+  if (!rendezvous && !(offer && (venue || time))) return 'the quoted exchange does not make a plan';
   const when = norm(quote);
   if (/\btomorrow\b/.test(when) && day !== date + 1 || /\b(?:today|tonight)\b/.test(when) && day !== date) return 'the day differs from her words';
   const parts = [['M', 'morning'], ['A', 'afternoon'], ['E', 'evening'], ['N', 'late night']];
