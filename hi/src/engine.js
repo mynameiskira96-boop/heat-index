@@ -623,13 +623,17 @@ function placeSteps(prose, from, to, marks, shift) { /* [[first line, place], â€
   if (st.length === 1 && from && to && from !== to) { const nm = ((G.places[to] || {}).name || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 5); let c = -1; for (let i = shift; i < L.length; i++) { const t = L[i].replace(/^\{\w+(:\w+)?\}/, ''); if (/^[~{]/.test(L[i]) && !/^\{/.test(t)) continue; if (PLACE_CUE.test(t) || nm.some((w) => t.toLowerCase().includes(w))) { c = i; break; } } if (c < 0) return null; st.push([PLACE_CUE.test(L[c]) && /^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(L[c]) ? c + 1 : c, to]); }
   const out = st.filter((x, i) => i === 0 || x[1] !== st[i - 1][1]); return out.length > 1 && out[0][1] ? out : null; }
 function stageTurn(S, proposal, kind, opt = {}) {
-  const draft = { ...snapshot(S), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
+  const before = snapshot(S);
+  const draft = { ...clone(before), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
   const result = kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);
-  return { draft, result };
+  return { before, draft, result };
 }
 function commitTurn(S, staged) {
   if (!staged.result.ok) return false;
-  Object.assign(S, snapshot(staged.draft));
+  // Changes such as reading a text can land while the reader is pending.
+  // Apply only the approved gameplay changes, never the old whole save.
+  const change = delta(snapView(staged.draft), staged.before);
+  Object.assign(S, patchOf(snapView(S), change));
   return true;
 }
 function sceneBoundaries(S, prose, flags = {}) {

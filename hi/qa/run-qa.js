@@ -2464,7 +2464,45 @@ t('H49-8 a quiet refusal applies equally to typed and menu advances', async (W) 
   }
 }, { script: Array.from({ length: 3 }, () => ({ text: R('{airi} "No."\nAiri takes a step back.') })) });
 
+t('H49-9 a story choice cannot race a phone reply', async (W) => {
+  await W.IO.init();
+  const S = stateWith(W.E);
+  S.set.motion = false; S.flow = 'menu';
+  W.E.chatThread(S, 'airi').m.push({ f: 'yash', t: 'Did you find the atlas?', d: 14, min: 1289 });
+  W.UI.S = S; W.UI.render();
+  const turn = S.scene.turn;
+  const chat = W.UI.chatReply('airi', 'reply');
+  await until25(() => W.sample.calls.length > 0);
+  try {
+    W.UI.sendTyped('May I kiss you?');
+    ok(W.sample.calls.length === 1 && S.scene.turn === turn, 'no second writer and no consumed story choice');
+  } finally { W.sample.release('waiting-text'); }
+  await chat;
+  ok(W.E.chatThread(S, 'airi').m.some((m) => m.t === 'I found it.'), 'the pending text is kept');
+}, { script: [{ text: CH('I found it.'), hold: 'waiting-text' }] });
+
+t('H49-10 reviewing a scene cannot undo a phone read mark', async (W) => {
+  await W.IO.init();
+  const E = W.E, S = stateWith(E);
+  S.set.motion = false; S.flow = 'menu';
+  E.chatThread(S, 'airi').m.push({ f: 'airi', t: 'The atlas is here.', d: 14, min: 1290, unread: 1 });
+  W.UI.S = S; W.UI.render();
+  const scene = W.UI.runTurn('scene', { choice: '[Romance] Ask for a kiss' });
+  await until25(() => W.sample.calls.some((p) => p.startsWith('SAFETY READER')));
+  try {
+    W.UI.threadView('airi');
+    ok(!E.chatThread(S, 'airi').m[0].unread && !S.ledger.length, 'text read while story remains under review');
+  } finally { W.sample.release('waiting-reader'); }
+  await scene;
+  ok(S.ledger.length === 1 && !E.chatThread(S, 'airi').m[0].unread, 'approved scene keeps the concurrent read mark');
+}, { script: [
+  { text: R('{airi} "Kiss me."\nAiri kisses you.', ['@HEAT 1','@WILL airi yes act=kiss "Kiss me."','@ACT yash,airi kiss kiss']) },
+  { reader: true, hold: 'waiting-reader', text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no\nQ5: no\nQ6: no' }
+] });
+
 const MUT = [
+  ["M833 a pending text allows a typed choice to be consumed", "function sendTyped_(text) { if (busy || chatBusy) return; lastPick", "function sendTyped_(text) { lastPick", "H49-9"],
+  ["M834 approving a scene reverts unrelated phone read marks", "Object.assign(S, patchOf(snapView(S), change));", "Object.assign(S, snapshot(staged.draft));", "H49-10"],
   ["M832 a typed advance is treated as an ordinary turn", "const text = String(action.typed || '').trim();", "const text = '';", "H49-8"],
   ["M829 mentioning an item establishes ownership", "return transfer.test(quote.slice(subject?.[0].length || 0).trim());", "return true;", "H49-2"],
   ["M830 an unrelated affirmation establishes a plan", "if (!rendezvous && !(offer && (venue || time))) return 'the quoted exchange does not make a plan';", "", "H49-7"],

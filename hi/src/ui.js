@@ -368,7 +368,7 @@ function retainBoundaries(boundaries, before = E.snapshot(S)) {
   if (changed) { VO.stop(); cgClear(); IO.deviceSave(S); }
 }
 async function runTurn(kind, action, retry) {
-  if (busy) return; busy = true; const T = ticket(); if (!retry) reactNow = action.react || null; setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; } // a turn not started by a choice has no base
+  if (busy || chatBusy) return; busy = true; const T = ticket(); if (!retry) reactNow = action.react || null; setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; } // a turn not started by a choice has no base
   S.pending = { kind, action }; IO.deviceSave(S); // crash-safe; cloud save follows the finished turn
   const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(S.chats || {}).map(([k, v]) => [k, v.m.length]));
   const bp = E.buildPrompt(S, kind, action);
@@ -523,7 +523,7 @@ function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.p
   else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapOp(['act', a.id]) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
   return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
 function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'go') return mapDo(() => E.mapGo(S, op[1])); if (op[0] === 'act') return mapDo(() => E.mapAct(S, op[1])); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* r2.3.4 (F7): map actions as plain data, so a recording can repeat them */
-function mapDo(fn) { const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* r2.2.4 (A-24): only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
+function mapDo(fn) { if (busy || chatBusy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* r2.2.4 (A-24): only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
   if (r.meet) { wmSel = S.scene.place; setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } mapAfter(r); }
 function mapAfter(r) {
@@ -532,14 +532,14 @@ function mapAfter(r) {
   if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
   drawMap(); persist(); }
 function mapUndoLast() { return REC.act('mapUndo', [], () => mapUndoLast_()); }
-function mapUndoLast_() { const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
+function mapUndoLast_() { if (busy || chatBusy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
-function talkTo_(code, id) { const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
+function talkTo_(code, id) { if (busy || chatBusy) return; const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
 function planGo(p) { const g = E.mapGo(S, p.where); if (!g.ok) return g; if (g.next !== 'map') return g; S.scene.place = p.where; E.openScene(S, { place: p.where, here: [p.who] }); S.mapOn = false; mapClose(); wmUndo = []; runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`, note: `PLAN: Yash meets ${GAME.chars[p.who] ? GAME.chars[p.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : p.who} as planned (${p.what || ''}).` }); return Object.assign(g, { talk: true }); }
 function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
 function next() { return REC.act('next', [], () => next_()); }
 async function next_() {
-  if (busy) return;
+  if (busy || chatBusy) return;
   if (S.interludeQueue.length) { const who = S.interludeQueue[0]; S.flow = 'menu'; return runTurn('interlude', { who }); }
   if (S.worldQueue && S.worldQueue.length) { const key = S.worldQueue[0]; return runTurn('interlude', { who: key.split('-')[0], world: true, about: key }); }
   if (E.mapMode(S)) return showMap(); /* r2.1: after the day's written opening, free time is the map at the real clock */
@@ -551,13 +551,13 @@ async function next_() {
 }
 function arcContinue(pace) { return REC.act('arcContinue', [pace], () => arcContinue_(pace)); }
 function arcContinue_(pace) { // Arc A → B handoff (30 §7): record the decision, one aftermath interlude, choose pace, then May 1
-  if (busy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
+  if (busy || chatBusy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
   if (!S.flags.a24Interlude) { S.flags.a24Interlude = true; S.worldQueue.push('mio-a24'); }
   persist(); if (S.worldQueue.length) return next(); showFlow();
 }
 function nextDay() { return REC.act('nextDay', [], () => nextDay_()); }
 async function nextDay_() {
-  if (busy) return; const nd = S.clock.day + 1;
+  if (busy || chatBusy) return; const nd = S.clock.day + 1;
   if (nd > (GAME.cal.playableTo || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
   if (S.pace === 'week') { if (E.needWeekPick(S, nd)) return weekPickCard(nd); if (!E.isOpenDay(S, nd)) { const plan = E.montagePlan(S); if (plan) return plan.focus ? focusPick(plan, []) : montageGo(plan, []); } }
   return nextDayGo();
@@ -582,6 +582,7 @@ function focusPick(plan, picks) { // Focus choices for the skipped days (01 §2)
 const FOCUSICON = { study: 'book', meals: 'hands', cash: 'yen', companion: 'heart', train: 'wave', investigate: 'search', rest: 'bed', family: 'phone' };
 function montageGo(plan, picks) { return REC.act('montage', [plan, picks], () => montageGo_(plan, picks)); }
 async function montageGo_(plan, picks) {
+  if (busy || chatBusy) return;
   closeSheet(true); closeCard(); if (busy) return;
   const m = E.runMontage(S, plan, picks);
   addEntry({ kind: 'note', text: `Skipping ahead: ${E.fmtDate(m.from)} to ${E.fmtDate(m.to)}.` }); m.notes.forEach((n) => addEntry({ kind: 'note', text: n }));
@@ -590,7 +591,7 @@ async function montageGo_(plan, picks) {
   if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
   S.flow = 'dayEnd'; showFlow(); persist();
 }
-async function nextDayGo() { const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
+async function nextDayGo() { if (busy || chatBusy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
 let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */
 function choose(o) { return REC.act('choose', [o], () => choose_(o)); }
 function choose_(o) {
@@ -623,7 +624,7 @@ function typeBox() {
   setMenu([ta, h('div', { class: 'row' }, h('button', { onclick: showFlow }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', onclick: () => sendTyped(ta.value) }, 'Send'))]); ta.focus();
 }
 function sendTyped(text) { return REC.act('typed', [text], () => sendTyped_(text)); }
-function sendTyped_(text) { lastPick = String(text || '').trim().slice(0, 110) || null;
+function sendTyped_(text) { if (busy || chatBusy) return; lastPick = String(text || '').trim().slice(0, 110) || null;
   turnBase = E.snapshot(S); const r = E.routeTyped(S, text);
   if (r.kind === 'empty') return showFlow();
   if (r.kind === 'pause') return pauseCard();
