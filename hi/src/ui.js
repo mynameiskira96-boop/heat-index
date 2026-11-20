@@ -382,7 +382,7 @@ async function runTurn(kind, action, retry) {
     const complete = prose.split('\n').length - 1;
     if (kind === 'scene' && complete > checkedLines) {
       checkedLines = complete;
-      retainBoundaries(E.sceneBoundaries(S, prose.split('\n').slice(0, complete).join('\n'), { active: bp.context?.intent.advance }), snapBefore);
+      retainBoundaries(E.sceneBoundaries(S, prose.split('\n').slice(0, complete).join('\n'), { active: bp.context?.intent.advance, selected: bp.context?.intent.text }), snapBefore);
     }
     const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; myCtl.abort(); return; } revealed++; } };
@@ -398,7 +398,7 @@ async function runTurn(kind, action, retry) {
   catch (err) { staged = { result: { ok: false, fails: ['ENGINE could not apply this turn (' + String(err?.message || err).slice(0, 80) + ')'] } }; }
   const r = staged.result;
   if (kind === 'scene' && staged.draft) {
-    const closed = E.sceneBoundaries(S, P.prose, { active: bp.context?.intent.advance || E.inferHeat(P.prose) >= 1, hold: true });
+    const closed = E.sceneBoundaries(S, P.prose, { active: bp.context?.intent.advance || E.inferHeat(P.prose) >= 1, selected: bp.context?.intent.text, hold: true });
     retainBoundaries(closed, snapBefore);
   }
   const trace = (outcome) => IO.trailNote({ outcome, fails: r.fails || [], dropped: r.dropped || [], selected: bp.selected, trimmed: bp.trimmed, privacy: bp.context?.knowledge,

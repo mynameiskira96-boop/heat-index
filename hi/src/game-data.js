@@ -630,14 +630,14 @@ PACING: one real beat per turn, not one step: reach the next moment that matters
 No stats, numbers, rules, routing or status lines.
 2) A line "===" then machine lines, one per line (only those that apply):
 @HEAT 0|1|2 (required: 0 none, 1 charged, 2 sexual: explicit words or undressing)  @CLOCK HH:MM [skip] (required; time at the end of this turn; "skip" only for a deliberate time jump the prose shows)
-@PLACE code  @HERE id,id  @MOVE id T|D|R|X +1|-1 beh=word "cause shown"  {TB}@RAP id +1|-1 "cause"
-{INTIM}@DRINK id n  @SPEND yen "what"  @WORK cash|meals  @MEM who=id,id [thread=open] [kind=promise|concern|first] "fact"  @KNOW key who=id,id
+@PLACE code  @HERE id,id (show any departures first)  @MOVE id T|D|R|X +1|-1 beh=word "exact line showing the cause"  {TB}@RAP id +1|-1 "cause"
+{INTIM}@DRINK id n  @SPEND yen "what"  @WORK cash|meals  @MEM who=id,id [thread=open] [kind=promise|concern|first] "exact line worth remembering"  @KNOW key who=id,id
 @STANDING +1|-1 "cause"  @APT heart|wit|hands|nerve tick|grow "cause"{COVER}  @EXPOSURE +1 "cause"
-{PAIRS}{STANCE}{GROW}{AWARE}@PROP add|drop id "exact narration showing Yash taking or leaving that named item"  {CLUE}@QUEST id step  @PLAN day slot who where "her own words agreeing"  @MSG id "text" (EVERY text he receives on the page, word for word; family ids mummy|papa|dadi|diya; a voice note as "[voice note] gist")  @SENT id "text" (every text or voice note Yash sends on the page)  @SHOW id thread "what" (Yash shows or reads a chat to someone present; thread = whose chat, or family)
+{PAIRS}{STANCE}{GROW}{AWARE}@PROP add|drop id "exact narration showing Yash taking or leaving that named item"  {CLUE}@QUEST id step  @PLAN day slot who where "her own words agreeing"  @MSG id "text" (EVERY text he receives on the page, word for word; family ids mummy|papa|dadi|diya; a voice note as "[voice note] gist")  @SENT id "text" (every text or voice note Yash sends on the page)  @SHOW id thread "exact action showing Yash displaying or reading the named chat to this person" (thread = whose chat, or family)
 @HOLD on|off  @TONE laugh|warm|charged  @VIOLENCE  @FRESH "image or line you used"  @CHRONICLE "one line" (only with @END day)  @END scene|day
 3) A line "===" then the checkpoint: "MENU fork" (3–5 options), "MENU beat" (2–3), "MENU open" (no options), or "MENU hub" (4–6). Options: "1. [Tag] what Yash wants, plain, ≤12 words (tone)", never a tiny step. Under each fork or beat option (not in intimate turns, not in hubs) one line "  > " with the first one or two script lines that follow if he picks it, joined by " / " (ordinary words, nothing physical or charged, nothing new); the next turn continues from them. Tags: [Story] [Romance] [Heat] [Slice] [Heart] [Wit] [Hands] [Nerve] [Text] (he texts someone). In hubs append {go:PLACE-CODE} or {ev:EVENT-ID} to each option. Never write R, T, L, F or S options; the page adds them. English only (romaji for Japanese or Hindi; never "sora" for sky). When the scene ends, write @END scene and "MENU open".`;
 G.txt.intimTags = `@WILL id yes|diff act=family "her exact words or action answering that action" (one per new action; use an exact on-page quote)|notnow|no  @REFUSED id "her words" (she turns down Yash's choice)  @ACT yash,id fam actword [first] (fam = the family's code in the gate packet, e.g. A for undressing, D for sex)  @DOOR id build|talk|signal fam "her exact words"
-@STOP id  @BOUND id [stop] "boundary or stop word"{PLACETAGS}  @CARD name  @TIER id n  @PROT id condoms|agreed-internal "her words"
+@STOP id (only after an observable stop)  @BOUND id [stop] "her exact boundary or stop word"{PLACETAGS}  @CARD name  @TIER id n  @PROT id condoms|agreed-internal "her words"
 `; // r2.0.16 (B-L4): only when a woman he could be intimate with is here
 G.txt.safetyShort = `SAFETY CORE (outranks everything): this exchange is never romantic or sexual. No slurs; never a family member as contempt; no real wound as a weapon; violence is never made light of. Rin (10) and Sora (7) are children. Nobody speaks of anyone's romance or private life unless they know it. Precedence: safety → canon → state → realism → style.`; // r2.0.16 (B-L6): calls that code keeps non-sexual (family and ally chats, world interludes)
 G.homes = { 'PL-AIRI-1K': 'airi', 'PL-TAM-FLAT': 'mio', 'PL-SAKI-STUDIO': 'saki', 'PL-AKARI-HOME': 'akari', 'PL-HARUKA-HOME': 'haruka', 'PL-NAK-ATTIC': 'kaede' }; /* r2.2.3: a woman's own home: Yash goes there only with her, after she has brought him once, or with a plan there */
@@ -796,8 +796,8 @@ FORMAT (strict):
 <bubble>
 <bubble>
 ===
-@MOVE <her id> T|D|R|X +1|-1 beh=<key> "cause in these texts"   (optional, at most one, only if THIS exchange earned it; X -1 needs repair=1)
-@MEM "one short fact worth remembering from this chat"   (optional)
+@MOVE <her id> T|D|R|X +1|-1 beh=<key> "exact line in this reply showing the cause"   (optional, at most one, only if THIS exchange earned it; X -1 needs repair=1)
+@MEM "one exact line worth remembering from this chat"   (optional)
 @PLAN <day> <M|A|E|N> <her id> <PL-code or -> "her words agreeing, as she texted them"   (optional, only if they actually agreed a plan)
 @COVER <her id> +1 "why"   (only Akari or Haruka, only if she chose to send something risky)
 @MOOD neutral|smile|flustered|annoyed|sad
