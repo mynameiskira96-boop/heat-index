@@ -1130,9 +1130,10 @@ function vnCG(stage, P) { if (!stage) return; const want = P && P.ic && S.set.cg
     el.classList.add('on'); IO.trailMedia({ [k]: 'displayed' });
     if (mo && CG_BUZZ[cls] && navigator.vibrate) try { navigator.vibrate(CG_BUZZ[cls]); } catch (e) {}
   };
-  img.addEventListener('error', () => IO.trailMedia({ [k]: current() ? 'load_failure' : 'stale' }), { once: true });
+  const failed = () => IO.trailMedia({ [k]: current() ? 'load_failure' : 'stale' });
+  img.addEventListener('error', failed, { once: true });
   img.addEventListener('load', show, { once: true });
-  IO.trailMedia({ [k]: 'requested' }); stage.append(el); PIC.set(img, GAME.artDir + k + '.webp', 0);
+  IO.trailMedia({ [k]: 'requested' }); stage.append(el); PIC.set(img, GAME.artDir + k + '.webp', 0, null, null, failed);
   if (img.complete && img.naturalWidth) show(); }
 function vnTap() { if (!vn || !vn.paras) return; const box = $('.vn .vbox'); if (vn.revealEnd && Date.now() < vn.revealEnd) { vn.revealEnd = 0; if (box) box.classList.add('done'); return; } if (vn.i < vn.paras.length - 1) { vn.i++; vnDraw(); } else if (box) box.classList.toggle('peek'); }
 function typeIn(tx) { /* words fade in at reading speed; a tap shows the rest at once (r2.0.10) */ if (!motionOn() || (vn.seen && vn.seen[vn.i])) return 0; vn.seen = vn.seen || {}; vn.seen[vn.i] = 1; let n = 0;

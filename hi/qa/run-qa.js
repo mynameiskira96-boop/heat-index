@@ -2222,7 +2222,7 @@ t('H46-8 the player\'s stop survives two failed drafts and the rollback that fol
   const S = D20S(W.E); S.set.motion = false; S.set.read = 'vn'; S.flow = 'menu'; S.log.push({ n: 0, kind: 'scene', d: S.clock.day, min: S.clock.min, prose: 'x', menu: { kind: 'beat', opts: [{ k: '1', text: '[Heart] Stay' }], extra: [] } }); UI.S = S; UI.render();
   await UI.runTurn('scene', { choice: '[Heat] Follow Mio\'s lead' }); await settle(W); const e = UI.S.log[UI.S.log.length - 1]; ok(e.ic && e.ic[3] === 'mio', 'log[].ic: ' + JSON.stringify(e.ic));
   const tr = () => IO.trailGet().filter((x) => x.kind === 'scene'); ok(/^mio-ic\d+ \(mio, /.test(tr().slice(-1)[0].ic || ''), 'the trail names the cutaway: ' + tr().slice(-1)[0].ic);
-  for (let i = 0; i < 40 && !d.querySelector('.vcg'); i++) { d.querySelector('.vstage').click(); await sleep(3); } ok(!!d.querySelector('.vcg'), 'the cutaway is on the page'); ok(Object.values(tr().slice(-1)[0].media || {}).includes('requested'), 'and requested: ' + JSON.stringify(tr().slice(-1)[0].media));
+  for (let i = 0; i < 40 && !d.querySelector('.vcg'); i++) { d.querySelector('.vstage').click(); await sleep(3); } ok(!!d.querySelector('.vcg'), 'the cutaway is on the page'); ok(Object.values(tr().slice(-1)[0].media || {}).some((status) => status === 'requested' || status === 'load_failure'), 'and requested, even when bytes are unavailable');
   const job = UI.choose({ k: 'S' }); await sleep(5); ok(!d.querySelector('.vcg'), 'a stop clears it at once'); await job; await settle(W);
   ok(UI.S.scene.closed.airi === 'stop' && UI.S.scene.closed.mio === 'stop', 'the stop holds after two failed drafts: ' + JSON.stringify(UI.S.scene.closed)); ok(W.sample.calls.filter((c) => !/^SAFETY READER/.test(c)).length === 3, 'one turn, two drafts: ' + W.sample.calls.length); ok(/Group paused/.test(W.E.buildPrompt(UI.S, 'scene', { choice: 'x' }).prompt), 'and the writer is told');
   ok(!d.querySelector('.vcg'), 'the error card: no cutaway back'); const cd = [...d.querySelectorAll('button')].find((b) => /Choose differently/.test(b.textContent)); ok(!!cd, 'the card offers Choose differently'); cd.click(); await sleep(30); ok(!d.querySelector('.vcg'), 'after Choose differently: none');
@@ -2265,7 +2265,7 @@ t('H49-1 contextual corrections, pauses and action-specific agreement', ({ E }) 
     const inPage = '{airi} "' + reply + '"\n{airi} "Kiss me."\nAiri kisses you.';
     ok(fails(E, S, R(inPage, ['@HEAT 1', '@WILL airi yes act=kiss "Kiss me."', kiss])).ok && !S.scene.closed.airi, 'an unrelated correction does not close the lane');
   }
-  for (const reply of ['No, I do not want that.', 'No, don\'t kiss me.', 'Wait. I\'m not ready.']) {
+  for (const reply of ['No, I do not want that.', 'No, don\'t kiss me.', 'No, thanks.', "No, I'm not comfortable.", "No, I'd rather we didn't.", 'Wait. I\'m not ready.']) {
     const S = make(), inPage = '{yash} "May I kiss you?"\n{airi} "' + reply + '"\nAiri kisses you.';
     const r = E.stageTurn(S, E.parseReply(R(inPage, ['@HEAT 1', kiss])), 'scene', { choice: '[Romance] Ask for a kiss' });
     ok(!r.result.ok && !S.scene.closed.airi && !S.ledger.some((x) => x.scene === S.scene.n), 'refused proposal never modifies the live game');
@@ -2276,9 +2276,12 @@ t('H49-1 contextual corrections, pauses and action-specific agreement', ({ E }) 
     ['Is the train here?', 'Yes.', false],
     ['May I kiss you?', 'Yes, the book is ready.', false],
     ['May I kiss you?', 'Yes. The book is ready.', false],
+    ['', 'Yes. I was there on Tuesday.', false],
+    ['May I kiss you?', 'Yes. I was there on Tuesday.', false],
+    ['', 'Yes, thank you for the glass.', false],
     ['May I kiss you?', 'Yes.', true]
   ]) {
-    const S = make(), p = '{yash} "' + question + '"\n{airi} "' + reply + '"\nAiri kisses you.';
+    const S = make(), p = (question ? '{yash} "' + question + '"\n' : '') + '{airi} "' + reply + '"\nAiri kisses you.';
     ok(fails(E, S, R(p, ['@HEAT 1', '@WILL airi yes act=kiss "' + reply + '"', kiss])).ok === allow, question + ' / ' + reply);
   }
 });
@@ -2289,7 +2292,7 @@ t('H49-2 retained facts require attributable evidence and remain private in anot
     '@MEM who=yash,airi thread=open "I promise to return the blue atlas tomorrow."',
     '@MEM who=yash,airi thread=open "Return the golden compass."',
     '@PROP add invented "A golden compass."',
-    '@PLAN airi +1 Z at=PL-FAKE "route; Yes"'
+    '@PLAN 15 Z airi PL-FAKE "I promise to return the blue atlas tomorrow."'
   ]);
   const before = JSON.stringify(S);
   const props = E.stageTurn(S, E.parseReply(raw), 'scene');
@@ -2335,7 +2338,84 @@ for (const journey of ['story', 'solo lab', 'group lab']) {
   }, { script: JOURNEY_TOPICS.map((item) => ({ text: draft(item) })) });
 }
 
+t('H49-5 a character stop from a streamed draft survives cancellation and reload', async (W) => {
+  let send, resolve;
+  const writer = (p, opts) => new Promise((done) => {
+    send = (text) => opts.onText({ text, delta: text });
+    resolve = done;
+  });
+  W.w.claude.use = async (name) => name === 'sample' ? writer : null;
+  await W.IO.init();
+  const S = LABG2(W.E);
+  S.flow = 'menu';
+  S.set.motion = false;
+  W.UI.S = S;
+  W.UI.render();
+  const turn = W.UI.runTurn('scene', { choice: '[Romance] Ask what she wants' });
+  await until25(() => !!send);
+  send('{mio} "No, thanks."\nMio takes a step back.\n');
+  ok(S.scene.closed.mio === 'stop', 'recognized and applied before the writer completes');
+  W.UI.stopTurn();
+  resolve({ text: R('{mio} "Yes."\nYou kiss Mio.', ['@HEAT 1', '@WILL mio yes "Yes."', '@ACT yash,mio kiss kiss']) });
+  await turn;
+  const saved = W.IO.labLoad();
+  ok(saved?.scene.closed.mio === 'stop' && !saved.log.length && !saved.ledger.some((x) => x.scene === saved.scene.n), 'stop saved, stale reply absent');
+});
+t('H49-6 committed wardrobe matches the stage and only the current eligible image displays', async (W) => {
+  await W.IO.init();
+  const S = D20S(W.E), { UI, E, IO, w } = W;
+  S.flow = 'menu'; S.set.motion = false;
+  const p = E.buildPrompt(S, 'scene', { choice: 'Continue' });
+  for (const id of ['airi', 'mio']) {
+    const costume = E.spriteFor(S, id, 'neutral').outfit;
+    ok(costume === 'o5' && p.context.people.find((x) => x.id === id).outfit === costume && p.prompt.includes('After Dark o5'), 'wardrobe matches the rendered sprite for ' + id);
+  }
+  for (const outfit of [null, 'o4']) {
+    const Z = E.labState({ women: ['airi'], stage: 'deep', place: 'PL-MARU', time: 'N', season: 'spring', opening: 'already', outfit });
+    ok(E.buildPrompt(Z, 'scene').context.people.find((x) => x.id === 'airi').outfit === 'o4', 'At Home outfit selected in private hotel by default and explicitly');
+  }
+  const pics = w.eval('PIC'), old = pics.set;
+  let image, fail;
+  pics.set = (img, src, prio, hold, fb, failed) => {
+    if (!img.classList.contains('cgimg')) return old(img, src, prio, hold, fb, failed);
+    image = img; fail = failed;
+  };
+  const outcomes = [], oldTrail = IO.trailMedia;
+  IO.trailMedia = (o) => outcomes.push(...Object.values(o));
+  try {
+    UI.S = S; UI.render();
+    const key = 'mio-ic' + W.G.ics.mio[0];
+    const page = { kind: 'scene', n: 0, d: S.clock.day, min: S.clock.min, prose: '{mio} "Here."', heat: 2, hx: 2, ic: [0, key, 'soft', 'mio', 'kiss'] };
+    UI.vnPlay(page);
+    ok(image && typeof fail === 'function' && outcomes.includes('requested'), 'loader was called for the accepted image only');
+    fail();
+    ok(outcomes.at(-1) === 'load_failure' && !w.document.querySelector('.vcg.on'), 'broken asset is reported without showing an image');
+    Object.defineProperty(image, 'naturalWidth', { value: 64 });
+    image.dispatchEvent(new w.Event('load'));
+    ok(outcomes.at(-1) === 'displayed' && w.document.querySelector('.vcg.on'), 'an eligible asset can display');
+    S.set.cg = false;
+    UI.vnPlay(page);
+    S.set.cg = true;
+    UI.vnPlay(page);
+    const stale = image;
+    S.scene.closed.mio = 'stop';
+    UI.vnPlay(page);
+    Object.defineProperty(stale, 'naturalWidth', { value: 64 });
+    stale.dispatchEvent(new w.Event('load'));
+    ok(outcomes.at(-1) === 'stale' && !w.document.querySelector('.vcg'), 'asset finishing after a stop cannot reappear');
+  } finally { pics.set = old; IO.trailMedia = oldTrail; }
+});
+
 const MUT = [
+  ["M820 an unrelated independent correction closes the lane", "if (!independent || optFams(context).length", "if (true || optFams(context).length", "H49-1"],
+  ["M821 a refusal introduced by a comma always loses its no", "return 'no. ' + rest;\n      return rest;", "return rest;\n      return rest;", "H49-1"],
+  ["M822 a yes affirming unrelated information proves the act", "if (standalone && !specific.length) {", "if (false) {", "H49-1"],
+  ["M823 staged changes affect the real game before validation", "const result = kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);", "const result = kind === 'chat' ? applyChat(S, opt.who, proposal) : applyReply(S, proposal, kind, opt);", "H49-2"],
+  ["M824 an open promise needs no evidence", "if (directive === 'thread=open') return /", "if (directive === 'thread=open') return true; if (false) return /", "H49-2"],
+  ["M825 a streamed stop is not retained", "complete > checkedLines", "false && complete > checkedLines", "H49-5"],
+  ["M826 an eligible image can render after its lane closes", "if (!current()) { IO.trailMedia({ [k]: 'stale' }); return; }", "", "H49-6"],
+  ["M827 an image loader failure never reaches the trail", "0, null, null, failed);", "0, null, null);", "H49-6"],
+  ["M828 reader omits the decisive end of the beat", ".replace('{TURN}', String(prose || ''));", ".replace('{TURN}', String(prose || '').slice(0, 2600));", "H49-3"],
   ["M794 a no to leaving read by the first words only", "(running|leaving|going anywhere|going home|catching (it|that|the train|a train|the last train)|getting up)|(we'?re|we are|i'?m|i am) staying( (here|tonight|the night))?|(the |that )?(last )?train can (wait|go))$/", "(running|leaving|going|catching|getting up)|(we'?re|we are|i'?m|i am) staying|(the |that )?(last )?train can (wait|go))/", "H47-1"],
   ["M795 an echo can excuse an explicit refusal of contact", "!optFams(context).length && !G.lex.withdraw.test(context)", "true", "H47-1"],
   ["M796 a tag grants all proposed acts without on-page agreement", "if (!scoped.length) { dropped.push('WILL quote shows no yes');", "if (!scoped.length) { scoped.push(...acts.flatMap(a => a.fam)); } if (false) { dropped.push('WILL quote shows no yes');", "H47-2"],

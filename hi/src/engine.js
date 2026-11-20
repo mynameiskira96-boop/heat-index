@@ -328,7 +328,10 @@ function consentScan(S, L, id) { // A-05: {stop, hold, incap, drunk}
       const prefix = /^(?:no|nope|nah),\s*/.exec(part);
       if (!prefix) return part;
       const rest = part.slice(prefix[0].length);
-      if (optFams(context).length || optFams(rest).length || G.lex.withdraw.test(rest) || refusalOf(rest) === 'stop') return 'no. ' + rest;
+      const independent = /^(?:i|we|you|he|she|they|it)\b[ '’]/i.test(rest) &&
+        !/\b(?:not|never|no|[a-z]+n['’]t)\b/i.test(rest);
+      if (!independent || optFams(context).length || optFams(rest).length ||
+          G.lex.withdraw.test(rest) || refusalOf(rest) === 'stop') return 'no. ' + rest;
       return rest;
     }).join(' ');
     return [leadOff(said.replace(/\b(don'?t|no|wait|stop)\s*[—–-]+\s*(?=\1\b)/gi, '').replace(G.lex.cutOff, ''))];
@@ -394,10 +397,15 @@ function actionScope(proposal, id, quote, acts, claim, already) {
   if (specific.length && /^(?:(?:yes|yeah|okay|please|i want(?: you)? to) )?(?:kiss|touch|undress|hold|pull|use|have|go)\b/.test(word)) {
     return specific.filter((f) => !claim || f === claim);
   }
+  const standalone = /^(?:yes|yeah|yep|ok(?:ay)?)[.,!…]\s*(.+)/i.exec(line.words);
+  if (standalone && !specific.length) {
+    const rest = standalone[1];
+    if (/^(?:i|we|he|she|they|it|the|a|an|my|his|her|your)\b/i.test(rest) ||
+        (!brief.test(line.words) && !G.lex.willYes.test(rest))) return [];
+  }
   if (previous && /[?？]\s*$/.test(previous.words) && brief.test(line.words)) {
     return family(previous.words).filter((f) => !claim || f === claim);
   }
-  if (/^(?:yes|yeah|yep|okay|ok)\s*,?\s+(?:the|a|an|my|his|her|your|it)\b/i.test(line.words)) return [];
   if (/^i (?:want|need) (?!to\b|you\b|a turn\b)/.test(whole)) return [];
   // Legacy quotes may use contextual shorthand. They can never grant a
   // second family, and the existing independent reader checks their meaning.
