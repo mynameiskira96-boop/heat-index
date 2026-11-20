@@ -804,8 +804,8 @@ t('J25b Tamayura overnight: the bar closes at midnight, 1 a.m. Fri/Sat; Mio at t
   ok(/^Tuesday/.test(W(D.tue, 1470).desc) && W(D.tue, 1470).place === null, 'Tuesday night off'); ok(W(D.mon, 400).place === null && W(D.mon, 450).place === 'PL-TAM-CAFE' && W(D.mon, 1080).place === 'PL-TAM-CAFE', 'asleep before 7, prep from 7, prep between café and bar');
   const S = MAPSTATE(E, { place: 'PL-TAM-BAR', min: 1450 }); S.clock.day = D.mon; S.clock.min = 1450; S.rel.mio.met = true; S.rap.koji = 1; ok(!E.whoAt(S, 'PL-TAM-BAR').length, 'Mon 00:10: nobody at the closed bar'); ok(E.chatStatus(S, 'mio').state === 'free', 'her free hour after closing');
   S.clock.day = D.fri; ok(E.whoAt(S, 'PL-TAM-BAR').map((p) => p.id).sort().join() === 'koji,mio', 'Fri 00:10: both at the bar'); S.clock.min = 1510; ok(!E.whoAt(S, 'PL-TAM-BAR').length && E.closeAt('PL-TAM-BAR', D.fri) === 1500 && E.closeAt('PL-TAM-BAR', D.mon) === 1440, 'Fri 01:10 closed'); });
-t('J25c Airi and Tamayura follow the reconciliation outcome: unresolved or delayed avoids, partial = daytime café only, full = no limit; outcome recorded in A-14 and only upgraded later (canon 12 §5, A-14; r2.1.5b)', ({ E }) => {
-  const plan = (S, slot, where, who = 'airi') => { const n = S.plans.length; fails(E, S, R(`{${who}} "Coffee, then."`, [`@PLAN ${S.clock.day + 1} ${slot} ${who} ${where} "Coffee, then."`])); return S.plans.length > n; }; /* r2.1.7 (R-04): her own words */
+t('J25c Airi and Tamayura follow the reconciliation outcome: unresolved or delayed avoids, partial = daytime café only, full = no limit; outcome recorded in A-14 and only upgraded later (canon 12 §5, A-14; r2.1.5b)', ({ E, G }) => {
+  const plan = (S, slot, where, who = 'airi') => { const n = S.plans.length; fails(E, S, R(`{yash} "Meet tomorrow at ${G.places[where].name}?"\n{${who}} "Coffee, then."`, [`@PLAN ${S.clock.day + 1} ${slot} ${who} ${where} "Coffee, then."`])); return S.plans.length > n; }; /* r2.1.7 (R-04): her own words */
   const at = (out, step) => { const S = stateWith(E); S.quests['Q-AIRI-1'] = step || 0; if (out) S.flags['qout:Q-AIRI-1'] = out; return S; };
   ok(!plan(at(null, 2), 'A', 'PL-TAM-CAFE') && !plan(at(null, 4), 'A', 'PL-TAM-CAFE'), 'unresolved: no Tamayura plan'); ok(plan(at(null, 2), 'A', 'PL-JIMBOCHO'), 'other places unaffected'); ok(plan(at(null, 2), 'E', 'PL-TAM-BAR', 'mio') || true, 'Mio plans are not hers');
   ok(!plan(at('delayed', 5), 'A', 'PL-TAM-CAFE'), 'delayed: still avoids'); { const S = at('partial', 5); ok(plan(S, 'A', 'PL-TAM-CAFE') && !plan(at('partial', 5), 'E', 'PL-TAM-CAFE') && !plan(at('partial', 5), 'E', 'PL-TAM-BAR') && !plan(at('partial', 5), 'N', 'PL-TAM-BACK'), 'partial: daytime café only'); }
@@ -2449,7 +2449,23 @@ t('H49-7 plans in scenes and texts agree with the actual exchange', ({ E }) => {
     ok(stage.result.ok && !S.plans.length && stage.draft.plans.length === Number(expected), route + ' ' + day + ': ' + quote);
   }
 });
+t('H49-8 a quiet refusal applies equally to typed and menu advances', async (W) => {
+  await W.IO.init();
+  for (const [label, act, expected] of [
+    ['typed advance', () => W.UI.sendTyped('May I kiss you?'), true],
+    ['menu advance', () => W.UI.choose({ k: '1', text: '[Romance] Ask for a kiss' }), true],
+    ['an ordinary question', () => W.UI.sendTyped('Do you recall your first kiss?'), false]
+  ]) {
+    const S = W.E.labState({ women: ['airi'], stage: 'spark', place: 'PL-MARU', time: 'N', season: 'spring', opening: 'already' });
+    S.flow = 'menu'; S.set.motion = false;
+    W.UI.S = S; W.UI.render(); act(); await settle(W);
+    ok(!!S.scene.closed.airi === expected && S.log.length === 1, label + ': the refusal is meaningful only when directed');
+    ok(!!W.IO.labLoad()?.scene.closed.airi === expected, label + ': the same reading survives reload');
+  }
+}, { script: Array.from({ length: 3 }, () => ({ text: R('{airi} "No."\nAiri takes a step back.') })) });
+
 const MUT = [
+  ["M832 a typed advance is treated as an ordinary turn", "const text = String(action.typed || '').trim();", "const text = '';", "H49-8"],
   ["M829 mentioning an item establishes ownership", "return transfer.test(quote.slice(subject?.[0].length || 0).trim());", "return true;", "H49-2"],
   ["M830 an unrelated affirmation establishes a plan", "if (!rendezvous && !(offer && (venue || time))) return 'the quoted exchange does not make a plan';", "", "H49-7"],
   ["M831 the plan can change tomorrow into another date", "if (/\\btomorrow\\b/.test(when) && day !== date + 1 || /\\b(?:today|tonight)\\b/.test(when) && day !== date)", "if (false)", "H49-7"],

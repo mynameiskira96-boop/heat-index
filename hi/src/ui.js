@@ -8,7 +8,7 @@ const ticket = () => ({ S, e: epoch }); const live = (t) => !!t && t.S === S && 
 function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; chatBusy = null; turnBase = null; curBase = null; reactNow = null; }
 function stopTurn() { return REC.act('stop', [], () => stopTurn_()); }
 function stopTurn_() { if (!busy) return;
-  if (S?.scene.kind === 'scene' && (S.scene.heat >= 1 || Object.values(S.scene.will).some((v) => ['yes', 'diff'].includes(v)))) {
+  if (S?.scene.kind === 'scene' && (S.scene.heat >= 1 || E.advanceRequested(S.pending?.action) || Object.values(S.scene.will).some((v) => ['yes', 'diff'].includes(v)))) {
     const stops = Object.fromEntries(S.scene.here.filter((id) => GAME.romance.includes(id)).map((id) => [id, 'stop']));
     retainBoundaries(stops);
   }
@@ -382,7 +382,7 @@ async function runTurn(kind, action, retry) {
     const complete = prose.split('\n').length - 1;
     if (kind === 'scene' && complete > checkedLines) {
       checkedLines = complete;
-      retainBoundaries(E.sceneBoundaries(S, prose.split('\n').slice(0, complete).join('\n'), { active: /^(?:\s*\[(?:heat|romance)\])/i.test(action.choice || '') }), snapBefore);
+      retainBoundaries(E.sceneBoundaries(S, prose.split('\n').slice(0, complete).join('\n'), { active: bp.context?.intent.advance }), snapBefore);
     }
     const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; myCtl.abort(); return; } revealed++; } };
@@ -394,11 +394,11 @@ async function runTurn(kind, action, retry) {
   const P = E.parseReply(res.text); const notes = E.repair(S, P); if (kind === 'hub') E.checkHubOptions(S, P);
   if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); delete lastE.md; delete lastE.pl; delete lastE.ic; S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
   let staged;
-  try { staged = E.stageTurn(S, P, kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed || '' }); }
+  try { staged = E.stageTurn(S, P, kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed, typed: action.typed }); }
   catch (err) { staged = { result: { ok: false, fails: ['ENGINE could not apply this turn (' + String(err?.message || err).slice(0, 80) + ')'] } }; }
   const r = staged.result;
   if (kind === 'scene' && staged.draft) {
-    const closed = E.sceneBoundaries(S, P.prose, { active: /^(?:\s*\[(?:heat|romance)\])/i.test(action.choice || '') || E.inferHeat(P.prose) >= 1, hold: true });
+    const closed = E.sceneBoundaries(S, P.prose, { active: bp.context?.intent.advance || E.inferHeat(P.prose) >= 1, hold: true });
     retainBoundaries(closed, snapBefore);
   }
   const trace = (outcome) => IO.trailNote({ outcome, fails: r.fails || [], dropped: r.dropped || [], selected: bp.selected, trimmed: bp.trimmed, privacy: bp.context?.knowledge,
