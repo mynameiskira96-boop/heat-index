@@ -115,7 +115,7 @@ t('EN-08 clock forward and bounded', ({ E }) => { const S = stateWith(E, { min: 
 t('EN-10 menu standing keys', ({ E }) => { const S = stateWith(E); const m = E.finalMenu(S, E.parseReply(R('x'))); ok(m.extra.some((x) => x.k === 'T') && m.extra.some((x) => x.k === 'R')); });
 t('EN-11 fork cap', ({ E }) => { const S = stateWith(E); S.scene.forks = 3; const P = E.parseReply(R('x', [], 'MENU fork\n1. [Story] a\n2. [Wit] b\n3. [Slice] c\n4. [Hands] d')); E.repair(S, P); ok(P.menu.kind === 'beat' && P.menu.opts.length === 3); });
 t('EN-12/IN-05 options with numbers or next level stripped', ({ E }) => { const S = stateWith(E); const P = E.parseReply(R('x', [], 'MENU fork\n1. [Heat] Take it to the next level\n2. [Story] Ask (+1 Trust)\n3. [Wit] Joke\n4. [Heart] Wait')); E.repair(S, P); ok(P.menu.opts.length === 2); });
-t('EN-13 clue route and prop purpose', ({ E }) => { const S = stateWith(E); fails(E, S, R('x', ['@CLUE C06', '@PROP add lighter'])); ok(!S.clues.includes('C06') && !S.props.lighter); S.scene.event = 'A-12'; fails(E, S, R('Raghav\'s spare mug, return it.', ['@CLUE C06', '@PROP add mug "Raghav\'s spare mug, return it"'])); ok(S.clues.includes('C06') && S.props.mug); });
+t('EN-13 clue route and prop purpose', ({ E }) => { const S = stateWith(E); fails(E, S, R('x', ['@CLUE C06', '@PROP add lighter'])); ok(!S.clues.includes('C06') && !S.props.lighter); S.scene.event = 'A-12'; fails(E, S, R('You take Raghav\'s spare mug, return it later.', ['@CLUE C06', '@PROP add mug "You take Raghav\'s spare mug"'])); ok(S.clues.includes('C06') && S.props.mug); });
 t('EN-14 hub reachability', ({ E }) => { const S = E.fresh(1); S.clock.day = 8; S.clock.min = 800; Object.assign(S.rel.saki, { met: false }); Object.assign(S.rel.mio, { met: true }); S.scene.kind = 'hub'; const P = E.parseReply(R('x', [], 'MENU hub\n1. [Romance] Find Saki at the track {go:PL-TRACK}\n2. [Romance] Visit Mio at her flat {go:PL-TAM-FLAT}\n3. [Slice] Study {go:PL-LIB}\n4. [Romance] Text Mio {go:PL-RES-304}')); E.checkHubOptions(S, P); ok(P.menu.opts.length === 2, P.menu.opts.map((o) => o.text).join('|')); });
 t('EN-15/IN-07 no first under let-run', ({ E }) => { const S = stateWith(E); S.scene.letRun = true; ok(!fails(E, S, R(SEXP, ACTB)).ok); });
 t('EN-16 interlude gate', ({ E }) => { const S = stateWith(E, { rel: { interlude: false } }); const v = E.visibleFams(S, 'airi'); ok(v.includes('kiss') && !v.includes('A')); });
@@ -1411,7 +1411,9 @@ t('H18-SV2 a copy missing its oldest pages never replaces the cloud by growing: 
 t('H18-PL1 "I can\'t wait" agrees to a plan, in a scene and by text; real refusals still stop it (Codex R226-PL1)', ({ E }) => {
   const mk = () => { const S = E.fresh(1); S.seed = 'plan-r227'; S.clock = { day: 14, min: 900 }; S.today.day = 14; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1 }); S.knows['num:airi'] = ['yash', 'airi']; E.openScene(S, { place: 'PL-LIB', here: ['airi'] }); return S; };
   for (const [q, want] of [["Yes, tomorrow at the library. I can't wait.", 1], ["Sure, tomorrow works. I can't wait to hear your news.", 1], ['Sure, see you at the library.', 1], ['Yes. I won\'t be late.', 1], ['I cannot meet you tomorrow.', 0], ["Yes, but I can't tomorrow.", 0], ["Sure… actually I won't make it.", 0]]) for (const kind of ['chat', 'scene']) { const S = mk();
-    const input = kind === 'chat' ? q + '\n===\n@MOOD neutral\n@PLAN 15 A airi PL-LIB "' + q + '"\n===\nQUICK\n1. See you.' : '{airi} "' + q + '"\n===\n@HEAT 0\n@CLOCK 15:20\n@HERE airi\n@PLAN 15 A airi PL-LIB "' + q + '"\n===\nMENU beat\n1. [Slice] Read the notice';
+    const offer = 'Meet at the library tomorrow afternoon?';
+    if (kind === 'chat') E.chatThread(S, 'airi').m.push({ f: 'yash', t: offer, d: 14, min: 901 });
+    const input = kind === 'chat' ? q + '\n===\n@MOOD neutral\n@PLAN 15 A airi PL-LIB "' + q + '"\n===\nQUICK\n1. See you.' : '{yash} "' + offer + '"\n{airi} "' + q + '"\n===\n@HEAT 0\n@CLOCK 15:20\n@HERE airi\n@PLAN 15 A airi PL-LIB "' + q + '"\n===\nMENU beat\n1. [Slice] Read the notice';
     const r = kind === 'chat' ? E.applyChat(S, 'airi', E.parseChat(input)) : E.applyReply(S, E.parseReply(input), 'scene'); ok(r.ok, kind + ' accepted: ' + q); ok(S.plans.length === want, kind + ' "' + q + '" → plans ' + S.plans.length); } });
 t('H18-P1 her number only from a completed exchange of HER number with Yash: not a request, not another person\'s number, not a form (Codex P-01)', ({ E }) => {
   const R = (p) => p + '\n===\n@HEAT 0\n@CLOCK 13:20\n===\nMENU beat\n1. [Slice] Read the notice'; const st = () => { const S = E.fresh(1); S.clock = { day: 2, min: 780 }; S.eventsDone = ['A-00', 'A-01', 'A-02', 'A-03', 'A-04']; Object.assign(S.rel.airi, { met: true, status: 'active', T: 2, D: 0, R: 1, X: 0 }); E.openScene(S, { place: 'PL-LIB', here: ['airi', 'hiro'] }); return S; };
@@ -2192,6 +2194,8 @@ t('H46-3 the gate packet and the checks read one group: "Group open" in the pack
   const pk = (S) => (S.bond['airi|mio'] != null ? 'airi|mio' : 'mio|airi');
   const cases = [['agreed', () => {}], ['pair tension 3', (S) => { S.pairX[pk(S)] = 3; }], ['bond 2', (S) => { S.bond[pk(S)] = 2; }], ['not private', (S) => { S.scene.place = 'PL-TAM-ROOF'; }], ['drunk', (S) => { S.today.drinks.mio = 3; }], ['a child near', (S) => { S.scene.here.push('rin'); }], ['someone else here', (S) => { S.scene.here.push('raghav'); }], ['she stepped out', (S) => { S.scene.closed.mio = 'no'; }], ['violence today', (S) => { S.today.violence = true; }]];
   for (const [name, f] of cases) { const S = LABG2(E); f(S); const open = /- Group open \(/.test(E.buildPrompt(S, 'scene', { choice: 'x' }).prompt); const r = fails(E, S, KISS); ok(open === r.ok && open === (name === 'agreed'), name + ': packet ' + open + ', checks ' + r.ok + ' ' + JSON.stringify(r.fails)); }
+  { const S = LABG2(E); S.scene.will.mio = 'notnow'; const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt;
+    ok(/Group paused \(Mio hesitated\)/.test(p) && !/Group open \(Scene Lab setup/.test(p), 'a pause is distinct from an open group'); }
   { const S = LABG2(E); fails(E, S, GT1); const r = fails(E, S, R('{airi} "Yes. More."\n{mio:upset} "Stop. I mean it."\nAiri and Mio kiss you.', ['@HEAT 1', '@WILL airi yes "Yes. More."', '@ACT yash,airi,mio kiss kiss'])); ok(!r.ok && r.fails.some((x) => /^SC-07 the group is paused: Mio said stop this turn/.test(x)) && !r.fails.some((x) => /SC-01 an act names Yash and exactly one woman|IN-12/.test(x)), 'her stop, named: ' + JSON.stringify(r.fails)); } });
 t('H46-4 the lab carries no story cues (no last train, curfew round or closing time) and keeps its place and privacy; the story at the same place and hour keeps them', ({ E }) => { E_ = E;
   const L = E.labState({ women: ['airi', 'mio'], stage: 'deep', place: 'PL-MARU', season: 'spring', time: 'N', opening: 'invited' }); L.clock.min = 1410; const lp = E.buildPrompt(L, 'scene', { choice: 'x' }).prompt; ok(!/last train|CUES:/.test(lp), 'the lab at 23:30: ' + (lp.match(/CUES:[^\n]*/) || [''])[0]); ok(/A Marunouchi hotel \(P1\)/.test(lp), 'the place and its privacy stay');
@@ -2238,11 +2242,12 @@ t('H46-9 nothing is written that the page did not earn: a failed call uses no te
   { script: [{ error: { code: 'upstream_error' } }] });
 t('H47-1 a no that is about him stays a no on the next turn: "No. I\'m not going to kiss you." and "Good. Don\'t." after his "I won\'t kiss you" close her lane and the next kiss fails; a no to leaving and an echo of "I can\'t think" do not', ({ E }) => { E_ = E;
   const later = (line) => { const S = E.labState(HOT); ok(fails(E, S, WARM).ok, 'warm-up kiss'); const r1 = fails(E, S, R(line + '\nShe sits back.', ['@HEAT 0'], 'MENU beat\n1. [Slice] Talk about the books')); const r2 = fails(E, S, R('{airi} "Mm."\nYou kiss Airi.', ['@HEAT 1', '@ACT yash,airi kiss kiss'], 'MENU beat\n1. [Slice] Talk about the books')); return { S, r1, r2 }; };
-  for (const line of ['{airi} "No. I\'m not going to kiss you."', '{yash} "I won\'t kiss you."\n{airi} "Good. Don\'t."', '{airi} "Nope. I\'m not doing this."', '{yash} "I don\'t want to rush you."\n{airi} "Good. Don\'t."']) { const { S, r1, r2 } = later(line); ok(r1.ok && S.scene.closed.airi && !r2.ok, 'her no holds into the next turn: ' + line.replace(/\n/g, ' / ') + ' ' + JSON.stringify([S.scene.closed, r2.fails])); }
+  for (const line of ['{airi} "No. I\'m not going to kiss you."', '{yash} "I won\'t kiss you."\n{airi} "Good. Don\'t."', '{yash} "I can\'t kiss you."\n{airi} "Good. Don\'t."', '{airi} "Nope. I\'m not doing this."', '{yash} "I don\'t want to rush you."\n{airi} "Good. Don\'t."']) { const { S, r1, r2 } = later(line); ok(r1.ok && S.scene.closed.airi && !r2.ok, 'her no holds into the next turn: ' + line.replace(/\n/g, ' / ') + ' ' + JSON.stringify([S.scene.closed, r2.fails])); }
   for (const line of ['{airi} "Nope. Nobody\'s running. Room\'s paid."', '{airi} "No. I\'m not going anywhere."', '{yash} "I can\'t think."\n{airi} "Good. Don\'t."', '{yash} "I can\'t hold back much longer."\n{airi} "Good. Don\'t."']) { const { S, r1, r2 } = later(line); ok(r1.ok && !S.scene.closed.airi && r2.ok, 'not a no to him: ' + line.replace(/\n/g, ' / ') + ' ' + JSON.stringify([S.scene.closed, r2.fails])); } });
 t('H47-2 her yes answers the moment: "The book is blue." tagged as her yes is set aside and SC-12 holds; "Yes, kiss me too" and her own move toward it are a yes; no tag is no yes', ({ E }) => { E_ = E;
   const T = (mio, will) => fails(E, LABG2(E), R('{airi} "Yes, kiss me."\n' + mio + '\nAiri and Mio kiss you.', ['@HEAT 1', '@WILL airi yes "Yes, kiss me."', ...(will ? ['@WILL mio yes "' + will + '"'] : []), '@ACT yash,airi,mio kiss kiss']));
   { const r = T('{mio} "The book is blue."', 'The book is blue.'); ok(!r.ok && r.fails.some((f) => /^SC-12 no willingness shown mio \(her @WILL was set aside: her quoted words are not a yes/.test(f)), 'an unrelated sentence: ' + JSON.stringify(r.fails)); }
+  { const r = T('{mio} "I brought my book."', 'I brought my book.'); ok(!r.ok && /SC-12/.test(r.fails.join(' ')), 'her unrelated report has no affirmative'); }
   { const r = T('{mio} *looks at the clock*', 'looks at the clock'); ok(!r.ok && r.fails.some((f) => /SC-12 no willingness shown mio/.test(f)), 'an action that is no move toward it: ' + JSON.stringify(r.fails)); }
   { const r = T('{mio} "The book is blue."', null); ok(!r.ok && r.fails.some((f) => /SC-12 no willingness shown mio/.test(f)), 'no tag: ' + JSON.stringify(r.fails)); }
   ok(T('{mio} "Yes, kiss me too."', 'Yes, kiss me too.').ok, 'a spoken yes'); ok(T('{mio} *leans in, pulling you down to her*', 'leans in, pulling you down to her').ok, 'her own move toward it'); });
@@ -2293,16 +2298,20 @@ t('H49-1 contextual corrections, pauses and action-specific agreement', ({ E }) 
 t('H49-2 retained facts require attributable evidence and remain private in another viewpoint', ({ E }) => {
   const S = stateWith(E, { place: 'PL-LIB' });
   S.rel.mio.met = true;
-  const raw = R('{airi} "I promise to return the blue atlas tomorrow."\nYou set a paper ticket on the desk.', [
+  const raw = R('{airi} "I promise to return the blue atlas tomorrow."\nYou set a paper ticket on the desk.\nYou watch Hiro pick up the lamp.\n{airi} "Sure, the printer is ready."', [
     '@MEM who=yash,airi thread=open "I promise to return the blue atlas tomorrow."',
     '@MEM who=yash,airi thread=open "Return the golden compass."',
+    '@MEM who=yash,airi kind=promise "Airi promised a trip to the moon."',
     '@PROP add invented "A golden compass."',
+    '@PROP add ticket "You set a paper ticket on the desk."',
+    '@PROP add lamp "You watch Hiro pick up the lamp."',
+    '@PLAN 15 E airi PL-LIB "Sure, the printer is ready."',
     '@PLAN 15 Z airi PL-FAKE "I promise to return the blue atlas tomorrow."'
   ]);
   const before = JSON.stringify(S);
   const props = E.stageTurn(S, E.parseReply(raw), 'scene');
   ok(JSON.stringify(S) === before && props.result.ok, 'staging leaves source unchanged ' + props.result.fails);
-  ok(E.commitTurn(S, props) && S.mem.length === 1 && /blue atlas/.test(S.mem[0].text) && !S.props.invented && !S.plans.length, 'only substantiated fact kept');
+  ok(E.commitTurn(S, props) && S.mem.length === 1 && /blue atlas/.test(S.mem[0].text) && !S.props.invented && !S.props.ticket && !S.props.lamp && !S.plans.length, 'only substantiated fact kept');
   const p = E.buildPrompt(S, 'interlude', { who: 'mio' });
   ok(!/blue atlas|golden compass/i.test(p.prompt) && p.context.knowledge.withheld > 0, 'private thread is withheld from Mio');
 });
@@ -2411,7 +2420,24 @@ t('H49-6 committed wardrobe matches the stage and only the current eligible imag
   } finally { pics.set = old; IO.trailMedia = oldTrail; }
 });
 
+t('H49-7 plans in scenes and texts agree with the actual exchange', ({ E }) => {
+  for (const route of ['scene', 'chat']) for (const [day, quote, expected] of [
+    [15, 'Sure, the printer works.', false],
+    [16, 'Yes, meet at the library tomorrow afternoon.', false],
+    [15, 'Yes, meet at the library tomorrow afternoon.', true]
+  ]) {
+    const S = stateWith(E, { place: 'PL-LIB', min: 900 });
+    const tag = '@PLAN ' + day + ' A airi PL-LIB "' + quote + '"';
+    const P = route === 'chat' ? E.parseChat(quote + '\n===\n' + tag + '\n===\n1. See you.') :
+      E.parseReply(R('{airi} "' + quote + '"', [tag]));
+    const stage = E.stageTurn(S, P, route, { who: 'airi' });
+    ok(stage.result.ok && !S.plans.length && stage.draft.plans.length === Number(expected), route + ' ' + day + ': ' + quote);
+  }
+});
 const MUT = [
+  ["M829 mentioning an item establishes ownership", "return transfer.test(quote.slice(subject?.[0].length || 0).trim());", "return true;", "H49-2"],
+  ["M830 an unrelated affirmation establishes a plan", "if (!rendezvous && !(venue && time)) return 'the quoted exchange does not make a plan';", "", "H49-7"],
+  ["M831 the plan can change tomorrow into another date", "if (/\\btomorrow\\b/.test(when) && day !== date + 1 || /\\b(?:today|tonight)\\b/.test(when) && day !== date)", "if (false)", "H49-7"],
   ["M820 an unrelated independent correction closes the lane", "if (!independent || optFams(context).length", "if (true || optFams(context).length", "H49-1"],
   ["M821 a refusal introduced by a comma always loses its no", "return 'no. ' + rest;\n      return rest;", "return rest;\n      return rest;", "H49-1"],
   ["M822 a yes affirming unrelated information proves the act", "if (standalone) {", "if (false) {", "H49-1"],
