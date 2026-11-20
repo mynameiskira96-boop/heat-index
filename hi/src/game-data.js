@@ -127,9 +127,9 @@ G.places = {
   'PL-TORA': P("Tora-san's tofu shop", 'asagaya', { hours: [420, 1080], closedFrom: 85, texture: 'steam, a radio playing baseball, wet concrete' }),
   'PL-FEST': P('May Festival grounds (campus)', 'hongo', { texture: 'stalls, club banners, a stage, too many flyers' }),
   'PL-KAMAKURA': P('Kamakura (day trip)', 'kamakura', { texture: 'the Great Buddha, a beach, Komachi-dori crowds, a bamboo garden' }),
-  'PL-MARU': P('A Marunouchi hotel', 'marunouchi', { privacy: 'P1', texture: 'a tea room, a lobby that remembers faces, receipts with names' }),
+  'PL-MARU': P('A Marunouchi hotel', 'marunouchi', { privacy: 'P1', privateRoom: 'private guest room', texture: 'a tea room, a lobby that remembers faces, receipts with names' }),
   'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', texture: 'staff cameras, a time slot, surprisingly thin doors' }),
-  'PL-HOTEL': P('A themed hotel', 'hongo', { privacy: 'P1', texture: 'a price board by the hour, a clerk behind frosted glass' }),
+  'PL-HOTEL': P('A themed hotel', 'hongo', { privacy: 'P1', privateRoom: 'private guest room', texture: 'a price board by the hour, a clerk behind frosted glass' }),
   'PL-LEGAL': P('Legal Affairs Bureau (Kudan)', 'jimbocho', { hours: [510, 1035], weekdaysOnly: true, texture: 'numbered tickets, a fee window, forms in triplicate' })
 };
 G.travel = { hongo: { asagaya: 30, yanaka: 15, nishikasai: 45, jimbocho: 15, koishikawa: 15, asakusa: 25, seijo: 50, kamakura: 70, marunouchi: 15 } };
