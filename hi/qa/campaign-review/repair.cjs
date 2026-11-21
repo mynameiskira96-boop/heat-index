@@ -189,12 +189,25 @@ async function memoryCases(game) {
 }
 
 async function visualCase(game) {
+  const { E, UI, w } = game;
   const { visuals } = await reviewExperience(game);
   assert.equal(visuals.first.caption, 'Akamon gate and campus lanes · 4:50 p.m.', 'CR-09 opening time');
   assert.equal(visuals.last.caption, 'Library stacks · 5:10 p.m.', 'CR-09 last page time');
   assert.equal(visuals.first.bg, 'art/bg-gate.webp');
   assert.equal(visuals.last.bg, 'art/bg-lib.webp');
   assert.equal(visuals.endMinute, 1030);
+  UI.S.set.motion = false;
+  game.writer = async () => [
+    'The reading room is quiet.', 'You gained trust with Mio.', '@CLOCK 17:20',
+    'The next clock chimes.', 'The blue notebook is on the table.', '===', '@CLOCK 17:30', '===', 'MENU open'
+  ].join('\n');
+  await UI.runTurn('scene', { typed: 'Read the notebook.' });
+  const saved = E.load(copy(UI.S));
+  const page = saved.log.findLast((item) => item.prose);
+  assert.deepEqual(copy(page.tm), [[0, 1030], [1, 1040], [2, 1050]], 'inline time survives local repairs and reload');
+  UI.S = saved;
+  UI.vnPlay(page, true);
+  assert.match(w.document.querySelector('.vbrow').textContent, /5:30 p\.m\./);
   return ['CR-09'];
 }
 

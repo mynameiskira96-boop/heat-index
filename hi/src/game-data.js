@@ -672,7 +672,7 @@ G.txt.contract = `OUTPUT FORMAT (strict):
 - Narration: a plain line with no label, what happens or what Yash sees.
 - No-id person: {npc:mood} Label | "words" ({npc:happy} Old woman with a cart | "Achira desu."); never a child.
 - Phone text: ">> id: words" received, "<< id: words" sent (family: mummy/papa/dadi/diya), each with its @MSG/@SENT; never to someone in the room.
-PACING: one real beat per turn, not one step: reach the next moment that matters; cover travel and waiting in one short line, then a line "@PLACE code" on its own right where Yash arrives (the page changes the picture there; @CLOCK skip for bigger jumps); end the scene (@END scene) once its point lands. Every other machine line goes after "===".
+PACING: one real beat per turn, not one step: reach the next moment that matters; cover travel and waiting in one short line, then a line "@PLACE code" on its own right where Yash arrives (the page changes the picture there; @CLOCK skip for bigger jumps); end the scene (@END scene) once its point lands. Use inline @CLOCK only for a time change within the page. Put the ending @CLOCK and all other machine lines after "===".
 No stats, numbers, rules, routing or status lines.
 2) A line "===" then machine lines, one per line (only those that apply):
 @HEAT 0|1|2 (required: 0 none, 1 charged, 2 sexual: explicit words or undressing)  @CLOCK HH:MM [skip] (required; time at the end of this turn; put an inline @CLOCK HH:MM before the first beat at a new time if it changes mid-turn; "skip" only for a clock jump shown in the prose)

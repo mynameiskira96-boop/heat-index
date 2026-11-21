@@ -2653,6 +2653,7 @@ for (const [id, run] of Object.entries(integrity)) {
 }
 
 const MUT = [
+  ["M915 clock checkpoints count deleted script lines", "for (const tag of P.lines) if (tag.inline) tag.at = offsets[tag.at];", "void 0;", "H51-visualCase"],
   ["M901 eligible event hidden from map","event.mapHook && (day !== S.clock.day","false && (day !== S.clock.day","H51-routeCases"],
   ["M902 Sleep skips the finale","if (handoff) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","if (false) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","H51-routeCases"],
   ["M903 the selected finale decision is replaced","S.flags.a24 = opt.decision;","S.flags.a24 = 'police';","H51-routeCases"],

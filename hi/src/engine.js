@@ -542,7 +542,21 @@ const norm = (s) => s.toLowerCase().replace(/[^a-z0-9ぁ-んァ-ン一-龯 ]/g, 
 /* ---------- local repair (no extra call) ---------- */
 function repair(S, P) {
   const notes = [];
-  P.prose = P.prose.split('\n').map((para) => para.split(/(?<=[.!?])\s+/).filter((x) => { if (G.lex.bookkeeping.test(x)) { notes.push('removed bookkeeping'); return false; } return true; }).join(' ')).join('\n');
+  const offsets = [0];
+  let visible = 0;
+  P.prose = P.prose.split('\n').map((para) => {
+    const kept = para.split(/(?<=[.!?])\s+/).filter((line) => {
+      if (!G.lex.bookkeeping.test(line)) return true;
+      notes.push('removed bookkeeping');
+      return false;
+    }).join(' ');
+    if (para.trim()) {
+      if (kept.trim()) visible++;
+      offsets.push(visible);
+    }
+    return kept;
+  }).join('\n');
+  for (const tag of P.lines) if (tag.inline) tag.at = offsets[tag.at];
   // keep paragraphs: redo on original paragraphs
   for (const [id, re, side] of G.lex.sides) if (S.scene.here.includes(id) || id === 'yash') P.prose = P.prose.replace(re, (all, a, wrong, b) => { notes.push('side fixed ' + id); return a + (wrong[0] === wrong[0].toUpperCase() ? side[0].toUpperCase() + side.slice(1) : side) + b; });
   if (P.menu.kind === 'fork' && !S.scene.held && S.scene.forks >= (S.scene.short ? 1 : 3)) { P.menu.kind = 'beat'; P.menu.opts = P.menu.opts.slice(0, 3); notes.push('fork cap'); }
