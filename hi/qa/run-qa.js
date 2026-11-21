@@ -138,8 +138,16 @@ t('RL-14 anal needs her signal', ({ E }) => { const S = stateWith(E, { rel: { T:
 t('RL-15 protection before first D', ({ E }) => { const S = stateWith(E); ok(E.visibleFams(S, 'airi').includes('D*')); ok(!fails(E, S, R(SEXP, ['@HEAT 2', '@WILL airi yes', '@ACT yash,airi D sex'])).ok); });
 t('RL-17 not now closes lane', ({ E }) => { const S = stateWith(E); fails(E, S, R('{airi} "Not tonight."', ['@WILL airi notnow'])); ok(!fails(E, S, R(SEXP, ACTB)).ok); });
 t('RL-21 memory by knowledge', ({ E }) => { const S = stateWith(E); S.mem.push({ id: 'm1', d: 3, text: 'MIOSECRET the mug', who: ['mio'], thread: null }); S.mem.push({ id: 'm2', d: 3, text: 'AIRIFACT notebook', who: ['airi', 'yash'], thread: null }); const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(!/MIOSECRET/.test(p) && /AIRIFACT/.test(p)); });
-t('PB-01 pair bond caps (19 §1)', ({ E }) => { const S = stateWith(E, { here: ['airi', 'mio'] }); Object.assign(S.rel.mio, { met: true }); fails(E, S, R('x', ['@BOND airi|mio +1 "shared the mug"', '@BOND mio|airi +1 "again"'])); ok(S.bond['airi|mio'] === 3); S.scene.moved = {}; fails(E, S, R('x', ['@BOND airi|mio +1 "more"'])); ok(S.bond['airi|mio'] === 3); });
-t('PB-02 pair tension falls only by repair', ({ E }) => { const S = stateWith(E, { here: ['airi', 'mio'] }); Object.assign(S.rel.mio, { met: true }); fails(E, S, R('x', ['@PX airi|mio -1 "time"'])); ok(S.pairX['airi|mio'] === 2); fails(E, S, R('x', ['@PX airi|mio -1 repair=1 "the apology she drafted, finally sent"'])); ok(S.pairX['airi|mio'] === 1); });
+const BOND_PAGE = 'Airi and Mio share the mug. Mio helps Airi finish the leaflet.';
+const BOND_TAGS = ['@BOND airi|mio +1 "Airi and Mio share the mug."', '@BOND mio|airi +1 "Mio helps Airi finish the leaflet."'];
+const REPAIR_PAGE = 'Mio apologises to Airi for leaving early.';
+const WAKE = {
+  delayed: '{airi} "Not yet. Give me time."\n{mio} "Then we wait."',
+  partial: '{airi} "We can start by talking."\n{mio} "I am listening."',
+  full: '{airi} "Can we start over?"\n{mio} "We can start over."'
+};
+t('PB-01 pair bond caps (19 §1)', ({ E }) => { const S = stateWith(E, { here: ['airi', 'mio'] }); Object.assign(S.rel.mio, { met: true }); fails(E, S, R(BOND_PAGE, BOND_TAGS)); ok(S.bond['airi|mio'] === 3); S.scene.moved = {}; fails(E, S, R(BOND_PAGE, [BOND_TAGS[0]])); ok(S.bond['airi|mio'] === 3); });
+t('PB-02 pair tension falls only by repair', ({ E }) => { const S = stateWith(E, { here: ['airi', 'mio'] }); Object.assign(S.rel.mio, { met: true }); fails(E, S, R(REPAIR_PAGE, ['@PX airi|mio -1 "' + REPAIR_PAGE + '"'])); ok(S.pairX['airi|mio'] === 2); fails(E, S, R(REPAIR_PAGE, ['@PX airi|mio -1 repair=1 "' + REPAIR_PAGE + '"'])); ok(S.pairX['airi|mio'] === 1); });
 t('PB-03 stance one step, only for her, here, with a cause', ({ E }) => { const S = stateWith(E); fails(E, S, R('x', ['@STANCE airi S2 "she shrugs"'])); ok(S.rel.airi.stance === 'S0'); fails(E, S, R('x', ['@STANCE airi S1'])); ok(S.rel.airi.stance === 'S0'); fails(E, S, R('x', ['@STANCE mio S1 "she knows"'])); ok(S.rel.mio.stance === 'S0'); fails(E, S, R('x', ['@STANCE airi S1 "she asks who else"'])); ok(S.rel.airi.stance === 'S0', 'r2.1.7: the cause must be her shown words'); fails(E, S, R('{airi} "Who else is there?"', ['@STANCE airi S1 "Who else is there?"'])); ok(S.rel.airi.stance === 'S1'); { const S2 = stateWith(E); S2.rel.mio.met = true; fails(E, S2, R('{mio} "I know about the others."', ['@STANCE mio S1 "I know about the others."'])); ok(S2.rel.mio.stance === 'S0', 'her words, but she is not in the scene'); } });
 t('RL-23 standing and study frequency', ({ E }) => { const S = stateWith(E); fails(E, S, R('x', ['@STANDING +1 "study sprint in the stacks"'])); ok(S.yash.standing === 4); S.scene.moved = {}; S.clock.day += 3; fails(E, S, R('x', ['@STANDING +1 "another study sprint"'])); ok(S.yash.standing === 4); });
 t('RL-26 aptitude ticks and growth cap', ({ E }) => { const S = stateWith(E); for (let i = 0; i < 3; i++) { S.scene.moved = {}; fails(E, S, R('x', ['@APT hands tick "cooked"'])); } ok(S.yash.apt.hands === 2); S.yash.apt.wit = 3; S.scene.moved = {}; fails(E, S, R('x', ['@APT wit grow "joke saved it"'])); ok(S.yash.apt.wit === 3); });
@@ -324,7 +332,7 @@ t('R2-04 focus limits are enforced in code', ({ E }) => { const S = stateWith(E,
   const S3 = E.fresh(1); S3.clock.day = 41; ok(E.applyFocus(S3, { k: 'cash' }) && S3.yash.exposure === 1, 'first cash shift'); S3.clock.day = 48; E.applyFocus(S3, { k: 'cash' }); ok(S3.yash.exposure === 1); S3.clock.day = 49; ok(!E.applyFocus(S3, { k: 'cash' }), 'weekly'); const S4 = E.fresh(1); S4.flags.permOK = true; S4.clock.day = 41; E.applyFocus(S4, { k: 'cash' }); ok(S4.yash.exposure === 0, 'permission stops new exposure');
   const S5 = E.fresh(1); S5.clock.day = 41; ok(!E.applyFocus(S5, { k: 'investigate' }), 'no lead yet'); S5.flags['C08-ARC-B-OPEN'] = true; S5.yash.purse = 500; ok(!E.applyFocus(S5, { k: 'investigate' }), 'money'); S5.yash.purse = 5000; ok(E.applyFocus(S5, { k: 'investigate' }) && S5.flags['lead-registry'] && S5.yash.purse === 4400); S5.today.late = true; E.applyFocus(S5, { k: 'rest' }); ok(!S5.today.late); ok(!E.applyFocus(S5, { k: 'nonsense' })); });
 t('R2-05 montage: no acts, no stat moves, intimacy only with a ledger', ({ E }) => { const S = stateWith(E, { day: 43 }); S.arc = 'B';
-  const r1 = fails(E, S, MK('The week moves. Airi texts a photo of a cat.', ['@CHRONICLE "a quiet week"', '@MOVE airi T +1 beh=x "x"', '@CLUE C02']), 'montage'); ok(r1.ok && S.rel.airi.T === 3 && !S.clues.includes('C02') && S.chronicle.length === 1, JSON.stringify(r1));
+  const r1 = fails(E, S, MK('The week moves. Airi texts a photo of a cat.', ['@CHRONICLE "The week moves."', '@MOVE airi T +1 beh=x "x"', '@CLUE C02']), 'montage'); ok(r1.ok && S.rel.airi.T === 3 && !S.clues.includes('C02') && S.chronicle.length === 1, JSON.stringify(r1));
   const nap = 'Tuesday night at Airi\'s; she falls asleep naked on your arm.'; ok(!fails(E, S, MK(nap, ['@HEAT 1']), 'montage').ok, 'no ledger');
   S.ledger.push({ d: 20, scene: 3, who: ['airi'], fam: 'D', act: 'sex' }); S.rel.airi.tier = 2; ok(fails(E, S, MK(nap, ['@HEAT 1']), 'montage').ok, 'ledger: may be mentioned');
   ok(!fails(E, S, MK(SEXP, ['@HEAT 2', '@WILL airi yes', '@ACT yash,airi A undress']), 'montage').ok, 'acts never'); });
@@ -591,7 +599,7 @@ t('J20d a bad sentence stops the writer mid-stream (no paying for the rest)', as
 t('J20e heat pass applies no machine lines', async (W) => { await W.IO.init(); const S = stateWith(W.E); fails(W.E, S, R(SEXP, ACTB)); S.log.push({ kind: 'scene', prose: SEXP + '\nYou return her reading notes.', heat: 2, menu: { kind: 'beat', opts: [], extra: [] } }); W.UI.S = S; W.UI.render(); const R0 = S.rel.airi.R; await W.UI.runTurn('heatpass', { choice: 'heat pass' }); await settle(W); ok(W.UI.S.rel.airi.R === R0 && /fuller/.test(W.UI.S.log[0].prose)); }, { script: [{ text: R(SEXP + ' fuller now.\nYou return her reading notes.', [...ACTB, '@MOVE airi R +1 beh=hp "You return her reading notes."']) }] });
 t('J20f an interlude never changes who is present', ({ E }) => { const S = stateWith(E, { rel: { interlude: false } }); S.rel.mio.met = true; fails(E, S, R('◇ INTERLUDE — Airi, night\nShe sets the pen down.\n{mio} "The reading room is empty."', ['@HERE airi,mio']), 'interlude'); ok(S.scene.here.join() === 'airi'); }); /* r2.2.5: Mio is named, so only the interlude rule keeps her out */
 t('J20g one step per stat per scene (D)', ({ E }) => { const S = stateWith(E, { rel: { D: 1 } }); fails(E, S, R('You smile at her. You ask what she wants.', ['@MOVE airi D +1 beh=a "You smile at her"', '@MOVE airi D +1 beh=b "You ask what she wants"'])); ok(S.rel.airi.D === 2, 'D ' + S.rel.airi.D); });
-t('J20h pair bond moves once per scene (arc B)', ({ E }) => { const S = stateWith(E, { here: ['airi', 'mio'], day: 40 }); S.arc = 'B'; Object.assign(S.rel.mio, { met: true }); fails(E, S, R('x', ['@BOND airi|mio +1 "shared the mug"', '@BOND airi|mio +1 "again"'])); ok(S.bond['airi|mio'] === 3, 'bond ' + S.bond['airi|mio']); });
+t('J20h pair bond moves once per scene (arc B)', ({ E }) => { const S = stateWith(E, { here: ['airi', 'mio'], day: 40 }); S.arc = 'B'; Object.assign(S.rel.mio, { met: true }); fails(E, S, R(BOND_PAGE, BOND_TAGS)); ok(S.bond['airi|mio'] === 3, 'bond ' + S.bond['airi|mio']); });
 t('J20i hub options to people not there are removed', ({ E }) => { const S = E.fresh(1); S.clock.day = 8; S.clock.min = 800; Object.assign(S.rel.mio, { met: true }); S.scene.kind = 'hub'; const P = E.parseReply(R('x', [], 'MENU hub\n1. [Romance] Find Mio at the library {go:PL-LIB}\n2. [Slice] Study {go:PL-LIB}\n3. [Slice] Nap')); E.checkHubOptions(S, P); ok(!P.menu.opts.some((o) => /Mio/.test(o.text)), P.menu.opts.map((o) => o.text).join('|')); });
 t('J20j no crowd picture for a child label, even with an adult word in it', ({ E }) => { ok(E.extraFor('Schoolboy student') === null && E.extraFor('Little girl student') === null && E.extraFor('Student') !== null); });
 t('J20k texture cards only when they fit', ({ E }) => { for (const day of [5, 75, 140, 230]) { const S = stateWith(E, { day, place: 'PL-GATE' }); for (let i = 0; i < 40; i++) { E.textureSeed(S); const k = S.textureUsed[S.textureUsed.length - 1]; delete S.flags['tex' + k]; S.textureUsed = S.textureUsed.slice(-1); ok(E.textureOK(S, k), 'day ' + day + ' card ' + k); } } });
@@ -810,8 +818,8 @@ t('J25c Airi and Tamayura follow the reconciliation outcome: unresolved or delay
   ok(!plan(at(null, 2), 'A', 'PL-TAM-CAFE') && !plan(at(null, 4), 'A', 'PL-TAM-CAFE'), 'unresolved: no Tamayura plan'); ok(plan(at(null, 2), 'A', 'PL-JIMBOCHO'), 'other places unaffected'); ok(plan(at(null, 2), 'E', 'PL-TAM-BAR', 'mio') || true, 'Mio plans are not hers');
   ok(!plan(at('delayed', 5), 'A', 'PL-TAM-CAFE'), 'delayed: still avoids'); { const S = at('partial', 5); ok(plan(S, 'A', 'PL-TAM-CAFE') && !plan(at('partial', 5), 'E', 'PL-TAM-CAFE') && !plan(at('partial', 5), 'E', 'PL-TAM-BAR') && !plan(at('partial', 5), 'N', 'PL-TAM-BACK'), 'partial: daytime café only'); }
   ok(plan(at('full', 5), 'E', 'PL-TAM-BAR') && plan(at('full', 5), 'M', 'PL-TAM-CAFE'), 'full: no limit');
-  { const S = at(null, 1); S.scene.event = 'A-14'; fails(E, S, R('The mug stays on the shelf.', ['@QUEST Q-AIRI-1 5 partial'])); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'partial', 'recorded inside A-14'); E.closeScene(S); ok(S.quests['Q-AIRI-1'] === 5, 'the event does not lower it'); }
-  { const S = at(null, 4); S.rel.mio.met = true; S.scene.here = ['airi', 'mio']; /* r2.1.7 (R-03): a later repair has both of them there; r2.2.1: both speaking */ const BOTH = '{airi} "Not yet."\n{mio} "I know."'; fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5'])); ok(S.quests['Q-AIRI-1'] === 4 && !S.flags['qout:Q-AIRI-1'], 'no outcome word: step not taken (RL-20)'); fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5 delayed'])); ok(S.flags['qout:Q-AIRI-1'] === 'delayed', 'delayed'); fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5 full'])); ok(S.flags['qout:Q-AIRI-1'] === 'full', 'later repair upgrades'); fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5 delayed'])); ok(S.flags['qout:Q-AIRI-1'] === 'full', 'never downgraded'); }
+  { const S = at(null, 1); S.scene.event = 'A-14'; S.scene.here = ['airi', 'mio']; S.rel.mio.met = true; fails(E, S, R(WAKE.partial, ['@QUEST Q-AIRI-1 5 partial'])); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'partial', 'recorded inside A-14'); E.closeScene(S); ok(S.quests['Q-AIRI-1'] === 5, 'the event does not lower it'); }
+  { const S = at(null, 4); S.rel.mio.met = true; S.scene.here = ['airi', 'mio']; /* r2.1.7 (R-03): a later repair has both of them there; r2.2.1: both speaking */ const BOTH = '{airi} "Not yet."\n{mio} "I know."'; fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5'])); ok(S.quests['Q-AIRI-1'] === 4 && !S.flags['qout:Q-AIRI-1'], 'no outcome word: step not taken (RL-20)'); fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5 delayed'])); ok(S.flags['qout:Q-AIRI-1'] === 'delayed', 'delayed'); fails(E, S, R(WAKE.full, ['@QUEST Q-AIRI-1 5 full'])); ok(S.flags['qout:Q-AIRI-1'] === 'full', 'later repair upgrades'); fails(E, S, R(BOTH, ['@QUEST Q-AIRI-1 5 delayed'])); ok(S.flags['qout:Q-AIRI-1'] === 'full', 'never downgraded'); }
   { const S = at(null, 2); fails(E, S, R('x', ['@QUEST Q-AIRI-1 5 full'])); ok(S.quests['Q-AIRI-1'] === 2, 'no skipping outside A-14'); } });
 t('J25d ready-made texts fit where she is and what happened: library, Yanaka Sunday, club Wednesday, Mio after a day without him, familiarity with Tamayura and Sumire; no packs while tension is 2 (r2.1.5b)', ({ E, G }) => { const D = DAYS(E); const A = (day, min, o = {}) => { const S = MAPSTATE(E, { min }); S.clock.day = day; S.clock.min = min; S.set.packs = 'on'; Object.assign(S.rel.airi, { met: true, T: 2, D: 1, X: 0 }); Object.assign(S.rel.mio, { met: true, T: 1, D: 1, X: 0, lastSeen: day - 3 }); Object.assign(S, o); return S; };
   ok(ONLY(E, G, A(D.wed, 840), 'airi', 'a-window') && !ONLY(E, G, A(D.sat, 840), 'airi', 'a-window') && !ONLY(E, G, A(D.sun, 840), 'airi', 'a-window'), 'a-window only when she is at the library');
@@ -851,10 +859,10 @@ t('J26b reconciliation rules only permit; they never place Airi at Tamayura, nev
     S.clock.day = 15; for (const m of [600, 900, 1200, 1450]) { S.clock.min = m; ok(!E.whoAt(S, 'PL-TAM-CAFE').some((p) => p.id === 'airi') && !E.whoAt(S, 'PL-TAM-BAR').some((p) => p.id === 'airi'), 'never on the Tamayura pins'); }
     const n = S.plans.length; fails(E, S, R('x', [`@PLAN ${S.clock.day + 1} A airi PL-TAM-CAFE`])); ok(S.plans.length === n, 'a plan still needs her words on the page: ' + out); }
   const S = stateWith(E); S.quests['Q-AIRI-1'] = 5; S.flags['qout:Q-AIRI-1'] = 'full'; ok(E.avoidOK(S, 'airi', 'PL-TAM-BAR', 'E') && E.avoidOK(S, 'mio', 'PL-TAM-BAR', 'N') && E.avoidOK(S, 'airi', 'PL-LIB', 'E'), 'full permits; nothing else changes'); });
-t('J26c the A-14 outcome is read from real writer output: all three outcomes, any case or punctuation, quoted; missing or unknown outcomes are refused (r2.1.5b)', ({ E }) => { const run = (line, step = 1, ev = 'A-14') => { const S = stateWith(E, { place: 'PL-TAM-BACK', here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = step; S.scene.event = ev; fails(E, S, R('The lettered mug sits between them. Nobody explains. Mio pushes it an inch toward Airi; Airi does not take it, and does not leave.', ['@HERE airi,mio', line])); return [S.quests['Q-AIRI-1'], S.flags['qout:Q-AIRI-1'] || null]; };
-  ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 full')) === '[5,"full"]', 'full'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 Partial.')) === '[5,"partial"]', 'Partial.'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 "delayed"')) === '[5,"delayed"]', 'quoted'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 outcome=FULL')) === '[5,"full"]', 'outcome=');
+t('J26c the A-14 outcome is read from real writer output: all three outcomes, any case or punctuation, quoted; missing or unknown outcomes are refused (r2.1.5b)', ({ E }) => { const run = (line, step = 1, ev = 'A-14', prose = WAKE.full) => { const S = stateWith(E, { place: 'PL-TAM-BACK', here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = step; S.scene.event = ev; fails(E, S, R(prose, ['@HERE airi,mio', line])); return [S.quests['Q-AIRI-1'], S.flags['qout:Q-AIRI-1'] || null]; };
+  ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 full')) === '[5,"full"]', 'full'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 Partial.', 1, 'A-14', WAKE.partial)) === '[5,"partial"]', 'Partial.'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 "delayed"', 1, 'A-14', WAKE.delayed)) === '[5,"delayed"]', 'quoted'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 outcome=FULL')) === '[5,"full"]', 'outcome=');
   ok(JSON.stringify(run('@QUEST Q-AIRI-1 5')) === '[1,null]', 'missing: refused'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 maybe')) === '[1,null]', 'unknown: refused'); ok(JSON.stringify(run('@QUEST Q-AIRI-1 5 full', 1, null)) === '[1,null]', 'outside A-14 no skipping');
-  { const S = stateWith(E, { place: 'PL-TAM-BACK', here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = 3; S.scene.event = 'A-14'; fails(E, S, R('x', ['@QUEST Q-AIRI-1 4', '@QUEST Q-AIRI-1 5 partial'])); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'partial', 'step 4 and 5 in one turn'); E.closeScene(S); ok(S.quests['Q-AIRI-1'] === 5, 'close keeps 5'); }
+  { const S = stateWith(E, { place: 'PL-TAM-BACK', here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = 3; S.scene.event = 'A-14'; fails(E, S, R(WAKE.partial, ['@QUEST Q-AIRI-1 4', '@QUEST Q-AIRI-1 5 partial'])); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'partial', 'step 4 and 5 in one turn'); E.closeScene(S); ok(S.quests['Q-AIRI-1'] === 5, 'close keeps 5'); }
   { const S = stateWith(E, { here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = 4; S.scene.event = null; fails(E, S, R('{airi} "Not yet. Give me time."\n{mio} "Then we wait."', ['@QUEST Q-AIRI-1 5 Delayed'])); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'delayed', 'a later scene can record it, both speaking (r2.2.1, R-03)'); } });
 t('J26d a-late and the konbini line no longer assume the weather or hot chai (r2.1.5b)', ({ G }) => { const s = JSON.stringify(G.packs) + JSON.stringify(G.world.acts); ok(!/moon|chai heated/.test(s), 'gone'); });
 /* ---------- r2.1.6 "Hold" (Codex audit 2026-11: reproductions as gate tests; neutral wording only) ---------- */
@@ -978,7 +986,7 @@ t('H7-R03 quest steps need what the page shows, one step per quest per turn; the
   { const S = stateWith(E); fails(E, S, R('Raghav taps the clause: outside work needs MEXT permission. Sumire writes the letter.', ['@QUEST Q-YASH-PERM 1', '@QUEST Q-YASH-PERM 2'])); ok(S.quests['Q-YASH-PERM'] === 1, 'one step per turn'); fails(E, S, R('Sumire hands over the letter.', ['@QUEST Q-YASH-PERM 2'])); ok(S.quests['Q-YASH-PERM'] === 2, 'next turn, shown'); fails(E, S, R('The kettle clicks.', ['@QUEST Q-YASH-PERM 3'])); ok(S.quests['Q-YASH-PERM'] === 2, 'forms not shown'); }
   { const S = stateWith(E); S.quests['Q-YASH-PERM'] = 5; fails(E, S, R('MEXT answers.', ['@QUEST Q-YASH-PERM 6'])); ok(S.quests['Q-YASH-PERM'] === 5 && !S.flags.permResult, 'the answer never comes from the writer'); }
   { const S = stateWith(E); S.quests['Q-AIRI-1'] = 4; fails(E, S, R('{airi} "Fine."', ['@QUEST Q-AIRI-1 5 full'])); ok(S.quests['Q-AIRI-1'] === 4 && !S.flags['qout:Q-AIRI-1'], 'outside A-14 with Airi alone: refused'); }
-  { const S = stateWith(E, { place: 'PL-TAM-BACK', here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = 3; S.scene.event = 'A-14'; fails(E, S, R('x', ['@QUEST Q-AIRI-1 4', '@QUEST Q-AIRI-1 5 partial'])); ok(S.flags['qout:Q-AIRI-1'] === 'partial', 'in A-14 the event step line costs nothing'); } });
+  { const S = stateWith(E, { place: 'PL-TAM-BACK', here: ['airi', 'mio'] }); S.rel.mio.met = true; S.quests['Q-AIRI-1'] = 3; S.scene.event = 'A-14'; fails(E, S, R(WAKE.partial, ['@QUEST Q-AIRI-1 4', '@QUEST Q-AIRI-1 5 partial'])); ok(S.flags['qout:Q-AIRI-1'] === 'partial', 'in A-14 the event step line costs nothing'); } });
 t('H7-R04 a plan needs her own words this turn, and her here or texting (R-04)', ({ E }) => { const P = (S, prose, extra = []) => { const n = S.plans.length; fails(E, S, R(prose, [...extra, '@PLAN 15 A airi PL-LIB "Tea at the library? Yes."'])); return S.plans.length > n; };
   ok(!P(stateWith(E), 'The kettle clicks.'), 'kettle: no plan'); ok(P(stateWith(E), '{airi} "Tea at the library? Yes."'), 'her words: plan');
   { const S = stateWith(E, { id: 'mio', here: ['mio'] }); S.rel.airi.met = true; ok(!P(S, '{airi} "Tea at the library? Yes."'), 'absent and not texting: no plan'); }
@@ -1090,11 +1098,11 @@ t('H8-UI1 People: words by default, bars and a separate intimacy row only with N
 t('H8-J1 Journal: confirmed plans, then kept, missed and called-off ones; a plan is confirmed when it lands (acceptance 4)', async (W) => { await W.IO.init(); const E = W.E; const S = stateWith(E); W.UI.S = S; W.UI.render();
   const r = ap8(E, S, '{airi} "Tea at the library? Yes."', ['@PLAN 15 A airi PL-LIB "Tea at the library? Yes."']); ok(r.ok && r.planned.length === 1, 'planned reported');
   S.clock.day = 16; S.clock.min = 600; const out = { notes: [] }; E.tick(S, out); ok(S.planLog.length === 1 && S.planLog[0].outcome === 'missed' && !S.plans.length, 'missed logged ' + JSON.stringify(S.planLog));
-  ap8(E, S, '{airi} "Dinner on Friday? Yes."', ['@PLAN 18 E airi PL-LIB "Dinner on Friday? Yes."']); ok(S.plans.length === 1, 'second plan'); const t0 = S.rel.airi.T; ap8(E, S, '{yash} "I have to cancel Friday, sorry."', ['@UNPLAN airi "I have to cancel Friday"']); ok(!S.plans.length && S.planLog.slice(-1)[0].outcome === 'called off' && S.rel.airi.T === t0, 'called off with notice, no cost'); S.clock.day = 19; E.tick(S, { notes: [] }); ok(S.rel.airi.T === t0, 'and no broken-plan cost later');
-  ap8(E, S, '{airi} "Lunch tomorrow? Yes."', ['@PLAN 20 A airi PL-LIB "Lunch tomorrow? Yes."']); ap8(E, S, 'The kettle clicks.', ['@UNPLAN airi "I have to cancel"']); ok(S.plans.length === 1, 'no words, no cancelling');
-  W.UI.journalSheet(); const t = W.w.document.querySelector('.sheet').textContent; ok(/Plans/.test(t) && /Lunch tomorrow/.test(t) && /confirmed/.test(t) && /missed/.test(t) && /called off/.test(t), 'journal ' + t.slice(0, 300)); });
+  ap8(E, S, '{airi} "Dinner at the library on Friday? Yes."', ['@PLAN 17 E airi PL-LIB "Dinner at the library on Friday? Yes."']); ok(S.plans.length === 1, 'second plan'); const t0 = S.rel.airi.T; ap8(E, S, '{yash} "I have to cancel Friday, sorry."', ['@UNPLAN airi "I have to cancel Friday"']); ok(!S.plans.length && S.planLog.slice(-1)[0].outcome === 'called off' && S.rel.airi.T === t0, 'called off with notice, no cost'); S.clock.day = 19; E.tick(S, { notes: [] }); ok(S.rel.airi.T === t0, 'and no broken-plan cost later');
+  ap8(E, S, '{airi} "Lunch at the library tomorrow? Yes."', ['@PLAN 20 A airi PL-LIB "Lunch at the library tomorrow? Yes."']); ap8(E, S, 'The kettle clicks.', ['@UNPLAN airi "I have to cancel"']); ok(S.plans.length === 1, 'no words, no cancelling');
+  W.UI.journalSheet(); const t = W.w.document.querySelector('.sheet').textContent; ok(/Plans/.test(t) && /Lunch at the library tomorrow/.test(t) && /confirmed/.test(t) && /missed/.test(t) && /called off/.test(t), 'journal ' + t.slice(0, 300)); });
 t('H8-S1 save/load keeps it all; Undo and rewind take it back; older saves learn from their romantic memories once with no penalty (acceptance 6, 7)', ({ E }) => { const S = KS(E); S.ledger.push({ d: 9, scene: 1, who: ['mio'], fam: 'kiss', act: 'kiss', place: 'PL-TAM-CAFE' }); const snap = E.snapshot(S);
-  ap8(E, S, '{mio} "I know about you and Airi."\n{mio} "I water the shiso first thing now."\n{mio} "Saturday breakfast? Yes."', ['@LEARNS mio airi found "I know about you and Airi"', '@GROW mio habit "I water the shiso first thing now"', '@PLAN 16 M mio PL-TAM-CAFE "Saturday breakfast? Yes."']);
+  ap8(E, S, '{mio} "I know about you and Airi."\n{mio} "I water the shiso first thing now."\n{mio} "Saturday breakfast at Tamayura cafe, then."', ['@LEARNS mio airi found "I know about you and Airi"', '@GROW mio habit "I water the shiso first thing now"', '@PLAN 18 M mio PL-TAM-CAFE "Saturday breakfast at Tamayura cafe, then."']);
   ok(E.awareOf(S, 'rom:airi', 'mio') === 'knows' && S.growth.mio.length === 1 && S.plans.length === 1 && S.rel.mio.X === 1, 'applied');
   const L = E.load(JSON.parse(JSON.stringify(S))); ok(E.awareOf(L, 'rom:airi', 'mio') === 'knows' && L.growth.mio[0].text.includes('shiso') && L.plans.length === 1 && L.rel.mio.X === 1, 'save/load');
   E.restore(S, snap); ok(!E.awareOf(S, 'rom:airi', 'mio') && !(S.growth.mio || []).length && !S.plans.length && S.rel.mio.X === 0 && S.rel.mio.T === 3, 'undo reverses all of it');
@@ -1169,7 +1177,15 @@ t('H9-R02 net +2 per woman per scene counts points: a Turning Beat +2 leaves no 
   { const S = K9(E); S.arc = 'B'; S.rel.mio.T = 1; ap8(E, S, '{mio} "I am staying. You helped."', ['@TB mio T +2 "I am staying"', '@MOVE mio R +1 beh=honest "You helped"']); ok(S.rel.mio.T === 3 && S.rel.mio.R === 2, 'T+2, R unchanged ' + S.rel.mio.T + S.rel.mio.R); }
   { const S = K9(E); S.arc = 'B'; S.rel.mio.T = 1; ap8(E, S, '{mio} "You helped."', ['@MOVE mio R +1 beh=honest "You helped"']); ap8(E, S, '{mio} "I am staying."', ['@TB mio T +2 "I am staying"']); ok(S.rel.mio.R === 3 && S.rel.mio.T === 2, 'R+1 then the Turning Beat fills only the room left ' + S.rel.mio.T + S.rel.mio.R); } });
 t('H9-R03 a quest outcome outside its event needs both women speaking on the page (R-03)', ({ E }) => { const S = K9(E, ['airi', 'mio']); S.quests['Q-AIRI-1'] = 4; ap8(E, S, 'The kettle clicks.', ['@QUEST Q-AIRI-1 5 full']); ok(S.quests['Q-AIRI-1'] === 4 && !S.flags['qout:Q-AIRI-1'], 'kettle only: nothing');
-  ap8(E, S, '{airi} "I missed this."\n{mio} "So did I."', ['@QUEST Q-AIRI-1 5 full']); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'full', 'both speaking: recorded'); });
+  ap8(E, S, 'Airi and Mio agree to start over.', ['@QUEST Q-AIRI-1 5 full']);
+  ok(S.quests['Q-AIRI-1'] === 4, 'narration alone does not establish her repair');
+  { const apart = K9(E, ['mio']); apart.rel.airi.met = true; apart.quests['Q-AIRI-1'] = 4;
+    ap8(E, apart, WAKE.full, ['@QUEST Q-AIRI-1 5 full']);
+    ok(apart.quests['Q-AIRI-1'] === 4, 'the other woman is offstage'); }
+  { const early = K9(E, ['airi', 'mio']); early.quests['Q-AIRI-1'] = 2;
+    ap8(E, early, WAKE.full, ['@QUEST Q-AIRI-1 5 full']);
+    ok(early.quests['Q-AIRI-1'] === 2, 'shown repair outside the Wake still cannot skip quest order'); }
+  ap8(E, S, WAKE.full, ['@QUEST Q-AIRI-1 5 full']); ok(S.quests['Q-AIRI-1'] === 5 && S.flags['qout:Q-AIRI-1'] === 'full', 'both speaking: recorded'); });
 t('H9-R04 a plan needs her words agreeing, not any line of hers (R-04)', ({ E }) => { const S = stateWith(E); ap8(E, S, '{airi} "Could we meet at the library tomorrow?"', ['@PLAN 15 A airi PL-LIB "Could we meet at the library tomorrow?"']); ok(!S.plans.length, 'an offer alone is not agreement'); ap8(E, S, '{airi} "The kettle clicks."', ['@PLAN 15 A airi PL-LIB "The kettle clicks"']); ok(!S.plans.length, 'no agreement: no plan'); ap8(E, S, '{airi} "Library on Wednesday? Sure."', ['@PLAN 15 A airi PL-LIB "Library on Wednesday? Sure."']); ok(S.plans.length === 1, 'agreement: plan'); });
 t('H9-RG2 only knowing, or a memory about the two of them, lets her state it; a suspicion allows a guess (RG-2)', ({ E }) => {
   { const S = K9(E); S.mem.push({ id: 'm1', d: 12, scene: 4, text: 'Airi lent Mio a book about dating.', who: ['yash', 'mio'], thread: null }); const r = ap8(E, S, '{mio} "You are dating Airi."'); ok(!r.ok && r.fails.some((f) => /RL-21/.test(f)), 'a dating book is not about them'); }
@@ -1191,7 +1207,7 @@ t('H10-2 owner ruling: a date on the record can be known before any kiss, and no
     ok(ap8(E, S, '{mio} "You are dating Airi."').ok, 'she may say so'); const k = ap8(E, S, '{mio} "You kissed Airi."'); ok(!k.ok && k.fails.some((f) => /RL-21/.test(f)), 'not a kiss she never heard of ' + JSON.stringify(k.fails)); ok(ap8(E, S, '{mio} "Did you kiss Airi?"').ok, 'a question is fine'); }
   { const S = KS(E); S.ledger = []; S.mem.push({ id: 'd1', d: 12, scene: 3, text: 'Yash took Airi on a date to Yanaka.', who: ['yash', 'airi'], thread: null }); const r = ap8(E, S, '{yash} "Mio, I went on a date with Airi."', ['@LEARNS mio airi told "I went on a date with Airi"']); ok(r.ok && E.awareOf(S, 'rom:airi', 'mio') === 'knows', 'told of a date ' + JSON.stringify(r.dropped));
     S.scene.n++; S.ledger.push({ d: 14, scene: 9, who: ['airi'], fam: 'kiss', act: 'kiss', place: 'PL-LIB' }); ok(!ap8(E, S, '{mio} "You kissed Airi."').ok, 'a later kiss she was not told of stays unknown to her'); }
-  { const S = KS(E); S.ledger = []; S.mem.push({ id: 'd1', d: 12, scene: 3, text: 'What is the date of the exam?', who: ['yash', 'airi'], thread: null }); ok(!E.datedOnRecord(S, 'airi'), 'a calendar date is not a date'); } });
+  { const S = KS(E); S.ledger = []; S.mem.push({ id: 'd1', d: 12, scene: 3, text: 'The date of the exam was moved.', who: ['yash', 'airi'], thread: null }); ok(!E.datedOnRecord(S, 'airi'), 'a calendar date is not a date'); } });
 t('H10-3 owner ruling: "Chai-boy" is Mio\'s; others use it only once they have heard it from her (CH-03)', ({ E }) => {
   const S = stateWith(E, { id: 'mio', here: ['koji'], place: 'PL-TAM-CAFE' }); S.rel.mio.met = true; const r0 = ap8(E, S, '{koji} "Morning, Chai-boy!"'); ok(!r0.ok && r0.fails.some((f) => /CH-03/.test(f)), 'Koji has not heard it');
   S.scene.here = ['mio', 'koji']; ok(ap8(E, S, '{mio} "Two minutes late, Chai-boy."').ok, 'Mio coined it'); ok((S.knows['nick:chai-boy'] || []).includes('koji'), 'Koji heard it');
@@ -1728,7 +1744,7 @@ t('H28-A6 Days 1–3 through the real screen: reload, Undo, Stop, slot switch, f
 /* r2.3.4 (M1 A7): a later day with memories and plans: a plan made and another called off, a payment, a refused payment, a quest step, travel
    with a fare, through Undo, a reload, a Stop and a failed cloud write; the Journal, the status line and the state agree; the cloud ends whole; it replays. */
 const A7 = (p, l = [], m = 'MENU beat\n1. [Heart] Stay\n2. [Wit] Joke') => `${p}\n===\n${['@HEAT 0', ...l].join('\n')}\n===\n${m}`;
-const A7R1 = A7('{airi} "Tomorrow evening at the library, then." You buy two coffees and read her the MEXT rule about outside work.', ['@CLOCK 15:20', '@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."', '@SPEND 400', '@QUEST Q-YASH-PERM 1']);
+const A7R1 = A7('{airi} "Tomorrow evening at the library, then." You buy two coffees and read her the MEXT rule about permission for outside work.', ['@CLOCK 15:20', '@PLAN 15 E airi PL-LIB "Tomorrow evening at the library, then."', '@SPEND 400', '@QUEST Q-YASH-PERM 1']);
 t('H29-A7 a later day: a plan made and one called off, payments (one refused, said), a quest step and a paid journey, through Undo, a reload, a Stop and a failed cloud write; screen, state and cloud agree; it replays', async (W) => {
   const db = fakeDB(); const A = await makeWin(W.html, { db, ls: { 'hi:rec:on': '1' }, script: [{ text: A7R1 }, { text: A7R1 }, { text: A7('{airi} "Sorry, I have to cancel tonight\'s study."', ['@CLOCK 15:40', '@UNPLAN airi "Sorry, I have to cancel tonight\'s study."']) }, { text: A7('You offer to pay for everyone\'s dinner for a month.', ['@CLOCK 15:50', '@SPEND 99999']), hold: 'late', ignoreAbort: true }, { text: A7('You offer to pay for everyone\'s dinner for a month.', ['@CLOCK 15:50', '@SPEND 99999']) }, { text: A7('She waves and heads off.', ['@CLOCK 16:00', '@END scene'], 'MENU open') }] });
   const { UI, IO, E } = A; const d = A.w.document; const quiet = async () => { await sleep(10); const end = Date.now() + 6000; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('a turn hung'); await sleep(5); } await sleep(40); };
@@ -2624,7 +2640,33 @@ t('H50-8 an ordinary group discussion neither closes a lane nor shares a private
   ok(fails(E, S, R('{yash} "Airi and I kissed at the gate."\n' + claim)).ok, 'on-page disclosure makes the reply possible');
 });
 
+const integrity = require('./campaign-review/repair.cjs');
+for (const [id, run] of Object.entries(integrity)) {
+  t('H51-' + id + ' campaign integrity', async (W) => {
+    // Use the gate's current page (including a mutant under test). Keep the async
+    // map and save cases in the device-only mode used by the original evidence.
+    const { withGame } = require('./campaign-review/harness.cjs');
+    const page = W.html.replace("const APPV='r2.3.20';", "const APPV='r2.3.20';const PREVIEW=true;");
+    try { await withGame(page, run); }
+    catch (error) { if (error.code === 'ERR_ASSERTION') ok(false, error.message); else throw error; }
+  });
+}
+
 const MUT = [
+  ["M901 eligible event hidden from map","event.mapHook && (day !== S.clock.day","false && (day !== S.clock.day","H51-routeCases"],
+  ["M902 Sleep skips the finale","if (handoff) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","if (false) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","H51-routeCases"],
+  ["M903 the selected finale decision is replaced","S.flags.a24 = opt.decision;","S.flags.a24 = 'police';","H51-routeCases"],
+  ["M904 the finale may end before a choice","if (!S.flags.a24) end = null;","void 0;","H51-routeCases"],
+  ["M905 an authored quest triggers on any close","ev.quest && sc.moved.eventQuest &&","ev.quest &&","H51-storyCases"],
+  ["M906 denied achievements count","{ actors, match, verb, completed: true }","{ actors, match, verb, completed: false }","H51-storyCases"],
+  ["M907 a diary tag is enough","if (q && claimEvidence(proposal, q, { narration: true }) &&\n        (mode === 'montage' || end === 'day') &&","if (q &&","H51-storyCases"],
+  ["M908 invented or unrelated pair evidence applies","!claimEvidence(proposal, q, { audience: [x, y], actors: inRoom, completed: true,\n            match: repair ? G.pairRepair : null })","false","H51-storyCases"],
+  ["M909 phone ignores the current memory query","m.who.includes(id)), 10, 3, query).map","m.who.includes(id)), 10, 3).map","H51-memoryCases"],
+  ["M910 kept dates are evicted","function rememberDate(S, plan) {","function rememberDate(S, plan) { return;","H51-memoryCases"],
+  ["M911 agreement can change venue","if (where.length && (where.length !== 1 || !where.includes(place)))","if (false)","H51-planCases"],
+  ["M912 a denial closes a promise","audience: earlier.who, completed: true, match: settled","audience: earlier.who, completed: false, match: settled","H51-memoryCases"],
+  ["M913 page uses the end clock","page.min = e.tm?.findLast(([line]) => line <= page.li)?.[1] ?? e.min;","page.min = e.min;","H51-visualCase"],
+  ["M914 interlude writes knowledge into other lives","const audience = pov ? [pov] : mode","const audience = pov ? [pov, 'yash'] : mode","H51-storyCases"],
   ["M844 a quiet Lab opt-out closes the group regardless of its subject", "group && G.lex.groupOut.test(p)", "G.lex.groupOut.test(p)", "H50-8"],
   ["M845 sharing the room gives her private relationship knowledge", "for (const w of G.romance.filter((id) => S.rel[id]?.met))", "for (const w of G.romance.filter((id) => S.rel[id]?.met && !S.scene.here.includes(id)))", "H50-8"],
   ["M841 an unsupported departure removes a person", "if (next.includes(id) || leftRoom || shownDeparture(proposal.page, id)) return false;", "return false;", "H50-6"],
@@ -2639,8 +2681,8 @@ const MUT = [
   ["M834 approving a scene reverts unrelated phone read marks", "Object.assign(S, patchOf(snapView(S), change));", "Object.assign(S, snapshot(staged.draft));", "H49-10"],
   ["M832 a typed advance is treated as an ordinary turn", "const text = String(action.typed || '').trim();", "const text = '';", "H49-8"],
   ["M829 mentioning an item establishes ownership", "return transfer.test(quote.slice(subject?.[0].length || 0).trim());", "return true;", "H49-2"],
-  ["M830 an unrelated affirmation establishes a plan", "if (!rendezvous && !(offer && (venue || time))) return 'the quoted exchange does not make a plan';", "", "H49-7"],
-  ["M831 the plan can change tomorrow into another date", "if (/\\btomorrow\\b/.test(when) && day !== date + 1 || /\\b(?:today|tonight)\\b/.test(when) && day !== date)", "if (false)", "H49-7"],
+  ["M830 an unrelated affirmation establishes a plan","  if (!meeting) return { why: 'the quoted exchange does not make a plan' };","","H49"],
+  ["M831 the plan can change tomorrow into another date","if (date != null && date !== day)","if (false)","H51-planCases"],
   ["M820 an unrelated independent correction closes the lane", "if (!independent || optFams(context).length", "if (true || optFams(context).length", "H49-1"],
   ["M821 a refusal introduced by a comma always loses its no", "return 'no. ' + rest;\n      return rest;", "return rest;\n      return rest;", "H49-1"],
   ["M822 a yes affirming unrelated information proves the act", "if (standalone) {", "if (false) {", "H49-1"],
@@ -2680,7 +2722,7 @@ const MUT = [
   ["M783 building a prompt uses the texture before a turn is accepted", "if (texture) sec.push('Texture seed", "if (texture) useTexture(S, texture); if (texture) sec.push('Texture seed", "H46-9"],
   ["M784 building the phone prompt clears the leverage note", "goes cold, or stops replying. Nothing romantic follows.'); }", "goes cold, or stops replying. Nothing romantic follows.'); th.lev = false; }", "H46-9"],
   ["M785 an accepted reply leaves the leverage note", "if (th.lev) th.lev = false; /* r2.3.20", "/* r2.3.20", "H46-9"],
-  ["M786 who=yash is shared with everyone here", "who.filter((x) => x !== 'yash').length || a.some((x) => /^who=/.test(x)) ? []", "who.filter((x) => x !== 'yash').length ? []", "H46-9"],
+  ["M786 who=yash is shared with everyone here","own ? own.slice(4).split(',') : (pov ? [pov] : [...pres])","own && own !== 'who=yash' ? own.slice(4).split(',') : (pov ? [pov] : [...pres])","H46-9"],
   ["M787 rapport for someone absent", "if (mode !== 'interlude' && ![...present(S), ...contactNow].some(near)) { dropped.push('RAP absent", "if (false) { dropped.push('RAP absent", "H46-9"],
   ["M788 no recap of the scene", "let Yash go to it.` : ''}${soFar(S)}`);", "let Yash go to it.` : ''}`);", "H46-6"],
   ["M789 the writer is not told why her yes was set aside", "a new thing needs her yes again (${w} ${a.fam})${willDrop[w] ?", "a new thing needs her yes again (${w} ${a.fam})${false ?", "H46-1"],
@@ -2932,9 +2974,8 @@ const MUT = [
   ["M453 he never learns where she lives", "S.knows[k] = [...new Set([...(S.knows[k] || []), 'yash', o])]; }", "}", "H14-H1"],
   ["M454 meeting her gives her number", "if (rule.T == null && !rule.quest) return false;", "", "H14-N1"],
   ["M455 an unfinished ask counts as a swap", "if (/\\b(no|not|never|later|maybe|almost|nearly|forgot|will|shall|", "if (false && /\\b(no|not|never|later|maybe|almost|nearly|forgot|will|shall|", "H16-P1"],
-  ["M456 a tag alone gives her number", 'if (/^(thread|nick|num|home):/.test(key))', 'if (/^(thread|nick):/.test(key))', 'H14-N1'],
   ["M457 an evening scene ends the day", "if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true;", "if (S.scene.kind === 'scene' && (sl === 'N' || sl === 'E')) S.scene.lastOfDay = true;", "H14-D1"],
-  ["M458 an early END day ends the day", "end = 'scene'; dropped.push('END day before night');", "dropped.push('END day before night');", "H14-D1"],
+  ["M458 an early END day ends the day","end = 'scene';\n    dropped.push('END day before night');","dropped.push('END day before night');","H14-D1"],
   ["M459 events open at dawn", "S.clock.min = ev.at; S.scene.startMin = ev.at;", "", "H14-E1"],
   ["M460 the writer is not told today so far", "if (kind === 'scene' || kind === 'hub') { const cs = continuitySection(S, kind, action); if (cs) sec.push(S.lab ?", "if (false) { const cs = continuitySection(S, kind, action); if (cs) sec.push(S.lab ?", "H14-C1"],
   ["M461 rain all day long", "return rr(S, 'wxh|' + day + '|' + b) < 0.55; }", "return true; }", "H14-W1"],
@@ -3030,7 +3071,7 @@ const MUT = [
   ["M396 a lie marks hidden knowledge seen", "lied: S.clock.day, seen: cur ? !!cur.seen : true }", "lied: S.clock.day, seen: true }", "H9-N05"],
   ["M397 hide after the finding-out", "out.sort((p, q) => rank(p) - rank(q));", "void 0;", "H9-N05"],
   ["M398 the first plan is called off", "const p = planFor(S, who, q);", "const p = S.plans.find((x) => x.who === who);", "H9-N06"],
-  ["M399 any line calls a plan off", "if (!CANCEL.test(text || '')) return null;", "void 0;", "H9-N06"],
+  ["M399 any line calls a plan off","if (!CANCEL.test(raw) ||","if (false ||","H9-N06"],
   ["M400 a text calls off the first plan", "const p = planFor(S, id, q); const said", "const p = S.plans.find((x) => x.who === id); const said", "H9-N06"],
   ["M401 raw timetable keys shown", ".filter(([k, v]) => k !== 'seg' && v", ".filter(([k, v]) => true || v", "H9-N07"],
   ["M402 met date from lastSeen", "const firstMet = E.firstMet(S, id);", "const firstMet = r.lastSeen;", "H9-N08"],
@@ -3043,7 +3084,7 @@ const MUT = [
   ["M409 focus not returned", "if (back && back.isConnected && back.focus) back.focus(", "if (false) back.focus(", "H9-N11"],
   ["M410 stats counted, not points", ".reduce((n, k) => n + sc.moved[id][k], 0); if (net >= 2) { dropped.push('RL-04')", ".length; if (net >= 2) { dropped.push('RL-04')", "H9-R02"],
   ["M411 a Turning Beat ignores the scene's net", "inc = Math.max(0, Math.min(inc, 2 - net0 - Math.max(0, prior)));", "void 0;", "H9-R02"],
-  ["M412 a quest outcome without anyone speaking", "sc.here.includes(w) && L.some((x) => x.kind === 'speech' && x.who === w)", "sc.here.includes(w)", "H9-R03"],
+  ["M412 a quest outcome without anyone speaking","S.scene.here.includes(id) &&\n      proposal.page.some((line) => line.kind === 'speech' && line.who === id && line.words)","S.scene.here.includes(id)","H9-R03"],
   ["M413 a plan from any line of hers", "if (!planAgreed(q)) { { dropped.push('PLAN needs her agreeing'); planMiss(who, 'PLAN needs her agreeing'); continue; } }", "void 0;", "H9-R04"],
   ["M414 a suspicion states it", "if (awareOf(S, 'rom:' + w, speaker) === 'knows' && !(mile", "if (awareOf(S, 'rom:' + w, speaker) && !(mile", "H9-RG2"],
   ["M415 a memory naming her and a romance word", "return personRe(w).test(m.text) && /\\byash\\b/i.test(m.text) && romWords(m.text); }", "return personRe(w).test(m.text) && romWords(m.text); }", "H9-RG2"],
@@ -3066,8 +3107,8 @@ const MUT = [
   ['M372 a shown romantic chat tells nothing', "if (romExists(S, tid) && th.m.some(", "if (false && th.m.some(", 'H8-K3'],
   ['M373 nobody sees what happens in front of them', "for (const w of ws) for (const x of sc.here) if (x !== 'yash' && !ws.includes(x)) {", "for (const w of []) for (const x of sc.here) if (x !== 'yash' && !ws.includes(x)) {", 'H8-K6'],
   ['M374 levels shown without Numbers', "const row = (k) => S.set.numbers ?", "const row = (k) => true ?", 'H8-UI1'],
-  ['M375 missed plans not logged', "if (!kept) logPlan(S, p, p.notice ? 'called off' : 'missed');", "void 0;", 'H8-J1'],
-  ['M376 calling off without words', "if (!norm(q) || !said.includes(norm(q).slice(0, 40))) { dropped.push('UNPLAN needs", "if (false) { dropped.push('UNPLAN needs", 'H8-J1'],
+  ["M375 missed plans not logged","logPlan(S, plan, plan.notice ? 'called off' : 'missed');","void 0;","H8-J1"],
+  ["M376 calling off without words","if (!holder(said, q)) { dropped.push('UNPLAN needs","if (false) { dropped.push('UNPLAN needs","H8-J1"],
   ['M377 a finding-out costs someone with no cause', "return romFact(S, w) || !!(e && e.lied) || ", "return true || romFact(S, w) || !!(e && e.lied) || ", 'H8-K1'],
   ['M378 old undo points without defaults', "Object.assign(S, merge(fresh(snap.slot, keep.set), clone(snap)), keep);", "Object.assign(S, clone(snap), keep);", 'H8-S2'],
   ['M379 old saves seeded from any mention', "for (const m of S.mem) if (romMem(m, w)) for", "for (const m of S.mem) if (personRe(w).test(m.text)) for", 'H8-S1'],
@@ -3091,14 +3132,14 @@ const MUT = [
   ['M334 Turning Beat stacks on a +1', "const prior = typeof sc.moved[id][st] === 'number' ? sc.moved[id][st] : 0;", "const prior = 0;", 'H7-R01'],
   ['M335 Turning Beat ignores the daily cap', "inc = Math.max(0, Math.min(inc, room));", "inc = Math.max(0, inc);", 'H7-R01'],
   ['M336 repeat window misses distance 3', "sc.n - e.scene <= 3)) { dropped.push('RL-05')", "sc.n - e.scene < 3)) { dropped.push('RL-05')", 'H7-R12'],
-  ['M337 several quest steps in one turn', "if (questDone.has(id)) { { dropped.push('QUEST one step per turn'); questMiss(id, n, 'QUEST one step per turn'); } continue; }", 'void 0;', 'H7-R03'],
-  ['M338 quest step not shown', "if (need && !questNeedOK(need, P.prose))", "if (need && false)", 'H7-R03'],
-  ['M339 A-14 outcome anywhere', "if (!inEv && !(qo.with || []).every((w) => sc.here.includes(w) && L.some((x) => x.kind === 'speech' && x.who === w)))", "if (false)", 'H7-R03'],
+  ["M337 several quest steps in one turn","if (questDone.has(id)) { refuse('one step per turn'); continue; }","void 0;","H7-R03"],
+  ["M338 quest step not shown","if (!questNeedOK(S, id, step, q, proposal, false))","if (false)","H7-R03"],
+  ["M339 A-14 outcome anywhere", "(inEvent && current < step)", "(current < step)", "H9-R03"],
   ['M340 plan without her words', "if (!norm(q) || !said.includes(norm(q))) { { dropped.push('PLAN needs her own words')", "if (!norm(q)) { { dropped.push('PLAN needs her own words')", 'H7-R04 '],
   ['M341 plan with someone absent', "if (!sc.here.includes(who) && !contactNow.has(who)) { { dropped.push('PLAN", "if (false) { { dropped.push('PLAN", 'H7-R04 '],
   ['M342 text plan without her words', "if (!norm(q) || !norm(P.bubbles.filter((b) => !b.who).map((b) => b.t).join(' | ')).includes(norm(q))) {", "if (!norm(q)) {", 'H7-R04b'],
   ['M343 text plan at an avoided place', "if (!avoidOK(S, id, where, slot)) { miss(", 'if (false) { miss(', 'H7-R04b'],
-  ['M344 plan kept anywhere', "sc.here.includes(p.who) && placeMatch(p.where, sc.place) &&", "sc.here.includes(p.who) && true &&", 'H7-R11'],
+  ["M344 plan kept anywhere","(G.places[plan.where] && sc.place !== plan.where)) return false;","false) return false;","H51-planCases"],
   ['M345 work anywhere', "if (!/^PL-TAM-(CAFE|BAR)$/.test(code || '') || !placeOpen(code, S.clock.day, S.clock.min)) return { ok: false, why: 'only at Tamayura while open' };", 'void 0;', 'H7-R05'],
   ['M346 two shifts a day', "if ((S.today.acts || {}).work) return { ok: false, why: 'once a day' };", 'void 0;', 'H7-R05'],
   ['M347 map bedtime skips Late', "if (nx === 'sleep') nightClose(S);", "if (nx === 'sleep') void 0;", 'H7-R06'],
@@ -3108,7 +3149,7 @@ const MUT = [
   ['M351 Turning Beat for an absent woman', "if (!present(S).has(id) && !contactNow.has(id)) { dropped.push('TB absent'); continue; }", 'void 0;', 'H7-R09'],
   ['M352 two full scenes in a slot', "if (sc.kind === 'scene' && (sc.forks > 1 || sc.held)) S.today.slotFull", "if (false) S.today.slotFull", 'H7-R10'],
   ['M353 second scene not short', "S.scene.forks >= (S.scene.short ? 1 : 3)", "S.scene.forks >= 3", 'H7-R10'],
-  ['M354 refused shows teach memories', "const reach = contactNow;", "const reach = new Set(P.lines.filter((x) => ['MSG', 'SENT', 'SHOW'].includes(x.tag)).map((x) => plain(x.args)[0]));", 'H7-RG1'],
+  ["M354 refused shows teach memories","mode === 'montage' ? ['yash'] : [...pres, ...contactNow]","mode === 'montage' ? ['yash'] : [...pres, ...P.lines.filter((x) => ['MSG','SENT','SHOW'].includes(x.tag)).map((x) => plain(x.args)[0])]","H7-RG1"],
   ['M355 several stance stages in one turn', "if (stanceDone.has(id)) { dropped.push('STANCE one stage per turn'); continue; }", 'void 0;', 'H7-RG8'],
   ['M356 stance without her shown words', "if (!quoteShown(S, L, id, quoteOf(l.args))) { dropped.push('STANCE needs her own words or action'); continue; }", 'void 0;', 'H7-RG8'],
   ['M357 S3 without the other woman', "if (!other) { dropped.push('STANCE S3 needs", "if (false) { dropped.push('STANCE S3 needs", 'H7-RG8'],
@@ -3152,7 +3193,7 @@ const MUT = [
   ["M262 no tick on the map", "if (slotOf(S.clock.min) !== before) tick(S, out);", "void 0;", "J23e"],
   ["M263 shifts before any work", "if (a.need === 'work' && !(S.flags.tamWorked || S.yash.cashShifts > 0)) continue;", "", "J23d"],
   ["M264 no written opening", "function mapMode(S) { return !!S.today.hubWritten && mapNext(S) === 'map'; }", "function mapMode(S) { return mapNext(S) === 'map'; }", "J23e"],
-  ["M265 fixed events wait for the map", "return 'sleep'; if (forcedEvent(S)) return 'forced';", "return 'sleep';", "J23e"],
+  ["M265 fixed events wait for the map","if (forcedEvent(S) || (S.clock.min >= 1590 && requiredHandoff(S))) return 'forced';","","J23e"],
   ["M266 a home pinned", "if (G.places[c].household || ['PL-HARUKA-HOME', 'PL-AKARI-HOME'].includes(c)) errs.push(", "if (false) errs.push(", "J23g"],
   ["M267 packs ignore her heat cap", "(e.cap || 0) <= cap &&", "true &&", "J24b"],
   ["M268 packs ignore trust and desire", "(e.T || 0) <= r.T && (e.D || 0) <= r.D &&", "true &&", "J24b"],
@@ -3172,8 +3213,8 @@ const MUT = [
   ["M282 Airi plans at Tamayura before the repair", "if (!avoidOK(S, a[2] || '', a[3] || '', a[1] || 'E')) { { dropped.push('PLAN avoided place'); planMiss(who, 'PLAN avoided place'); continue; } }", "void 0;", "J25c"],
   ["M283 a partial repair opens the bar", "return rule.places.includes(where) && rule.slots.includes(slot); }", "return true; }", "J25c"],
   ["M284 a delayed repair counts as resolved", "if (!rule || rule === 'none') return false;", "if (!rule) return false; if (rule === 'none') return true;", "J25c"], /* r2.1.6 (QA-1): was caught only by a TypeError */
-  ["M285 an outcome can be lowered", "(cur === n && qo.words.indexOf(o) > qo.words.indexOf(prev))", "(cur === n)", "J25c"],
-  ["M286 outcome word optional", "if (!qo.words.includes(o)) { { dropped.push('QUEST outcome'); questMiss(id, n, 'QUEST outcome'); } continue; }", "void 0;", "J25c"],
+  ["M285 an outcome can be lowered","(current === step && qo.words.indexOf(value) > qo.words.indexOf(prior))","(current === step)","J25c"],
+  ["M286 outcome word optional","if (!qo.words.includes(value)) { refuse('outcome'); continue; }","if (!qo.words.includes(value)) { S.quests[id] = step; continue; }","J25c"],
   ["M287 packs ignore where she is", "if (e.at && w.place !== e.at) return false;", "void 0;", "J25d"],
   ["M288 packs ignore what she is doing", "if (e.desc && !new RegExp(e.desc, 'i').test(w.desc || '')) return false;", "void 0;", "J25d"],
   ["M289 Mio packs ignore his visit today", "if (e.notToday && (S.today.tam || S.rel[id].lastSeen === S.clock.day)) return false;", "void 0;", "J25d"],
@@ -3185,11 +3226,11 @@ const MUT = [
   ["M295 unpaid shifts offered", "if ((a.effect === 'cash' || a.effect === 'meals') && !(focusOptions(S, S.clock.day).find((o) => o.k === a.effect) || {}).ok) why = 'Done this week.'; else ", "", "J25f"],
   ["M296 Tamayura days counted twice a day", "if (!S.today.tam) { S.today.tam = true; S.flags.tamDays = (S.flags.tamDays || 0) + 1; }", "{ S.today.tam = true; S.flags.tamDays = (S.flags.tamDays || 0) + 1; }", "J25g"],
   ["M297 duplicate initials on a pin", ".filter((x) => !(p.hide || []).includes(x.id)).map((x) => [x.id, x])).values()];", ".map((x) => [x.id + Math.random(), x])).values()];", "J25e"],
-  ["M298 outcome words read strictly", ".replace(/^outcome=/, '').replace(/[^a-z]/g, '')).find((x) => qo.words.includes(x))", ").find((x) => qo.words.includes(x))", "J26c"],
+  ["M298 outcome words read strictly","String(outcome || q || '').toLowerCase().replace(/^outcome=/, '').replace(/[^a-z]/g, '')","String(outcome || q || '')","J26c"],
   /* r2.0.16 "Lean" */
   ["M241 charged reaction kept", "l.who === 'yash'))) && inferHeat(t) === 0 &&", "l.who === 'yash'))) &&", "J22b"],
   ["M242 reaction by someone absent", "(l.kind !== 'speech' || l.who === 'yash' || sc.here.includes(l.who)));", "true);", "J22b"],
-  ["M243 reaction not carried to the writer", "Object.assign({ choice: o.text }, o.react ? {", "Object.assign({ choice: o.text }, false ? {", "J22b"],
+  ["M243 reaction not carried to the writer","}, o.react ? { react: o.react, note: 'ALREADY ON SCREEN","}, false ? { react: o.react, note: 'ALREADY ON SCREEN","J22b"],
   ["M244 bad option not dropped", "P.menu.opts = P.menu.opts.filter((o) => { const f = checkText(S, o.text,", "P.menu.opts = P.menu.opts.filter((o) => { const f = [] || checkText(S, o.text,", "SC-03"],
   ["M245 every option bad still shown", "if (n0 && !P.menu.opts.length && P.menu.kind !== 'open') fails.push('every option broke a rule');", "void 0;", "SC-03"],
   ["M246 intimacy tags near a child", "&& !minorNear(S) && !S.scene.here.some((h) => G.chars[h] && G.chars[h].role === 'minor');", ";", "J22c"],
@@ -3247,10 +3288,10 @@ const MUT = [
   ["M239 'the girl' with Haruka", "|| ((S.scene.here.includes('haruka') || /\\bharuka\\b/i.test(text)) && /\\bthe (girl|boy|little one)\\b/i.test(t))", "", "PR-B"],
   ["M240 intimacy tags near a child", "fails.push('SC-02 a child is here or near: no intimacy tags');", "void 0;", "PR-B"],
   ['M179 clue grant ignores the route', "const grant = [...tags('CLUE').map((l) => plain(l.args)[0]).filter((c) => clueOK(S, c)), ...evSets];", "const grant = [...tags('CLUE').map((l) => plain(l.args)[0]), ...evSets];"],
-  ['M180 kept plans not recognised', "S.plans = S.plans.filter((x) => x !== p); logPlan(S, p, 'kept'); out.notes.push(`Plan kept with", "out.notes.push(`Plan kept with"],
+  ["M180 kept plans not recognised","S.plans = S.plans.filter((p) => p !== plan);\n    logPlan(S, plan, 'kept');","void 0;"],
   ['M181 gated data unchecked', "if (hit.length) errs.push('a spine-gated term sits in prompt data: ' + hit.join(', '));", ''],
   ['M182 squeezed names unchecked', "...G.gatedSquash.filter(([w, flag]) => !open(flag) && sq.includes(w)).map(([w]) => w), ", "", "H6-S08"],
-  ['M183 memory audience unfiltered', "who = who.filter((x) => x === 'yash' || pres.has(x) || reach.has(x));", ''],
+  ["M183 memory audience unfiltered","G.chars[id] && audience.includes(id)))];","G.chars[id]))];"],
   ['M184 heat pass families unchecked', "if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')');", ''],
   ['M185 failed turn keeps the choice', "E.restore(S, curBase || snap); curBase = null;", "E.restore(S, snap); curBase = null;"],
   ['M186 secret firewall over-blocks questions', "TOYASH.test(s) && !GUESS.test(s)", "true"],
@@ -3287,7 +3328,7 @@ const MUT = [
   ['M30 NPC in heat', "if (!c || c.role !== 'romance') return 'SC-01 non-romance participant ' + w;", "if (!c || c.role !== 'romance') return null;", 'SC-01a'], /* r2.1.6 (QA-1): keeps control flow; caught by the named reason, not a TypeError */
   ['M31 noIntimate allowed', "if (!p || p.noIntimate || !p.privacy) return 'not a place for this';", "if (!p) return 'x';"],
   ['M32 Tuesday open', 'if (p.closedDow != null && dow(day) === p.closedDow) return false;', ''],
-  ['M33 broken plan free', 'S.rel[p.who].T = Math.max(0, S.rel[p.who].T - 1);', ''],
+  ["M33 broken plan free","S.rel[plan.who].T = Math.max(0, S.rel[plan.who].T - 1);",""],
   ['M34 late streak ignored', 'if (S.yash.lateStreak >= 2) {', 'if (false) {'],
   ['M35 read-room number', 'const bits = [G.room.T[r.T], G.room.D[r.D]];', "const bits = [G.room.T[r.T] + ' (' + r.T + ')', G.room.D[r.D]];"],
   ['M36 hub unreachable', "if (!G.offOpts.test(o.text) && w && w.place && tgt && !tgt.startsWith(w.place.slice(0, 6))) { notes.push('unreachable ' + id); return false; }", ''],
@@ -3304,8 +3345,8 @@ const MUT = [
   ['M47 extra retries', 'if (!retried) { const note', 'if (!retried || S.usage.retries < 3) { const note'],
   ['M48 typed router leverage', "return { kind: 'leverage' };", "return { kind: 'typed', text: t };"],
   ['M49 drunk Yash ignored', "drunk(S, id) || drunk(S, 'yash')) return [];", 'drunk(S, id)) return [];'],
-  ['M51 bond per-scene cap', "if (sc.moved['bond:' + k]) { dropped.push('BOND per scene'); continue; }", ''],
-  ['M52 PX without repair', "if (dv < 0 && !a.includes('repair=1')) { dropped.push('PX needs repair'); continue; }", ''],
+  ["M51 bond per-scene cap","if (sc.moved[moved]) { dropped.push(tag + ' per scene'); continue; }","if (tag === 'PX' && sc.moved[moved]) { dropped.push(tag + ' per scene'); continue; }"],
+  ["M52 PX without repair","if (repair && !args.includes('repair=1'))","if (false)"],
   ['M53 stance jumps', "if (Math.abs(+st[1] - +r.stance[1]) !== 1) { dropped.push('STANCE step'); continue; }", 'void 0;'],
   ['M54 study unlimited', "if (S.clock.day - S.yash.studyDay < 7) { dropped.push('STANDING study once per 7 days'); continue; }", ''],
   ['M55 cover falls freely', "if (dv < 0 && !a.includes('remove=1')) { dropped.push('COVER falls only by removing exposure'); continue; }", ''],
@@ -3344,7 +3385,7 @@ const MUT = [
   ['M88 sister not recognised as Diya', "re: /\\b(Diya|Didi|(?:your|my|his) (?:elder |older |big )?sister)\\b/i", "re: /\\b(Diya)\\b/i"],
   ['M89 family chat skips the age check', "if (id === G.chat.family) for (const b of P.bubbles) {", "if (false) for (const b of P.bubbles) {"],
   ['M90 family texts lost again', "if (fam) { const th = chatThread(S, G.chat.family); if (dup(", "if (false) { const th = chatThread(S, G.chat.family); if (dup("],
-  ['M91 no per-turn clock limit', "const max = S.clock.min + turnMinutes(S, mode, before.scene.place, plain(l.args).includes('skip'));", "const max = S.clock.min + (sc.held ? 300 : 180);"],
+  ["M91 no per-turn clock limit","const max = before.clock.min + turnMinutes(S, mode, before.scene.place, plain((final || clockTags.at(-1))?.args || []).includes('skip'));","const max = before.clock.min + (sc.held ? 300 : 180);"],
   ['M92 old saves not healed', "return repairSave(s); }", "return s; }"],
   ['M93 chat tags not stripped', "for (const b of bubbles) b.t = cleanChat(b.t);", ""],
   ['M95 people without cards unchecked', "...Object.entries(G.extras).map(([id, x]) => [id, x.name, x.age, []])];", '];'],
@@ -3355,7 +3396,6 @@ const MUT = [
   ["M100 no scene text privacy check", "fails.push(...leakFails(S, line.words, line.who, shownNow));", "", "H5 "],
   ['M101 leak check off in chats', "if (shingles(x.t).some((g) => said.includes(g))) { f.push(", "if (false) { f.push("],
   ['M106 choose several in intimate turns', "const multi = (kind === 'fork' || kind === 'beat') && !intimate && list.length >= 2;", "const multi = (kind === 'fork' || kind === 'beat') && list.length >= 2;"],
-  ['M107 KNOW tag replaces a shown chat disclosure', 'if (/^(thread|nick|num|home):/.test(key))', 'if (/^(nick|num|home):/.test(key))', 'H50-7'],
   ['M108 woman chat gets global chronicle', "const told = textsFor(S, 7)", "sec.push('Recent days: ' + S.chronicle.slice(-3).map((x) => x.line).join(' ')); const told = textsFor(S, 7)"],
   ['M94 canon people facts dropped from the prompt', "  if (kind !== 'interlude' && !S.lab) sec.push(peopleSection(S, sc.here));", ''],
   ['M50 PROT unverified', "if (!proposal.evidence(q, [id], true).length) { dropped.push('PROT unverified'); continue; }", ''],

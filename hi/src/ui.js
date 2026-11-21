@@ -214,7 +214,7 @@ function setup(slot) {
 }
 async function start(slot, set) {
   newEpoch(); wmUndo = []; S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
-  render(); const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); REC.begin(S, 'new game'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
+  render(); const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); REC.begin(S, 'new game'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
 }
 async function cont(slot) { newEpoch(); const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); REC.attach(S); render(); resume(); }
 /* ---------- r2.3.8 "Scene Lab" ---------- */
@@ -394,7 +394,7 @@ async function runTurn(kind, action, retry) {
   const P = E.parseReply(res.text); const notes = E.repair(S, P); if (kind === 'hub') E.checkHubOptions(S, P);
   if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); delete lastE.md; delete lastE.pl; delete lastE.ic; S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
   let staged;
-  try { staged = E.stageTurn(S, P, kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed, typed: action.typed }); }
+  try { staged = E.stageTurn(S, P, kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed, typed: action.typed, decision: action.decision }); }
   catch (err) { staged = { result: { ok: false, fails: ['ENGINE could not apply this turn (' + String(err?.message || err).slice(0, 80) + ')'] } }; }
   const r = staged.result;
   if (kind === 'scene' && staged.draft) {
@@ -433,6 +433,11 @@ async function runTurn(kind, action, retry) {
   if (ev && ev.fixedMenu && !S.yash.knack) fm = { kind: 'fork', opts: ev.fixedMenu.map(([id, t], i) => ({ k: String(i + 1), text: t, knack: id })), extra: [{ k: 'T', text: 'Type your own' }] };
   if (action.react && kind === 'scene') { const rs = E.stripMoods(action.react.join('\n')); const cnt = {}; for (const l of rs.prose.split('\n')) { const m = /^\s*\{(\w+)\}/.exec(l); if (m) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } P.md = [...rs.md, ...(P.md || []).map(([id, mood, n]) => [id, mood, n + (cnt[id] || 0)])]; P.prose = rs.prose + '\n' + P.prose; } /* the reaction lines are part of the record; mood order shifted to match */ reactNow = null;
   const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: kind === 'hub' ? 'hub' : 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const rsN = action.react && kind === 'scene' ? E.stripMoods(action.react.join('\n')).prose.split(/\n+/).filter((x) => x.trim()).length : 0; const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, rsN); if (pl) entry.pl = pl; if (r.ic) entry.ic = [r.ic.line + rsN, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* r2.3.15: this turn's own intensity, 0 included */ } if (r.unkept && r.unkept.length) { { const old = r.unkept.filter((x) => x.k === 'num' || x.k === 'home'), nu = r.unkept.filter((x) => x.k !== 'num' && x.k !== 'home'); if (old.length) entry.unk = old; if (nu.length) entry.unx = nu; } /* r2.3.4: log[].unk keeps the kinds r2.3 defined (an older release reads them); payments, places, plans and quests go in log[].unx */ setTimeout(() => toast('Not kept: ' + r.unkept.map(E.unkeptText).join('; ')), 400); } /* r2.3 pilot: never a silent drop */ /* r2.2.9: the cutaway starts on its beat (reaction lines shift it like the place) */ /* r2.2.3: the picture changes on the beat where Yash arrives, not for the whole turn */
+  entry.loc = r.placeFrom;
+  if (r.clockMarks.length > 1) {
+    const lead = action.react && kind === 'scene' ? action.react.filter((line) => line.trim()).length : 0;
+    entry.tm = r.clockMarks.map(([line, min], i) => [i ? line + lead : line, min]);
+  }
   if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
   S.flow = 'menu'; entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* r2.2.4 (A-24): older undo points become differences; twelve kept at any length of game. r2.2.6 (Codex D-N1): the flow is set before the undo point is taken, so a rewind lands on the choices */
   phoneCard(lenBefore, P.prose);
@@ -502,7 +507,7 @@ function drawMap() {
   if (!wmTab) wmTab = herePin ? herePin.pin[0] : 'hongo'; const sel = wmSel && GAME.places[wmSel] ? wmSel : here;
   const en = E.energyOf(S); const lan = !!(uaURL('ic-lantern') && uaURL('ic-lantern-off')); const pips = h('span', { class: 'pips' + (lan ? ' lan' : ''), role: 'img', 'aria-label': `Energy ${en} of ${W.energy.max}` }, ...Array.from({ length: W.energy.max }, (_, i) => { const pip = () => h('i', { class: i < en ? 'on' : '' }); return lan ? rimg(i < en ? 'ic-lantern' : 'ic-lantern-off', 'lant' + (i < en ? ' on' : ''), pip) : pip(); })); /* r2.2.2: energy as paper lanterns, lit or not */
   const head = h('div', { class: 'mhead' }, h('span', { class: 'mico' }, ic('mapi')), h('div', {}, h('b', {}, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), h('div', { class: 'muted small' }, 'You are at ' + placeShort(here) + ' · ' + ({ rain: 'rain', cloud: 'cloudy', clear: 'clear' }[wxNow(S.clock.day, S.clock.min)] || '') + (E.weatherOf(S, S.clock.day) === 'rain' && wxNow(S.clock.day, S.clock.min) !== 'rain' ? ' (showers today)' : ''))), h('div', { class: 'mstat' }, pips, h('span', { class: 'yen' }, '¥' + S.yash.purse.toLocaleString('en'))));
-  const plan = E.planDue(S); const planEl = plan ? h('button', { class: 'mplan', onclick: () => mapOp(['plan']) }, ic('ticket'), h('span', {}, `Plan now: ${nameOf(plan.who)}, ${placeShort(plan.where)}`), h('b', {}, 'Go')) : null;
+  const plan = E.planDue(S); const planEl = plan ? h('button', { class: 'mplan', onclick: () => mapOp(['plan']) }, ic('ticket'), h('span', {}, `Plan ${plan.at == null ? 'now' : E.hhmm(plan.at)}: ${nameOf(plan.who)}${plan.where ? ', ' + placeShort(plan.where) : ''}`), h('b', {}, 'Go')) : null;
   const tabs = h('div', { class: 'mtabs', role: 'tablist' }, ...Object.entries(W.maps).map(([k, nm]) => h('button', { class: k === wmTab ? 'on' : '', role: 'tab', 'aria-selected': String(k === wmTab), onclick: () => { wmTab = k; drawMap(); } }, nm)));
   const hr = Math.floor(S.clock.min / 60) % 24; const tint = hr >= 19 || hr < 5 ? ' night' : hr >= 17 ? ' dusk' : ''; const shape = (W.mapShape || {})[wmTab] || '2/3';
   const box = h('div', { class: 'mapbox' + tint + ((GAME.maps || {})[wmTab] ? '' : ' drawn d-' + wmTab), style: `aspect-ratio:${shape};max-width:calc(56vh*${shape})` }); if ((GAME.maps || {})[wmTab]) box.append(h('img', { src: `${GAME.artDir}map-${wmTab}.webp`, alt: '', onerror: function () { this.remove(); box.classList.add('drawn', 'd-' + wmTab); } }));
@@ -513,8 +518,16 @@ function drawMap() {
       pinDot(isHere ? 'mpin-here' : planned ? 'mpin-plan' : open ? 'mpin' : 'mpin-closed'), h('span', { class: 'lbl' }, p.name || placeShort(code)), ppl.length ? h('span', { class: 'who' }, ...ppl.slice(0, 3).map((x) => h('i', { style: `--c:${colorOf(x.id)}` }, nameOf(x.id)[0]))) : null)); }
   for (const [onMap, target, x, y] of W.links || []) if (onMap === wmTab && target !== wmTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { wmTab = target; drawMap(); } }, pinDot('mpin-link'), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
   const card = mapCard(sel, here);
+  const hooks = E.mapEvents(S).map((event) => {
+    const now = GAME.cal.slots[event.slot][0];
+    const trip = E.travelTo(S, event.place);
+    const available = S.clock.min >= now && !trip.no;
+    return h('button', { class: 'wide', disabled: !available, onclick: () => mapOp(['event', event.id]) },
+      ic('story'), event.title + (S.clock.min < now ? ' · ' + E.hhmm(now) : trip.no ? ' · ' + trip.no :
+      trip.mins ? ' · ' + trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : ''));
+  });
   const foot = h('div', { class: 'mfoot' }, h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: mapUndoLast, disabled: !wmUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu'));
-  document.body.append(h('section', { class: 'wmap', 'aria-label': 'Map' }, head, planEl, tabs, box, card, foot)); }
+  document.body.append(h('section', { class: 'wmap', 'aria-label': 'Map' }, head, planEl, hooks.length ? h('div', { class: 'mcard' }, hooks) : null, tabs, box, card, foot)); }
 function pinDot(k) { return rimg('ic-' + k, 'dot rp', () => h('span', { class: 'dot' })); } /* r2.2.2: rendered map pins; the drawn dot if missing */
 function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.placeOpen(sel, S.clock.day, S.clock.min); const kids = [h('h3', {}, p.name || sel), p.texture ? h('p', { class: 'muted small' }, p.texture) : null];
   if (!open) kids.push(h('p', { class: 'note' }, 'Closed right now.'));
@@ -522,21 +535,48 @@ function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.p
   if (sel !== here) { const tr = E.travelTo(S, sel); kids.push(tr.no ? h('p', { class: 'note' }, tr.no) : h('button', { class: 'primary wide', onclick: () => mapOp(['go', sel]) }, ic('pin'), `Go here · ${tr.mins} min${tr.yen ? ' · ¥' + tr.yen : ''}${tr.how === 'taxi' ? ' (taxi)' : ''}`)); }
   else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapOp(['act', a.id]) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
   return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
-function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'go') return mapDo(() => E.mapGo(S, op[1])); if (op[0] === 'act') return mapDo(() => E.mapAct(S, op[1])); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* r2.3.4 (F7): map actions as plain data, so a recording can repeat them */
+function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'go') return mapDo(() => E.mapGo(S, op[1])); if (op[0] === 'act') return mapDo(() => E.mapAct(S, op[1])); if (op[0] === 'event') return mapDo(() => {
+    const event = E.mapEvents(S).find((item) => item.id === op[1] && item.slot === E.slotOf(S.clock.min));
+    if (!event) return { ok: false, why: 'That meeting is not happening now.' };
+    const trip = E.mapGo(S, event.place);
+    if (trip.ok && trip.next === 'map' && event.slot === E.slotOf(S.clock.min)) trip.event = event.id;
+    return trip;
+  }); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* r2.3.4 (F7): map actions as plain data, so a recording can repeat them */
 function mapDo(fn) { if (busy || chatBusy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* r2.2.4 (A-24): only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
-  if (r.meet) { wmSel = S.scene.place; setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } mapAfter(r); }
+  if (r.meet) { wmSel = S.scene.place; setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } return mapAfter(r); }
 function mapAfter(r) {
   if (r.talk) return; if (r.next === 'sleep') { mapClose(); S.mapOn = false; wmUndo = []; S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
-  if (r.next === 'forced') { mapClose(); S.mapOn = false; wmUndo = []; const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
+  if (r.event || r.next === 'forced') {
+    mapClose(); S.mapOn = false; wmUndo = [];
+    const ev = r.event ? E.evById(r.event) : E.forcedEvent(S) || E.requiredHandoff(S);
+    E.openScene(S, { event: ev.id });
+    return runTurn('scene', { choice: 'begin the scene' });
+  }
   if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
   drawMap(); persist(); }
 function mapUndoLast() { return REC.act('mapUndo', [], () => mapUndoLast_()); }
 function mapUndoLast_() { if (busy || chatBusy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
 function talkTo_(code, id) { if (busy || chatBusy) return; const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
-function planGo(p) { const g = E.mapGo(S, p.where); if (!g.ok) return g; if (g.next !== 'map') return g; S.scene.place = p.where; E.openScene(S, { place: p.where, here: [p.who] }); S.mapOn = false; mapClose(); wmUndo = []; runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`, note: `PLAN: Yash meets ${GAME.chars[p.who] ? GAME.chars[p.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : p.who} as planned (${p.what || ''}).` }); return Object.assign(g, { talk: true }); }
-function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
+function planGo(p) {
+  const place = p.where || S.scene.place;
+  const trip = E.mapGo(S, place);
+  if (!trip.ok || trip.next !== 'map') return trip;
+  if (p.at != null && S.clock.min < p.at) {
+    trip.notes.push('The meeting is at ' + E.hhmm(p.at) + '.');
+    return trip;
+  }
+  if (E.slotOf(S.clock.min) !== p.slot) return trip;
+  E.openScene(S, { place, here: [p.who] });
+  S.mapOn = false;
+  mapClose();
+  wmUndo = [];
+  runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`,
+    note: `PLAN: Yash meets ${nameOf(p.who)} as planned (${p.what || ''}).` });
+  return Object.assign(trip, { talk: true });
+}
+function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day && m.who.includes('yash')).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
 function next() { return REC.act('next', [], () => next_()); }
 async function next_() {
   if (busy || chatBusy) return;
@@ -545,7 +585,7 @@ async function next_() {
   if (E.mapMode(S)) return showMap(); /* r2.1: after the day's written opening, free time is the map at the real clock */
   const r = E.nextSlot(S);
   if (r === 'dayEnd') { S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
-  if (r === 'forced') { const ev = E.forcedEvent(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
+  if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
   if (E.mapMode(S)) return showMap();
   E.openHub(S); return runTurn('hub', { choice: 'open the hub' });
 }
@@ -557,7 +597,18 @@ function arcContinue_(pace) { // Arc A → B handoff (30 §7): record the decisi
 }
 function nextDay() { return REC.act('nextDay', [], () => nextDay_()); }
 async function nextDay_() {
-  if (busy || chatBusy) return; const nd = S.clock.day + 1;
+  if (busy || chatBusy) return;
+  const handoff = E.requiredHandoff(S);
+  if (handoff) {
+    S.clock.min = Math.max(S.clock.min, GAME.cal.slots[handoff.slot][0]);
+    mapClose(); S.mapOn = false;
+    if (S.scene.event === handoff.id && S.scene.open) {
+      S.flow = 'menu'; showFlow(); return persist();
+    }
+    E.openScene(S, { event: handoff.id });
+    return runTurn('scene', { choice: 'begin the scene' });
+  }
+  const nd = S.clock.day + 1;
   if (nd > (GAME.cal.playableTo || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
   if (S.pace === 'week') { if (E.needWeekPick(S, nd)) return weekPickCard(nd); if (!E.isOpenDay(S, nd)) { const plan = E.montagePlan(S); if (plan) return plan.focus ? focusPick(plan, []) : montageGo(plan, []); } }
   return nextDayGo();
@@ -605,7 +656,7 @@ function choose_(o) {
   if (o.k === 'L') return runTurn('scene', { choice: 'Linger', note: 'LINGER: stay with what is already happening and wanted, or go back to something you both liked this scene; closer, slower, held; story time barely moves. No new direction.' }); /* D-4: free, as often as he likes */
   if (o.k === 'F') { sc.letRun = true; return runTurn('scene', { choice: 'Finish', note: 'FINISH: bring this moment to its peak and its landing in this turn, following her lead; no new acts; then @END scene.' }); }
   if (o.k === 'S') { VO.stop(); cgClear(); const vb = document.querySelector('.vn'); if (vb) { vb.classList.remove('jolt'); vb.removeAttribute('data-h'); } /* r2.3.18 (brief §4): a Stop pre-empts every cosmetic cue at once: sound, cutaway, heat glow */ sc.here.filter((x) => GAME.romance.includes(x)).forEach((w) => { sc.closed[w] = 'stop'; if (turnBase && turnBase.scene) turnBase.scene.closed[w] = 'stop'; }); /* r2.3.20 (GIGO R01): the player's stop is kept by every rollback (two failed drafts, a reader flag, Choose differently) */ return runTurn('scene', { choice: 'Slow down / stop', note: 'Yash slows right down and stops, at once and without complaint. Write the next beat as care, space or humour, her choice. No sexual acts. No stat cost.' }); }
-  return runTurn('scene', Object.assign({ choice: o.text }, o.react ? { react: o.react, note: 'ALREADY ON SCREEN after his choice (continue straight on from these lines; do not repeat them): ' + o.react.join(' / ') } : {}));
+  return runTurn('scene', Object.assign({ choice: o.text, ...(o.decision ? { decision: o.decision } : {}) }, o.react ? { react: o.react, note: 'ALREADY ON SCREEN after his choice (continue straight on from these lines; do not repeat them): ' + o.react.join(' / ') } : {}));
 }
 let picks = null; // r2.0.3 (C3): "choose several" selection on the current menu
 function multiOK(o) { const t = (parseOpt(o.text).tag || '').toLowerCase(); return !['romance', 'heat'].includes(t); }
@@ -760,7 +811,8 @@ function birthdaysOn(day) { return GAME.romance.filter((id) => S.rel[id].met && 
 function dayInfo(day) {
   const out = []; const dt = E.dateOf(day); const dw = dt.getUTCDay();
   for (const [, d, v, t] of GAME.fixedPoints) if (d === day && v === 'P') out.push(['star', t, 'var(--honey)']);
-  for (const p of S.plans) if (p.day === day) out.push(['cal', `${SLOTW[p.slot] || p.slot}: ${p.what}`, p.who ? colorOf(p.who) : 'var(--text)']);
+  for (const event of E.mapEvents(S, day)) out.push(['star', event.title + ' · ' + (SLOTW[event.slot] || event.slot), 'var(--honey)']);
+  for (const p of S.plans) if (p.day === day) out.push(['cal', `${p.at == null ? SLOTW[p.slot] || p.slot : E.hhmm(p.at)}: ${p.what}`, p.who ? colorOf(p.who) : 'var(--text)']);
   for (const id of birthdaysOn(day)) out.push(['cake', `${id === 'yash' ? 'Your' : nameOf(id) + '\'s'} birthday`, colorOf(id)]);
   if (dt.getUTCDate() === 1) out.push(['yen', '¥25,000 allowance arrives', 'var(--good)']);
   const hol = GAME.cal.holidays[day]; if (hol) out.push(['spark', hol, 'var(--t2)']);
@@ -887,7 +939,7 @@ function journalSheet() {
     return h('div', { class: 'card quest', style: `--c:${col}` }, own ? face(own, 'neutral', 'sm') : ic('quest'), h('div', { class: 'body' }, h('b', {}, (U.questTitles || {})[q.id] || 'A thread'), h('span', { class: 'small' }, q.line), h('span', { class: 'steps', role: 'img', 'aria-label': `step ${at} of ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < at ? 'on' : '' }))))); });
   const li = (icon, a) => h('ul', { class: 'list' }, a.map((x) => h('li', {}, ic(icon), h('span', {}, x))));
   sheet('Journal', 'journal', seg,
-    h('div', { class: 'sec' }, ic('cal'), 'Plans'), S.plans.length ? h('div', { class: 'card' }, ...S.plans.map((p) => h('div', { class: 'plan' }, calChip(p.day), h('span', { class: 'body' }, h('b', {}, p.what), h('span', { class: 'muted small' }, `${SLOTW[p.slot] || p.slot}${GAME.chars[p.who] ? ' · with ' + nameOf(p.who) : ''}${p.where && GAME.places[p.where] ? ' · ' + GAME.places[p.where].name : ''}`)), h('span', { class: 'pill good' }, 'confirmed')))) : h('p', { class: 'muted small' }, 'No plans yet. Agree one in a scene or by text.'),
+    h('div', { class: 'sec' }, ic('cal'), 'Plans'), S.plans.length ? h('div', { class: 'card' }, ...S.plans.map((p) => h('div', { class: 'plan' }, calChip(p.day), h('span', { class: 'body' }, h('b', {}, p.what), h('span', { class: 'muted small' }, `${p.at == null ? SLOTW[p.slot] || p.slot : E.hhmm(p.at)}${GAME.chars[p.who] ? ' · with ' + nameOf(p.who) : ''}${p.where && GAME.places[p.where] ? ' · ' + GAME.places[p.where].name : ''}`)), h('span', { class: 'pill good' }, 'confirmed')))) : h('p', { class: 'muted small' }, 'No plans yet. Agree one in a scene or by text.'),
     (S.planLog || []).length ? h('ul', { class: 'list plog' }, S.planLog.slice(-6).reverse().map((p) => h('li', {}, ic(p.outcome === 'kept' ? 'check' : p.outcome === 'missed' ? 'warn' : 'chev'), h('span', {}, `${p.what}${GAME.chars[p.who] ? ' · ' + nameOf(p.who) : ''}`, h('span', { class: 'muted small' }, ` · ${E.fmtDate(p.day)}`)), h('span', { class: 'pill' + (p.outcome === 'kept' ? ' good' : p.outcome === 'missed' ? ' warn' : '') }, p.outcome)))) : null,
     chaptersEl(),
     h('div', { class: 'sec' }, ic('quest'), 'Threads'), ...(quests.length ? quests : [h('p', { class: 'muted small' }, 'No threads yet. They open as people let you in.')]),
@@ -989,6 +1041,11 @@ function vnParas(e) { /* r2.0.11–12: one script line = one page. Speech ({id} 
     const quiet = !!(S && E.quietLine(S, raw, id0)), wh = /\b(whisper\w*|murmur\w*|under (her|his) breath|barely audible|breath(es)? (the words|it))\b/i.test(act); /* r2.3.16 */
     vnSplit(pre + body).forEach((q, j) => out.push({ mood, beat: beat && j === 0, id, raw, quiet, wh, ex: !quiet && /!["”]?\s*$/.test(q), act: j === 0 ? act : '', html: voiceAuto(quoteSpans(inline(esc(q.slice(pre.length)))), quiet) })); }
   for (; from < out.length; from++) out[from].li = li; if (e.pl) for (const q of out) { let c = null; for (const [at, code] of e.pl) if (q.li >= at) c = code; q.place = c; } /* r2.2.3: the place in force on this page */ if (e.ic) for (const q of out) if (q.li >= e.ic[0]) q.ic = e.ic; /* r2.2.9: the cutaway holds from its beat to the end of the turn */
+  for (const page of out) {
+    page.place = page.place || e.loc;
+    page.min = e.tm?.findLast(([line]) => line <= page.li)?.[1] ?? e.min;
+    page.day = e.d;
+  }
   return out; }
 function vnRoot() { let r = $('.vn'); if (r) return r; r = h('div', { class: 'vn', role: 'dialog', 'aria-label': 'Story' }); document.body.append(r); return r; }
 function vnPlay(e, atEnd) { if (!e || !e.prose) return; vst.fxPara = -1; /* r2.0.11: a new turn's first page gets its cue even if the last turn's cue was on the same page number */ vn = { paras: vnParas(e), i: atEnd ? 1e9 : 0, auto: vn && vn.auto, e }; vn.i = Math.min(vn.i, vn.paras.length - 1); vnDraw(); }
@@ -1032,9 +1089,9 @@ function vnFx(stage, slot, mood) { // anime-style cues near the face, plus one c
   if (mood === 'think') add('<div class="tdots"><i></i><i></i><i></i></div>', 62, 0, 14);
   if (mood === 'excited') { lines('focus'); add(spark('#ffe58a', 0), 68, 2, 5); add(spark('#ffe58a', 0.4), 28, 4, 5); }
   if (mood === 'tender') stage.classList.add('bloom'); }
-function vnCard(at, move) { const ev = S.scene.event && !move ? E.evById(S.scene.event) : null; const cg = ev ? cgKey(ev.id) : ''; if (!motionOn() && !cg) return; const p = GAME.places[at || S.scene.place] || {}; if (cg) dayCardClear(); const wx = wxNow(S.clock.day, S.clock.min); const m = S.clock.min % 1440; const old = $('.vcard'); if (old) old.remove();
-  if (cg) { const c = h('div', { class: 'vcard cg', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); c.remove(); } }, rimg(cg, 'cgimg'), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), h('div', { class: 'cgtitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, ev.title || ''), h('div', { class: 's' }, [p.name || '', E.hhmm(S.clock.min)].filter(Boolean).join(' · ')), h('div', { class: 'bar' }))); vnRoot().append(c); setTimeout(() => c.remove(), 2900); return; } /* r2.2.2: a story event opens on its own card (a still, so it shows with Motion off too); a tap dismisses it */
-  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), uaURL('v-wipe') ? loopVideo('wipe', 'cvid') : null, h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${S.clock.day} · ${E.fmtDate(S.clock.day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(S.clock.min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
+function vnCard(at, move, page) { const ev = S.scene.event && !move ? E.evById(S.scene.event) : null; const cg = ev ? cgKey(ev.id) : ''; if (!motionOn() && !cg) return; const p = GAME.places[at || S.scene.place] || {}; if (cg) dayCardClear(); const day = page?.day ?? S.clock.day, min = page?.min ?? S.clock.min; const wx = wxNow(day, min); const m = min % 1440; const old = $('.vcard'); if (old) old.remove();
+  if (cg) { const c = h('div', { class: 'vcard cg', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); c.remove(); } }, rimg(cg, 'cgimg'), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), h('div', { class: 'cgtitle' }, h('div', { class: 'k' }, `Day ${day} · ${E.fmtDate(day)}`), h('div', { class: 'n' }, ev.title || ''), h('div', { class: 's' }, [p.name || '', E.hhmm(min)].filter(Boolean).join(' · ')), h('div', { class: 'bar' }))); vnRoot().append(c); setTimeout(() => c.remove(), 2900); return; } /* r2.2.2: a story event opens on its own card (a still, so it shows with Motion off too); a tap dismisses it */
+  const c = h('div', { class: 'vcard', 'aria-hidden': 'true' }, h('div', { class: 'ink' }), h('i', { class: 'lb t' }), h('i', { class: 'lb b' }), uaURL('v-wipe') ? loopVideo('wipe', 'cvid') : null, h('div', { class: 'ptitle' }, h('div', { class: 'k' }, `Day ${day} · ${E.fmtDate(day)}`), h('div', { class: 'n' }, p.name || ''), h('div', { class: 's' }, [E.hhmm(min), m >= 1140 || m < 300 ? (wx === 'rain' ? 'rain' : 'night') : wx].join(' · ')), h('div', { class: 'bar' })));
   vnRoot().append(c); setTimeout(() => c.remove(), 1700); }
 /* living places: one small canvas, a few soft particles chosen by place, hour, weather and season; pauses when hidden; off under Reduce Motion */
 const STEAMY = new Set(['PL-TAM-CAFE', 'PL-TAM-KITCHEN', 'PL-TORA', 'PL-EATERY', 'PL-SENTO', 'PL-RES-KITCH', 'PL-NISHI', 'PL-COOP']);
@@ -1073,9 +1130,10 @@ try { const mq = window.matchMedia && matchMedia('(prefers-reduced-motion: reduc
 function vnStage(r, lastFace, P) {
   let stage = r.querySelector('.vstage');
   if (!stage) { vst.slots = [mkSlot(), mkSlot()]; stage = h('div', { class: 'vstage', onclick: () => vnTap() }, h('div', { class: 'vbg' }), h('canvas', { class: 'vamb', 'aria-hidden': 'true' }), h('div', { class: 'vbloom' }), h('img', { class: 'vprop', alt: '' }), vst.slots[1].el, vst.slots[0].el, h('div', { class: 'vdrawn' })); const L = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); L.setAttribute('class', 'vlines'); L.setAttribute('viewBox', '0 0 390 640'); L.setAttribute('preserveAspectRatio', 'none'); stage.append(L, h('div', { class: 'vflash' })); r.prepend(stage); vst.key = null; }
-  const mo = motionOn(); const day = S.clock.day, min = S.clock.min, code = (P && P.place && GAME.places[P.place] && vn && vn.e === [...S.log].reverse().find((x) => x.prose)) ? P.place : S.scene.place; /* r2.2.3: this page's place (the latest turn only; older pages show where the scene is now) */ if (!mo) stage.querySelectorAll('.vfx .mp').forEach((e) => e.remove());
+  const mo = motionOn(); const day = P?.day ?? S.clock.day, min = P?.min ?? S.clock.min;
+  const code = GAME.places[P?.place] ? P.place : S.scene.place; if (!mo) stage.querySelectorAll('.vfx .mp').forEach((e) => e.remove());
   const bgk = S.scene.n + '|' + code + '|' + (E.bgFor(S, code, min, day) || {}).src; const bg = stage.querySelector('.vbg');
-  if (vst.key !== bgk) { const newScene = !vst.key || vst.key.split('|')[0] !== String(S.scene.n); vst.key = bgk; bg.innerHTML = placeHTML(code, min, day); if (newScene) { for (const sl of vst.slots) { sl.id = null; sl.shot = null; sl.el.className = 'vfig s-gone'; } vnCard(); } else if (P && P.place) vnCard(code, true); } /* r2.2.3: arriving somewhere new mid-scene gets a short place card */
+  if (vst.key !== bgk) { const newScene = !vst.key || vst.key.split('|')[0] !== String(S.scene.n); vst.key = bgk; bg.innerHTML = placeHTML(code, min, day); if (newScene) { for (const sl of vst.slots) { sl.id = null; sl.shot = null; sl.el.className = 'vfig s-gone'; } vnCard(code, false, P); } else if (P?.place) vnCard(code, true, P); } /* r2.2.3: arriving somewhere new mid-scene gets a short place card */
   stage.classList.toggle('neon', NEON.has(code) && (min % 1440 >= 1140 || min % 1440 < 300));
   const cv = stage.querySelector('.vamb'); const vk = mo ? vidKind(code, min, day) : null; vfxVideo(stage, vk); if (mo) requestAnimationFrame(() => AMB.set(cv, ambKinds(code, min, day).filter((k) => k !== vk))); else AMB.stop();
   const prop = stage.querySelector('.vprop'); const cat = G_PROP.mochi && G_PROP.mochi.places.includes(code) && E.placeOpen(code, day, min) && !S.scene.heat && GAME.sprites && GAME.sprites.mochi; if (cat) { const n = 1 + (day % 2); PIC.set(prop, `${GAME.artDir}mochi-o1-p${n}.webp`, 2); prop.className = 'vprop on p' + n; } else prop.className = 'vprop';
@@ -1150,7 +1208,11 @@ function vnDraw() { if (S) try { PIC.prefetch(E.artNeeds(S)); } catch (e) {} /* 
   const tx = h('div', { class: 'vtext prose' }); tx.innerHTML = P.html.replace(/<span class="who">.*?<\/span>/, '');
   if (P.txt) { const T = P.txt; box.classList.add('texted'); box.style.setProperty('--c', famColor(T.name) || colorOf(T.who)); box.append(h('div', { class: 'vphone' + (T.dir === 'out' ? ' out' : ''), onclick: (ev) => { ev.stopPropagation(); afterRead(threadView)(T.tid); } }, h('div', { class: 'vph-h' }, ic('phone'), T.dir === 'out' ? `You → ${T.name}` : T.name, h('span', { class: 'vph-o' }, 'open')), h('div', { class: 'vph-b' }, tx))); }
   else if (sp && (GAME.chars[sp] || (GAME.kin || {})[sp] || isX(sp))) { const mood = P.mood || ''; const fm = mood || E.guessMood(P.raw) || 'neutral'; box.classList.add('hasface'); box.append(h('div', { class: 'vrow' }, vnFace(sp, fm), h('div', { class: 'vbody' }, h('div', { class: 'vhead' }, h('span', { class: 'vname' }, sp === 'yash' ? 'You' : nameOf(sp)), P.th ? h('span', { class: 'vmoodtag' }, 'thinking') : null), P.act ? h('div', { class: 'vact' }, P.act) : null, tx))); }
-  else { const pl = GAME.places[(P.place && GAME.places[P.place] && vn.e === [...S.log].reverse().find((x) => x.prose)) ? P.place : S.scene.place]; if (vn.i === 0 || !vn.paras[vn.i - 1] || vn.paras[vn.i - 1].id || (P.place && vn.paras[vn.i - 1].place !== P.place)) box.append(h('div', { class: 'vbrow' }, ic(S.clock.min % 1440 >= 1140 || S.clock.min % 1440 < 300 ? 'moon' : 'pin'), [pl ? pl.name : '', E.hhmm(S.clock.min)].filter(Boolean).join(' · '))); box.append(tx); }
+  else { const pl = GAME.places[GAME.places[P.place] ? P.place : S.scene.place], min = P.min ?? S.clock.min;
+    if (!prevP || prevP.id || prevP.place !== P.place || prevP.min !== P.min) {
+      box.append(h('div', { class: 'vbrow' }, ic(min % 1440 >= 1140 || min % 1440 < 300 ? 'moon' : 'pin'),
+        [pl ? pl.name : '', E.hhmm(min)].filter(Boolean).join(' · ')));
+    } box.append(tx); }
   const n = vn.paras.length; const pips = h('div', { class: 'vpips' }); if (n <= 9) for (let k = 0; k < n; k++) pips.append(h('i', { class: k === vn.i ? 'on' : k < vn.i ? 'seen' : '' })); else pips.append(`${Math.min(vn.i + 1, n)}/${n}`);
   box.append(h('div', { class: 'vfoot' }, vn.i > 0 ? h('button', { class: 'vback', 'aria-label': 'Back a page', onclick: (ev) => { ev.stopPropagation(); vn.revealEnd = 0; vn.i--; vnDraw(); } }, ic('chev')) : null, pips, atEnd ? null : h('span', { class: 'vnext', 'aria-hidden': 'true' }, ic('chev', 'dn'))));
   const ctrl = h('div', { class: 'vctrl' }, h('button', { class: 'x', onclick: () => { vn.auto = !vn.auto; vnDraw(); } }, ic(vn.auto ? 'hold' : 'play'), vn.auto ? 'Auto on' : 'Auto'), h('button', { class: 'x', onclick: () => { vn.revealEnd = 0; vn.i = vn.paras.length - 1; vnDraw(); } }, ic('rewind', 'flip'), 'Skip'), h('button', { class: 'x', onclick: storySheet }, ic('book'), 'Log'));

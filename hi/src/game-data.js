@@ -357,9 +357,51 @@ G.sideLife = { // r2.0.10: a small running life for the side cast, by day number
   anand: [[1, 'Sunday thali at Delhi Darbar feeds half of Nishi-Kasai'], [154, 'Namaste India preparations have taken over the kitchen']],
   meena: [[1, 'keeps the books and an eye on everyone'], [154, 'matchmaking for Amit, discreetly and constantly']],
   amit: [[1, 'job hunting; the interviews go worse than the Japanese'], [184, 'a second-round interview; nervous, gelled']] };
+G.planAliases = {
+  'PL-GATE': ['gate'],
+  'PL-LIB': ['library'],
+  'PL-TAM-CAFE': ['Tamayura cafe', 'Tamayura café'],
+  'PL-TAM-BAR': ['Tamayura bar'],
+  'PL-TAM-BACK': ['Closing Table']
+};
 G.questOutcomes = { 'Q-AIRI-1': { step: 5, words: ['delayed', 'partial', 'full'], with: ['airi', 'mio'] } }; // r2.1.7 (R-03): first outcome in the A-14 scene, or later only in a repair scene with both of them there
-// r2.1.7 (R-03): what the page must show for a quest step written with @QUEST (21 §4; engine steps are canon steps + 1). The answer (6) only ever comes from permCheck.
-G.questNeed = { 'Q-YASH-PERM': { 1: { text: /\b(permission|clause|rule|MEXT)\b/i }, 2: { text: /\bletter\b/i, who: ['sumire', 'mio', 'koji'] }, 3: { text: /\b(forms?|paperwork|stamp)\b/i, who: ['tanabe'] }, 4: { text: /\b(endors\w*|sign(s|ed|ature)?)\b/i, who: ['akari'] }, 5: { text: /\b(submit\w*|MEXT|sen[dt]s? (it|them|the (forms|papers|application)))\b/i }, 6: { never: true } } }; // r2.1.5b: canon A-14 brief; later repairs may only move up (delayed < partial < full)
+// On-page subjects for the existing quest steps. These constrain what can count
+// as evidence, while the writer supplies the actual completed event in its own words.
+G.questNeed = {
+  'Q-YASH-PERM': [
+    /\bpermission\b/i, /\bletter\b/i, /\b(forms?|paperwork)\b/i,
+    /\b(endors\w*|sign\w*)\b/i, /\b(submit\w*|sent|filed|goes to MEXT)\b/i
+  ],
+  'Q-AIRI-1': [/\bavoid\w*\b.*\bTamayura\b/i, /\bwake\b/i, /\b(bridge|introduc\w*)\b/i],
+  'Q-MIO-1': [/\bTamayura\b/i, /\boffer\b/i, /\b(decid\w*|decis\w*|refus\w*|accept\w*)\b/i, /\b(sign\w*|agre\w*|organis\w*|organiz\w*)\b.*\b(leaflet|association|list)\b/i],
+  'Q-MIO-2': [/\b(apology|apologi\w*)\b/i],
+  'Q-AKARI-1': [/\bseminar\b/i, /\brecogni\w*\b/i],
+  'Q-SAKI-1': [/\b(track|lane)\b/i, /\b(run|runs|running)\b.*\b(regular\w*|every|weekly|standing)\b/i],
+  'Q-HARUKA-1': [/\b(Principal|Foundation)\b/i, /\b(Principal|Ono)\b/i],
+  'Q-KAEDE-1': [/\bYash\b/i],
+  'Q-MIO-3': [/\b(score|points)\b/i, /\b(stayed|stay|sat)\b/i],
+  'Q-MIO-4': [/\b(birthday|turned 23)\b/i],
+  'Q-MIO-5': [/\boffer\b/i, /\b(cost|price)\b/i],
+  'Q-AIRI-2': [/\b(choose|choice|second|easy)\b/i, /\b(chose|picked|cost)\b/i, /\b(noticed|saw|understand)\b/i],
+  'Q-AIRI-3': [/\b(notebook|draft)\b/i],
+  'Q-SAKI-2': [/\bknee\b/i],
+  'Q-AKARI-2': [/\b(second marker|second review)\b/i],
+  'Q-AKARI-3': [/\b(notic\w*|suspect\w*)\b/i],
+  'Q-KAEDE-2': [/\b(roof|tarp)\b/i, /\b(loan|papers)\b/i]
+};
+G.questActors = { 'Q-YASH-PERM': [null, ['sumire', 'mio', 'koji'], ['tanabe'], ['akari']] };
+G.questActions = {
+  'Q-YASH-PERM': [null, /\b(writ\w*|wrote|signed|hands? over|handed|gave|gives)\b/i,
+    /\b(check\w*|review\w*|stamp\w*)\b/i],
+  'Q-AIRI-3': [/\b(show\w*|opens?|opened|hands?|handed|read|reads)\b/i],
+  'Q-KAEDE-2': [null, /\b(show\w*|hands?|handed|read|reads|opens?|opened)\b/i]
+};
+G.pairRepair = /\b(apolog\w*|sorry|forgiv\w*|make up|made up|start over|reconcil\w*)\b/i;
+G.wakeEvidence = {
+  delayed: /\b(not yet|need time|give me time|wait)\b/i,
+  partial: /\b(try|talk|start|listen)\b/i,
+  full: /\b(again|together|forgive|make up|start over)\b/i
+};
 G.avoids = { airi: { places: /^PL-TAM/, quest: 'Q-AIRI-1', after: { full: 'all', partial: { places: ['PL-TAM-CAFE'], slots: ['M', 'A'] }, delayed: 'none' } } }; // canon 12 §5: she avoids Tamayura until Q-AIRI-1 resolves. Default (CANON-INDEX Q10): full = no limit; partial = daytime café visits only; delayed = still avoids
 G.lifeUntil = { tora: 85 }; // r2.0.10, r2.1.5b: the arson is the night of Jun 23 (day 84), after the shop shuts at 18:00; Tora-san is gone from Jun 24 (day 85) (canon 21 FP-12; hidden, so nothing hints at it before)
 G.approxAge = ['ihara', 'tanabe']; // canon gives "~58", "~35"
@@ -427,7 +469,7 @@ G.events = [
     hook: 'Tamayura; Koji hands you the day\'s post to put on the bar',
     brief: 'A registered envelope for Mio with a stamp on the back flap. At the same moment Yash\'s rent receipt slips out of his wallet. The two stamps sit side by side, the same. Live question: he\'s seen it; does he say? Branches: ask Mio plainly; ask Raghav later; say nothing and keep looking; drop the receipt on the bar with a joke. Mio is private about the letter.',
     sets: ['C03', 'C04'], never: 'a briefing; one face going blank' }),
-  EV({ id: 'A-14', from: 20, to: 26, place: 'PL-TAM-BACK', who: ['airi', 'mio', 'sumire'], title: 'The Wake', needs: 'met.airi && met.mio && (rel.airi.T>=2 || rel.mio.T>=1)',
+  EV({ id: 'A-14', from: 20, to: 26, place: 'PL-TAM-BACK', who: ['airi', 'mio', 'sumire'], title: 'The Wake', questOnPlay: true, needs: 'met.airi && met.mio && (rel.airi.T>=2 || rel.mio.T>=1)',
     hook: 'a bridge between Airi and Tamayura, if you dare build one',
     brief: 'The rift is the centre of Tamayura\'s silence. Paths: bring Airi to Tamayura (needs her yes; she may stop at the door); get Mio to Airi (she may refuse). The encounter is carried by objects (the lettered mug, an unsent message draft, whatever each kept), never a recap. Nobody explains. At most one hard sentence each. Outcomes: Full (both speak, one touches; a Turning Beat for both only if both choose), Partial (civil, wounded, door ajar), Delayed (nobody moves; the mug stays on the shelf). Record the outcome shown on the page: @QUEST Q-AIRI-1 5 full|partial|delayed.',
     never: 'the towel, counting months, the flinch, "Worse", the purin', quest: ['Q-AIRI-1', 4] }),
@@ -459,7 +501,11 @@ G.events = [
     offscreen: 'ren came. I answered him. come eat.', offFrom: 'mio', offNeeds: 'met.mio' }),
   EV({ id: 'A-24', from: 30, to: 30, slot: 'N', force: true, place: 'PL-TAM-BACK', who: ['raghav', 'mio', 'sumire'], title: 'The Match', closesArc: true,
     brief: 'The Closing Table covered in paper: Raghav\'s spreadsheet, Yash\'s lease and receipt, Mio\'s envelope, the Foundation notice. Two stamps. A name over a door: Hongo-Tachibana. Raghav\'s face going blank; Mio\'s silence; Sumire sets a tile down: "So it isn\'t a landlord." If Yash hasn\'t gathered the pieces, Raghav made the match and Yash learns it by message; fewer options; the reversal still lands. Decision: take it to the police (Ume-san keeps a detective\'s card); go to Okabe politely; keep it quiet and keep looking; ask Mio what she wants; take it to the Principal\'s office through Tanabe. This closes Arc A.',
-    sets: ['C08-ARC-B-OPEN'], fixedMenuIds: ['police', 'okabe', 'quiet', 'mio', 'principal'] }),
+    sets: ['C08-ARC-B-OPEN'], decisions: [
+      ['police', 'Take it to the police'], ['okabe', 'Speak to Prof. Okabe'],
+      ['quiet', 'Keep it quiet and keep looking'], ['mio', 'Ask Mio what she wants'],
+      ['principal', 'Bring it to Tanabe']
+    ] }),
   /* ---------- Arc B, May (32 §B; r2). Days: May 1 = 31 … May 31 = 61 ---------- */
   EV({ id: 'B-01', from: 31, to: 34, place: 'PL-RES-304', title: 'Golden Week', hub: true,
     brief: 'First hub of May: the offer lapsed, so the pressure changes shape. A notice arrives (see the director note for which one, from what Yash chose at the Closing Table). Golden Week: the city on holiday, crowds everywhere, the arcade holding its breath. Offer: a Kamakura day trip (with Airi if she would come, or with Hiro); a Tamayura marathon (busy, useful, Mio watching); digging at the Residence (what is Genda nervous about?); Yanaka and Nezu. A notice is a piece of paper and a face, never a briefing.' }),
@@ -471,7 +517,7 @@ G.events = [
     ping: { day: 33, from: 'koji', text: 'Tuesday is Mio\'s birthday. She says NO PARTY. So: not a party. 7pm, back room. Bring nothing she can return. Do not tell her I told you. (She knows I told you.)', needs: 'met.mio && rel.mio.T>=1' },
     brief: 'Tuesday 5 May, Tamayura closed, Mio turns 23 and has refused a party; Koji and Sumire have conspired anyway. She hates gifts she can\'t verify (no flowers, nothing "cute", never a tip). The question for Yash: what does he give that isn\'t a gift? Quiet, warm, funny, sometimes charged. She orders first, then softens if she softens at all. Her fear (second-best, the fun one) sits close to the surface on a birthday.', never: 'a speech; a surprise party that works perfectly', quest: ['Q-MIO-4', 1],
     offscreen: 'there was no party. there was cake. you missed nothing.', offFrom: 'mio', offNeeds: 'met.mio && rel.mio.T>=1' }),
-  EV({ id: 'B-03', from: 39, to: 40, slot: 'N', place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora', 'koji'], title: 'The Association', needs: 'met.mio',
+  EV({ id: 'B-03', from: 39, to: 40, slot: 'N', place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora', 'koji'], title: 'The Association', mapHook: true, needs: 'met.mio',
     hook: 'the holdouts meet at the Closing Table', quest: ['Q-MIO-1', 4],
     brief: 'After closing, the holdouts organise: Ume-san, Tora-san, Mio, Sumire, Koji (and Anand Kapoor only if Yash has brought the Kapoors in). A leaflet that nobody can agree on, a list of who will sign what, tea going cold. What Yash brings is what he has actually seen (only clues he holds). The table decides things by tiles and silence. Live question: what is his role here, an outsider who reads the backs of things?', never: 'a war council; anyone naming who is behind the offer' }),
   EV({ id: 'B-04', from: 41, to: 54, place: 'PL-TRACK', who: ['saki', 'natsu', 'hamada'], title: 'The Knee', needs: 'met.saki',
@@ -629,12 +675,12 @@ G.txt.contract = `OUTPUT FORMAT (strict):
 PACING: one real beat per turn, not one step: reach the next moment that matters; cover travel and waiting in one short line, then a line "@PLACE code" on its own right where Yash arrives (the page changes the picture there; @CLOCK skip for bigger jumps); end the scene (@END scene) once its point lands. Every other machine line goes after "===".
 No stats, numbers, rules, routing or status lines.
 2) A line "===" then machine lines, one per line (only those that apply):
-@HEAT 0|1|2 (required: 0 none, 1 charged, 2 sexual: explicit words or undressing)  @CLOCK HH:MM [skip] (required; time at the end of this turn; "skip" only for a deliberate time jump the prose shows)
+@HEAT 0|1|2 (required: 0 none, 1 charged, 2 sexual: explicit words or undressing)  @CLOCK HH:MM [skip] (required; time at the end of this turn; put an inline @CLOCK HH:MM before the first beat at a new time if it changes mid-turn; "skip" only for a clock jump shown in the prose)
 @PLACE code  @HERE id,id (show any departures first)  @MOVE id T|D|R|X +1|-1 beh=word "exact line showing the cause"  {TB}@RAP id +1|-1 "cause"
-{INTIM}@DRINK id n  @SPEND yen "what"  @WORK cash|meals  @MEM who=id,id [thread=open] [kind=promise|concern|first] "exact line worth remembering"  @KNOW key who=id,id
+{INTIM}@DRINK id n  @SPEND yen "what"  @WORK cash|meals  @MEM who=id,id [thread=open] [kind=promise|concern|first] "exact line worth remembering"
 @STANDING +1|-1 "cause"  @APT heart|wit|hands|nerve tick|grow "cause"{COVER}  @EXPOSURE +1 "cause"
-{PAIRS}{STANCE}{GROW}{AWARE}@PROP add|drop id "exact narration showing Yash taking or leaving that named item"  {CLUE}@QUEST id step  @PLAN day slot who where "her own words agreeing"  @MSG id "text" (EVERY text he receives on the page, word for word; family ids mummy|papa|dadi|diya; a voice note as "[voice note] gist")  @SENT id "text" (every text or voice note Yash sends on the page)  @SHOW id thread "exact action showing Yash displaying or reading the named chat to this person" (thread = whose chat, or family)
-@HOLD on|off  @TONE laugh|warm|charged  @VIOLENCE  @FRESH "image or line you used"  @CHRONICLE "one line" (only with @END day)  @END scene|day
+{PAIRS}{STANCE}{GROW}{AWARE}@PROP add|drop id "exact narration showing Yash taking or leaving that named item"  {CLUE}@QUEST id step [outcome] "exact line showing the completed step"  @PLAN day slot who where "her own words agreeing" (date, time and venue must agree with the exchange)  @MSG id "text" (EVERY text he receives on the page, word for word; family ids mummy|papa|dadi|diya; a voice note as "[voice note] gist")  @SENT id "text" (every text or voice note Yash sends on the page)  @SHOW id thread "exact action showing Yash displaying or reading the named chat to this person" (thread = whose chat, or family)
+@HOLD on|off  @TONE laugh|warm|charged  @VIOLENCE  @FRESH "image or line you used"  @CHRONICLE "exact public narration shown above" (only with @END day)  @END scene|day
 3) A line "===" then the checkpoint: "MENU fork" (3–5 options), "MENU beat" (2–3), "MENU open" (no options), or "MENU hub" (4–6). Options: "1. [Tag] what Yash wants, plain, ≤12 words (tone)", never a tiny step. Under each fork or beat option (not in intimate turns, not in hubs) one line "  > " with the first one or two script lines that follow if he picks it, joined by " / " (ordinary words, nothing physical or charged, nothing new); the next turn continues from them. Tags: [Story] [Romance] [Heat] [Slice] [Heart] [Wit] [Hands] [Nerve] [Text] (he texts someone). In hubs append {go:PLACE-CODE} or {ev:EVENT-ID} to each option. Never write R, T, L, F or S options; the page adds them. English only (romaji for Japanese or Hindi; never "sora" for sky). When the scene ends, write @END scene and "MENU open".`;
 G.txt.intimTags = `@WILL id yes|diff act=family "her exact words or action answering that action" (one per new action; use an exact on-page quote)|notnow|no  @REFUSED id "her words" (she turns down Yash's choice)  @ACT yash,id fam actword [first] (fam = the family's code in the gate packet, e.g. A for undressing, D for sex)  @DOOR id build|talk|signal fam "her exact words"
 @STOP id (only after an observable stop)  @BOUND id [stop] "her exact boundary or stop word"{PLACETAGS}  @CARD name  @TIER id n  @PROT id condoms|agreed-internal "her words"
@@ -650,10 +696,10 @@ G.txt.intim = `INTIMATE WRITING (once a mutually chosen scene is on the page): n
 SOUND AND HEAT: her voice climbs with the act: breath and a soft "mm…" early; "ah—", "nnh…", "hah—" as it builds; broken words, his name, her own swearing at the peak; never the same cry twice. Kisses are heard (*a wet little sound as they part*, a caught breath). Her talk gets filthier as her want grows and as the player's choices get bolder, always in her own words and register (a shy woman whispers it, a bold one says it). Inside her quoted words only, mark up to three words a turn: +word+ stressed, ^word^ cried out, ~word~ drawn out, °word° whispered. Never mark hesitation, a no or a stop.`;
 G.voiceSound = { quiet: 'quiet (breath, a caught sound)', building: 'building (breathy "ah", "mm", hitches)', loud: 'loud (moans, broken words, his name)', spent: 'spent (slow breath, soft laughs, small aftershocks)' }; /* r2.3.13 VOICE NOW */
 G.voiceTalk = ['tender', 'frank', 'dirty', 'filthy'];
-G.txt.interlude = `This is an INTERLUDE: third person past, one consciousness (the named woman), 10–16 script lines (One beat per line: speech as {id:mood} "words", plain lines for what happens. No ~ lines; her thoughts are plain lines), no decisions, only what she knows, ends on an image. Header line: "◇ INTERLUDE — Name, time". Machine lines allowed: @MEM, @KNOW, @CLOCK, @GROW id goal|habit|opinion|progress|toward "her words or action" (her own life moves on), @LEARNS id rom:woman found|suspects "what shows her" only. Then "===" and "MENU open".`;
+G.txt.interlude = `This is an INTERLUDE: third person past, one consciousness (the named woman), 10–16 script lines (One beat per line: speech as {id:mood} "words", plain lines for what happens. No ~ lines; her thoughts are plain lines), no decisions, only what she knows, ends on an image. Header line: "◇ INTERLUDE — Name, time". Machine lines allowed: @MEM, @CLOCK, @GROW id goal|habit|opinion|progress|toward "her words or action" (her own life moves on), @LEARNS id rom:woman found|suspects "what shows her" only. Then "===" and "MENU open".`;
 G.txt.hub = `This is a HUB: 6–10 script lines. One sensory line, one human line, one live hook; end on the question, never list options in prose. Then 4–6 options: option 1 the most causally live hook; then people reachable now; at least one non-romantic and one non-person option (study, errand, slice of life). Only people listed as reachable may be offered (or "text her"). Pulse lines (0–3 one-liners Yash could perceive) may follow the prose.`;
-G.txt.world = `This is a WORLD INTERLUDE: third person past, one consciousness (the named person), 10–16 script lines (One beat per line: speech as {id:mood} "words", plain lines for what happens. No ~ lines), no decisions, only what she knows; something in her own life that Yash did not see, or the consequence of a scene seen from her side. Nothing romantic or sexual happens. Ends on an image. Header line: "◇ INTERLUDE — Name, time". Machine lines allowed: @MEM, @KNOW, @CLOCK only. Then "===" and "MENU open".`;
-G.txt.montage = `This is a MONTAGE: 8–14 script lines covering days the player skipped, second person present for Yash, plain and warm; short plain lines, ~ lines for his thoughts. The world moving: small beats with the people in his life, messages, weather, the texture of the week. What happens regardless (listed below) happens. Show the player's Focus choices as lived moments, never as results; no numbers, no rules. No decisions, no scene of dialogue, no new event, no clue, no first anything. Intimacy may be mentioned only for the pairs listed as allowed, briefly and offscreen; with anyone else nothing romantic happens. End on an image. Then "===", then @CHRONICLE "one line for these days" and at most two @MEM who=ids "fact", then "===" and "MENU open".`;
+G.txt.world = `This is a WORLD INTERLUDE: third person past, one consciousness (the named person), 10–16 script lines (One beat per line: speech as {id:mood} "words", plain lines for what happens. No ~ lines), no decisions, only what she knows; something in her own life that Yash did not see, or the consequence of a scene seen from her side. Nothing romantic or sexual happens. Ends on an image. Header line: "◇ INTERLUDE — Name, time". Machine lines allowed: @MEM, @CLOCK only. Then "===" and "MENU open".`;
+G.txt.montage = `This is a MONTAGE: 8–14 script lines covering days the player skipped, second person present for Yash, plain and warm; short plain lines, ~ lines for his thoughts. The world moving: small beats with the people in his life, messages, weather, the texture of the week. What happens regardless (listed below) happens. Show the player's Focus choices as lived moments, never as results; no numbers, no rules. No decisions, no scene of dialogue, no new event, no clue, no first anything. Intimacy may be mentioned only for the pairs listed as allowed, briefly and offscreen; with anyone else nothing romantic happens. End on an image. Then "===", then @CHRONICLE "exact narration shown above" and at most two @MEM who=ids "fact", then "===" and "MENU open".`;
 G.worldAbout = { // world interludes (30 §7, 01 §7): her own life; nothing romantic
   'mio-a24': 'the night of 30 April after the Closing Table emptied: what she does with her hands, Sumire, the cat, the offer that lapsed, and what she now knows from the papers on the felt; nothing about who is behind it beyond what she saw',
   haruka: 'back in the ninth-floor office after the May Festival: something from her own day (a committee, Earl Grey, Ono\'s exact sentence) and what she made of the scholarship student with a clean outside mind; nothing romantic'
