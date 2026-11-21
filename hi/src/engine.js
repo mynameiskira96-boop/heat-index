@@ -1567,7 +1567,7 @@ function memorySection(S, presentIds, kind, query) {
   return parts.join('\n');
 }
 function peopleSection(S, ids) { // r2.0.2: canon identity facts the writer must never change (CH-01, CH-06)
-  const last = (S.log.slice().reverse().find((x) => x.prose) || {}).prose || ''; const here = new Set(ids); const ppl = personAges(S);
+  const last = (S.log.findLast((x) => x.prose && x.kind !== 'interlude') || {}).prose || ''; const here = new Set(ids); const ppl = personAges(S);
   const named = Object.keys(G.chars).filter((id) => !here.has(id) && id !== 'yash' && id !== 'vermas' && G.chars[id].role !== 'antagonist' && G.chars[id].role !== 'minor' && ageOn(id, S.clock.day) != null && (last.includes('{' + id + '}') || (ppl[id] && ppl[id].re.test(last)))).slice(0, 8);
   const ex = Object.values(G.extras).filter((x) => !x.of && new RegExp('\\b' + x.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] + '\\b').test(last + ' ' + ids.map((i) => (G.chars[i] || {}).card || '').join(' ')));
   return 'PEOPLE (canon facts for you; never change an age, job or relationship, never make anyone younger, and never recite ages in the prose): Yash ' + ageOn('yash', S.clock.day) + '. His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.' + (named.length ? ' Also mentioned: ' + named.map((id) => `${G.chars[id].name} ${ageOn(id, S.clock.day)}`).join('; ') + '.' : '') + (ex.length ? ' ' + ex.map((x) => `${x.name} ${x.age}, ${x.role}`).join('; ') + '.' : '');
@@ -1618,7 +1618,7 @@ function nextCommitment(S) { const d = S.clock.day, order = G.cal.slotOrder, ci 
   const pl = S.plans.filter((p) => p !== pn && p.day === d && order.indexOf(p.slot) >= ci).sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))[0];
   if (pl) return `${SLOTN[pl.slot] || pl.slot}: ${pl.what}${G.chars[pl.who] ? ' with ' + firstName(pl.who) : ''}${G.places[pl.where] ? ' at ' + G.places[pl.where].name : ''} (a fixed plan)`;
   const ev = G.events.find((e) => e.force && !S.eventsDone.includes(e.id) && d >= e.from && d <= e.to && e.slot && order.indexOf(e.slot) > ci && evalNeeds(S, e.needs)); if (ev) return `${SLOTN[ev.slot] || ev.slot}: ${ev.title} (a fixed story event)`;
-  const mm = S.mem.filter((x) => x.thread === 'open' && x.d >= d - 1 && /\b(tonight|this evening|o'?clock|at (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})(:\d\d)?\b)/i.test(x.text)).slice(-1)[0];
+  const mm = S.mem.filter((x) => x.thread === 'open' && x.who.includes('yash') && x.d >= d - 1 && /\b(tonight|this evening|o'?clock|at (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})(:\d\d)?\b)/i.test(x.text)).slice(-1)[0];
   return mm ? `${mm.text} [${mm.id}] (a promise in memory, not a fixed plan)` : ''; }
 function scenePurpose(S, action) { const sc = S.scene; const ev = sc.event ? evById(sc.event) : null; if (ev) return `story event "${ev.title}"`; let first = null; for (let i = S.log.length - 1; i >= 0; i--) { const e = S.log[i]; if (e.kind !== 'scene') break; first = e; } const c = (first && first.choice) || (action && (action.choice || action.typed)) || ''; return c && !/^(begin the scene|open the hub)$/i.test(c) ? `opened when the player chose "${String(c).slice(0, 80)}"` : 'a free moment'; }
 function soFar(S) { const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); if (!ws.length || !sc.turn || !(sc.heat >= 1 || sc.acts.length)) return ''; /* r2.3.20 (Day 20 trail): a short recap derived from what this scene committed (no new state), so a settled yes or choice is not asked again and a new act gets its own yes */
@@ -1980,7 +1980,7 @@ function notebook(S, id) { // the screen: only what Yash shares with her (never 
     growth: ((S.growth || {})[id] || []).filter((g) => g.seen), quests, settled: mine.filter((m) => m.thread === 'closed').slice(-8) }; }
 function growthLines(S, id) { return ((S.growth || {})[id] || []).slice(-3).map((x) => `${x.kind}: ${x.text} (D${x.d})`); } /* her own life, seen or not: it shapes how she acts */
 function firstMet(S, id) { // r2.2.1 (Codex N-08): the earliest recorded time together (a scene with her, a shared memory, the ledger, a text); never lastSeen
-  const ds = []; const tag = '{' + id + '}'; for (const e of S.log) if (e.prose && e.prose.includes(tag) && e.d != null) { ds.push(e.d); break; } for (const m of S.mem) if (m.who.includes(id) && m.who.includes('yash')) { ds.push(m.d); break; } for (const l of ledgerFor(S, id)) { ds.push(l.d); break; } for (const x of ((S.chats || {})[id] || {}).m || []) if (x.f !== 'sys') { ds.push(x.d); break; } const v = ds.filter((d) => typeof d === 'number'); return v.length ? Math.min(...v) : null; }
+  const ds = []; const tag = '{' + id + '}'; for (const e of S.log) if (e.kind !== 'interlude' && e.prose && e.prose.includes(tag) && e.d != null) { ds.push(e.d); break; } for (const m of S.mem) if (m.who.includes(id) && m.who.includes('yash')) { ds.push(m.d); break; } for (const l of ledgerFor(S, id)) { ds.push(l.d); break; } for (const x of ((S.chats || {})[id] || {}).m || []) if (x.f !== 'sys') { ds.push(x.d); break; } const v = ds.filter((d) => typeof d === 'number'); return v.length ? Math.min(...v) : null; }
 function bondSummary(S, id) { // a short, event-grounded description; no ladder, no score
   const r = S.rel[id], c = G.chars[id]; const nm = c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; const ms = S.mem.filter((m) => m.who.includes(id) && m.who.includes('yash')); const led = ledgerFor(S, id); const bits = [];
   const met = firstMet(S, id); if (met != null) bits.push(`You have known ${nm} since Day ${met}.`);
@@ -2055,7 +2055,7 @@ function seedAware(S) { // r2.2: an older save or (r2.2.1, N-03) an older releas
     S.flags.awareSeeded = true; } /* r2.2: older saves learn from their romantic memories once, with no retroactive penalty */
   return S; }
 function chatThread(S, id) { S.chats = S.chats || {}; return S.chats[id] = S.chats[id] || { m: [], wait: false, ping: null }; }
-function seenOnPage(S, id) { const tag = '{' + id + '}'; return S.log.some((e) => e.prose && e.prose.includes(tag)); }
+function seenOnPage(S, id) { const tag = '{' + id + '}'; return S.log.some((e) => e.kind !== 'interlude' && e.prose && e.prose.includes(tag)); }
 function hasContact(S, id) { // who Yash can text right now
   if (id === G.chat.family) return true;
   if (G.chat.allies.includes(id)) return id === 'raghav' || (S.rap[id] || 0) > 0 || seenOnPage(S, id);

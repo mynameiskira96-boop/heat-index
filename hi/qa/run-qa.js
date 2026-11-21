@@ -2662,7 +2662,35 @@ for (const [id, run] of Object.entries(integrity)) {
   });
 }
 
+function associationTestState(E, day, min, place = 'PL-TAM-CAFE') {
+  const S = E.fresh(1);
+  Object.assign(S.clock, { day, min });
+  S.today.day = day;
+  S.arc = 'B';
+  S.rel.mio.met = true;
+  S.scene.place = place;
+  return S;
+}
+t('MA-01 timed promises require Yash as a witness', ({ E }) => {
+  const S = associationTestState(E, 36, 780);
+  E.openScene(S, { here: ['mio'] });
+  S.mem.push({ d: 36, id: 'private', who: ['kaede'], thread: 'open', text: 'I will revise the WREN page tonight.' });
+  ok(!E.buildPrompt(S, 'scene', { choice: 'Continue' }).prompt.includes('WREN'), 'unwitnessed plans must stay private');
+  S.mem.push({ d: 36, id: 'shared', who: ['yash', 'mio'], thread: 'open', text: 'I will bring the BIRCH page tonight.' });
+  const prompt = E.buildPrompt(S, 'scene', { choice: 'Continue' }).prompt;
+  ok(prompt.includes('BIRCH'), 'a witnessed timed promise must still work');
+});
+t('MA-02 audience-only pages do not become Yash encounters', ({ E }) => {
+  const S = associationTestState(E, 36, 780);
+  const page = { kind: 'interlude', d: 36, prose: '{priya} "Check the time."\n{mio} "I did."' };
+  S.log.push(page);
+  ok(!E.hasContact(S, 'priya') && !E.seenOnPage(S, 'priya') && !E.firstMet(S, 'mio'), 'audience presence must be invisible to Yash');
+  S.log.push({ ...page, kind: 'scene', d: 37 });
+  ok(E.hasContact(S, 'priya') && E.firstMet(S, 'mio') === 37, 'a witnessed appearance must still count');
+});
 const MUT = [
+  ['MA1 private commitment reaches unrelated writer', "x.thread === 'open' && x.who.includes('yash')", "x.thread === 'open'", 'MA-01'],
+  ['MA2 audience-only page unlocks encounter', "return S.log.some((e) => e.kind !== 'interlude' && e.prose && e.prose.includes(tag));", "return S.log.some((e) => e.prose && e.prose.includes(tag));", 'MA-02'],
   ["M915 clock checkpoints count deleted script lines", "for (const tag of P.lines) if (tag.inline) tag.at = offsets[tag.at];", "void 0;", "H51-visualCase"],
   ["M901 eligible event hidden from map","event.mapHook && (day !== S.clock.day","false && (day !== S.clock.day","H51-routeCases"],
   ["M902 Sleep skips the finale","if (handoff) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","if (false) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","H51-routeCases"],
