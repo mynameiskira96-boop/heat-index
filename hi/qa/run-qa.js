@@ -2760,9 +2760,16 @@ t('MA-05 private custody and offscreen delay are scoped', ({ E }) => {
   const trust = off.rel.mio.T;
   ok(E.associationStep(off, { step: 'pass' }).ok);
   off.clock.min = 1260;
+  const beforeDeadline = E.snapshot(off);
   E.tick(off, { notes: [] });
   ok(off.association.result.kind === 'delay' && !off.association.result.witnesses.includes('yash'));
   ok(off.planLog.length === 0 && off.rel.mio.T === trust, 'an invitation is not a promise');
+  const result = JSON.stringify(off.association.result);
+  E.restore(off, beforeDeadline);
+  ok(!off.association.result && off.association.passed, 'Undo clears the deadline result and preserves the earlier pass');
+  E.tick(off, { notes: [] });
+  E.tick(off, { notes: [] });
+  ok(JSON.stringify(off.association.result) === result && !off.planLog.length, 're-crossing the deadline is deterministic');
 });
 t('MA-06 a real appointment preserves the agreed venue, time and result', ({ E }) => {
   for (const [step, outcome] of [['keep', 'kept'], ['cancel', 'called off'], ['miss', 'missed']]) {
@@ -2770,12 +2777,19 @@ t('MA-06 a real appointment preserves the agreed venue, time and result', ({ E }
     ok(E.associationStep(S, { step: 'prepare', choice: 'appointment' }).ok);
     S.clock.day = 38;
     S.clock.min = 885;
-    if (step === 'miss') {
-      S.clock.min = 1020;
-      E.tick(S, { notes: [] });
-    } else ok(E.associationStep(S, { step }).ok);
+    const resolve = () => {
+      if (step === 'miss') {
+        S.clock.min = 1020;
+        E.tick(S, { notes: [] });
+      } else ok(E.associationStep(S, { step }).ok);
+    };
+    const before = E.snapshot(S);
+    resolve();
+    E.restore(S, before);
+    ok(S.plans.length === 1 && !S.planLog.length && !S.association.role.outcome, 'Undo restores the agreed appointment');
+    resolve();
     const p = S.planLog[0];
-    ok(!S.plans.length && S.association.role.outcome === outcome && p?.outcome === outcome &&
+    ok(!S.plans.length && S.planLog.length === 1 && S.association.role.outcome === outcome && p?.outcome === outcome &&
       p.at === 900 && p.where === 'PL-TAM-CAFE', 'wrong record for ' + step);
   }
 });
