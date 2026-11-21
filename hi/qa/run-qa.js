@@ -994,7 +994,17 @@ t('H7-R04 a plan needs her own words this turn, and her here or texting (R-04)',
 t('H7-R04b a plan by text needs her own words in her bubbles, and never at a place she avoids (R-04, phone)', ({ E }) => { const mk = () => { const S = stateWith(E); S.clock.min = 900; return S; };
   { const S = mk(); chatTry(E, S, 'airi', 'The kettle clicked.\n===\n@MOOD neutral\n@PLAN 15 A airi PL-LIB "Yes, meet at the library tomorrow."\n===\n1. ok'); ok(!S.plans.length, 'not in her words: no plan'); }
   { const S = mk(); chatTry(E, S, 'airi', 'Tea at the library tomorrow? Yes.\n===\n@MOOD neutral\n@PLAN 15 A airi PL-LIB "Tea at the library tomorrow? Yes."\n===\n1. ok'); ok(S.plans.length === 1, 'her words: plan'); }
-  { const S = mk(); chatTry(E, S, 'airi', 'Coffee at Tamayura? Sure.\n===\n@MOOD neutral\n@PLAN 15 A airi PL-TAM-CAFE "Coffee at Tamayura? Sure."\n===\n1. ok'); ok(!S.plans.length, 'a place she avoids: no plan'); } });
+  const invitation = 'Coffee at Tamayura cafe tomorrow? Sure.';
+  const reply = invitation + '\n===\n@MOOD neutral\n@PLAN 15 A airi PL-TAM-CAFE "' + invitation + '"\n===\n1. ok';
+  const denied = mk();
+  chatTry(E, denied, 'airi', reply);
+  ok(!denied.plans.length, 'an otherwise valid plan is blocked at a place she avoids');
+  const allowed = mk();
+  allowed.quests['Q-AIRI-1'] = 5;
+  allowed.flags['qout:Q-AIRI-1'] = 'full';
+  chatTry(E, allowed, 'airi', reply);
+  ok(allowed.plans[0]?.where === 'PL-TAM-CAFE', 'the same proposal works after reconciliation');
+});
 t('H7-R11 a plan is kept only with her, at the agreed place, during its slot (R-11)', ({ E }) => { const run = (place) => { const S = stateWith(E, { place, min: 1080 }); S.plans = [{ id: 'p1', day: S.clock.day, slot: 'E', who: 'airi', where: 'PL-LIB', what: 'Tea', notice: false }]; S.scene.startMin = 1030; const o = E.closeScene(S); return [S.plans.length, o.notes.join(' ')]; };
   const [n1, t1] = run('PL-AIRI-1K'); ok(n1 === 1 && !/Plan kept/.test(t1), 'her flat is not the library'); const [n2, t2] = run('PL-LIB'); ok(n2 === 0 && /Plan kept/.test(t2), 'at the library: kept'); });
 t('H7-R05 one work resolver: Tamayura while open, once a day, the map\'s wages; permission changes Exposure only (R-05)', ({ E }) => { const at = (place) => { const S = stateWith(E, { place, min: 600, day: 15 }); S.flags.tamWorked = true; return S; };
@@ -1318,7 +1328,7 @@ t('H17-F1 Codex D-N1: an open scene keeps its choices after a reload; an older s
   const done = JSON.parse(JSON.stringify(W.UI.S)); done.flow = 'closed'; done.scene.open = false; done.log.push({ kind: 'status', text: 'x' }); ok(W.E.load(done).flow === 'closed', 'a closed scene stays closed'); },
   { script: [{ text: 'Airi holds the reading list.\n{airi:happy} "Which page do you need?"\n===\n@HEAT 0\n@CLOCK 13:20\n@HERE airi\n===\nMENU beat\n1. [Slice] Read the list\n2. [Heart] Thank her' }] });
 t('H17-PL1 Codex C-01: a "no" in a text is never a plan; scene and phone share one agreement test', ({ E }) => { const mk = () => { const S = stateWith(E, { rel: { T: 2 } }); S.clock.min = 900; S.plans = []; return S; };
-  { const S = mk(); chatTry(E, S, 'airi', 'I cannot meet you tomorrow.\n===\n@MOOD neutral\n@PLAN 15 E airi PL-GATE "I cannot meet you tomorrow."\n===\n1. ok'); ok(!S.plans.length, 'refusal by text'); }
+  { const S = mk(); chatTry(E, S, 'airi', 'I cannot meet you at the gate tomorrow evening.\n===\n@MOOD neutral\n@PLAN 15 E airi PL-GATE "I cannot meet you at the gate tomorrow evening."\n===\n1. ok'); ok(!S.plans.length, 'refusal by text'); }
   { const S = mk(); chatTry(E, S, 'airi', 'Sure, see you at the gate.\n===\n@MOOD neutral\n@PLAN 15 E airi PL-GATE "Sure, see you at the gate."\n===\n1. ok'); ok(S.plans.length === 1, 'agreement by text'); }
   { const S = mk(); ap8(E, S, '{yash} "Meet at the library tomorrow afternoon?"\n{airi} "Sure, but I can\'t make tomorrow."', ['@PLAN 15 A airi PL-LIB "Sure, but I can\'t make tomorrow."']); ok(!S.plans.length, 'yes-but-no in a scene'); } });
 t('H17-HB1 Codex C-02/C-04: four valid hub choices all stay; a hub preview of Yash\'s own words stays', ({ E }) => { const S = MAPSTATE(E, { day: 15, min: 840 });
