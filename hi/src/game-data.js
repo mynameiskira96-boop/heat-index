@@ -520,6 +520,11 @@ G.events = [
   EV({ id: 'B-03', from: 39, to: 40, slot: 'N', place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora', 'koji'], title: 'The Association', mapHook: true, needs: 'met.mio',
     hook: 'the holdouts meet at the Closing Table', quest: ['Q-MIO-1', 4],
     brief: 'After closing, the holdouts organise: Ume-san, Tora-san, Mio, Sumire, Koji (and Anand Kapoor only if Yash has brought the Kapoors in). A leaflet that nobody can agree on, a list of who will sign what, tea going cold. What Yash brings is what he has actually seen (only clues he holds). The table decides things by tiles and silence. Live question: what is his role here, an outsider who reads the backs of things?', never: 'a war council; anyone naming who is behind the offer' }),
+  EV({ id: 'B-03s', from: 42, to: 42, slot: 'E', at: 1140, place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora'],
+    title: 'Invited supper at the Closing Table', mapHook: true, associationInvite: true,
+    hook: 'Mio’s invitation for 7 p.m. on Tuesday. Public service is closed.',
+    brief: 'Write the discussion before the decision: a concrete disagreement at supper about whose name can be used and what the neighbours can actually do. Mio owns the wording. Leave the outcome to the next engine-owned beat. No publication, signatures, custody transfers, appointments or decisions about the result in this draft. Keep the roster and the room unchanged. Stay in ordinary, non-romantic conversation.',
+    never: 'a settled result, a new appointment, a public opening, or Yash speaking for the neighbours' }),
   EV({ id: 'B-04', from: 41, to: 54, place: 'PL-TRACK', who: ['saki', 'natsu', 'hamada'], title: 'The Knee', needs: 'met.saki',
     hook: 'the track, where Saki trains', quest: ['Q-SAKI-2', 1],
     brief: 'A training session; a wince caught, half a second, then a joke that deflects it. Yash notices; she does not say; the right thing is not to ask and not to fuss (no pity, no "be careful", no carrying her bag). Coach Hamada notices Yash noticing. Something else is live too: a bet or a dare between them that could become something, but only as far as the gate packet allows; otherwise the dare stays a dare.', never: 'the knee as erotic or as weakness; asking about it; a diagnosis' }),
@@ -550,6 +555,51 @@ G.events = [
     hook: 'the Legal Affairs Bureau: a land-registry copy for the Residence (¥600, a ticket, a wait)',
     brief: 'The Legal Affairs Bureau in Kudan: a numbered ticket, a fee stamp (@SPEND 600), a clerk who has seen everything twice. The registry copy for the Residence\'s address lists who owns the land. Yash reads it the way he reads a bill; a face going blank, then the walk out into ordinary sun. Nobody explains anything.', never: 'a briefing; anyone else in the scene explaining what it means' })
 ];
+G.association = {
+  prep: { from: 36, to: 38, place: 'PL-TAM-CAFE' },
+  handoff: { id: 'p-association-leaflet', day: 38, slot: 'A', at: 900, who: 'mio', where: 'PL-TAM-CAFE', what: 'Bring Mio the draft leaflet' },
+  meeting: 'B-03',
+  setback: { day: 41, at: 360, text: 'Ume-san will still help at the table, but asks Mio to keep her name off anything in the window.' },
+  supper: 'B-03s',
+  callback: { day: 46, at: 360, event: 'B-06' },
+  roles: {
+    leaflet: { label: 'Work up a draft to bring to supper', text: 'You agree to bring a draft to the table. Mio will decide what to keep.' },
+    appointment: { label: 'Agree to bring a draft Friday at 3:00 p.m.', text: 'Mio agrees to meet you at Tamayura café at 3:00 p.m. on Friday, May 8, to read the draft.' },
+    meal: { label: 'Help Sumire plan the supper', text: 'Sumire tells you to leave space at the end of the table. You agree to help her keep supper simple.' },
+    invitations: { label: 'Help with invitations', text: 'Mio agrees you can help with the wording of the invitations. She and the neighbors will decide whom to ask.' },
+    decline: { label: 'Leave it to the neighbors', text: 'You tell Mio you cannot help prepare. She folds the paper once. She and the neighbors will carry on.' }
+  },
+  choices: {
+    leaflet: '[Story] Put your draft on the table for Mio to consider',
+    private: '[Story] Ask if the neighbors want a way to coordinate in private',
+    listen: '[Story] Leave the question open and hear their decision'
+  },
+  outcomes: {
+    public: {
+      wording: 'We will keep this row of shops open and ask to be heard together.',
+      approvals: [
+        ['mio', 'That is the line I want in the window. Put my name under it.'],
+        ['tora', 'Put mine there too. I will stand behind that.']
+      ],
+      programme: 'May Festival programme: Tamayura and Tora’s shop have put their joint statement in the arcade window.'
+    },
+    private: {
+      approvals: [
+        ['mio', 'I will hold the list here. Nobody posts it or hands out the names. Leave messages with me.'],
+        ['ume', 'I agree. I will take messages through you. Keep my name off the window.']
+      ],
+      programme: 'May Festival programme: The arcade stall directs messages to Tamayura. The handbill lists no participants.'
+    },
+    delay: {
+      approvals: [
+        ['mio', 'There is no wording we can all stand behind tonight. I am leaving the window empty.'],
+        ['tora', 'All right. I will wait.']
+      ],
+      programme: 'May Festival programme: The arcade has a stall. Its space for a joint statement is still blank.'
+    }
+  }
+};
+
 G.fixedPoints = [['FP-01', 1, 'P', 'Arrival; the Residence'], ['FP-02', 2, 'P', 'Orientation'], ['FP-03', 6, 'P', 'First seminar'], ['FP-04', 10, 'P', 'Foundation welcome tea (evening)'], ['FP-05', 22, 'P', "Principal's tea for scholarship students"], ['FP-06', 24, 'H', 'offer'], ['FP-07', 29, 'P', 'Showa Day; Pearl Center holiday sale'], ['FP-08', 30, 'H', 'lapse'], ['FP-09', 35, 'P', "Mio's birthday (Tamayura closed)"], ['FP-10', 46, 'P', 'May Festival (Todai), Sat–Sun'], ['FP-11', 68, 'P', "Airi's birthday"]];
 G.seeds = [
   'Hiro\'s game night (comic; he treats your poha as religion)', 'Genda\'s 21:00 patrol: a comedy of bedtime and flashlights', 'A konbini at 2 a.m.: a Passing beat with whoever is out',
