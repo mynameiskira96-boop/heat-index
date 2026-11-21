@@ -2704,6 +2704,9 @@ t('MA-03 Tuesday invited supper and Story Pace', ({ E }) => {
   ok(event?.at === 1140 && S.association.setback.d === 41);
   E.openScene(S, { event: event.id });
   ok(S.clock.min === 1140 && S.scene.here.join(',') === 'mio,sumire,ume,tora');
+  const opening = E.buildPrompt(S, 'scene', { choice: 'begin the scene' }).prompt;
+  ok(opening.includes('Format speech as {id}') && opening.includes('yash, mio, sumire, ume, tora') &&
+    opening.includes('EVENT B-03s'), 'the writer sees the exact format and invitation roster');
 });
 t('MA-04 authored publication and callback; forged outcome is rejected', ({ E }) => {
   const S = associationTestState(E, 36, 780);

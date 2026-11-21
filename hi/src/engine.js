@@ -1756,7 +1756,8 @@ function labContract(S, t) { /* r2.3.19 (owner, lab rejections): the lab writer 
   }).filter((l) => l.trim()).join('\n'); }
 function contractFor(S, kind) {
   if (kind === 'scene' && S.scene.event === G.association.supper) {
-    return 'REPLY: Write the supper discussion in ordinary script lines with the listed cast, followed by ===, @HEAT 0, ===, and MENU open. Keep the room and time. End on what someone asks or considers. The game supplies the choices and records the decision in the next beat. Do not write that anything was signed or posted, that the list changed hands, or that anybody made a new commitment.';
+    const speakers = ['yash', ...S.scene.here].join(', ');
+    return `REPLY: Write the supper discussion one beat per line. Format speech as {id} "words" on its own line. Use these speaker IDs: ${speakers}. Include at least one neighbor speaking. Follow the prose with ===, @HEAT 0, ===, and MENU open each on its own line. Keep the room and time. End on what someone asks or considers. The game supplies the choices and records the decision in the next beat. Do not write that anything was signed or posted, that the list changed hands, or that anybody made a new commitment.`;
   }
   // tags only for situations that can arise in this scene (r2.0.16, B-L4: intimacy, stance, clue tags by moment)
   const w = S.scene.here.filter((h) => G.romance.includes(h)); const wm = w.filter((h) => S.rel[h] && S.rel[h].met); const intimOK = kind !== 'hub' && wm.length && !minorNear(S) && !S.scene.here.some((h) => G.chars[h] && G.chars[h].role === 'minor');

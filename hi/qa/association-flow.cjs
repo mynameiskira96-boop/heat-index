@@ -52,6 +52,7 @@ async function run(html, pace, name, baseline = false) {
     game.writer = async (prompt) => {
       const state = UI.S;
       const id = state.scene.event;
+      if (id !== 'B-03s') assert.ok(!prompt.includes('Ume-san gives the sheet to Mio'), 'private supper prose escaped the scene');
       const kind = prompt.includes('This is a HUB') ? 'hub' : prompt.includes('Write ◇ INTERLUDE') ? 'interlude' :
         prompt.includes('This is a MONTAGE') ? 'montage' : 'scene';
       calls.push({ kind, day: state.clock.day, event: id, estimate: E.tok(prompt), retry: Boolean(state.pending?.retried),
@@ -208,6 +209,20 @@ async function run(html, pace, name, baseline = false) {
 (async () => {
   const candidate = readFileSync(candidatePath, 'utf8');
   const baseline = readFileSync(baselinePath, 'utf8');
+  await withGame(candidate, async ({ UI, E, IO, w }) => {
+    w.localStorage.setItem('hi:r1:s1', 'production test sentinel');
+    await UI.title();
+    const start = [...w.document.querySelectorAll('button')].find((b) => b.textContent === 'Start the May 6 playtest');
+    assert.ok(start && !start.disabled, 'isolated title provides a blank May test slot');
+    start.click();
+    for (let i = 0; i < 20 && !UI.S; i++) await wait();
+    assert.equal(UI.S?.clock.day, 36);
+    assert.equal(UI.S.scene.place, 'PL-TAM-CAFE');
+    assert.ok(E.isHoliday(36) && UI.S.pace === 'week');
+    assert.ok(await IO.loadSlot(1));
+    assert.equal(w.localStorage.getItem('hi:r1:s1'), 'production test sentinel');
+    assert.equal(IO.cloudOK(), false);
+  });
   const results = { before: [], after: [] };
   const selected = process.env.ASSOCIATION_ROUTE ? [process.env.ASSOCIATION_ROUTE] : Object.keys(checks);
   for (const pace of ['day', 'week']) {
