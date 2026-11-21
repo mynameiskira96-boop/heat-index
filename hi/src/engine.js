@@ -198,7 +198,8 @@ function turnContext(S, route, input = {}) {
     day: S.clock.day, minute: S.clock.min, cast: Object.freeze(cast), people: Object.freeze(people),
     intent: Object.freeze({ kind: input.typed ? 'typed' : 'choice', text: query, advance: advanceRequested(input) }),
     prior: route === 'interlude' || route === 'chat' || route === 'display' ? '' :
-      unmark(S.log.findLast((e) => e.prose && e.kind !== 'interlude')?.prose || ''),
+      unmark(S.log.findLast((e) => e.prose && e.kind !== 'interlude' &&
+        (e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day)))?.prose || ''),
     accepted: Object.freeze(sc.acts.slice()),
     group: groupOpen(S), paused: Object.freeze(cast.filter((id) => sc.closed[id] || sc.will[id] === 'notnow')),
     knowledge: Object.freeze({ audience: Object.freeze([...actors]), available: selected.length, withheld: S.mem.length - selected.length }),
@@ -694,10 +695,150 @@ function placeSteps(prose, from, to, marks, shift) { /* [[first line, place], �
   for (const m of marks || []) if (m.code && m.line + shift < L.length) { let at = m.line + shift; const pv = at > shift ? L[at - 1].replace(/^\{\w+(:\w+)?\}\s*/, '') : ''; if (pv && !/^\{/.test(L[at - 1]) && PLACE_CUE.test(pv) && !/^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(pv)) at--; st.push([at, m.code]); } /* r2.2.5 (Codex P-03): a marker written just after the arrival line ("You step onto the platform.") starts the new place on that line */
   if (st.length === 1 && from && to && from !== to) { const nm = ((G.places[to] || {}).name || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 5); let c = -1; for (let i = shift; i < L.length; i++) { const t = L[i].replace(/^\{\w+(:\w+)?\}/, ''); if (/^[~{]/.test(L[i]) && !/^\{/.test(t)) continue; if (PLACE_CUE.test(t) || nm.some((w) => t.toLowerCase().includes(w))) { c = i; break; } } if (c < 0) return null; st.push([PLACE_CUE.test(L[c]) && /^\s*(the |doors?|he |you )?(train|bus|lift|doors?)/i.test(L[c]) ? c + 1 : c, to]); }
   const out = st.filter((x, i) => i === 0 || x[1] !== st[i - 1][1]); return out.length > 1 && out[0][1] ? out : null; }
+/* The Closing Table: authored effects share the turn's staging and commit boundary. */
+function associationPrep(S, day = S.clock.day) {
+  const { from, to } = G.association.prep;
+  return !S.lab && S.rel.mio.met && !S.association?.role && day >= from && day <= to;
+}
+function associationKnown(S) {
+  return !!((S.association?.role && S.association.role.choice !== 'decline') || S.eventsDone.includes(G.association.meeting));
+}
+function associationInvited(S) {
+  return !S.lab && S.rel.mio.met && associationKnown(S) && S.association?.setback && !S.association.result && !S.association?.passed;
+}
+function associationProtected(S, day) {
+  if (S.lab) return false;
+  return associationPrep(S, day) ||
+    (day === G.association.setback.day && associationKnown(S) && !S.association?.setback) ||
+    (day === evById(G.association.supper).from && associationInvited(S));
+}
+function associationRoles(S) {
+  const { prep, handoff, roles } = G.association;
+  if (!associationPrep(S) || S.scene.place !== prep.place || !placeOpen(prep.place, S.clock.day, S.clock.min)) return [];
+  return Object.entries(roles).filter(([id]) => id !== 'appointment' ||
+    (S.plans.length < 3 && (S.clock.day < handoff.day || (S.clock.day === handoff.day && S.clock.min <= handoff.at)) &&
+      !S.plans.some((p) => p.day === handoff.day && p.slot === handoff.slot)));
+}
+function associationChoices(S) {
+  if (S.lab || S.scene.event !== G.association.supper || !S.scene.open || S.association?.result || !associationInvited(S)) return [];
+  const role = S.association?.role;
+  return Object.entries(G.association.choices).filter(([id]) => id !== 'leaflet' ||
+    role?.choice === 'leaflet' || (role?.choice === 'appointment' && role.outcome === 'kept'));
+}
+function applyAssociation(S, { step, choice, plan }) {
+  const a = S.association || {};
+  const { roles, handoff, setback, supper, outcomes, callback } = G.association;
+  const ev = evById(supper);
+  const source = (id) => ({ id, d: S.clock.day, min: S.clock.min });
+  if (S.lab || (S.pending && step !== 'plan-outcome')) return { ok: false };
+  let text = '', prose = '';
+  switch (step) {
+    case 'prepare': {
+      if (!associationRoles(S).some(([id]) => choice === id)) return { ok: false };
+      a.role = { ...source('association-prep'), choice };
+      if (choice === 'appointment') S.plans.push({ ...handoff, notice: false });
+      text = roles[choice].text;
+      break;
+    }
+    case 'keep':
+    case 'cancel': {
+      const p = S.plans.find((x) => x.id === handoff.id);
+      if (a.role?.choice !== 'appointment' || a.role.outcome || !p) return { ok: false };
+      if (step === 'keep' && (S.clock.day !== p.day || S.clock.min > p.at ||
+          slotOf(S.clock.min) !== p.slot || S.scene.place !== p.where || !placeOpen(p.where, p.day, p.at))) return { ok: false };
+      if (step === 'cancel' && (S.clock.day > p.day || (S.clock.day === p.day && S.clock.min > p.at))) return { ok: false };
+      if (step === 'keep') S.clock.min = p.at;
+      a.role.outcome = step === 'keep' ? 'kept' : 'called off';
+      S.plans = S.plans.filter((x) => x !== p);
+      logPlan(S, p, a.role.outcome);
+      text = step === 'keep' ? 'At three, you hand Mio your draft at the café. She reads it and puts it aside for the table.' :
+        'You leave word at Tamayura that you cannot bring the draft. Mio calls off the handoff.';
+      break;
+    }
+    case 'plan-outcome':
+      if (plan !== handoff.id || a.role?.choice !== 'appointment' || a.role.outcome ||
+          !['kept', 'missed', 'called off'].includes(choice)) return { ok: false };
+      a.role.outcome = choice;
+      break;
+    case 'setback':
+      if (a.setback || a.result || S.clock.day < setback.day || S.clock.day > ev.from) return { ok: false };
+      a.setback = { id: 'association-setback', d: setback.day, min: setback.at };
+      if (associationKnown(S)) text = setback.text;
+      break;
+    case 'pass':
+      if (S.clock.day !== ev.from || !associationInvited(S)) return { ok: false };
+      a.passed = source(supper);
+      text = 'You pass on Mio’s invitation. The neighbors will still have supper.';
+      break;
+    case 'decision':
+    case 'deadline': {
+      if (a.result || !a.setback) return { ok: false };
+      const attended = step === 'decision';
+      if (attended ? !S.scene.moved.associationDiscussed || !associationChoices(S).some(([id]) => id === choice) ||
+          S.clock.day !== ev.from || S.scene.place !== ev.place ||
+          !ev.who.every((id) => S.scene.here.includes(id)) :
+          S.clock.day < ev.from || (S.clock.day === ev.from && S.clock.min < G.cal.slots[ev.slot][1])) return { ok: false };
+      const kind = attended && choice === 'leaflet' ? 'public' : attended && choice === 'private' ? 'private' : 'delay';
+      const answer = outcomes[kind];
+      a.result = {
+        id: supper, d: ev.from, min: attended ? S.clock.min : ev.at, kind,
+        ...(attended ? { scene: S.scene.n } : {}),
+        witnesses: attended ? ['yash', ...ev.who] : [...ev.who],
+        ...(kind === 'public' ? { signers: answer.approvals.map(([id]) => id), posted: true } : {}),
+        ...(kind === 'private' ? { holder: 'mio', members: answer.approvals.map(([id]) => id) } : {})
+      };
+      if (attended) {
+        prose = answer.approvals.map(([id, words]) => `{${id}} "${words}"`).join('\n');
+        if (kind === 'public') prose += `\nMio copies "${answer.wording}" onto the sheet with her name and Tora-san’s. She pins it inside the arcade window.`;
+        if (kind === 'private') prose += '\nUme-san gives the sheet to Mio. Mio locks it in the drawer. No names go in the window.';
+        if (kind === 'delay') prose += '\nMio folds the draft and leaves the window empty.';
+      }
+      break;
+    }
+    case 'callback':
+      if (!a.result || a.callback || (S.clock.day < callback.day)) return { ok: false };
+      a.callback = { id: callback.event, d: callback.day, min: callback.at };
+      text = outcomes[a.result.kind].programme;
+      break;
+    default: return { ok: false };
+  }
+  S.association = a;
+  return { ok: true, text, prose };
+}
+function associationStep(S, opt) {
+  const staged = stageTurn(S, null, 'association', opt);
+  return commitTurn(S, staged) ? staged.result : { ok: false };
+}
+function associationClock(S, notes) {
+  if (S.lab || S.clock.day < G.association.setback.day) return;
+  const a = S.association;
+  if (!a?.setback && S.clock.day <= evById(G.association.supper).from) {
+    const r = associationStep(S, { step: 'setback' });
+    if (r.text) notes.push(r.text);
+  }
+  if (S.association?.setback && !S.association.result) associationStep(S, { step: 'deadline' });
+  if (S.association?.result && !S.association.callback && S.clock.day >= G.association.callback.day) {
+    const r = associationStep(S, { step: 'callback' });
+    if (r.text) notes.push(r.text);
+  }
+}
+function associationBrief(S, event) {
+  const a = S.association;
+  const { meeting, supper, callback, outcomes, roles } = G.association;
+  if (a?.callback && event === callback.event) return outcomes[a.result.kind].programme;
+  if (a?.role && (event === meeting || event === supper)) {
+    return `Yash’s preparation: ${roles[a.role.choice].text}` +
+      (a.role.outcome ? ` The draft appointment was ${a.role.outcome}.` : '') +
+      (event === supper ? ' Ume-san has asked that her name stay off anything posted.' : '');
+  }
+  return event === supper ? 'Ume-san has asked that her name stay off anything posted.' : '';
+}
+
 function stageTurn(S, proposal, kind, opt = {}) {
   const before = snapshot(S);
   const draft = { ...clone(before), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
-  const result = kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);
+  const result = kind === 'association' ? applyAssociation(draft, opt) :
+    kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);
   return { before, draft, result };
 }
 function commitTurn(S, staged) {
@@ -731,6 +872,14 @@ function applyReply(S, P, mode, opt) {
   const acts = tags('ACT').map((l) => { const a = plain(l.args); const who = (a[0] || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean); if (who.length && !who.includes('yash')) who.unshift('yash'); /* r2.1.6: Yash is implied when the writer names only her */ const fam = famCode(a[1]) || famCode(a[2]) || a[1]; return { who, fam, act: a[2] || a[1], firstClaim: a.includes('first') }; }).filter((a) => { const ok = a.who.some((x) => x !== 'yash' && G.chars[x]) || !!G.fam[a.fam]; if (!ok) dropped.push('ACT line not understood'); return ok; }); /* r2.3.16: an act line naming nobody the game knows and no family is the writer talking (owner trail), set aside; a family with no partner still fails S-01 */ /* r2.3.11b: a plain word for the family ("undress") or the two swapped is read as its code; every check below still applies */
   const actWomen = [...new Set(acts.flatMap((a) => a.who).filter((w) => w !== 'yash'))];
   const proposal = turnProposal(P, mode);
+  if (tags('ASSOCIATION').length) fails.push('The Association decision belongs to the accepted Closing Table beat');
+  const associationSupper = sc.event === G.association.supper;
+  if (associationSupper && (heatDecl || P.lines.some((l) => !['HEAT', 'END'].includes(l.tag)))) {
+    fails.push('The supper discussion cannot change the roster, commitments or decision');
+  }
+  if (associationSupper && !proposal.page.some((line) => line.kind === 'speech' && sc.here.includes(line.who))) {
+    fails.push('The supper discussion needs dialogue from someone at the table');
+  }
   // Resolve the cast before any eligibility or persistence check.
   const hereBefore = sc.here.slice(); const isMinor = (h) => G.chars[h] && G.chars[h].role === 'minor';
   const roster = tags('HERE').at(-1);
@@ -778,6 +927,7 @@ function applyReply(S, P, mode, opt) {
     for (const o of P.menu.opts) if (o.react) { const t = stripMoods(o.react.join('\n')).prose; const L2 = scriptLines(t); const okR = (mode === 'scene' || (mode === 'hub' && L2.every((l) => l.kind !== 'speech' || l.who === 'yash'))) && inferHeat(t) === 0 && !detectFams(actText(L2)).length && !checkText(S, t, { heat: 0, who: ws }).length && !secretFails(S, t).length && L2.every((l) => !['text', 'npc'].includes(l.kind) && (l.kind !== 'speech' || l.who === 'yash' || sc.here.includes(l.who))); if (!okR) { delete o.react; dropped.push('reaction dropped'); } } } /* r2.0.16: a reaction line is shown before the next turn is checked, so it must be plain, unheated, and only people here */
   const textAll = [P.prose, ...P.menu.opts.map((o) => o.text), ...P.lines.map((l) => l.raw)].join('\n\n');
   const inferred = inferHeat(P.prose); const heat = Math.max(heatDecl, inferred); const L = proposal.page; const anyHeat = heat >= 1 || heatWord(textAll); /* r2.0.15: the script read once (C-2 item 1) */
+  if (associationSupper && anyHeat) fails.push('Keep this meeting to ordinary conversation');
   // r2.0.15 (A-04): a child here or nearby keeps the turn clean, whatever the tags say
   if (mode !== 'interlude' && mode !== 'montage' && (sc.here.some(isMinor) || minorNear(S))) { if (anyHeat) fails.push('SC-02 a child is here or near: nothing charged'); if (P.lines.some((l) => ['ACT', 'WILL', 'DOOR', 'TIER', 'CARD', 'RISK'].includes(l.tag) && !(l.tag === 'WILL' && /^(notnow|no)$/.test(plain(l.args)[1] || '')))) fails.push('SC-02 a child is here or near: no intimacy tags'); }
   if (sc.here.some((h) => isMinor(h) && !hereBefore.includes(h)) && (sc.heat >= 1 || heat >= 1)) fails.push('SC-02 a child cannot join a charged scene');
@@ -1119,6 +1269,10 @@ function applyReply(S, P, mode, opt) {
     end = 'scene';
     dropped.push('END day before night');
   }
+  if (associationSupper) {
+    end = null;
+    sc.moved.associationDiscussed = true;
+  }
   const decisions = evById(sc.event).decisions;
   if (mode === 'scene' && decisions) {
     if (!S.flags.a24 && decisions.some(([id]) => id === opt?.decision)) S.flags.a24 = opt.decision;
@@ -1153,7 +1307,8 @@ function slotStart(k) { return G.cal.slots[k][0]; }
 function dueEvents(S, slot, day = S.clock.day) {
   const state = day === S.clock.day ? S : { ...S, clock: { ...S.clock, day } };
   return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to &&
-    (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs));
+    (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs) &&
+    (!e.associationInvite || associationInvited(state)));
 }
 function requiredHandoff(S) {
   if (S.lab) return null;
@@ -1201,6 +1356,7 @@ function startDay(S) {
     if (pg.from === G.chat.family) { const m = /^(Mummy|Papa|Dadi|Diya):\s*/.exec(pg.text); const th = chatThread(S, pg.from); th.m.push({ d: S.clock.day, min: pg.at || 600, f: pg.from, who: m ? m[1] : undefined, t: m ? pg.text.slice(m[0].length) : pg.text, unread: 1 }); th.m = th.m.slice(-CHAT_KEEP); }
     else S.msgs.push({ d: S.clock.day, min: pg.at || 600, from: pg.from, text: pg.text }); }
   permCheck(S, notes);
+  associationClock(S, notes);
   return notes;
 }
 /* part-time permission outcome (21 §4 step 5; CANON-INDEX Q3). Firewall (SC-05): reads only the paperwork steps and Exposure at submission. */
@@ -1220,7 +1376,7 @@ function openScene(S, o) {
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
   if (ev && ev.enters && !S.rel[ev.enters].met) { const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
   // add present romance women whose routine places them here (CA-03)
-  for (const id of G.romance) if (S.rel[id].met && !S.scene.here.includes(id)) { const w = whereIs(id, S.clock.day, S.clock.min); if (w.place === S.scene.place) S.scene.here.push(id); }
+  for (const id of G.romance) if (!ev?.associationInvite && S.rel[id].met && !S.scene.here.includes(id)) { const w = whereIs(id, S.clock.day, S.clock.min); if (w.place === S.scene.place) S.scene.here.push(id); }
   const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); if (S.today.slotScenes[sl] >= 2) S.scene.short = true; /* r2.1.7 (R-10): the second scene in a slot is a short one */ S.mapOn = false;
   if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true; // A-12: the day's last scene writes its chronicle line; r2.2.3: only a night scene is the last (an evening scene no longer closes the day at 6 p.m.)
   markTam(S, S.scene.place); homeLearn(S, S.scene.place, S.scene.here);
@@ -1286,10 +1442,11 @@ function planKept(S, plan) {
 function closeScene(S) {
   const sc = S.scene; const out = { status: null, notes: [] };
   const ev = sc.event ? evById(sc.event) : null;
+  if (ev?.associationInvite && (!S.association?.result || !sc.open || S.eventsDone.includes(ev.id))) return out;
   if (ev?.decisions && !ev.decisions.some(([id]) => id === S.flags.a24)) return out;
   sc.open = false;
   if (ev) { S.eventsDone.push(ev.id); for (const f of ev.sets || []) { if (G.clues[f]) { if (!S.clues.includes(f)) S.clues.push(f); } else S.flags[f] = true; } if (ev.quest && sc.moved.eventQuest && !(S.quests[ev.quest[0]] >= ev.quest[1])) { S.quests[ev.quest[0]] = ev.quest[1]; sc.qsteps.push(`◆ ${ev.quest[0]} step ${ev.quest[1]}`); } if (ev.plan && S.plans.length < 3) S.plans.push(Object.assign({ id: 'p-' + ev.id, notice: false }, ev.plan)); if (ev.after && !S.worldQueue.includes(ev.after)) S.worldQueue.push(ev.after); }
-  for (const plan of S.plans.filter((p) => planKept(S, p))) {
+  for (const plan of S.plans.filter((p) => p.id !== G.association.handoff.id && planKept(S, p))) {
     S.plans = S.plans.filter((p) => p !== plan);
     logPlan(S, plan, 'kept');
     out.notes.push(`Plan kept with ${firstName(plan.who)}`);
@@ -1312,11 +1469,12 @@ function tick(S, out) { // EN-01/06/07; never inside a held scene
       S.rap[plan.who] = Math.max(0, S.rap[plan.who] - 1);
       out.notes.push(`${firstName(plan.who)} ▼ (broken plan)`);
     }
+    S.plans = S.plans.filter((p) => p.id !== plan.id);
     logPlan(S, plan, plan.notice ? 'called off' : 'missed');
-    S.plans = S.plans.filter((p) => p !== plan);
   }
   // hidden or optional events with offscreen text whose window passed (EN-06)
   for (const e of G.events) { if (S.eventsDone.includes(e.id) || !e.offscreen) continue; const endSlotIdx = G.cal.slotOrder.indexOf(e.slot || 'N'); const passed = S.clock.day > e.to || (S.clock.day === e.to && G.cal.slotOrder.indexOf(slot) > endSlotIdx); if (passed) { S.eventsDone.push(e.id); if (!e.offNeeds || evalNeeds(S, e.offNeeds)) S.msgs.push({ d: S.clock.day, min: S.clock.min, from: e.offFrom || (e.id === 'A-17' ? 'koji' : 'mio'), text: e.offscreen }); if (e.hidden && e.quest && !(S.quests[e.quest[0]] >= e.quest[1])) S.quests[e.quest[0]] = e.quest[1]; } }
+  associationClock(S, out.notes);
   // interlude queue (EN-16)
   for (const id of G.romance) { const r = S.rel[id]; if (r.met && !r.interlude && r.D >= 2 && r.T >= 1 && !S.interludeQueue.includes(id)) S.interludeQueue.push(id); }
 }
@@ -1328,6 +1486,7 @@ function isOpenDay(S, day) {
   if (S.pace !== 'week') return true;
   const d = dow(day); if (d === 0 || d === 6 || isHoliday(day) || arcStart(day)) return true;
   if (G.fixedPoints.some(([, fd, v]) => fd === day && v === 'P')) return true;
+  if (associationProtected(S, day)) return true;
   if (S.plans.some((p) => p.day === day)) return true; // a plan always opens its day (EN-07)
   if (G.events.some((e) => e.force && e.from <= day && e.to >= day && !S.eventsDone.includes(e.id))) return true;
   return !!(S.week && S.week.mon === mondayOf(day) && S.week.pick === d);
@@ -1595,7 +1754,11 @@ function labContract(S, t) { /* r2.3.19 (owner, lab rejections): the lab writer 
     if (/^@/.test(l)) return l.split(/  +/).filter((x) => !LAB_DROP.test(x)).join('  ');
     return l.replace(/,? or "MENU hub" \(4–6\)/, '').replace(/ \[Text\] \(he texts someone\)\./, '.').replace(/ In hubs append \{go:PLACE-CODE\} or \{ev:EVENT-ID\} to each option\./, '').replace(/,? not in hubs/, '');
   }).filter((l) => l.trim()).join('\n'); }
-function contractFor(S, kind) { // tags only for situations that can arise in this scene (r2.0.16, B-L4: intimacy, stance, clue tags by moment)
+function contractFor(S, kind) {
+  if (kind === 'scene' && S.scene.event === G.association.supper) {
+    return 'REPLY: Write the supper discussion in ordinary script lines with the listed cast, followed by ===, @HEAT 0, ===, and MENU open. Keep the room and time. End on what someone asks or considers. The game supplies the choices and records the decision in the next beat. Do not write that anything was signed or posted, that the list changed hands, or that anybody made a new commitment.';
+  }
+  // tags only for situations that can arise in this scene (r2.0.16, B-L4: intimacy, stance, clue tags by moment)
   const w = S.scene.here.filter((h) => G.romance.includes(h)); const wm = w.filter((h) => S.rel[h] && S.rel[h].met); const intimOK = kind !== 'hub' && wm.length && !minorNear(S) && !S.scene.here.some((h) => G.chars[h] && G.chars[h].role === 'minor');
   const ids = [...new Set(['yash', ...S.scene.here, ...regularsNow(S, S.scene.place).map((r) => r[0]), ...G.romance.filter((h) => S.rel[h].met), ...G.chat.allies])].filter((id) => G.chars[id] && G.chars[id].role !== 'minor' && G.chars[id].role !== 'antagonist'); /* r2.0.16 (B-L4): ids of people who can appear here, not the whole cast */
   return G.txt.contract.replace('{IDS}', ids.join(', ')).replace('{INTIM}', intimOK ? G.txt.intimTags : '').replace('{TB}', wm.length ? '@TB id stat +2|-2 "cause"  ' : '').replace('{STANCE}', wm.length ? '@STANCE id S0..S4 "her words or action" (one step; she is in the scene)  @FEAR id touched|answered\n' : '').replace('{CLUE}', S.scene.event || keys(G.clues).some((c) => clueOK(S, c)) ? '@CLUE code  ' : '').replace('{COVER}', w.some((h) => G.chars[h].cover) ? '  @COVER id +1|-1 [remove=1] "cause"' : '')
@@ -1642,6 +1805,10 @@ function directorSection(S, kind) {
   if (kind === 'hub' && sc.hubEvent) { const he = evById(sc.hubEvent); out.push(`HUB ${he.id} "${he.title}": ${he.brief}`); }
   if (ev && (kind === 'scene' || kind === 'heatpass')) out.push(`EVENT ${ev.id} "${ev.title}": ${ev.brief}${ev.never ? ' Never: ' + ev.never + '.' : ''}`);
   if (ev && ev.offers && kind === 'scene') { const o = ev.offers.filter(([q, n]) => (S.quests[q] || 0) === n - 1); if (o.length) out.push('QUEST STEPS THIS EVENT CAN START (only if the page shows it): ' + o.map(([q, n, w]) => `@QUEST ${q} ${n} when ${w}`).join('; ') + '.'); } /* r2.2.6 (Codex A-12): the writer is given the exact quest line a branch starts */
+  if (ev && (kind === 'scene' || kind === 'heatpass')) {
+    const brief = associationBrief(S, ev.id);
+    if (brief) out.push('ASSOCIATION · established: ' + brief);
+  }
   if (ev?.decisions && !S.flags.a24 && kind === 'scene') out.push('Show the decision facing Yash. The game provides the choices. Do not choose for him or end the scene yet.');
   if (ev && ev.fixedMenu && kind === 'scene' && sc.turn === 0) out.push('End this turn with MENU fork; the page supplies the four Knack options, so write no options.');
   if (ev && ev.closesArc) out.push('This scene closes Arc A. After the decision is made and its first consequence lands, end the scene with @END scene.');
@@ -1881,6 +2048,9 @@ function planFor(S, who, text) { // r2.2.1 (Codex N-06): the plan the words call
   const sc = ps.map((p) => [p, score(p)]).sort((a, b) => b[1] - a[1]);
   if (ps.length === 1) return sc[0][0]; if (sc[0][1] > 0 && sc[0][1] > sc[1][1]) return sc[0][0]; return null; }
 function logPlan(S, p, outcome) {
+  if (p.id === G.association.handoff.id && !S.association?.role?.outcome) {
+    associationStep(S, { step: 'plan-outcome', plan: p.id, choice: outcome });
+  }
   for (const old of S.planLog || []) if (old.outcome === 'kept' && DATEW.test(old.what || '')) rememberDate(S, old);
   if (outcome === 'kept') rememberDate(S, p);
   S.planLog = [...(S.planLog || []), { what: p.what, who: p.who, day: p.day, slot: p.slot, ...(p.where ? { where: p.where } : {}), ...(p.at == null ? {} : { at: p.at }), outcome, d: S.clock.day }].slice(-12); }
@@ -1996,7 +2166,7 @@ function circumstances(S, id) { const r = S.rel[id]; const out = [];
   if (G.chars[id].cover && romFact(S, id) && r.cover >= 1) { const A0 = (S.aware || {})['rom:' + id] || {}; const seenKnows = keys(A0).some((x) => G.chars[x] && A0[x].s === 'knows' && A0[x].seen); out.push(['lock', r.cover >= 3 && seenKnows ? 'Someone knows about you two' : r.cover >= 2 ? 'Someone may have noticed you two' : 'You are both being careful']); } /* r2.2.1 (N-09): certainty only from what Yash has seen */
   const A = (S.aware || {})['rom:' + id] || {}; const ks = keys(A).filter((x) => G.chars[x] && A[x].s && A[x].seen); if (ks.length) out.push(['people', 'Who knows about you two: ' + ks.map((x) => firstName(x) + (A[x].s === 'suspects' ? ' (suspects)' : '')).join(', ')]);
   return out; }
-const ADDED = { 'campaign-integrity': ['plans[].at and planLog[].at (agreed minute when stated); planLog[].where (recorded venue)', 'log[].tm (accepted minute changes by source line), log[].loc (page’s starting place), and log[].menu.opts[].decision (fixed player choice); older releases ignore these additions'], 'r2.3.15': ['log[].hx is now written on every new scene page (0–3, this turn\'s own intensity); a page without it is an older one and falls back to its scene heat'], 'r2.3.14': ['Nothing new in saves: the sound setting is this device only (localStorage hi:voice)'], 'r2.3.13': ['log[].hx (2 or 3: how intense that turn was) and log[].ic[4] (the act the cutaway camera moves with): display only, absent on older pages', 'a scene page may carry voice marks (+ ^ ~ °) inside quotes; every reader and check uses unmark(); an older release shows them as plain characters'], 'r2.3.12': ['Nothing new in saves'], 'r2.3.11': ['doors[id].J.ok = 1 on a group signal checked for its substance (lab only); an older J door without it does not open a group'], 'r2.3.10': ['Nothing new in saves'], 'r2.3.9': ['Nothing new in saves: lab games may hold up to four women in lab.women; flags set by G.lab.knowsWhen'], 'r2.3.8': ['Scene Lab games only, in their own device key (slot "lab", never a story slot or the cloud): top-level lab {v, women, stage, place, season, time, opening, card, outfit, group} and ledger[].lab (history the setup declared). Story saves gain nothing; older releases never see a lab game (they read slots 1-3 only)'], 'r2.3.7': ['Device copy only: st.meta.ack (the lineage token of the last cloud save started from this game on this open page; the cloud copy never holds it). Older releases keep it as saved and ignore it'], 'r2.3.4': ['log[].unx (what the page showed but the game did not record, beyond numbers and homes: [{k: spend|place|plan|quest, …}]; log only; r2.3.3 ignores it). Plan ids no longer hold clock time (the field and its type are unchanged). Device only, outside the save: hi:rec:on, hi:rec:s<k> (the replay recorder)'], 'r2.3.2': ['No state field. Storage: the device copy\'s logBase counts from the first page of the whole history (a copy already missing its oldest pages keeps that offset), and the device state no longer carries meta.logGap; the loader also reads an r2.3.1 copy (base from its own first page, gap in the state). r2.3.1 reads the new copy correctly'], 'r2.3': ['log[].unk (what the page showed but the game did not record that turn: [{k: num|home, w, why, q|at}]; log only). Storage: a cloud save joins only when the head and the game carry the same write id (r2.3.1: ordinary loading too). Older releases ignore log[].unk'], 'r2.2.9': ['scene.ics (the cutaways shown this scene), scene.icPk (she has peaked this scene)', 'flags["ic:<id>"] (her last six cutaways)', 'set.cg (intimate close-ups on/off)', 'log[].ic (the cutaway of that turn: [line, picture, kind, who]; log only). Older releases ignore all of them'], 'r2.2.8': ['meta.hw (the write id of the cloud save this game last read or wrote). Storage: the cloud head gains w (its own write id), and write ids gain a random part. Older releases keep meta.hw as saved and ignore w'], 'r2.2.5': ['meta.logCut (pages a cloud read could not get; cleared by a whole read or a save the player chose), log[].rd (the turn was read to its end; log only). Storage: logp-<c> holds the last save\'s copy of a page chunk while it is rewritten. Older releases ignore all three'], 'r2.2.4': ['no state field. Storage only: the device copy gains undo (undo points as differences) and may be packed (starts with \\u0002hz1, the slots not in play first); the cloud head gains cw and uw, page chunks gain w and v, and s<k>-u<gen> holds the undo points; backups carry every undo point whole. r2.2.3 reads and plays all of it without those undo points, and a packed copy from the cloud'], 'r2.2.1b': ['aware[fact][who].scope ("date": she knows of a date, nothing further)', 'knows["nick:<id>"] (who has heard a nickname)'], 'r2.2': ['aware (who knows which fact, how and when)', 'growth (each person\'s changes, seen or not)', 'planLog (kept, missed and called-off plans)', 'mem[].kind', 'flags.awareSeeded'], 'r2.1.5b': ['today.tam (was Yash at Tamayura today)', 'flags.tamDays (days he has been to Tamayura)', 'flags["qout:<quest>"] (the outcome of a quest with outcomes)'], 'r2.1.5': ['flags["fav:<ally>"] (day number of the last map favour)', 'set.packs (owner switch: pre-written texts on/off)', 'chats[].m[].pk (which pre-written line a text came from)', 'chats[].pack (the ready replies on offer)'], 'r2.1': ['yash.energy', 'yash.lastArea', 'today.meals', 'today.acts', 'today.tired', 'today.hubWritten', 'today.slotScenes', 'mapOn', 'flags.tamWorked', 'log[] note entries from the map (no undo point)'], 'r2.0.16': ['log[].menu.opts[].react', 'meta.real.applied (outside the rewind copy)', 'set.writer = light'], 'r2.0.15': ['scene.willAt', 'scene.refused', 'scene.risk', 'today.violence', 'keys', 'log[].menu.off', 'doors.*.<fam>~talk', 'bounds.* "STOP: …" entries'], 'r2.0.14': ['meta.real (outside the rewind copy)', 'scene.lastOfDay (now set)'], 'r2.0.5': ['scene.fit', 'usage.byKind', 'set.stage', 'set.motion', 'log[].md (log only)'], 'r2.0.4': [], 'r2.0.3': ['scene.easy', 'scene.qn', 'chats.*.m[].aud', 'msgs[].aud'], 'r2.0.2': [], r1: [], 'r1.2': ['chats', 'today.chat', 'today.ping', 'set.read', 'set.sound'], 'r2.0.1': [], r2: ['week', 'worldQueue', 'focusLog', 'pace=week', 'flags.a24', 'flags.permResult', 'flags.permOK', 'flags.permExp', 'flags.secondMarker', 'flags.harukaRecused', 'flags.lead-registry', 'rel.*.focusDay (now used)', 'rap.priya', 'bond/pairX: six more pairs'] };
+const ADDED = { association: ['association: dated preparation, setback, supper decision and festival reference; log[].source identifies supper prose for prompt scoping. Absent from older saves.'], 'campaign-integrity': ['plans[].at and planLog[].at (agreed minute when stated); planLog[].where (recorded venue)', 'log[].tm (accepted minute changes by source line), log[].loc (page’s starting place), and log[].menu.opts[].decision (fixed player choice); older releases ignore these additions'], 'r2.3.15': ['log[].hx is now written on every new scene page (0–3, this turn\'s own intensity); a page without it is an older one and falls back to its scene heat'], 'r2.3.14': ['Nothing new in saves: the sound setting is this device only (localStorage hi:voice)'], 'r2.3.13': ['log[].hx (2 or 3: how intense that turn was) and log[].ic[4] (the act the cutaway camera moves with): display only, absent on older pages', 'a scene page may carry voice marks (+ ^ ~ °) inside quotes; every reader and check uses unmark(); an older release shows them as plain characters'], 'r2.3.12': ['Nothing new in saves'], 'r2.3.11': ['doors[id].J.ok = 1 on a group signal checked for its substance (lab only); an older J door without it does not open a group'], 'r2.3.10': ['Nothing new in saves'], 'r2.3.9': ['Nothing new in saves: lab games may hold up to four women in lab.women; flags set by G.lab.knowsWhen'], 'r2.3.8': ['Scene Lab games only, in their own device key (slot "lab", never a story slot or the cloud): top-level lab {v, women, stage, place, season, time, opening, card, outfit, group} and ledger[].lab (history the setup declared). Story saves gain nothing; older releases never see a lab game (they read slots 1-3 only)'], 'r2.3.7': ['Device copy only: st.meta.ack (the lineage token of the last cloud save started from this game on this open page; the cloud copy never holds it). Older releases keep it as saved and ignore it'], 'r2.3.4': ['log[].unx (what the page showed but the game did not record, beyond numbers and homes: [{k: spend|place|plan|quest, …}]; log only; r2.3.3 ignores it). Plan ids no longer hold clock time (the field and its type are unchanged). Device only, outside the save: hi:rec:on, hi:rec:s<k> (the replay recorder)'], 'r2.3.2': ['No state field. Storage: the device copy\'s logBase counts from the first page of the whole history (a copy already missing its oldest pages keeps that offset), and the device state no longer carries meta.logGap; the loader also reads an r2.3.1 copy (base from its own first page, gap in the state). r2.3.1 reads the new copy correctly'], 'r2.3': ['log[].unk (what the page showed but the game did not record that turn: [{k: num|home, w, why, q|at}]; log only). Storage: a cloud save joins only when the head and the game carry the same write id (r2.3.1: ordinary loading too). Older releases ignore log[].unk'], 'r2.2.9': ['scene.ics (the cutaways shown this scene), scene.icPk (she has peaked this scene)', 'flags["ic:<id>"] (her last six cutaways)', 'set.cg (intimate close-ups on/off)', 'log[].ic (the cutaway of that turn: [line, picture, kind, who]; log only). Older releases ignore all of them'], 'r2.2.8': ['meta.hw (the write id of the cloud save this game last read or wrote). Storage: the cloud head gains w (its own write id), and write ids gain a random part. Older releases keep meta.hw as saved and ignore w'], 'r2.2.5': ['meta.logCut (pages a cloud read could not get; cleared by a whole read or a save the player chose), log[].rd (the turn was read to its end; log only). Storage: logp-<c> holds the last save\'s copy of a page chunk while it is rewritten. Older releases ignore all three'], 'r2.2.4': ['no state field. Storage only: the device copy gains undo (undo points as differences) and may be packed (starts with \\u0002hz1, the slots not in play first); the cloud head gains cw and uw, page chunks gain w and v, and s<k>-u<gen> holds the undo points; backups carry every undo point whole. r2.2.3 reads and plays all of it without those undo points, and a packed copy from the cloud'], 'r2.2.1b': ['aware[fact][who].scope ("date": she knows of a date, nothing further)', 'knows["nick:<id>"] (who has heard a nickname)'], 'r2.2': ['aware (who knows which fact, how and when)', 'growth (each person\'s changes, seen or not)', 'planLog (kept, missed and called-off plans)', 'mem[].kind', 'flags.awareSeeded'], 'r2.1.5b': ['today.tam (was Yash at Tamayura today)', 'flags.tamDays (days he has been to Tamayura)', 'flags["qout:<quest>"] (the outcome of a quest with outcomes)'], 'r2.1.5': ['flags["fav:<ally>"] (day number of the last map favour)', 'set.packs (owner switch: pre-written texts on/off)', 'chats[].m[].pk (which pre-written line a text came from)', 'chats[].pack (the ready replies on offer)'], 'r2.1': ['yash.energy', 'yash.lastArea', 'today.meals', 'today.acts', 'today.tired', 'today.hubWritten', 'today.slotScenes', 'mapOn', 'flags.tamWorked', 'log[] note entries from the map (no undo point)'], 'r2.0.16': ['log[].menu.opts[].react', 'meta.real.applied (outside the rewind copy)', 'set.writer = light'], 'r2.0.15': ['scene.willAt', 'scene.refused', 'scene.risk', 'today.violence', 'keys', 'log[].menu.off', 'doors.*.<fam>~talk', 'bounds.* "STOP: …" entries'], 'r2.0.14': ['meta.real (outside the rewind copy)', 'scene.lastOfDay (now set)'], 'r2.0.5': ['scene.fit', 'usage.byKind', 'set.stage', 'set.motion', 'log[].md (log only)'], 'r2.0.4': [], 'r2.0.3': ['scene.easy', 'scene.qn', 'chats.*.m[].aud', 'msgs[].aud'], 'r2.0.2': [], r1: [], 'r1.2': ['chats', 'today.chat', 'today.ping', 'set.read', 'set.sound'], 'r2.0.1': [], r2: ['week', 'worldQueue', 'focusLog', 'pace=week', 'flags.a24', 'flags.permResult', 'flags.permOK', 'flags.permExp', 'flags.secondMarker', 'flags.harukaRecused', 'flags.lead-registry', 'rel.*.focusDay (now used)', 'rap.priya', 'bond/pairX: six more pairs'] };
 const CHAT_KEEP = 80;
 const GUESS = /\?\s*$|\b(maybe|probably|i bet|i think|i guess|i hope|are you|did you|do you|have you|will you|you should|go on|admit it)\b/i; const TOYASH = /\b(you|your|yours|yash|you two|the two of you|chai-?boy)\b/i; // r2.0.14 (A-21): questions, guesses and talk about other people are not secrets
 function povLeaks(S, prose, pov, pend) { // r2.2 (RG-4): an interlude's narration knows only what its point of view knows
@@ -2471,5 +2641,5 @@ function validateGame() {
   return errs;
 }
 
-return { READER_LIMIT, stageTurn, commitTurn, sceneBoundaries, advanceRequested, turnContext, turnProposal, useTexture, quietLine, voiceGate, voiceCue, MARK_RE, unmark, restyle, faceMood, labState, labWhy, labPlaces, labSection, groupOpen, groupSignals, LAB_SLOT, numCand, numMissed, unkeptText, unkeptLine, icGate, icGroup, icShowOK, icPick, icList, icSoon, IC_MAX, artNeeds, delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, requiredHandoff, mapEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
+return { associationStep, associationChoices, associationRoles, associationPrep, associationProtected, associationInvited, associationBrief, READER_LIMIT, stageTurn, commitTurn, sceneBoundaries, advanceRequested, turnContext, turnProposal, useTexture, quietLine, voiceGate, voiceCue, MARK_RE, unmark, restyle, faceMood, labState, labWhy, labPlaces, labSection, groupOpen, groupSignals, LAB_SLOT, numCand, numMissed, unkeptText, unkeptLine, icGate, icGroup, icShowOK, icPick, icList, icSoon, IC_MAX, artNeeds, delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, planFor, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, refusalOf, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, readerFails, needsReader, countReal, clueOK, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, isoDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, whereIs, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, requiredHandoff, mapEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, textureSeed, textureOK };
 })();

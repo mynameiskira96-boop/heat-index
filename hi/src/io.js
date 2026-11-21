@@ -2,7 +2,7 @@
 const IO = (() => {
 let sample = null, db = null, user = null, dl = null, uid = null, ready = false;
 const preview = typeof PREVIEW !== 'undefined' && PREVIEW;
-const storageKey = (key) => preview ? 'hi:unified-preview:' + key : key;
+const storageKey = (key) => preview ? 'hi:association-preview:' + key : key;
 const local = {
   getItem: (key) => localStorage.getItem(storageKey(key)),
   setItem: (key, value) => localStorage.setItem(storageKey(key), value),

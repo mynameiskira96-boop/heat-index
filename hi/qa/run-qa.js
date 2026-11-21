@@ -50,11 +50,11 @@ async function replayRec(html, rec, o = {}) {
     if (st.late) return new Promise((res) => { lateRelease = () => res(go()); });
     return new Promise((res) => setTimeout(() => res(go()), 0)); };
   sample.calls = []; sample.release = () => {};
-  const W = o.win || await makeWin(html, Object.assign({ sample, ls: { 'hi:rec:on': '1' } }, o.db ? { db: o.db } : {}));
+  const W = o.win || await makeWin(html, Object.assign({ sample }, o.db ? { db: o.db } : {}));
   await W.IO.init(); const { UI, E } = W; const d = W.w.document;
   const quiet = async (ms = 6000) => { await sleep(10); const end = Date.now() + ms; while (UI.busy || UI.chatBusy) { if (Date.now() > end) throw new QAFail('replay: a turn never finished'); await sleep(5); } await sleep(30); };
   const full = rec.steps.some((x) => x.h && x.s); UI.REC.legacy = !full; /* r2.3.5 (Codex R234-RE1): an r2.3.4 recording has no page or settings evidence */
-  const S0 = E.load(JSON.parse(JSON.stringify(rec.start))); UI.S = S0; UI.REC.begin(S0, 'replay'); UI.render();
+  const S0 = E.load(JSON.parse(JSON.stringify(rec.start))); UI.S = null; UI.REC.setOn(true); UI.S = S0; UI.REC.begin(S0, 'replay'); UI.render();
   const acts = rec.steps.filter((x) => x.a); const log = [];
   for (let i = 0; i < acts.length; i++) { const st = acts[i], x = st.x || [], nx = acts[i + 1]; log.push(st.a);
     switch (st.a) {
@@ -2688,9 +2688,103 @@ t('MA-02 audience-only pages do not become Yash encounters', ({ E }) => {
   S.log.push({ ...page, kind: 'scene', d: 37 });
   ok(E.hasContact(S, 'priya') && E.firstMet(S, 'mio') === 37, 'a witnessed appearance must still count');
 });
+t('MA-03 Tuesday invited supper and Story Pace', ({ E }) => {
+  const S = associationTestState(E, 36, 780);
+  S.pace = 'week';
+  ok(E.isOpenDay(S, 37), 'preparation remains available on May 7');
+  ok(E.associationStep(S, { step: 'prepare', choice: 'leaflet' }).ok);
+  ok(!E.associationStep(S, { step: 'prepare', choice: 'decline' }).ok);
+  S.clock.day = 40;
+  ok(E.isOpenDay(S, 41), 'May 11 setback stays available');
+  E.startDay(S);
+  ok(E.isOpenDay(S, 42), 'the supper invitation protects Tuesday');
+  E.startDay(S);
+  ok(!E.placeOpen('PL-TAM-CAFE', 42, 1140), 'public opening hours unchanged');
+  const event = E.mapEvents(S).find((e) => e.id === 'B-03s');
+  ok(event?.at === 1140 && S.association.setback.d === 41);
+  E.openScene(S, { event: event.id });
+  ok(S.clock.min === 1140 && S.scene.here.join(',') === 'mio,sumire,ume,tora');
+});
+t('MA-04 authored publication and callback; forged outcome is rejected', ({ E }) => {
+  const S = associationTestState(E, 36, 780);
+  E.openScene(S, { here: ['mio'] });
+  const outsideSupper = E.stageTurn(S, E.parseReply('{mio} "We still need to decide."\n===\n@ASSOCIATION public\n===\nMENU open'), 'scene');
+  ok(!outsideSupper.result.ok && !E.commitTurn(S, outsideSupper), 'a forged outcome is rejected even outside the supper');
+  E.associationStep(S, { step: 'prepare', choice: 'leaflet' });
+  S.clock.day = 40;
+  E.startDay(S);
+  E.startDay(S);
+  S.clock.min = 1140;
+  E.openScene(S, { event: 'B-03s' });
+  ok(!E.associationStep(S, { step: 'decision', choice: 'leaflet' }).ok, 'no decision without accepted discussion');
+  const fake = E.stageTurn(S, E.parseReply('{mio} "We still need to decide."\n===\n@ASSOCIATION public\n===\nMENU open'), 'scene');
+  ok(!fake.result.ok && !E.commitTurn(S, fake) && !S.association.result, 'no model-owned outcome');
+  const earlyEnd = E.stageTurn(S, E.parseReply('{ume} "Leave my name off it."\n===\n@END scene\n===\nMENU open'), 'scene');
+  ok(earlyEnd.result.ok && !earlyEnd.result.end && E.commitTurn(S, earlyEnd), 'the writer cannot finish the decision');
+  const write = E.associationStep(S, { step: 'decision', choice: 'leaflet' });
+  ok(write.ok && /Mio copies/.test(write.prose) && /pins it/.test(write.prose));
+  ok(S.association.result.posted && S.association.result.signers.join(',') === 'mio,tora');
+  ok(!E.associationStep(S, { step: 'decision', choice: 'private' }).ok, 'no duplicate completion');
+  E.closeScene(S);
+  ok(S.eventsDone.filter((id) => id === 'B-03s').length === 1);
+  S.clock.day = 45;
+  E.startDay(S);
+  const result = E.associationBrief(S, 'B-06');
+  ok(/joint statement/.test(result) && !/Ume/.test(result) && E.associationBrief(S, 'B-14') === '');
+  ok(!E.associationStep(S, { step: 'callback' }).ok);
+});
+t('MA-05 private custody and offscreen delay are scoped', ({ E }) => {
+  const S = associationTestState(E, 36, 780);
+  E.associationStep(S, { step: 'prepare', choice: 'meal' });
+  S.clock.day = 40;
+  E.startDay(S);
+  E.startDay(S);
+  const off = E.load(JSON.parse(JSON.stringify(S)));
+  E.openScene(S, { event: 'B-03s' });
+  const stage = E.stageTurn(S, E.parseReply('{mio} "We need a way to talk."\n===\n@HEAT 0\n===\nMENU open'), 'scene');
+  ok(E.commitTurn(S, stage));
+  ok(!E.associationStep(S, { step: 'decision', choice: 'leaflet' }).ok);
+  ok(E.associationStep(S, { step: 'decision', choice: 'private' }).ok);
+  ok(S.association.result.holder === 'mio' && S.association.result.members.join(',') === 'mio,ume');
+  S.log.push({ d: 42, kind: 'scene', source: 'B-03s', prose: 'Ume-san gives Mio the private list.' });
+  E.closeScene(S);
+  E.openHub(S);
+  const hub = E.buildPrompt(S, 'hub', { choice: 'open the hub' });
+  ok(!hub.prompt.includes('Ume-san gives Mio the private list.'), 'previous supper prose is private outside that scene');
+  S.clock.day = 45;
+  E.startDay(S);
+  ok(/no participants/.test(E.associationBrief(S, 'B-06')) && !/Ume/.test(E.associationBrief(S, 'B-06')));
+  const trust = off.rel.mio.T;
+  ok(E.associationStep(off, { step: 'pass' }).ok);
+  off.clock.min = 1260;
+  E.tick(off, { notes: [] });
+  ok(off.association.result.kind === 'delay' && !off.association.result.witnesses.includes('yash'));
+  ok(off.planLog.length === 0 && off.rel.mio.T === trust, 'an invitation is not a promise');
+});
+t('MA-06 a real appointment preserves the agreed venue, time and result', ({ E }) => {
+  for (const [step, outcome] of [['keep', 'kept'], ['cancel', 'called off'], ['miss', 'missed']]) {
+    const S = associationTestState(E, 36, 780);
+    ok(E.associationStep(S, { step: 'prepare', choice: 'appointment' }).ok);
+    S.clock.day = 38;
+    S.clock.min = 885;
+    if (step === 'miss') {
+      S.clock.min = 1020;
+      E.tick(S, { notes: [] });
+    } else ok(E.associationStep(S, { step }).ok);
+    const p = S.planLog[0];
+    ok(!S.plans.length && S.association.role.outcome === outcome && p?.outcome === outcome &&
+      p.at === 900 && p.where === 'PL-TAM-CAFE', 'wrong record for ' + step);
+  }
+});
+
 const MUT = [
   ['MA1 private commitment reaches unrelated writer', "x.thread === 'open' && x.who.includes('yash')", "x.thread === 'open'", 'MA-01'],
   ['MA2 audience-only page unlocks encounter', "return S.log.some((e) => e.kind !== 'interlude' && e.prose && e.prose.includes(tag));", "return S.log.some((e) => e.prose && e.prose.includes(tag));", 'MA-02'],
+  ['MA3 weekly pace skips Association opportunities', 'if (associationProtected(S, day)) return true;', '', 'MA-03'],
+  ['MA4 writer forges Association decision', "if (tags('ASSOCIATION').length) fails.push('The Association decision belongs to the accepted Closing Table beat');", '', 'MA-04'],
+  ['MA5 offscreen outcome includes Yash', "witnesses: attended ? ['yash', ...ev.who] : [...ev.who],", "witnesses: ['yash', ...ev.who],", 'MA-05'],
+  ['MA7 subsequent turns receive the whole private supper', "(e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day))", 'true', 'MA-05'],
+  ['MA6 missed handoff loses role link', "if (p.id === G.association.handoff.id && !S.association?.role?.outcome)", "if (false)", 'MA-06'],
   ["M915 clock checkpoints count deleted script lines", "for (const tag of P.lines) if (tag.inline) tag.at = offsets[tag.at];", "void 0;", "H51-visualCase"],
   ["M901 eligible event hidden from map","event.mapHook && (day !== S.clock.day","false && (day !== S.clock.day","H51-routeCases"],
   ["M902 Sleep skips the finale","if (handoff) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","if (false) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","H51-routeCases"],
@@ -2725,7 +2819,7 @@ const MUT = [
   ["M820 an unrelated independent correction closes the lane", "if (!independent || optFams(context).length", "if (true || optFams(context).length", "H49-1"],
   ["M821 a refusal introduced by a comma always loses its no", "return 'no. ' + rest;\n      return rest;", "return rest;\n      return rest;", "H49-1"],
   ["M822 a yes affirming unrelated information proves the act", "if (standalone) {", "if (false) {", "H49-1"],
-  ["M823 staged changes affect the real game before validation", "const result = kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);", "const result = kind === 'chat' ? applyChat(S, opt.who, proposal) : applyReply(S, proposal, kind, opt);", "H49-2"],
+  ["M823 staged changes affect the real game before validation", "kind === 'chat' ? applyChat(draft, opt.who, proposal) : applyReply(draft, proposal, kind, opt);", "kind === 'chat' ? applyChat(S, opt.who, proposal) : applyReply(S, proposal, kind, opt);", "H49-2"],
   ["M824 an open promise needs no evidence", "if (directive === 'thread=open') return /", "if (directive === 'thread=open') return true; if (false) return /", "H49-2"],
   ["M825 a streamed stop is not retained", "complete > checkedLines", "false && complete > checkedLines", "H49-5"],
   ["M826 an eligible image can render after its lane closes", "if (!current()) { IO.trailMedia({ [k]: 'stale' }); return; }", "", "H49-6"],

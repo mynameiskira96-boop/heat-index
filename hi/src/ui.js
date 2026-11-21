@@ -191,13 +191,19 @@ async function title() {
   const wrap = h('section', { class: 'title' }, hero, markEl(), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   const lab = h('div', { class: 'labbox' }); wrap.append(lab);
-  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, (IO.preview ? 'Isolated playtest · ' : 'Release ') + APPV)));
+  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, (IO.preview ? 'Association · isolated playtest · ' : 'Release ') + APPV)));
   app.append(wrap);
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
   if (!caps.viewer || !caps.sample) list.before(h('div', { class: 'note warn' }, caps.viewer ? 'This view can\'t reach Claude, so scenes can\'t be written. Allow Claude for this page when asked, or open it from your claude.ai link.' : 'Open this game from its claude.ai link (in Safari or any browser) so scenes can be written and saved to your account.'));
   else if (!caps.db) list.before(h('div', { class: 'note' }, 'Cloud saves are unavailable in this view; progress is kept on this device only. Make backups.'));
   { const li = IO.labInfo(); lab.append(h('h3', {}, 'Scene Lab'), h('p', { class: 'muted small' }, 'One scene with any of them, anywhere, everything open. Outside the story: it never touches your games. Kept on this device only, the latest ' + IO.DEVICE_LOG + ' pages.'), h('div', { class: 'row' }, li ? h('button', { onclick: labCont }, ic('play'), 'Continue: ' + li.women.map(nameOf).join(' & ')) : null, h('button', { class: 'primary', style: 'flex:1', onclick: () => labSetup() }, ic('spark'), 'New lab scene'))); } /* r2.3.8 */
   const info = await IO.slotInfo(); list.innerHTML = '';
+  if (IO.preview) {
+    const empty = [1, 2, 3].find((k) => !info[k]);
+    list.append(h('div', { class: 'choicebox' }, h('h3', {}, 'Milestone A · The Association'),
+      h('p', { class: 'muted' }, 'Start on May 6 with a test setup. Stories are device-only and separate from the live game.'),
+      h('button', { class: 'primary wide', disabled: !empty, onclick: () => startAssociationTest(empty) }, 'Start the May 6 playtest')));
+  }
   let last = 0; try { last = +IO.local.getItem('hi:last') || 0; } catch (e) {}
   if (last && info[last]) list.prepend(h('button', { class: 'primary wide resume', onclick: () => cont(last) }, ic('play'), `Continue: Day ${info[last].day}, ${((GAME.places[info[last].place] || {}).name || '')}`));
   for (const k of [1, 2, 3]) { const i = info[k]; list.append(h('div', { class: 'slot' + (i ? ' full' : '') }, h('span', { class: 'num' }, String(k)),
@@ -215,6 +221,25 @@ function setup(slot) {
 async function start(slot, set) {
   newEpoch(); wmUndo = []; S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
   render(); const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); REC.begin(S, 'new game'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
+}
+async function startAssociationTest(slot) {
+  if (!IO.preview || !slot || (await IO.slotInfo())[slot]) return;
+  newEpoch();
+  wmUndo = [];
+  S = E.fresh(slot);
+  Object.assign(S.clock, { day: GAME.association.prep.from, min: 780 });
+  S.today.day = S.clock.day;
+  S.arc = 'B';
+  S.pace = 'week';
+  S.yash.knack = 'wit';
+  S.eventsDone = ['A-24', 'B-01'];
+  S.flags.a24 = 'mio';
+  Object.assign(S.rel.mio, GAME.chars.mio.start, { met: true, status: 'active', T: 2 });
+  S.scene.place = GAME.association.prep.place;
+  S.today.hubWritten = true;
+  render();
+  REC.begin(S, 'May 6 Association test setup');
+  showMap();
 }
 async function cont(slot) { newEpoch(); const s = await IO.loadSlot(slot); if (!s) return card('Couldn\'t load', 'This save couldn\'t be read. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); REC.attach(S); render(); resume(); }
 /* ---------- r2.3.8 "Scene Lab" ---------- */
@@ -430,10 +455,16 @@ async function runTurn(kind, action, retry) {
   if (kind === 'interlude') { if (action.world) S.worldQueue = S.worldQueue.filter((x) => x !== (action.about || action.who)); else { S.rel[action.who].interlude = true; S.interludeQueue = S.interludeQueue.filter((x) => x !== action.who); } addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'interlude', prose: P.prose }); if (S.flow !== 'dayEnd') { S.flow = 'closed'; S.mapOn = false; } persist(); return showFlow(); } /* r2.2.5 (Codex D-N2): the interlude is read first; Continue at its end goes on (map, next interlude or hub) */
   if (kind === 'montage') { addEntry({ n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'montage', prose: P.prose, from: action.plan.from, to: action.plan.to }); S.flow = 'dayEnd'; drawBar(); showFlow(); return persist(); }
   let fm = E.finalMenu(S, P); const ev = S.scene.event ? E.evById(S.scene.event) : null;
+  if (ev?.associationInvite) fm = {
+    kind: 'fork',
+    opts: E.associationChoices(S).map(([id, text], i) => ({ k: String(i + 1), text, association: id })),
+    extra: [{ k: 'T', text: 'Type your own' }]
+  };
   if (ev && ev.fixedMenu && !S.yash.knack) fm = { kind: 'fork', opts: ev.fixedMenu.map(([id, t], i) => ({ k: String(i + 1), text: t, knack: id })), extra: [{ k: 'T', text: 'Type your own' }] };
   if (action.react && kind === 'scene') { const rs = E.stripMoods(action.react.join('\n')); const cnt = {}; for (const l of rs.prose.split('\n')) { const m = /^\s*\{(\w+)\}/.exec(l); if (m) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } P.md = [...rs.md, ...(P.md || []).map(([id, mood, n]) => [id, mood, n + (cnt[id] || 0)])]; P.prose = rs.prose + '\n' + P.prose; } /* the reaction lines are part of the record; mood order shifted to match */ reactNow = null;
   const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: kind === 'hub' ? 'hub' : 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const rsN = action.react && kind === 'scene' ? E.stripMoods(action.react.join('\n')).prose.split(/\n+/).filter((x) => x.trim()).length : 0; const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, rsN); if (pl) entry.pl = pl; if (r.ic) entry.ic = [r.ic.line + rsN, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* r2.3.15: this turn's own intensity, 0 included */ } if (r.unkept && r.unkept.length) { { const old = r.unkept.filter((x) => x.k === 'num' || x.k === 'home'), nu = r.unkept.filter((x) => x.k !== 'num' && x.k !== 'home'); if (old.length) entry.unk = old; if (nu.length) entry.unx = nu; } /* r2.3.4: log[].unk keeps the kinds r2.3 defined (an older release reads them); payments, places, plans and quests go in log[].unx */ setTimeout(() => toast('Not kept: ' + r.unkept.map(E.unkeptText).join('; ')), 400); } /* r2.3 pilot: never a silent drop */ /* r2.2.9: the cutaway starts on its beat (reaction lines shift it like the place) */ /* r2.2.3: the picture changes on the beat where Yash arrives, not for the whole turn */
   entry.loc = r.placeFrom;
+  if (ev?.associationInvite) entry.source = ev.id;
   if (r.clockMarks.length > 1) {
     const lead = action.react && kind === 'scene' ? action.react.filter((line) => line.trim()).length : 0;
     entry.tm = r.clockMarks.map(([line, min], i) => [i ? line + lead : line, min]);
@@ -520,12 +551,27 @@ function drawMap() {
   const card = mapCard(sel, here);
   const hooks = E.mapEvents(S).map((event) => {
     const now = GAME.cal.slots[event.slot][0];
+    const at = event.at || now;
     const trip = E.travelTo(S, event.place);
     const available = S.clock.min >= now && !trip.no;
     return h('button', { class: 'wide', disabled: !available, onclick: () => mapOp(['event', event.id]) },
-      ic('story'), event.title + (S.clock.min < now ? ' · ' + E.hhmm(now) : trip.no ? ' · ' + trip.no :
+      ic('story'), event.title + (event.at ? ' · ' + E.hhmm(at) : '') + (S.clock.min < now ? (event.at ? '' : ' · ' + E.hhmm(now)) : trip.no ? ' · ' + trip.no :
       trip.mins ? ' · ' + trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : ''));
   });
+  const roles = E.associationRoles(S);
+  if (roles.length) hooks.push(h('div', { class: 'note' }, 'Mio has one job you can take on before the meeting.'),
+    ...roles.map(([id, role]) => h('button', { class: 'wide', onclick: () => mapOp(['association', 'prepare', id]) }, role.label)));
+  else if (E.associationPrep(S) && here !== GAME.association.prep.place) {
+    const prep = GAME.association.prep.place;
+    const trip = E.travelTo(S, prep);
+    if (!trip.no && E.placeOpen(prep, S.clock.day, S.clock.min + trip.mins)) hooks.push(
+      h('button', { class: 'wide', onclick: () => mapOp(['go', prep]) }, 'Ask Mio about preparations at the café'));
+  }
+  if (S.clock.day === E.evById(GAME.association.supper).from && E.associationInvited(S))
+    hooks.push(h('button', { class: 'wide', onclick: () => mapOp(['association', 'pass']) }, 'Pass on the supper invitation'));
+  const handoff = S.plans.find((p) => p.id === GAME.association.handoff.id);
+  if (handoff && (S.clock.day < handoff.day || (S.clock.day === handoff.day && S.clock.min <= handoff.at)))
+    hooks.push(h('button', { class: 'wide', onclick: () => mapOp(['association', 'cancel']) }, 'Tell Mio you cannot bring the draft'));
   const foot = h('div', { class: 'mfoot' }, h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: mapUndoLast, disabled: !wmUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu'));
   document.body.append(h('section', { class: 'wmap', 'aria-label': 'Map' }, head, planEl, hooks.length ? h('div', { class: 'mcard' }, hooks) : null, tabs, box, card, foot)); }
 function pinDot(k) { return rimg('ic-' + k, 'dot rp', () => h('span', { class: 'dot' })); } /* r2.2.2: rendered map pins; the drawn dot if missing */
@@ -538,9 +584,18 @@ function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.p
 function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'go') return mapDo(() => E.mapGo(S, op[1])); if (op[0] === 'act') return mapDo(() => E.mapAct(S, op[1])); if (op[0] === 'event') return mapDo(() => {
     const event = E.mapEvents(S).find((item) => item.id === op[1] && item.slot === E.slotOf(S.clock.min));
     if (!event) return { ok: false, why: 'That meeting is not happening now.' };
+    if (event.associationInvite && E.planDue(S)) return { ok: false, why: 'You already have a plan this evening. Keep it or call it off first.' };
+    const travel = E.travelTo(S, event.place);
+    if (event.associationInvite && !travel.no && S.clock.min + travel.mins >= GAME.cal.slots[event.slot][1]) {
+      return { ok: false, why: 'You cannot get there before supper ends.' };
+    }
     const trip = E.mapGo(S, event.place);
     if (trip.ok && trip.next === 'map' && event.slot === E.slotOf(S.clock.min)) trip.event = event.id;
     return trip;
+  }); if (op[0] === 'association') return mapDo(() => {
+    if (!['prepare', 'pass', 'cancel'].includes(op[1])) return { ok: false };
+    const r = E.associationStep(S, { step: op[1], choice: op[2] });
+    return r.ok ? { ok: true, line: r.text, next: 'map' } : { ok: false, why: 'That option is no longer available.' };
   }); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* r2.3.4 (F7): map actions as plain data, so a recording can repeat them */
 function mapDo(fn) { if (busy || chatBusy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* r2.1.7 (ST-1): an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* r2.2.4 (A-24): only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
@@ -560,6 +615,16 @@ function mapUndoLast_() { if (busy || chatBusy) return; const u = wmUndo.pop(); 
 function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
 function talkTo_(code, id) { if (busy || chatBusy) return; const r = E.mapTalk(S, code, id); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); return runTurn('scene', { choice: `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${w.desc ? ' (right now: ' + w.desc + ')' : ''}. Start as he arrives; she is in the middle of her own life.` }); }
 function planGo(p) {
+  if (p.id === GAME.association.handoff.id) {
+    const travel = E.travelTo(S, p.where);
+    if (travel.no || S.clock.min + travel.mins > p.at) return { ok: false, why: travel.no || 'You cannot arrive by the agreed time.' };
+    const trip = E.mapGo(S, p.where);
+    if (trip.ok && trip.next === 'map') {
+      const r = E.associationStep(S, { step: 'keep' });
+      if (r.ok) trip.line = r.text;
+    }
+    return trip;
+  }
   const place = p.where || S.scene.place;
   const trip = E.mapGo(S, place);
   if (!trip.ok || trip.next !== 'map') return trip;
@@ -642,11 +707,26 @@ async function montageGo_(plan, picks) {
   if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
   S.flow = 'dayEnd'; showFlow(); persist();
 }
-async function nextDayGo() { if (busy || chatBusy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } return next(); }
+async function nextDayGo() { if (busy || chatBusy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ if (E.familyPing(S)) drawTabs(); S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } if (E.associationProtected(S, S.clock.day) && !E.dueEvents(S).some((e) => e.hub && !e.force)) {
+    if (E.nextSlot(S) === 'hub') {
+      S.today.hubWritten = true;
+      return showMap();
+    }
+  }
+  return next();
+}
 let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */
 function choose(o) { return REC.act('choose', [o], () => choose_(o)); }
 function choose_(o) {
-  if (busy || chatBusy) return; if (!['R', 'T', 'W', 'Z', 'X'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
+  if (busy || chatBusy) return;
+  if (o.association) {
+    const result = E.associationStep(S, { step: 'decision', choice: o.association });
+    if (!result.ok) return showFlow();
+    addEntry({ n: S.log.length, kind: 'scene', d: S.clock.day, min: S.clock.min,
+      loc: S.scene.place, source: S.association.result.id, prose: result.prose, choice: o.text, heat: 0 });
+    return endScene('scene');
+  }
+  if (!['R', 'T', 'W', 'Z', 'X'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
   if (o.k === 'R') return readRoomSheet();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
@@ -811,7 +891,10 @@ function birthdaysOn(day) { return GAME.romance.filter((id) => S.rel[id].met && 
 function dayInfo(day) {
   const out = []; const dt = E.dateOf(day); const dw = dt.getUTCDay();
   for (const [, d, v, t] of GAME.fixedPoints) if (d === day && v === 'P') out.push(['star', t, 'var(--honey)']);
-  for (const event of E.mapEvents(S, day)) out.push(['star', event.title + ' · ' + (SLOTW[event.slot] || event.slot), 'var(--honey)']);
+  for (const event of E.mapEvents(S, day)) out.push(['star', event.title + ' · ' + (event.at == null ? SLOTW[event.slot] || event.slot : E.hhmm(event.at)), 'var(--honey)']);
+  if (E.associationPrep(S, day)) out.push(['star', 'Association preparations at Tamayura café', 'var(--honey)']);
+  const callback = S.association?.callback;
+  if (callback?.d === day) out.push(['star', E.associationBrief(S, callback.id), 'var(--honey)']);
   for (const p of S.plans) if (p.day === day) out.push(['cal', `${p.at == null ? SLOTW[p.slot] || p.slot : E.hhmm(p.at)}: ${p.what}`, p.who ? colorOf(p.who) : 'var(--text)']);
   for (const id of birthdaysOn(day)) out.push(['cake', `${id === 'yash' ? 'Your' : nameOf(id) + '\'s'} birthday`, colorOf(id)]);
   if (dt.getUTCDate() === 1) out.push(['yen', '¥25,000 allowance arrives', 'var(--good)']);
