@@ -550,13 +550,10 @@ function drawMap() {
   for (const [onMap, target, x, y] of W.links || []) if (onMap === wmTab && target !== wmTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { wmTab = target; drawMap(); } }, pinDot('mpin-link'), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
   const card = mapCard(sel, here);
   const hooks = E.mapEvents(S).map((event) => {
-    const now = GAME.cal.slots[event.slot][0];
-    const at = event.at || now;
-    const trip = E.travelTo(S, event.place);
-    const available = S.clock.min >= now && !trip.no;
-    return h('button', { class: 'wide', disabled: !available, onclick: () => mapOp(['event', event.id]) },
-      ic('story'), event.title + (event.at ? ' · ' + E.hhmm(at) : '') + (S.clock.min < now ? (event.at ? '' : ' · ' + E.hhmm(now)) : trip.no ? ' · ' + trip.no :
-      trip.mins ? ' · ' + trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : ''));
+    const trip = mapEventTrip(event);
+    return h('button', { class: 'wide', disabled: !!trip.no, onclick: () => mapOp(['event', event.id]) },
+      ic('story'), mapEventLabel(event) + (event.at == null ? '' : ' · ' + E.hhmm(event.at)) +
+      (trip.no ? ' · ' + trip.no : trip.mins ? ' · ' + trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : ''));
   });
   const roles = E.associationRoles(S);
   if (roles.length) hooks.push(h('div', { class: 'note' }, 'Mio has one job you can take on before the meeting.'),
@@ -581,16 +578,25 @@ function mapCard(sel, here) { const p = GAME.places[sel] || {}; const open = E.p
   if (sel !== here) { const tr = E.travelTo(S, sel); kids.push(tr.no ? h('p', { class: 'note' }, tr.no) : h('button', { class: 'primary wide', onclick: () => mapOp(['go', sel]) }, ic('pin'), `Go here · ${tr.mins} min${tr.yen ? ' · ¥' + tr.yen : ''}${tr.how === 'taxi' ? ' (taxi)' : ''}`)); }
   else for (const a of E.actsAt(S, sel)) kids.push(h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapOp(['act', a.id]) }, ic(a.icon || 'hour'), h('span', {}, a.label), h('span', { class: 'muted small' }, a.why || [a.mins ? a.mins + ' min' : '', a.yen ? '¥' + a.yen : '', a.energy ? (a.energy > 0 ? '+' : '') + a.energy + ' energy' : ''].filter(Boolean).join(' · '))));
   return h('div', { class: 'mcard' }, ...kids.filter(Boolean)); }
+function mapEventLabel(event) { return typeof event.mapHook === 'string' ? event.mapHook : event.title; }
+function mapEventTrip(event) {
+  const travel = E.travelTo(S, event.place);
+  if (travel.no) return travel;
+  if (event.slot) {
+    const [start, end] = GAME.cal.slots[event.slot];
+    if (S.clock.min < start) return { no: event.at == null ? 'From ' + E.hhmm(start) : 'Later today' };
+    if (S.clock.min + travel.mins >= end) return { no: 'Too late to get there' };
+  }
+  if (event.associationInvite && E.planDue(S)) return { no: 'Keep or call off your existing plan first' };
+  return travel;
+}
 function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'go') return mapDo(() => E.mapGo(S, op[1])); if (op[0] === 'act') return mapDo(() => E.mapAct(S, op[1])); if (op[0] === 'event') return mapDo(() => {
-    const event = E.mapEvents(S).find((item) => item.id === op[1] && item.slot === E.slotOf(S.clock.min));
+    const event = E.mapEvents(S).find((item) => item.id === op[1]);
     if (!event) return { ok: false, why: 'That meeting is not happening now.' };
-    if (event.associationInvite && E.planDue(S)) return { ok: false, why: 'You already have a plan this evening. Keep it or call it off first.' };
-    const travel = E.travelTo(S, event.place);
-    if (event.associationInvite && !travel.no && S.clock.min + travel.mins >= GAME.cal.slots[event.slot][1]) {
-      return { ok: false, why: 'You cannot get there before supper ends.' };
-    }
+    const travel = mapEventTrip(event);
+    if (travel.no) return { ok: false, why: travel.no };
     const trip = E.mapGo(S, event.place);
-    if (trip.ok && trip.next === 'map' && event.slot === E.slotOf(S.clock.min)) trip.event = event.id;
+    if (trip.ok && trip.next === 'map' && E.mapEvents(S).includes(event)) trip.event = event.id;
     return trip;
   }); if (op[0] === 'association') return mapDo(() => {
     if (!['prepare', 'pass', 'cancel'].includes(op[1])) return { ok: false };
@@ -701,6 +707,10 @@ async function montageGo_(plan, picks) {
   if (busy || chatBusy) return;
   closeSheet(true); closeCard(); if (busy) return;
   const m = E.runMontage(S, plan, picks);
+  if (!m) {
+    toast('Your schedule changed. Review the next day before skipping.');
+    return showFlow();
+  }
   addEntry({ kind: 'note', text: `Skipping ahead: ${E.fmtDate(m.from)} to ${E.fmtDate(m.to)}.` }); m.notes.forEach((n) => addEntry({ kind: 'note', text: n }));
   for (const x of S.msgs.filter((y) => !y.shown)) { x.shown = true; addEntry({ kind: 'msg', from: x.from, text: x.text }); }
   drawBar(); drawTabs();
@@ -891,7 +901,10 @@ function birthdaysOn(day) { return GAME.romance.filter((id) => S.rel[id].met && 
 function dayInfo(day) {
   const out = []; const dt = E.dateOf(day); const dw = dt.getUTCDay();
   for (const [, d, v, t] of GAME.fixedPoints) if (d === day && v === 'P') out.push(['star', t, 'var(--honey)']);
-  for (const event of E.mapEvents(S, day)) out.push(['star', event.title + ' · ' + (event.at == null ? SLOTW[event.slot] || event.slot : E.hhmm(event.at)), 'var(--honey)']);
+  for (const event of E.mapEvents(S, day)) {
+    const time = event.at == null ? SLOTW[event.slot] : E.hhmm(event.at);
+    out.push(['star', mapEventLabel(event) + (time ? ' · ' + time : ''), 'var(--honey)']);
+  }
   if (E.associationPrep(S, day)) out.push(['star', 'Association preparations at Tamayura café', 'var(--honey)']);
   const callback = S.association?.callback;
   if (callback?.d === day) out.push(['star', E.associationBrief(S, callback.id), 'var(--honey)']);
@@ -1011,7 +1024,7 @@ function pulseFeed() {
     return h('div', { class: 'post', style: `--c:${colorOf(p.id)}` }, h('div', { class: 'ph' }, face(p.id, 'smile', 'sm'), h('span', {}, h('b', {}, (U.chatName && U.chatName[p.id]) || (GAME.chars[p.id] || {}).name || p.id), h('span', { class: 'muted small' }, ` · ${p.d === S.clock.day ? 'today' : E.fmtDate(p.d)}`))), h('p', {}, p.t), lk); }));
 }
 /* ---------- journal: threads / calendar / map ---------- */
-function chaptersEl() { /* r2.2.2: the story so far, one card per event played that has its own still */ const done = (S.eventsDone || []).map((id) => E.evById(id)).filter((ev) => ev && cgKey(ev.id)); if (!done.length) return null;
+function chaptersEl() { /* r2.2.2: the story so far, one card per event played that has its own still */ const done = (S.eventsDone || []).map((id) => E.evById(id)).filter((ev) => ev && !S.flags['unseen-event:' + ev.id] && cgKey(ev.id)); if (!done.length) return null;
   return h('div', {}, h('div', { class: 'sec' }, ic('story'), 'Chapters'), h('div', { class: 'chapters' }, done.slice().reverse().map((ev) => h('figure', { class: 'chap' }, rimg(cgKey(ev.id), 'chimg', null), h('figcaption', {}, ev.title || '')))) ); }
 function journalSheet() {
   const seg = h('div', { class: 'seg tabseg' }, [['threads', 'Threads'], ['cal', 'Calendar'], ['map', 'Map']].map(([k, t]) => h('button', { 'aria-pressed': journalTab === k ? 'true' : 'false', onclick: () => { journalTab = k; journalSheet(); } }, t)));

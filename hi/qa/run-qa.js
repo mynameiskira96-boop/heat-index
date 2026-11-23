@@ -2794,7 +2794,24 @@ t('MA-06 a real appointment preserves the agreed venue, time and result', ({ E }
   }
 });
 
+for (const [name, test] of Object.entries(require('./targeted-reliability.cjs'))) {
+  t('TR-' + name + ' targeted reliability', async (W) => {
+    const { withGame } = require('./campaign-review/harness.cjs');
+    const page = W.html.includes('const PREVIEW=true;') ? W.html :
+      W.html.replace(/const APPV='[^']+';/, "$&const PREVIEW=true;");
+    try { await withGame(page, test); }
+    catch (error) { if (error.code === 'ERR_ASSERTION') ok(false, error.message); else throw error; }
+  });
+}
+
 const MUT = [
+  ['TR1 track route requires meeting Saki', "mapHook: 'Visit the track', needs: 'met.saki'", "mapHook: 'Visit the track', needs: 'true'", 'TR-track'],
+  ['TR2 slotless map events cannot launch', "if (trip.ok && trip.next === 'map' && E.mapEvents(S).includes(event))", "if (event.slot && trip.ok && trip.next === 'map' && E.mapEvents(S).includes(event))", 'TR-festival'],
+  ['TR3 an unreported hidden visit becomes a Journal fact', "S.flags['unseen-event:' + e.id] = true;\n      continue;", "S.flags['unseen-event:' + e.id] = true;", 'TR-offscreen'],
+  ['TR4 a chapter reveals an unreported visit', "ev && !S.flags['unseen-event:' + ev.id] && cgKey(ev.id)", "ev && cgKey(ev.id)", 'TR-offscreen'],
+  ['TR5 a closed supper still validates the montage', "const associationSupper = mode === 'scene' && sc.open && sc.event === G.association.supper;", "const associationSupper = sc.event === G.association.supper;", 'TR-montageScope'],
+  ['TR6 a montage retry drops the repair instruction', "return montagePrompt(S, action.plan, action.note);", "return montagePrompt(S, action.plan);", 'TR-montageRetry'],
+  ['TR7 an obsolete montage still advances', "  const current = montagePlan(S);\n  if (!current || current.focus !== plan?.focus || current.days.length !== plan?.days?.length ||\n      current.days.some((day, i) => day !== plan.days[i])) return null;\n  plan = current;", "", 'TR-staleMontage'],
   ['MA1 private commitment reaches unrelated writer', "x.thread === 'open' && x.who.includes('yash')", "x.thread === 'open'", 'MA-01'],
   ['MA2 audience-only page unlocks encounter', "return S.log.some((e) => e.kind !== 'interlude' && e.prose && e.prose.includes(tag));", "return S.log.some((e) => e.prose && e.prose.includes(tag));", 'MA-02'],
   ['MA3 weekly pace skips Association opportunities', 'if (associationProtected(S, day)) return true;', '', 'MA-03'],
@@ -2803,7 +2820,7 @@ const MUT = [
   ['MA7 subsequent turns receive the whole private supper', "(e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day))", 'true', 'MA-05'],
   ['MA6 missed handoff loses role link', "if (p.id === G.association.handoff.id && !S.association?.role?.outcome)", "if (false)", 'MA-06'],
   ["M915 clock checkpoints count deleted script lines", "for (const tag of P.lines) if (tag.inline) tag.at = offsets[tag.at];", "void 0;", "H51-visualCase"],
-  ["M901 eligible event hidden from map","event.mapHook && (day !== S.clock.day","false && (day !== S.clock.day","H51-routeCases"],
+  ["M901 eligible event hidden from map","event.mapHook && (!event.slot || day !== S.clock.day","false && (!event.slot || day !== S.clock.day","H51-routeCases"],
   ["M902 Sleep skips the finale","if (handoff) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","if (false) {\n      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));\n      return { ok: true, notes, next: 'forced', event: handoff.id };","H51-routeCases"],
   ["M903 the selected finale decision is replaced","S.flags.a24 = opt.decision;","S.flags.a24 = 'police';","H51-routeCases"],
   ["M904 the finale may end before a choice","if (!S.flags.a24) end = null;","void 0;","H51-routeCases"],
@@ -3149,7 +3166,7 @@ const MUT = [
   ["M520 the interlude sees his private phone", "kind === 'interlude' ? povFacts(S, action.who) : factsSection(S)", "factsSection(S)", "H17-C3"],
   ["M521 date-only knowledge reads as everything", "${e && e.scope === 'date' ? ' (only that they dated; nothing further is known)' : ''}", "", "H17-C4"],
   ["M522 texts do not know the sky", " Tokyo sky right now: ${skyNow(S, S.clock.day, S.clock.min)}", "", "H17-C4"],
-  ["M523 a rewrite note outside the budget", "if (note) sec.push(note);", "", "H17-C4"],
+  ["M523 a chat rewrite note outside the budget", "if (note) sec.push(note); /* r2.2.6 (Codex H-01): a rewrite note is inside the budget and the count */ const hiS", "const hiS", "H17-C4"],
   ["M524 a rejected text draft is not counted", "if (S.meta.real) S.meta.real.failed++; /* r2.2.6 (Codex H-02)", "/* r2.2.6 (Codex H-02)", "H17-C5"],
   ["M525 the debug trail records nothing", "if (!trailOn) return sample(prompt, opts);", "return sample(prompt, opts);", "H17-C5"],
   ["M526 closing a sheet frees the page behind Pause", "s.classList.add('out'); syncInert(); const back = s._prev;", "s.classList.add('out'); for (const el of document.body.children) el.inert = false; const back = s._prev;", "H17-UI2"],

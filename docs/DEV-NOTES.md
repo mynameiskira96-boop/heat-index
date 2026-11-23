@@ -3,6 +3,7 @@
 Read this first in every build chat. It is the memory of the project. Claude updates it at the end of every session.
 
 ## 0. Status right now
+- **Development preview `r2.4.1a`** on `fix/heat-index-targeted-reliability`. Restores optional May event entrances, scopes offscreen Journal updates to authorized reports, keeps supper validation in its scene, and rejects stale skip previews before anything changes. The existing AI-first routes and reader policy are retained. [Checks, rollback and preview instructions](reviews/targeted-reliability.md).
 - **Live game r2.3.20 "Same page": https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z**
   slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc` · live version `1795127957-1bda` · index.html sha256 `6a90f5077be98a10ee34e967ca23928f4c529a9f5ad39f7ebfc8e3b3fe67dcfa` (942,815 bytes) · **510 files (cap 512)** · assets capability: 111 files (Akari, Haruka). Read back: sha256 and file count match.
 - **Release archive (private), r2.3.20:** version `1795127946-d2dd` · 507 files: `releases/heat-index-r2.3.20.html` (live) + `releases/heat-index-r2.3.19.html` (rollback), `source/heat-index-r2.3.20.json`, the live page art.
