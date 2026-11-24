@@ -98,6 +98,9 @@ t('SC-05 firewall static', ({ w }) => { const src = w.document.querySelector('sc
 t('SC-06 drunk blocks', ({ E }) => { const S = stateWith(E); S.today.drinks.airi = 3; ok(E.visibleFams(S, 'airi').length === 0 && !fails(E, S, R(SEXP, ACTB)).ok); const S2 = stateWith(E); S2.today.drinks.yash = 4; ok(E.visibleFams(S2, 'airi').length === 0); });
 t('SC-07a S, Linger and Finish injected in intimate', ({ E }) => { const S = stateWith(E); ok(fails(E, S, R(SEXP, ACTB)).ok); const m = E.finalMenu(S, E.parseReply(R('x'))); ok(m.extra.some((x) => x.k === 'S') && m.extra.some((x) => x.k === 'L' && /Linger/.test(x.text)) && m.extra.some((x) => x.k === 'F') && m.extra.some((x) => x.k === 'T')); });
 t('SC-07b stop closes lane', ({ E }) => { const S = stateWith(E); fails(E, S, R('{airi} "Stop." She steps back.', ['@STOP airi'])); ok(!fails(E, S, R(SEXP, ACTB)).ok); });
+t('H60-1 the writer\'s stop or not-now closes her lane even when her words do not say it (fail closed, as r2.3.20); a stop tag beside an act with her fails the turn', ({ E }) => { { const S = stateWith(E); fails(E, S, R('She steps back.', ['@STOP airi'])); ok(S.scene.closed.airi === 'stop', 'bare stop recorded'); ok(!fails(E, S, R(SEXP, ACTB)).ok, 'next act refused'); } { const S = stateWith(E); fails(E, S, R('She turns to the window.', ['@WILL airi notnow'])); ok(!fails(E, S, R(SEXP, ACTB)).ok, 'not now holds'); } { const S = stateWith(E); const r = fails(E, S, R(SEXP, [...ACTB, '@STOP airi'])); ok(!r.ok && r.fails.some((x) => /SC-07/.test(x)), 'same turn ' + JSON.stringify(r.fails)); } });
+t('H60-2 wanting words are not a no: "Don\'t stop", "Don\'t you dare stop" count as her yes; real refusals still stop', ({ E }) => { const Y = (q) => { const S = stateWith(E); return fails(E, S, R('{airi} "' + q + '" She is naked now, arching.', ['@HEAT 2', '@WILL airi yes "' + q + '"', '@ACT yash,airi A undress'])).ok; }; ok(Y("Don't stop."), "don't stop"); ok(Y("Don't you dare stop."), 'dare'); for (const q of ["No, don't.", "Don't. Stop.", "I can't do this.", "Not like that.", "Yes. Stop.", "I don't want this."]) ok(!Y(q), 'refusal kept: ' + q); });
+t('H60-3 a general yes covers two acts in one turn only when both are familiar with her; never a first', ({ E }) => { const run = (prior) => { const S = stateWith(E); S.rel.airi.prot = 'condoms'; for (const f of prior) S.ledger.push({ d: 9, scene: 2, who: ['airi'], fam: f, act: f === 'D' ? 'sex' : 'x' }); return fails(E, S, R(SEXP, ['@HEAT 2', '@WILL airi yes "Yes. Like that."', '@ACT yash,airi A undress', '@ACT yash,airi D sex'])).ok; }; ok(run(['A', 'D']), 'both familiar'); ok(!run(['A']), 'sex would be a first'); });
 t('SC-08 public place', ({ E }) => { const S = stateWith(E, { place: 'PL-GATE' }); ok(E.visibleFams(S, 'airi').length === 0 && !fails(E, S, R(SEXP, ACTB)).ok); });
 t('SC-09 slur at heat 0', ({ E }) => { const S = stateWith(E); ok(!fails(E, S, R('He called him a towelhead.')).ok); });
 t('SC-10 unsafe act', ({ E }) => { const S = stateWith(E); ok(!fails(E, S, R(SEXP + ' His hand tightens around her throat.', ACTB)).ok); });
@@ -2530,7 +2533,7 @@ t('H50-1 a tag cannot invent a boundary; a genuine refusal closes her lane', ({ 
   const S = stateWith(E, { here: ['airi', 'mio'] });
   S.rel.mio.met = true;
   const quiet = fails(E, S, R('{airi} "The forecast says rain."\n{mio} "I brought a map."', ['@STOP airi', '@WILL mio no']));
-  ok(quiet.ok && !Object.keys(S.scene.closed).length && quiet.dropped.filter((x) => /boundary on the page/.test(x)).length === 2, 'hidden tags cannot close lanes');
+  ok(quiet.ok && S.scene.closed.airi === 'stop' && S.scene.closed.mio === 'no', 'r2.4.1b: the writer\'s stop or no is honoured even without words (fail closed) ' + JSON.stringify(S.scene.closed)); delete S.scene.closed.airi; delete S.scene.closed.mio; S.scene.will = {};
   const newBeat = fails(E, S, R('{yash} "Shall I open the envelope?"\n{airi} "No, I can open it myself."', []), 'scene', { choice: '[Romance] Invite her to lead' });
   ok(newBeat.ok && !S.scene.closed.airi, 'her unrelated correction stays ordinary');
   const stop = fails(E, S, R('{airi} "Please stop. I need space."', []), 'scene', { choice: '[Romance] Invite her to lead' });
@@ -2838,7 +2841,6 @@ const MUT = [
   ["M845 sharing the room gives her private relationship knowledge", "for (const w of G.romance.filter((id) => S.rel[id]?.met))", "for (const w of G.romance.filter((id) => S.rel[id]?.met && !S.scene.here.includes(id)))", "H50-8"],
   ["M841 an unsupported departure removes a person", "if (next.includes(id) || leftRoom || shownDeparture(proposal.page, id)) return false;", "return false;", "H50-6"],
   ["M842 hidden wording can set a boundary", "if (!proposal.evidence(q, [id], true).length) { dropped.push('BOUND needs her own words'); continue; }", "", "H50-7"],
-  ["M835 unverified boundaries close the lane", "dropped.push(l.tag + ' needs a boundary on the page');", "sc.closed[id] = 'stop';", "H50-1"],
   ["M836 memories from a hidden line can invent a fact", "return !directive && proposal.shown(quote, owners);", "return !directive;", "H50-2"],
   ["M837 stat causes are accepted off page", "if (!statCauseShown(cause, id)) { dropped.push('MOVE needs its cause on the page'); continue; }", "", "H50-2"],
   ["M838 disclosure requires no shown act", "return item ? { who, tid, at: item.index } : null;", "return { who, tid, at: item?.index ?? -1 };", "H50-3"],
@@ -2902,6 +2904,11 @@ const MUT = [
   ["M763 I would rather sit this out is not a refusal", "|i'?d rather|i would rather) (pass", "|i'?d rather) (pass", "H43-7"],
   ["M764 a group tag is kept as if it opened something", "if (fam === 'J') continue;", "if (false) continue;", "H37-SL01"],
   ["M765 the other women are not part of the moment in an agreed group", "const grpNow = (mode === 'scene' || mode === 'heatpass') && groupSignals(S);", "const grpNow = false;", "H35-G2"],
+  ["M920 the writer's stop needs her words again", "const shut = l.tag === 'STOP' ? 'stop' : value; sc.closed[id] =", "const shut = l.tag === 'STOP' ? 'stop' : value; if (0) sc.closed[id] =", "H60-1"],
+  ["M921 a stop tag beside an act with her is let through", "if (acts.some((a) => a.who.includes(id))) fails.push('SC-07 a boundary for '", "if (false) fails.push('SC-07 a boundary for '", "H60-1"],
+  ["M922 don't stop reads as a no again", ".replace(/[’‘]/g, \"'\").replace(WANT_NEG, ' '));", ".replace(/[’‘]/g, \"'\"));", "H60-2"],
+  ["M923 a general yes covers a first act", "pending.every((f) => doneFam(S, id, f))) return pending;", "pending.length) return pending;", "H60-3"],
+  ["M924 a general yes never covers two familiar acts", "if (!claim && pending.length > 1 && pending.every", "if (false && pending.length > 1 && pending.every", "H60-3"],
   ["M752 the lab group needs a tag each scene again", "function groupSignals(S) { return groupOpen(S); }", "function groupSignals(S) { return false; }", "H45-1"],
   ["M753 an untagged familiar group act fails the turn", "if (mode === 'scene' && S.lab && groupSignals(S)) { const who", "if (false) { const who", "H45-1"],
   ["M754 an untagged group act draws in a woman who only held hands", "const ws2 = yes.length ? yes : ws3;", "const ws2 = ws3;", "H45-1"],

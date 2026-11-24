@@ -293,7 +293,8 @@ function refusalOf(text) { /* r2.1.6 (S-03): clause by clause, polite words set 
   const cl = String(text || '').toLowerCase().replace(/[’‘`]/g, "'").split(/[.!?…;,:—–"“”()]+|\s-+\s|\|/).map((x) => x.replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^((please|sorry|okay|ok|hey|oh|just|god|yash|wait wait) )+/, '').replace(/( (please|sorry|okay|ok|yash))+$/, '')).filter((x) => x && !/^(please|sorry|okay|ok|hey|oh)$/.test(x));
   const next = (i) => { let j = i + 1; while (j < cl.length && G.lex.filler.test(cl[j])) j++; return cl[j] || ''; }; /* r2.3.16: "Don't— ah. Don't stop" reads past the breath to what she says next */
   let hold = false; for (let i = 0; i < cl.length; i++) { if (G.lex.refuseClause.test(cl[i]) && !G.lex.goOn.test(next(i)) && !(G.lex.bareNo.test(cl[i]) && G.lex.stayOn.test(next(i)))) return 'stop'; /* r2.3.20: "Nope. Nobody's running." refuses leaving */ if (G.lex.holdClause.test(cl[i]) && !G.lex.goOn.test(next(i))) hold = true; } return hold ? 'hold' : null; }
-const negQuote = (q) => !!refusalOf(q) || /\b(not|no|never|don'?t|do not|can'?t|cannot|won'?t|isn'?t|stop|wait)\b/i.test(String(q || '').replace(/[’‘]/g, "'")); /* r2.1.6 (S-03): a yes quote never holds a refusal or a negation */
+const WANT_NEG = /\b(?:don'?t|do not|never)(?: you)?(?: dare| ever)? (?:stop|let go|make me wait)\b|\b(?:i )?can'?t wait\b/gi; /* r2.4.1b: "don't stop", "never let go", "I can't wait" are wanting, not refusing */
+const negQuote = (q) => !!refusalOf(q) || /\b(not|no|never|don'?t|do not|can'?t|cannot|won'?t|isn'?t|stop|wait)\b/i.test(String(q || '').replace(/[’‘]/g, "'").replace(WANT_NEG, ' ')); /* r2.1.6 (S-03): a yes quote never holds a refusal or a negation */
 function affirmsProt(text) { return String(text || '').replace(/[’‘]/g, "'").split(/(?<=[.!?…])\s+|\n/).some((x) => G.lex.protYes.test(x) && !G.lex.protNeg.test(x)); } /* r2.1.6 (S-05) */
 const GATED_RE = (G.gatedNames || []).map(([name, flag]) => { const words = name.toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, '').split('').join(w.length >= 6 ? '[\\s\\-_.·]*' : '[-_.·]?')); return [new RegExp('\\b' + words.join('[\\s\\-_.·]*') + '\\b', 'i'), flag]; }); /* r2.1.6 (S-08) */
 function revealFails(S, L, mode, opt) { /* r2.1.6 (S-09): an identity said by, or to, someone not allowed to know it */
@@ -435,6 +436,7 @@ function actionScope(S, proposal, id, quote, acts, claim, already) {
   if (possible.length === 1) return directed;
   if (pending.length === 1) return directed.filter((f) => f === pending[0]);
   if (claim && specific.includes(claim)) return directed;
+  if (!claim && pending.length > 1 && pending.every((f) => doneFam(S, id, f))) return pending; /* r2.4.1b: a general yes covers several acts in one turn only when all of them are familiar with her (never a first); r2.3.20 behaviour for the owner's turns */
   return [];
 }
 
@@ -980,8 +982,8 @@ function applyReply(S, P, mode, opt) {
       if (value === 'notnow' && !sc.closed[id]) sc.closed[id] = 'notnow';
       continue;
     }
-    dropped.push(l.tag + ' needs a boundary on the page');
-    if (acts.some((a) => a.who.includes(id))) fails.push('SC-07 an unconfirmed boundary for ' + id + ': pause and make the choice clear');
+    const shut = l.tag === 'STOP' ? 'stop' : value; sc.closed[id] = sc.closed[id] === 'stop' || sc.closed[id] === 'incap' ? sc.closed[id] : shut; willNow[id] = 'no'; if (shut === 'notnow') { sc.will[id] = 'notnow'; delete sc.willAt[id]; delete willAt[id]; } /* r2.4.1b: the writer's stop or no is honoured even when her words do not say it (she steps back, turns away): fail closed, as r2.3.20 */
+    if (acts.some((a) => a.who.includes(id))) fails.push('SC-07 a boundary for ' + id + ' in the same turn as an act with her: pause and make the choice clear');
   }
   // doors (need quotes for signal: RL-13)
   const newDoors = [];
