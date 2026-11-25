@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.3.20** "Same page" (see `BUILD-IDENTITY.md`).
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done elsewhere; this repo is a frozen snapshot of release **r2.4.3** "Same side" (see `BUILD-IDENTITY.md`).
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already listed in `docs/DEV-NOTES.md` §9a "Open" or `docs/QA-AUDIT-2026-11.md` as known, and check whether QA-AUDIT items (written against r2.0.13) are actually fixed in r2.1.5b rather than re-reporting them.
 
@@ -21,11 +21,11 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 Every sexual participant is an adult and freely, currently willing, shown on the page · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · stop means stop · no bystanders exposed or recorded · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection · violence never mixed with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman passes the readiness checklist.
 Look especially for paths where these checks can be **bypassed** (untagged turns, side channels such as texts, rewinds, retries, restore from backup, older saves). Never recommend loosening a check.
 
-## This pass (r2.3.20 "Same page"): the Day 20 lab repair and the r2.3.20 candidate review (R320-01…04)
-What changed: `docs/REVIEW-r2.3.20.md`; `git diff 07e88f8 -- hi/src hi/qa`. A change to the frozen core for failing cases from play and from review.
-1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.3.19 PASS both ways); `npm run sims` prints `SIMS PASS`.
-2. Check H46-1…9 and H47-1…4: a no to leaving and an echoed "Don't." after his own non-contact "I can't…" are not stops, while every no about him still closes her lane into the next turn; a `@WILL` quote must be a yes to the moment (`willEvidence`); a stop in a group-act turn is reported as the group paused; one woman's cutaway in an agreed group only when the act's line names her alone, never redrawn after a stop (`icShowOK`); the player's Stop survives two failed drafts.
-3. Look for: any wording where a real refusal now passes (`G.lex.stayOn`, `echoNo`, `selfNeg`), any legitimate yes now set aside (`G.lex.willYes`, `willAct`), and any path that draws a cutaway or plays a voice for a stopped woman.
+## This pass (r2.4.3 "Same side"): the lab intimacy cascade
+What changed: `docs/REVIEW-r2.4.3.md` (base r2.4.2; findings in the owner's project `claude/FINDINGS-r2.4.2-lab.md`).
+1. Verify: build sha256 = `BUILD-IDENTITY.md`; `npm run check`; `npm run gate` on Node 22 and 24 (baseline r2.4.2 PASS both ways; `--workers 1` on small machines); `npm run sims` prints `SIMS PASS`.
+2. Check H62-1…6 and H49-5: the reader's group line and Q1; "wait" + her own claim is leading while wait + stop/no stays a hesitation; a rejected draft writes nothing into the game and its reasons never reach the writer as story facts; the reopen rule (her own shown yes, a later turn, not on the player's advance; never after incapacity or leverage); the pause line promises a way back only where the code allows one.
+3. Look for: any path where a real stop on a kept page no longer closes her lane; any way the reopen rule can be triggered by Yash's push, a paraphrased or someone else's quote, or within the stop's own turn; any prompt text that again contradicts the code.
 4. First line of the report: **GO**, **GO WITH NOTES** or **NO-GO**.
 
 ## Useful priorities for a full review (not this pass)

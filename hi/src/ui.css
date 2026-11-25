@@ -1186,3 +1186,14 @@ body.nomotion :is(.k i,.vbox[data-h],.vbox.pk .vname,.vn.jolt .vstage),.vn.rm .k
 
 /* r2.3.18 (brief §4–5): quiet lines keep full size and contrast; a drawn-out word waves twice, not forever; screen readers hear marked words once */
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* r2.4.2 (owner screenshots): the writing card is a clean box (no space kept for a face that is gone), and its reaction lines never push the card out of view */
+.vbox.writing{padding-left:1.1rem;min-height:0;max-height:52%;overflow-y:auto;-webkit-mask-image:none;mask-image:none}
+.vbox.writing .vreact{max-height:7.5em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 1.6em);mask-image:linear-gradient(transparent,#000 1.6em);display:flex;flex-direction:column;justify-content:flex-end}
+/* while choosing, the line keeps room to be read (it sizes to its text, up to a third of the screen; the picture gives way) and the choices start at the top, fading at the bottom only when more sit below */
+.vn.choosing .vstage{min-height:16%}
+.vn.choosing .vbox{max-height:34%;-webkit-mask-image:none;mask-image:none}
+.vn.choosing .vchoices{max-height:none;flex:0 1 auto;min-height:0;overscroll-behavior:contain}
+.vn.choosing .vchoices.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+/* a tap on a phone leaves no lit option behind (sticky hover made one look already chosen) */
+@media (hover:none){.vchoices .vopt:not(.vx):hover:not(:focus-visible)::before{top:12px;bottom:12px;opacity:.8}.vchoices .vopt:not(.vx):hover:not(:focus-visible)::after{transform:translateX(-130%);transition:none}.vchoices .vopt:not(.vx):hover:not(:focus-visible){border-color:var(--glass-line);background:linear-gradient(180deg,var(--glass-hi),transparent 60%),rgba(24,18,28,.72)}}
