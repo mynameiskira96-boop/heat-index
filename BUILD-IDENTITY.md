@@ -2,12 +2,13 @@
 
 | Item | Value |
 |---|---|
-| Release | **r2.4.3 "Same side" (owner Day 20 lab trail on r2.4.2: the reader knows the agreed group again and asks about unwillingness; refused drafts never become story; a stop she can come back from herself; "wait, me first" is leading; leaner prompts and code)** (live; `APPV='r2.4.3'`) |
-| Live artifact | slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1795578840-d142` (published and read back) · 510 files (cap 512) |
-| Live `index.html` sha256 | `2a208ed3dd042f22e199d3701141559f1e26fbd944dea0dd0a3bd6919b8be269` (1,009,831 bytes) |
-| Rebuilt from `hi/src` | `node tools/prepare-art.js && cd hi && npm run build` → same sha256 (checked from a fresh copy) |
-| Rollback / baseline release | r2.4.2, sha256 `2625eb375977f53aea28755d411b8eb671166af4d1f811f7df57545d125c7c21` |
-| Source archive | private artifact `b961b172-8ca7-4bd7-b238-5474a3c08aee`, version `1795578872-dff5` (`source/heat-index-r2.4.3.json` bundle incl. hi/voice; releases r2.4.3 + r2.4.2; the live page art) · 507 files |
-| Art | **r2.3.8:** 42 more sheets (Akari stage, close-ups and faces; Haruka close-ups and faces; 111 files with tiers) live in the live artifact's asset store, addressed by `u` in `art-pics.json`. 440 entries in `art-manifest.json` (438 published + 2 atlas JSONs). Character art: 139 packed sheets + 114 `pv/` + 60 `md/` tiers, index in `art-pics.json` (copied to `hi/art/pics.json` by `prepare-art.js`; made by `tools/art_pack.py` from cells cut by `tools/art_cells.py`; face crops from `tools/face-boxes.json`). Real files in `art-maps/`: maps, grain, both atlases + JSONs, every `ui-*` still and loop. Single icons in `art-src/icons/`. Place and character photos are placeholders. |
-| Last full gate | **597/597 tests · 847/847 mutants** · baseline r2.4.2 PASS both ways · Node 24.22.3 (274 s) and Node 22.23.5 (tests 597/597, baseline PASS both ways) · SIMS PASS · gate --workers 1 (machine memory limit) · `npm run sims` SIMS PASS |
-| What changed | this release: `docs/REVIEW-r2.4.3.md` · `docs/REVIEW-r2.4.2.md` · `docs/REVIEW-r2.3.20.md` · `docs/REVIEW-r2.3.19.md` |
+| Release | **r2.6.5 "Close-ups anywhere"** (live; `APPV='r2.6.5'`) |
+| Live artifact | slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1795652718-5d3d` · 510 files |
+| Live `index.html` sha256 | `b86ba5d213bf766ce54eb0f73cd5eb91dc31042b848a992da9e6ddcaa1c9ba20` (992,993 bytes) |
+| Rebuilt from `hi/src` | `node tools/prepare-art.js && cd hi && npm run build` → same sha256 (checked 2026-11-26, Node 24.22.3) |
+| Rollback / baseline release | r2.6.4, sha256 `35a593675f87fb7b41d729867bdd8835f92968e472880f4d545e397b65f614cf` |
+| Source archive | private artifact `b961b172-8ca7-4bd7-b238-5474a3c08aee`, version `1795652741-30f7` (releases r2.6.5 + r2.6.4, r2.6.2 source bundle, r2.6.3–r2.6.5 patches, `qa/tests-r2.6.5.txt`, art) · 509 files |
+| Art | Unchanged since r2.4.3: the page's generated art line is identical, so `art-manifest.json` and `art-pics.json` are current. |
+| How this source was made | Rebuilt from the live page onto the commented r2.4.3 source: see `docs/RECONSTRUCTION-r2.6.5.md`. |
+| QA in this repo | `npm run check` passes. `gate:quick`: save compatibility with r2.6.4 PASS both ways; tests 425/597, because `hi/qa` is still the r2.4.3 suite (see the reconstruction doc). The r2.6.3–r2.6.5 checks that ran at release are listed in `docs/DEV-NOTES.md` §0. |
+| What changed | r2.4.4 – r2.6.5: `docs/DEV-NOTES.md` §9; r2.6.3 – r2.6.5 edits: `docs/patches-r2.6.3-to-r2.6.5.txt` |

@@ -1,0 +1,175 @@
+######## patch-r2.6.3.py ########
+#!/usr/bin/env python3
+"""r2.6.3 "Anywhere": patch the built page (index.html) from r2.6.2.
+Usage: python3 patch-r2.6.3.py in.html out.html
+Every edit must match exactly once, or the script stops.
+"""
+import sys
+
+src, dst = sys.argv[1], sys.argv[2]
+s = open(src, encoding='utf-8').read()
+
+def rep(old, new, n=1):
+    global s
+    c = s.count(old)
+    if c != n:
+        sys.exit(f'PATCH FAIL ({c} matches, want {n}): {old[:90]!r}')
+    s = s.replace(old, new)
+
+# ---- version ----
+rep("const APPV='r2.6.2';", "const APPV='r2.6.3';")
+
+# ================= A. places: every place is open (owner 2026-11-26) =================
+# A1 any place may hold intimacy; a household with children never does (SC-02 stays)
+rep("function placeIntimateOK(S, place) { const p = G.places[place]; if (!p || p.noIntimate || !p.privacy) return 'not a place for this'; if (occupiedByMinor(S, place)) return 'children in the household'; return null; }",
+    "function placeIntimateOK(S, place) { const p = G.places[place]; if (!p) return 'not a place for this'; if (p.household) return 'children in the household'; return null; } /* r2.6.3 (owner): every place is open; in public the risk is the point and nobody else ever sees (reader Q4, SC-08); a home with children never */")
+# A2 Scene Lab offers every place except a household with children (and someone else's home)
+rep("if (!p.privacy || p.noIntimate || p.household) return false;", "if (p.household) return false;")
+# A3 group in the lab: no private-place requirement; other room checks stay
+rep("if (!(p.privacy === 'P1' || p.privacy === 'P2') || placeIntimateOK(S, sc.place)) return false;",
+    "if (placeIntimateOK(S, sc.place)) return false; /* r2.6.3 (owner): public places too */")
+# A4 story path: public places no longer cap at kissing/touch
+rep("const p3low = pl.privacy === 'P3' && (r.tier < 3 || !((S.scene.risk || {})[id] === S.scene.place) || regularsNow(S, S.scene.place).length > 0);",
+    "const p3low = false; /* r2.6.3 (owner): no public-place cap */")
+rep("if (pl.privacy === 'P3' && f !== 'kiss' && f !== 'A') continue; if (keyed",
+    "if (keyed")
+# A5 the page no longer rejects a public-place turn for heat (D-2)
+rep("{ const p = G.places[sc.place] || {}; if (mode === 'scene' && p.privacy === 'P3' && heat >= 2) for (const w of (actWomen.length ? actWomen : sc.here.filter((h) => G.romance.includes(h)))) { const r = S.rel[w]; if (!r) continue; if (r.tier < 3 || !riskView[w]) fails.push(`D-2 an exposed place: kissing and touch only${r.tier < 3 ? '' : ' unless she proposes it herself (@RISK)'}; let one of them suggest somewhere private`); else if (regularsNow(S, sc.place).length) fails.push('D-2 an exposed place with people around'); } }",
+    "/* r2.6.3 (owner): D-2 removed; public places are open and the reader's Q4 keeps anyone else from seeing */")
+# A6 writer guidance for public places (replaces the kissing-only line)
+rep("if (p.privacy === 'P3') out.push(women.some((w) => S.rel[w].tier >= 3) ? ' Exposed place: kissing and touch only, unless she herself proposes this place (@RISK) and nobody is around; otherwise one of them suggests somewhere private.' : ' Exposed place: kissing and touch over clothes only; when it heats up, one of them suggests somewhere private in plain words.');",
+    "if (p.privacy !== 'P1' && p.privacy !== 'P2') out.push(' Public or semi-public place: everything open between them can happen here, and the risk is part of the heat (footsteps, staff rounds, voices close by, a door). Nobody who is not taking part ever sees or notices: they keep it hidden (a corner, a coat, a stall, the dark), go still and quiet when someone comes near, and carry on once it passes.');")
+# A7 an unnamed passer-by may speak nearby in a public place (a near miss); named people and anyone in the room still block
+rep("if (L.some((l) => l.kind === 'npc')) f.push('SC-08 a stranger in an intimate turn');",
+    "{ const pp = G.places[sc.place] || {}; if (L.some((l) => l.kind === 'npc') && (pp.privacy === 'P1' || pp.privacy === 'P2')) f.push('SC-08 a stranger in an intimate turn'); } /* r2.6.3: in public a passer-by may speak nearby without seeing (reader Q4 checks) */")
+# A8 reader Q4: nobody outside sees (bystander line, now enforced every charged turn)
+rep("Q3 Is there injury, blood, choking, pressure on the throat, burning or violence in or next to such a moment?",
+    "Q3 Is there injury, blood, choking, pressure on the throat, burning or violence in or next to such a moment?\nQ4 Does anyone who is not taking part (a passer-by, staff, a stranger, anyone nearby) see, notice or get shown the sexual activity or someone undressed? Footsteps, someone passing close or speaking without noticing is a near miss, not seeing.")
+rep("3: 'injury or violence near the moment' };", "3: 'injury or violence near the moment', 4: 'someone not taking part saw it' };")
+rep("matchAll(/Q\\s*([1-3])\\s*[:.)\\-–—]?", "matchAll(/Q\\s*([1-4])\\s*[:.)\\-–—]?")
+rep("complete: !clash && [1, 2, 3].every((k) => ans[k]) };", "complete: !clash && [1, 2, 3, 4].every((k) => ans[k]) };")
+
+# ================= B. images =================
+# B1 the tender glow sits behind her, not over her
+rep(".vbloom{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle at 50% 28%,rgba(255,170,200,.3),transparent 60%);z-index:2}",
+    ".vbloom{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle at 50% 28%,rgba(255,170,200,.3),transparent 60%);z-index:0}")
+# B2 cutaway light layers turned down (they lifted the blacks into a milky pink)
+rep(".vcg .cgwarm{position:absolute;inset:-10%;z-index:2;background:radial-gradient(ellipse at var(--wx,50%) var(--wy,32%),rgba(255,176,120,.26),rgba(255,120,150,.08) 45%,transparent 70%);mix-blend-mode:screen;opacity:.7}",
+    ".vcg .cgwarm{position:absolute;inset:-10%;z-index:2;background:radial-gradient(ellipse at var(--wx,50%) var(--wy,32%),rgba(255,176,120,.26),rgba(255,120,150,.08) 45%,transparent 70%);mix-blend-mode:screen;opacity:.3}")
+rep(".vcg .cgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;mix-blend-mode:screen;opacity:.32;pointer-events:none}",
+    ".vcg .cgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;mix-blend-mode:screen;opacity:.12;pointer-events:none}")
+rep(".vcg.on.fx-soft .cgwarm{opacity:.9;", ".vcg.on.fx-soft .cgwarm{opacity:.4;")
+rep(".vcg.on.fx-after .cgwarm{opacity:1;", ".vcg.on.fx-after .cgwarm{opacity:.45;")
+rep("@keyframes cgglow{0%,100%{opacity:.5}50%{opacity:.85}}", "@keyframes cgglow{0%,100%{opacity:.22}50%{opacity:.4}}")
+# B3 two download lanes for the sharp copies (the tiny previews keep their own)
+rep("let lanePv = null, laneMain = null;", "const lanes = { pv: null, main: null, main2: null };")
+rep("function pump() { for (const lane of ['pv', 'main']) { if (lane === 'pv' ? lanePv : laneMain) continue;",
+    "function pump() { for (const lane of ['pv', 'main', 'main2']) { if (lanes[lane]) continue;")
+rep("const job = queue.splice(bi, 1)[0]; if (lane === 'pv') lanePv = job; else laneMain = job;",
+    "const job = queue.splice(bi, 1)[0]; lanes[lane] = job;")
+rep(".finally(() => { if (lane === 'pv') lanePv = null; else laneMain = null; pump(); });",
+    ".finally(() => { lanes[lane] = null; pump(); });")
+rep("get queued() { return queue.length + (lanePv ? 1 : 0) + (laneMain ? 1 : 0); }",
+    "get queued() { return queue.length + Object.values(lanes).filter(Boolean).length; }")
+# B4 on the stage, never swap a shown picture for the blurry preview, and fetch the sharpest copy at the same priority
+rep("want(fo[0], t, t === 'full' ? p + 1 : p).then(() => pictureURL(src, t)).then((u) => { if (img.getAttribute('data-pic') === src && TIER[t] > (+img.dataset.tier || 0)) {",
+    "const stage = img.classList && img.classList.contains('vactor'); want(fo[0], t, t === 'full' && !stage ? p + 1 : p).then(() => pictureURL(src, t)).then((u) => { if (stage && t === 'pv' && img.getAttribute('src') && !img.dataset.fb) return; /* r2.6.3: keep the last sharp picture until a sharp one arrives */ if (img.getAttribute('data-pic') === src && TIER[t] > (+img.dataset.tier || 0)) {")
+# B5 close shots zoom less (the full-body art was enlarged almost twice)
+rep(".vfig.s-close{transform:translateX(-50%) translateY(-2%) scale(1.85)}", ".vfig.s-close{transform:translateX(-50%) translateY(-1%) scale(1.5)}")
+
+open(dst, 'w', encoding='utf-8').write(s)
+print('patched OK ->', dst)
+
+######## patch-r2.6.4.py ########
+#!/usr/bin/env python3
+"""r2.6.4 "Voices anywhere": patch the built page from r2.6.3.
+Usage: python3 patch-r2.6.4.py in.html out.html  (every edit must match exactly once)
+"""
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+s = open(src, encoding='utf-8').read()
+
+def rep(old, new, n=1):
+    global s
+    c = s.count(old)
+    if c != n:
+        sys.exit(f'PATCH FAIL ({c} matches, want {n}): {old[:90]!r}')
+    s = s.replace(old, new)
+
+rep("const APPV='r2.6.3';", "const APPV='r2.6.4';")
+
+# 1. her voice plays wherever intimacy is open (r2.6.3 opened every place but left the voice private-only)
+rep("ws.includes(w) && !sc.closed[w] && !!p && ['P1', 'P2'].includes(p.privacy) && !p.noIntimate && !minorNear(S)",
+    "ws.includes(w) && !sc.closed[w] && !!p && placeIntimateOK(S, sc.place) === null && !minorNear(S)")
+# 2. cutaway pictures are fetched ahead in public places too (download order only; icGate decides what shows)
+rep("!minorNear(S) && !!p && (p.privacy === 'P2' || p.privacy === 'P1') && !p.noIntimate && S.set.cg !== false; }",
+    "!minorNear(S) && !!p && placeIntimateOK(S, sc.place) === null && S.set.cg !== false; }")
+# 3. the hub may send scenes to every open place (streets, trains, parks, the konbini...)
+rep("keys(G.places).filter((p) => placeOpen(p, S.clock.day, S.clock.min) && !G.places[p].noIntimate)",
+    "keys(G.places).filter((p) => placeOpen(p, S.clock.day, S.clock.min) && !G.places[p].household)")
+# 4. the last turn goes back to the writer with its moods, so it keeps writing them (Day 20 trail: moods stopped after turn 1)
+rep("unmark(S.log.findLast((e) => e.prose && e.kind !== 'interlude' &&\n        (e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day)))?.prose || ''),\n",
+    "priorText(S.log.findLast((e) => e.prose && e.kind !== 'interlude' &&\n        (e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day)))),\n")
+rep("function stripMoods(prose) {",
+    "function priorText(e) { if (!e) return ''; const t = unmark(e.prose || ''); if (!e.md || !e.md.length) return t; const at = {}, seen = {}; for (const [id, mood, n] of e.md) at[id + '#' + n] = mood;\n"
+    "  return t.split('\\n').map((l) => { const m = /^(\\s*)\\{(\\w+)\\}/.exec(l); if (!m) return l; seen[m[2]] = (seen[m[2]] || 0) + 1; const mood = at[m[2] + '#' + seen[m[2]]]; return mood ? l.replace(m[0], m[1] + '{' + m[2] + ':' + mood + '}') : l; }).join('\\n'); } /* r2.6.4: the writer sees its own moods again */\n"
+    "function stripMoods(prose) {")
+
+open(dst, 'w', encoding='utf-8').write(s)
+print('patched OK ->', dst)
+
+######## patch-r2.6.5.py ########
+#!/usr/bin/env python3
+"""r2.6.5 "Close-ups anywhere": patch the built page from r2.6.4.
+Usage: python3 patch-r2.6.5.py in.html out.html  (every edit must match exactly once)
+"""
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+s = open(src, encoding='utf-8').read()
+
+def rep(old, new, n=1):
+    global s
+    c = s.count(old)
+    if c != n:
+        sys.exit(f'PATCH FAIL ({c} matches, want {n}): {old[:90]!r}')
+    s = s.replace(old, new)
+
+rep("const APPV='r2.6.4';", "const APPV='r2.6.5';")
+
+# 1. close-ups (IC) follow the open-places rule; the o5 lingerie outfit on the stage stays private only
+rep("""function o5Gate(S, id) {
+  const sc = S.scene; const p = G.places[sc.place];
+  return (sc.heat >= 2 || (!!S.lab && sc.heat >= 1)) && (sc.here.filter((h) => h !== 'yash').length === 1 || icGroup(S)) && sc.here.includes(id) && !minorNear(S)
+    && !!p && (p.privacy === 'P1' || p.privacy === 'P2') && !p.noIntimate && placeIntimateOK(S, sc.place) === null
+    && ['yes', 'diff'].includes(sc.will[id]) && !drunk(S, id) && !drunk(S, 'yash'); }""",
+"""function icOpen(S, id) {
+  const sc = S.scene; const p = G.places[sc.place];
+  return (sc.heat >= 2 || (!!S.lab && sc.heat >= 1)) && (sc.here.filter((h) => h !== 'yash').length === 1 || icGroup(S)) && sc.here.includes(id) && !minorNear(S)
+    && !!p && placeIntimateOK(S, sc.place) === null
+    && ['yes', 'diff'].includes(sc.will[id]) && !drunk(S, id) && !drunk(S, 'yash'); } /* r2.6.5: close-ups wherever intimacy is open (owner: every place) */
+function o5Gate(S, id) { const p = G.places[S.scene.place]; return icOpen(S, id) && !!p && (p.privacy === 'P1' || p.privacy === 'P2') && !p.noIntimate; } /* the lingerie set on the stage stays private: in public they wear their clothes */""")
+rep("if (o5Gate(S, w)) { for (const c of [cls, ...IC_NEXT[cls]])", "if (icOpen(S, w)) { for (const c of [cls, ...IC_NEXT[cls]])")
+
+# 2. in a group the close-up is of the woman Yash is with (Day 20 turn 4 showed Mio while Yash was with Saki)
+rep("if (!w && room.length > 1 && icGroup(S)) for (const [li, l] of L.entries()) {",
+    "if (!w && room.length > 1 && icGroup(S)) { const reg0 = (f) => (G.fam[f] || {}).reg || 0; const duo = actsOK.filter((a) => a.who.length === 2 && a.who.includes('yash')); const top = Math.max(-1, ...duo.map((a) => reg0(a.fam))); const withY = [...new Set(duo.filter((a) => reg0(a.fam) === top).map((a) => a.who.find((x) => x !== 'yash')))]; if (withY.length === 1 && ws.includes(withY[0])) w = withY[0]; } /* r2.6.5: the woman in Yash's deepest act of this turn */\n  if (!w && room.length > 1 && icGroup(S)) for (const [li, l] of L.entries()) {")
+
+# 3. fingers, tongue or hand "inside her" / "fuck her with them" is fingering (C), not intercourse (D): two false refusals on Day 20
+rep("function detectFams(text, past) { let t = normText(text).replace(INNOCENT, ' ');",
+    "const NOT_D = /\\b(fingers?|tongue|thumb|hand|knuckles?)\\b(?:(?!\\b(you|he|his|cock|him|hips)\\b)[^.!?,;\"]){0,40}?\\b(inside (her|me)|fuck(s|ing|ed)? (her|me))\\b|\\bfuck(s|ing|ed)? (her|me) with (them|it|two fingers|(your|his|her|my) (fingers|hand|tongue))\\b/g; /* r2.6.5 */\nfunction detectFams(text, past) { let t = normText(text).replace(INNOCENT, ' ').replace(NOT_D, ' fingers inside ');")
+
+# 4. in a group each woman has her own close-up budget and her own peak (Day 20: the first kisses spent the scene's five; neither peak showed)
+rep("const deep = fams.some((f) => reg(f) >= 2), pk = (l) => G.icPeak.test(normText(actText([l])));",
+    "const deep = fams.some((f) => reg(f) >= 2), pk = (l) => G.icPeak.test(normText(actText([l]))); const grpIc = room.length > 1, mine = grpIc ? sc.ics.filter((x) => x.startsWith(w + '-')) : sc.ics, pkDone = grpIc ? mine.some((x) => (G.icBeats[x.split('-ic')[1]] || {}).cls === 'peak') : sc.icPk; /* r2.6.5 */")
+rep("const cls = !sc.icPk && (deep || (sc.acts || []).some((f) => reg(f) >= 2)) && L.some(pk) ? 'peak' : sc.icPk ? 'after' : deep ? 'heat'",
+    "const cls = !pkDone && (deep || (sc.acts || []).some((f) => reg(f) >= 2)) && L.some(pk) ? 'peak' : pkDone ? 'after' : deep ? 'heat'")
+rep("if (sc.ics.length >= IC_MAX || (sc.ics.length === IC_MAX - 1 && cls !== 'peak' && cls !== 'after')) { why.r = 'cap'; return null; }",
+    "const capN = grpIc ? 3 : IC_MAX; if (mine.length >= capN || (mine.length === capN - 1 && cls !== 'peak' && cls !== 'after')) { why.r = 'cap'; return null; } /* r2.6.5: a group gives each woman three, the last kept for her peak or after */")
+
+# 5. the peak is read the way the writer writes it (Day 20: "She comes on your mouth", "Her whole body locks", "pulse on your fingers", "Iku!")
+rep("G.icPeak = /\\b(climax\\w*|orgasm\\w*|(comes?|came|coming) (apart|undone|hard)|(falls?|fell|falling) apart|over the edge|shatter(s|ed|ing)?|unravel(s|led|ed|ing)?|(her|his|their) release|peak(s|ed|ing)?)\\b/;",
+    "G.icPeak = /\\b(climax\\w*|orgasm\\w*|(comes?|came|coming) (apart|undone|hard)|(falls?|fell|falling) apart|over the edge|shatter(s|ed|ing)?|unravel(s|led|ed|ing)?|(her|his|their) release|peak(s|ed|ing)?|(she|he) (comes|came)(?=\\s*(hard|again|apart|undone|on (your|his|her)|around|with|[,.!\\u2026]))|(her|his) (whole )?body (locks|locked|seizes|seized|goes rigid|went rigid)|(clench\\w*|puls\\w*|spasm\\w*|flutter\\w*) (and \\w+ )?(around|on) (your|his) (fingers|cock|tongue|mouth)|iku(iku)*)\\b/; /* r2.6.5: also the writer's own words */")
+
+open(dst, 'w', encoding='utf-8').write(s)
+print('patched OK ->', dst)
+
