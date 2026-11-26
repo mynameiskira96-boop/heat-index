@@ -23,7 +23,7 @@ for (const f of logical) {
   else if ((m = /^bg-([a-z0-9-]+?)(?:-(night|beach|summer|autumn|winter))?\.webp$/.exec(f))) (bgs[m[1]] = bgs[m[1]] || []).push(m[2] || 'day');
   else bad.push(f);
 }
-for (const [k, a] of Object.entries(uiAtlas)) { if (!uiArt['atlas-' + k]) bad.push('ui-atlas-' + k + '.webp missing'); for (const n of a.names) uiArt[k + '-' + n] = uiArt[k + '-' + n] || 'atlas'; }
+for (const [k, a] of Object.entries(uiAtlas)) { if (!uiArt['atlas-' + k]) bad.push('ui-atlas-' + k + '.webp missing'); for (const n of a.names.filter((x) => !x.startsWith('_'))) uiArt[k + '-' + n] = uiArt[k + '-' + n] || 'atlas'; }
 if (bad.length) { console.error('art files that match no naming rule:', bad.join(', ')); process.exit(1); }
 for (const A of Object.values(sprites)) { for (const k in A.outfits) A.outfits[k].sort((a, b) => a - b); A.close.sort((a, b) => a - b); (A.face = A.face || []).sort((a, b) => a - b); }
 for (const k in ics) ics[k].sort((a, b) => a - b);
