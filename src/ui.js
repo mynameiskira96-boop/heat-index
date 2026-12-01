@@ -447,6 +447,7 @@ async function runTurn(kind, action, retry) {
   const r = staged.result;
   if (kind === 'scene' && staged.draft && S.scene.here.some((w) => GAME.romance.includes(w) && ((staged.draft.scene.closed[w] && !S.scene.closed[w]) || (staged.draft.scene.will[w] === 'notnow' && S.scene.will[w] !== 'notnow')))) { VO.stop(); cgClear(); } /* r2.4.3: a stop in the draft silences her voice and the close-up at once (display only; the draft writes nothing into the game unless it is kept) */
   const trace = (outcome) => IO.trailNote({ outcome, fails: r.fails || [], dropped: r.dropped || [], selected: bp.selected, trimmed: bp.trimmed, privacy: bp.context?.knowledge,
+    ...(kind === 'scene' ? { dialogue: E.dialogueStats(P.prose) } : {}), /* r2.12.0 (O1 diagnostic): speech vs narration, in the debug trail only */
     ...(outcome === 'kept' && kind === 'scene' ? { ic: r.ic ? r.ic.k + ' (' + r.ic.w + ', ' + r.ic.cls + ')' : ({ no_act: 'no_accepted_beat', no_asset: 'no_matching_asset', not_eligible_group: 'not_eligible', minor_near: 'not_eligible' }[r.icWhy] || r.icWhy) } : {}) }, kind);
   if (!r.ok) {
     trace('rejected');

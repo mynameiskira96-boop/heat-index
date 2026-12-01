@@ -916,7 +916,9 @@ G.txt.contract = `OUTPUT FORMAT (strict):
 1) The script: one short beat per line (each line is one tap on screen).
 - Speech: {id:mood} "words": only the spoken words in quotes, one speaker per line, an optional short *action* first (on a few lines, not every one): {id:mood} *action* "words" Every speaker, Yash and side cast too, gets the mood their face shows: neutral happy laugh shy excited think hurt sad tease tender want leave afterglow upset surprised flustered crying. Ids: {IDS}, or npc (anyone else); family on a call or voice note: mummy, papa, dadi, diya.
 - Thought: "~ " + Yash's quick first-person thought, his own each time.
-- Narration: a plain line with no label, what happens or what Yash sees.
+- Narration: a plain line with no label, what happens or what Yash sees, kept short. In a scene, nobody's feelings or sounds are narrated: what she feels and how she sounds is her own speech line, in her words.
+  Not: She moans, her voice breaking as it builds.
+  Write: {her id:want} *her hips lift off the bed* "Ah— nn— right there—"
 - No-id person: {npc:mood} Label | "words" (the label says who they are); never a child.
 - Phone text: ">> id: words" received, "<< id: words" sent (family: mummy/papa/dadi/diya), each with its @MSG/@SENT; never to someone in the room.
 PACING: one real beat per turn, not one step: reach the next moment that matters; cover waiting in one short line; end the scene (@END scene) once its point lands. The cast and the place are fixed by the page: nobody arrives or leaves (a passer-by stays unnamed and never turns out to be someone from the cast), and the scene stays where it is; to go somewhere, offer it as an option ending {go:PLACE-CODE} (a nearby code) and the page moves when the player picks it. The page keeps the time. Put all machine lines after "===".
@@ -996,6 +998,7 @@ G.anchorFor = {}; /* r2.4.2: no per-woman example passage (they turned into tics
 
 /* ---------- check lexicons (code-side LAW; see CANON-INDEX) ---------- */
 G.lex = {
+  narrVoice: /\b(moan(s|ed|ing)?|gasp(s|ed|ing)?|whimper(s|ed|ing)?|groan(s|ed|ing)?|sigh(s|ed|ing)?|pant(s|ed|ing)|cr(y|ies|ied) out|squeal(s|ed)?|her voice (breaks|broke|cracks|catches|rises|climbs)|breath (hitches|catches|stutters)|(she|her body) (feels|felt)|pleasure (floods|washes|builds|spikes|rolls)|waves? of pleasure|ecstasy)\b/i, /* r2.12.0 (O1 diagnostic only): narration that tells a sound or a feeling instead of giving her line; never used to write text */
   youth: /\b(daddy|papa|little girl|young girl|school ?girls?|schoolgirl|school ?uniform|sailor (collar|uniform|suit|fuku)|seifuku|randoseru|loli\w*|shota\w*|teen(age|ager|agers|s)?|underage|under-age|minor|child-?like|childish (body|face|voice)|like a (child|little girl|kid)|jailbait|barely legal|(look|looks|looked|looking) (about |barely |like |maybe |no more than |all of )?(a )?(eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|1[0-7]|teen|teenager|schoolgirl|child|kid)|pigtails|baby ?girl|little princess|girlish body|flat-?chested child|oni+-?chan|onee-?chan|imouto|little sister)\b/i,
   childhood: /\b(little boy|good boy|my boy|childhood|bedtime story|homework|tuck(ed|s)? (you|him) in|when you were (small|little|a child|young)|toddler|nursery|playground|school ?uniform|grow(ing)? up)\b/i,
   minorRefs: /\b(Rin|Sora)\b|\b(her|haruka'?s?|their|his|my|your) (son|daughter|children|kids?|boy|girl|little ones?|child|baby|twins)\b|\bthe (children|kids)\b|\b(a|her|his|their|the) (\d|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[- ]year[- ]olds?\b/i, // r2.0.15 (A-04) widened; "the girl/boy" is added in code when Haruka is here or named
