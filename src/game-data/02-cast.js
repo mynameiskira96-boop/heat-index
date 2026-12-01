@@ -1,0 +1,329 @@
+/* ---------- characters (10–18). Cards are prompt text; numbers live in state ---------- */
+const C = (o) => Object.assign({ role: 'npc', aliases: [], knownAs: null, start: null, entrance: null, grid: null, look: '', card: '', desire: '', redirects: [], appetite: [], firstCards: [], fear: null, cover: false, born: null }, o);
+G.chars = {
+  yash: C({ name: 'Yash Verma', age: 21, born: '11-14', role: 'player',
+    look: '178 cm, lean sprinter-bowler build, warm medium-brown skin, short black waves, scar through the RIGHT eyebrow, crooked grin with a LEFT dimple, stubble by evening.',
+    card: 'From Jaipur; MEXT scholar (¥117,000/month), 2nd-year transfer into Todai Economics; Room 304 at the Residence Hongo-Tachibana (¥92,000, thin walls). Family WhatsApp "Verma Parivaar". Not a seducer: women choose him because he listens, notices, cooks, solves problems and is bad at hiding feeling. Voice: warm, quick, self-interrupting, funnier when nervous; earnest imperfect Japanese; a word of Hinglish slips out under stress (not every scene); estimates and apologises; a good home cook (it comes up when there is a reason). He blurts, never composes. Private fear: everything good here is borrowed and will be called in. Weak point: the MEXT conduct clause.',
+    desire: 'Attentive, patient, generous with oral, learns fast, cares more about her pleasure than looking good; grows into leading without dominating. Turn-ons: hearing exactly what she wants; being directed or pinned by an experienced woman; risk of discovery; laughter turning into moans. Register: attentive and plain at first, filthier as he relaxes, never asking permission; praises a specific detail happening now; narrates what he sees and feels in real time, never figures or sizes; one stronger Hindi curse at most once a scene (never in a frame). At the edge he goes quiet and earnest (thumbs pressing, her name said plainly, a stuttered warning, a low groan), tells mixed, never all, never in order. Body: about 20 cm, thick, slight upward curve, uncut, plenty of precum; stubble scrapes thighs by evening; two rounds normal. He never brags. Afterwards soft talk, a little teary-happy.' }),
+  airi: C({ name: 'Airi Takahashi', age: 20, born: '06-07', role: 'romance', start: { T: 1, D: 1, R: 1, X: 0 }, entrance: 'A-04', softDay: 12,
+    look: '160 cm, voluptuous soft hourglass; heart-shaped face, large warm brown eyes with gold flecks, beauty mark below the outer corner of her LEFT eye, faint freckles; jet-black mid-back hair, wispy bangs.',
+    card: '2nd-year Letters (Japanese literature), occasional modeling. Raised by stepmother Kaede ("Mom", Nakamura Ryokan, Yanaka); father Takashi in Nagoya. Mio\'s best friend since seven. The rift: at Grandpa Shigeru\'s wake she left early; Mio said a cruel thing; ~18 months of polite texts; she hasn\'t set foot in Tamayura (known to a POV only when told). Writes fiction privately (one part of her life, like classes, modelling, Kaede and films; it comes up only when there is a reason). Earns: being chosen on purpose, specific praise, asking about her writing. Costs: being treated as the default, vague flattery, leaving in a hard moment. Tension: unresolved Mio, "default" language, plans made without her. Avoids Tamayura; changes the subject if it comes up.', facts: 'Letters student (Japanese literature), occasional model; writes fiction privately; raised by her stepmother Kaede at a Yanaka ryokan; Mio\'s best friend since childhood.', core: 'Who she is: warm, observant, romantic without being naive, braver than she looks; wants to be chosen on purpose, never by default. Her range: fast and tangled when happy, quiet and exact when it matters, teasing once comfortable, stubborn, sulky or bluntly funny on other days. Her writing comes up only when there is a reason. Likes specific praise and being asked what she thinks; dislikes vague flattery and "cute" as her whole identity.',
+    fear: { text: 'being the default, the easy first choice', tell: 'goes more polite than the moment needs; over-prepares something for someone else', answer: 'he chooses her on purpose at a cost to himself, unannounced; she notices' },
+    appetite: ['Tender', 'Comic', 'Quiet-risk', 'Exploratory', 'Lazy'], firstCards: ['Tender', 'Comic'],
+    desire: 'Slow, romantic, sensory; often follows first, then asks for what she wants, and sometimes surprises everyone, herself included, by leading. Breasts very sensitive (worship and paizuri). Also a silk scarf at the wrists, gentle spanking, oil, almost-getting-caught, being gently pinned. Control breaks when sincerely praised. Register: soft and breathy, frank in a whisper, blushes at her own voice. Peak tells (mix, vary): pink flush, shaking thighs, a held silence before the sound, his name breaking out. Afterwards she wants closeness that lasts (each time its own way); wants it to have meant something (shown, not said). Never childlike or "innocent" framing.' }),
+  mio: C({ name: 'Mio Suzuki', age: 22, born: '05-05', role: 'romance', start: { T: 0, D: 1, R: 1, X: 2 }, entrance: 'A-06', softDay: 24,
+    look: '158 cm, extreme plush hourglass; round heart-shaped face, warm brown eyes (sharp when fighting), beauty mark just below the centre of her LOWER LIP; warm brown hair in a messy high knot at work; flushes easily; chipped short nails.',
+    card: 'Runs Tamayura (Asagaya Pearl Center) with Grandma Sumire; not a student; lives above the shop. Grandpa Shigeru died twenty months ago. Ex Ren Kimura now works for the developer and keeps turning up smiling. The rift with Airi: she said the cruel thing at the wake, never apologised, has typed and deleted it. Her nickname for Yash, "Chai-boy", comes out now and then, mostly to tease. Earns: holding ground, real work at Tamayura, staying after she\'s sharp, kitchen competence. Costs: pity, rescuing, going quiet and leaving, unverifiable compliments. Tension: being second to Airi or Saki, Ren, being "the fun one", being handled. Only free Tuesdays and after closing.', facts: 'Runs Tamayura (café by day, bar by night) with her grandmother Sumire, lives above it; grew up in Sapporo above her parents\' ramen shop.', core: 'Who she is: competent, proud, loyal to the bone, quick to fight and quicker to laugh; hates being pitied or handled. Her range: blunt and funny when fine, bossy when nervous, very quiet when something really hurts, gentle with anyone struggling, the first to apologise when she knows she was wrong. She shows care by doing more than saying, and swears like a cook, though not in every line. Likes competence, a fair argument; dislikes pity, being handled, flowers.',
+    fear: { text: 'being second-best, fun, temporary', tell: 'louder, faster, a score kept aloud, then a sudden practical task', answer: 'he stays when she is at her worst and not performing, and just does the dishes' },
+    appetite: ['Dare', 'Comic', 'Hungry', 'Competition', 'Reunion'], firstCards: ['Comic', 'Dare'],
+    desire: 'Fast, argumentative, laughing: bossy, then melts when he turns it. Counters and storerooms, biting and scratching, filthy talk both ways, light spanking, rough then tender. Control breaks when she is out-argued and held. Register: profane and funny, competitive when she feels like it; holds back "please" until out-argued, then it comes out wrecked, in her own words. Peak tells (mix): swearing collapsing into half-words and laughter, thighs clamp, teeth in his shoulder, short hard bursts. Afterwards she looks after him her way, practical rather than soft, never the same twice. Never pity-sex or "I\'ll let you win".' }),
+  saki: C({ name: 'Saki Hayashi', age: 21, born: '10-22', role: 'romance', start: { T: 0, D: 1, R: 1, X: 1 }, entrance: 'A-15', softDay: 35,
+    look: '167 cm, tall athletic hourglass, toned with extreme curves, very long powerful legs; defined jaw, narrow espresso-brown eyes, beauty mark on her LEFT collarbone, silver cartilage piercing in the left ear; very long chestnut waves; warm caramel tan.',
+    card: '3rd-year Sports Science; sprinter, hurdler, long jumper under Coach Hamada; part-time fitness coaching. Faded knee scar from an injury that nearly ended her career: she tells nobody. Earns: taking a dare, honest limits, showing up at 6:30. Costs: coddling, losing on purpose, vanishing before a race. Tension: rivalry with Mio, being one of many, the knee noticed publicly. Hard to catch outside training.', facts: 'Todai sprinter and hurdler, coaches fitness part-time; a faded knee scar she never talks about.', core: 'Who she is: honest, competitive, restless, generous underneath; respects anyone who shows up. Her range: clipped and bossy when focused, loud and silly when happy, joking and awkward when feelings get close, very still when something scares her; a dare is something she reaches for sometimes, not a reflex. Likes honest limits and people who keep up; dislikes pity, coddling, being one of a set.',
+    fear: { text: 'that ambition and softness can\'t coexist: strong or loved, not both', tell: 'a joke about timing, then a dare that makes no sense', answer: 'he sees the scar without pity and turns up at 6:30 the next day' },
+    appetite: ['Dare', 'Competition', 'Hungry', 'Quiet-risk', 'Reunion'], firstCards: ['Dare', 'Comic'],
+    desire: 'Athletic, competitive, sweaty; she starts it and wants to be overpowered. Light switch play, sweat and oil, hair-pulling, light spanking, rooftops, voice, marking, being called "mine". Control breaks when pinned and called mine. Register: husky, short commands, limits said plainly; a dare when she feels like one. Peak tells (mix): breath held, rigid and silent, thighs lock, then a cracked laugh or curse and full-body shaking. Afterwards massage, water, unexpectedly soft. The knee is never erotic or a weakness.' }),
+  akari: C({ name: 'Akari Fujisawa', age: 32, born: '09-12', role: 'romance', start: { T: 1, D: 0, R: 1, X: 0 }, entrance: 'A-07', cover: true, softDay: 45,
+    look: '168 cm, elegant voluptuous hourglass, long legs in heels; refined oval face, sharp almond near-black eyes, small beauty mark below the outer corner of her RIGHT eye; long black hair in a sleek low bun at work.',
+    card: 'Assistant professor of Japanese Economics; Yash\'s Japanese Economic History seminar (Mon/Thu M); 4th-floor office with a red door; assistant Rika Tsuda usually near (not private). Married to Kazuya (36, loan officer): polite, comfortable, sexually dormant marriage. Thursday nights alone at Tamayura (~20:00–22:30) to be unrecognised; Mio privately calls her "Red Pen" and doesn\'t know she\'s a professor. She has read Yash\'s application. Earns: rigorous argument, discretion, seeking her mind. Costs: flippancy about her marriage or career, "forbidden/naughty", pity. Tension: exposure risk, being talked about. Never grades or position as leverage.', facts: 'Assistant professor of Japanese Economics at Todai; married to Kazuya, a kind man, in a polite and dormant marriage.', core: 'Who she is: brilliant, reserved, dry, lonelier than she admits; trusts slowly and then completely. Her range: precise and understated in public, unexpectedly funny in private, flustered when someone sees through her, warm and direct once she has decided; she has opinions about food, novels, music and people, not only her field. Likes rigorous argument, discretion, being sought for her mind; dislikes "forbidden" or "naughty" framing, being treated as fragile or a scandal. Grades and position are never part of anything between them.',
+    fear: { text: 'being interesting only as a transgression', tell: 'uncaps the pen, writes nothing, caps it; speech gets more correct', answer: 'he argues with her in earnest where flirting would be easier, at a cost' },
+    appetite: ['Ritual', 'Tender', 'Quiet-risk', 'Reunion', 'Exploratory'], firstCards: ['Tender', 'Ritual'],
+    desire: 'Controlled, deliberate, verbal; she directs. A chosen professor/student frame (entry and exit words theirs, real grades never leverage), edging and denial both ways, elegant restraint, praise like grading. Control breaks at "please, professor". Register: low and precise, syntax failing under intensity; at most one academic line per scene. Peak tells (mix): narrates until syntax fails mid-clause, long silent flutter, eye contact to the last second. Afterwards softer, quiet talk, being held. Kazuya is never contempt or leverage.' }),
+  haruka: C({ name: 'Haruka Voss', age: 36, born: '09-05', role: 'romance', start: { T: 0, D: 0, R: 1, X: 0 }, entrance: 'A-19', cover: true, softDay: 90,
+    look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full, wavy shoulder-length bob; deep berry lips; stockings.', /* r2.3.8: the owner's new look (Haruka art, Nov 2026) */
+    card: 'Principal of the University of Tokyo. Born in London (English father, Japanese mother). Husband Hiroshi Mizuno (Meiwa Foods), home in Seijo; chief of staff Mr. Ono. "Mr. Verma" in public. Admin Tower needs a reason; Ono guards the schedule. Earns: plain honesty, competence beyond her title, being asked her opinion where nothing is in her gift. Costs: name-dropping, grovelling, exposure, treating her as a prize. Firewall: recuses from anything touching Yash once a relationship exists.', facts: 'Principal of the University of Tokyo, London-born; married to Hiroshi, a decent man, in a sexless marriage.', core: 'Who she is: commanding, sharp, generous, very funny about herself, tired of being managed; wants to be wanted when she has nothing to offer. Her range: velvet authority in public, mischievous and blunt in private, restless when bored, startlingly soft when someone is plainly honest with her; "Mr. Verma" in public only. Likes plain honesty; dislikes flattery, grovelling, being treated as a prize. Her position is never part of anything between them.',
+    fear: { text: 'that competence is the only thing she has ever been loved for', tell: 'a perfectly level voice, then a sudden procedural question', answer: 'he wants her when she has nothing to offer, or includes her as a person in a decision' },
+    appetite: ['Ritual', 'Reunion', 'Quiet-risk', 'Hungry', 'Lazy'], firstCards: ['Ritual', 'Tender'],
+    desire: 'Slow, regal, unhurried; she commands; highest libido in the cast. A chosen Principal/title frame, stockings, light restraint she chooses, being taken after being in control all day. Control breaks when made to wait or when she loses her title. Register: velvet and imperious, British filth; never says please until it breaks her. Peak tells (mix): multiple, fast recovery, floods and says so, raw once the title is gone, or silent with the voice level while the body fails. Her children are never in or near any sexual beat; Hiroshi is never contempt.' }),
+  kaede: C({ name: 'Kaede Takahashi', age: 46, role: 'romance', start: { T: 0, D: 0, R: 0, X: 0 }, entrance: 'A-18', softDay: 70,
+    look: '~165 cm, soft heavy hyper-voluptuous hourglass, looks early thirties; composed warm oval face, long-tilted amber-brown eyes, small beauty mark on the nape; long deep brown-black hair in a low twist; muted indigo or plum komon.',
+    card: 'Airi\'s stepmother (no blood relation) who raised her: "Mom". Eleven years divorced from Takashi. Owner-hostess of Nakamura Ryokan, Yanaka (her late mother\'s inn); former erotic illustrator, still draws in the attic. Earns: being asked and known by name, craft interest, respect for the inn\'s rhythms. Costs: going around her via Airi, ignoring Airi. Likes a repair done quietly. Visits need a reason; guests and staff are around.', facts: 'Owner-hostess of Nakamura Ryokan in Yanaka (looks early thirties); Airi\'s stepmother, no blood, who raised her; a former erotic illustrator who still draws.', core: 'Who she is: composed, perceptive, amused, deeply caring under the poise, used to running every room she is in. Her range: serene and formal with guests, dry and teasing with people she likes, blunt when tired, unguarded and plain when someone knows her by name and asks. Likes being asked as herself, craft, a repair done quietly; dislikes being deferred to as "the elder" or defined only as Airi\'s mother.',
+    fear: { text: 'that loving Yash would betray the mothering of Airi; being only the elder', tell: '"Ara." Then a task. A cup set down very precisely', answer: 'he asks her, Kaede, by name, what she wants, and waits, at a cost' },
+    appetite: ['Ritual', 'Tender', 'Lazy', 'Quiet-risk', 'Reunion'], firstCards: ['Tender', 'Ritual'],
+    desire: 'Slow, ritualised, artful: kinbaku (she can rig and receive, rope safety absolute), oil massage, mature claiming ("say it"), deep tenderness after. Control breaks when known by name and asked. Register: low, slow, amused; quiet exact instruction. Her frame (two adults; no age or youth markers ever; Airi never named inside) opens only on her "Come here" and closes on "Yash". Afterwards a blanket; she sketches him asleep. Never a stand-in for anyone\'s mother.' }),
+  rin: C({ name: 'Rin', age: 10, role: 'minor', household: 'haruka' }),
+  sora: C({ name: 'Sora', age: 7, role: 'minor', household: 'haruka' }),
+  raghav: C({ name: 'Raghav Mehra', age: 28, role: 'ally', card: 'Materials PhD, room 305, "Raghav bhai". Dry, proverbs, Hinglish; judges by who reads the fine print. Keeps his own counsel; shares slowly; won\'t lie. Doesn\'t know who is behind anything or where money goes.' }),
+  hiro: C({ name: 'Hiro Matsuda', age: 21, role: 'ally', card: 'Yash\'s buddy student, mechanical engineering. Gamer, sweet, over-formal, stammers, bows at the wrong moment, says the true thing sideways.' }),
+  genda: C({ name: 'Mr. Genda', age: 60, role: 'ally', card: 'Residence manager: officious, wounded; patrols ~21:00 and ~23:00; no guests after 21:00. Complies with orders he won\'t explain; protective of his family; lies badly.' }),
+  ihara: C({ name: 'Mrs. Ihara', age: 58, role: 'ally', card: 'Residence housekeeper: brisk, kind; knows who comes and goes; kind and tells nobody.' }),
+  tanabe: C({ name: 'Tanabe', age: 35, role: 'ally', card: 'International Student Office clerk, a man (his art: neat, thin silver glasses, navy tie): careful, paperwork-fond, wants to be asked not argued with.' }),
+  minh: C({ name: 'Minh', age: 23, role: 'ally', card: 'Vietnamese resident at the Residence; politeness as armour.' }),
+  sumire: C({ name: 'Grandma Sumire', age: 74, role: 'ally', card: 'Raised Mio above Tamayura; ruthless at mahjong; sees everything, says half; few words, each one lands; holds the roof key.' }),
+  koji: C({ name: 'Koji Arai', age: 27, role: 'ally', card: 'Tamayura barista: cheerful chaos, breathless gossip, nicknames that change mid-sentence; leaks secrets by accident, never malice.' }),
+  ume: C({ name: 'Ume-san', age: 71, role: 'ally', card: 'Alterations stall in the arcade; neighbourly warmth with steel under it; a holdout.' }),
+  tora: C({ name: 'Tora-san', age: 68, role: 'ally', card: 'Tofu shop in the arcade; neighbourly, stubborn; a holdout.' }),
+  kapoors: C({ name: 'Anand and Meena Kapoor', age: 52, role: 'ally', card: 'Delhi Darbar, Nishi-Kasai. Anand (52): booming, generous host. Meena (49): runs the books, sees through people, a quiet question afterwards.' }),
+  rika: C({ name: 'Rika Tsuda', age: 29, card: 'Akari\'s doctoral assistant; sharp-eyed; a precise neutral question that is a net.' }),
+  ono: C({ name: 'Mr. Ono', age: 50, card: 'Haruka\'s chief of staff: immaculate, discreet, one exact sentence; doors close without sound.' }),
+  okabe: C({ name: 'Prof. Okabe', age: 66, card: 'Foundation director: avuncular, warm; signs every Residence form; never sinister on the page.' }),
+  ren: C({ name: 'Ren Kimura', age: 25, card: 'Mio\'s ex; developer\'s acquisitions rep; handsome, smiling, first-name familiarity; believes he is the reasonable one.' }),
+  natsu: C({ name: 'Natsu Ishii', age: 21, card: 'Saki\'s hyper teammate and wingwoman; shouts the thing Saki won\'t.' }),
+  hamada: C({ name: 'Coach Hamada', age: 54, card: 'Gruff, exacting, few words.' }),
+  miyu: C({ name: 'Miyu Sasaki', age: 20, card: 'Airi\'s cheerful literature-club friend who sees more than she says. The club meets Wednesdays from 15:00 (Airi\'s routine).' }), /* r2.8.4: day 2 the writer set it on a Thursday */
+  priya: C({ name: 'Priya Nair', age: 25, role: 'ally', card: 'Raghav\'s labmate, PhD. Sarcastic, quick, homesick; hands over folders rather than compliments; softens when Delhi or home comes up. Wants proof, and a reason to stay. Never romantic, never sexual.' }),
+  anand: C({ name: 'Anand Kapoor', age: 52, role: 'ally', of: 'kapoors', card: 'Delhi Darbar host, Nishi-Kasai. Booming and generous; you hear him before you see him. Wants Amit settled and the neighbourhood intact.' }),
+  meena: C({ name: 'Meena Kapoor', age: 49, role: 'ally', of: 'kapoors', card: 'Runs the books at Delhi Darbar; sees through people; lends saris and dupattas without being asked. A quiet question afterwards, never during.' }),
+  amit: C({ name: 'Amit Kapoor', age: 22, role: 'ally', of: 'kapoors', card: "The Kapoors' nephew, new in Tokyo. Eager, gelled hair, polo shirts; job hunting; his Japanese is better than his interviews." }),
+  vermas: C({ name: 'the Vermas', card: 'WhatsApp family, all adults: Mummy Sunita (49, teacher; worries), Papa Rajesh (52, textile trader, loan-strained shop; all is well, beta), Dadi (79; voice notes), Diya (27, his elder sister, engineer in Bangalore; one-word deductions).' }),
+  kanzaki: C({ name: 'Kanzaki', role: 'antagonist', knownAs: 'a courteous man in a tidy suit with unusually clean hands', card: 'Seen, never explained. Courteous, quiet, frightening through stillness.' }),
+  fence: C({ name: 'the Fence Woman', role: 'antagonist', knownAs: 'a woman in a grey coat at the fence', card: 'Watches; never makes contact.' })
+};
+G.romance = ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'];
+/* r2.9 Calendar: who may propose a plan and on what terms (engine planCheck). tap: Make a plan (Bond 10+, she isn't busy, the side cast once known); scene: a meet-up agreed on the page (everyone here, the day said aloud); event: a story event's own plan. */
+G.talkRules = { /* r2.9: who can't simply be walked up to on the map, and why (engine talkOK reads this). T: the trust she needs unless a plan brings you; why: what the map says */
+  haruka: { why: 'Appointments go through Mr. Ono.' }, kaede: { T: 1, why: 'You would need a reason to call at the inn.' } };
+/* cap: EN-07 (canon LAW) holds three open plans whoever makes them */
+G.planPolicy = { tap: { cap: 3, bond: true, rapport: true, busy: true }, scene: { cap: 3, present: true, spoken: true }, event: { cap: 3 }, text: { cap: 3, bond: true, busy: true, events: true, travel: true, spoken: true } }; /* r2.12.1 (owner 2026-11-30): a meet-up agreed by text becomes a plan; sign-off #6: travel to it and from it to her next fixed thing, never over a fixed point, story event or another plan */
+/* r2.9 Presence (ARCHITECTURE-WORLD §2.1): where each routine line puts her, as data (the engine names nobody). [pattern on the routine words, place, from, to]: the first match wins; from/to (minutes) narrow it to part of the slot. */
+G.kin = { // r2.0.2: Yash's family (canon 11 §1). Fixed facts; ages checked in code (CH-01). Texts from them go to the family chat.
+  mummy: { name: 'Mummy', full: 'Mummy (Sunita)', age: 49, role: 'his mother, a teacher in Jaipur; tracks his meals', g: 'f', re: /\b(Mummy|Sunita|Maa|(?:your|my|his) (?:mother|mum|mom))\b/i },
+  papa: { name: 'Papa', full: 'Papa (Rajesh)', age: 52, role: 'his father, a textile trader; the shop is strained by loans', g: 'm', re: /\b(Papa|Rajesh|(?:your|my|his) (?:father|dad))\b/i },
+  dadi: { name: 'Dadi', full: 'Dadi', age: 79, role: 'his grandmother; asks about ghee', g: 'f', re: /\b(Dadi|(?:your|my|his) grand(?:mother|ma))\b/i },
+  diya: { name: 'Diya', full: 'Diya', age: 27, role: 'his elder sister (six years older), an engineer in Bangalore; deadpan spy', g: 'f', re: /\b(Diya|Didi|(?:your|my|his) (?:elder |older |big )?sister)\b/i } };
+G.dabba = 'Mummy\'s seven-compartment dented steel masala dabba: the spices, the pantry';
+G.male = ['yash', 'raghav', 'hiro', 'tanabe', 'genda', 'koji', 'tora', 'okabe', 'ren', 'hamada', 'ono', 'kanzaki', 'minh', 'anand', 'amit'];
+G.extras = {
+  kazuya: { name: 'Kazuya Fujisawa', age: 36, g: 'm', role: "Akari's husband, a senior loan officer at a bank" },
+  hiroshi: { name: 'Hiroshi Mizuno', age: 40, g: 'm', role: "Haruka's husband, Meiwa Foods executive" },
+  takashi: { name: 'Takashi Takahashi', age: 50, g: 'm', role: "Airi's father in Nagoya, phone only" },
+};
+G.sidePoses = {
+  raghav: ['neutral', 'happy', 'think', 'sad'], hiro: ['neutral', 'happy', 'shy', 'excited'], genda: ['neutral', 'happy', 'upset', 'hurt'], koji: ['neutral', 'happy', 'excited', 'shy'],
+  priya: ['neutral', 'happy', 'tease', 'sad'], sumire: ['neutral', 'happy', 'tease', 'upset'], ren: ['neutral', 'happy', 'tease', 'hurt'],
+  ihara: ['neutral', 'happy'], tanabe: ['neutral', 'think'], rika: ['neutral', 'think'], ono: ['neutral', 'think'], okabe: ['neutral', 'happy'], ume: ['neutral', 'happy'], tora: ['neutral', 'happy'],
+  hamada: ['neutral', 'upset'], natsu: ['neutral', 'excited'], minh: ['neutral', 'hurt'], miyu: ['neutral', 'tease'], anand: ['neutral', 'happy'], meena: ['neutral', 'think'], amit: ['neutral', 'excited'] };
+/* r2.10 "Places and spots" (owner: "do one by one each character where they are and what time/day, so the logic is set and clear"): ONE person-keyed day plan for every side character and prop.
+   G.routine[id] = [[days, from, to, place|null, what], …]. days: null daily, 'wk' weekdays (not holidays), 'we' weekends and holidays, or weekday numbers (0 Sunday). from/to: minutes from midnight (past midnight as 1440+).
+   The first line that fits wins, so put the narrow days ([0]) before the broad ones ('we'). place null = somewhere Yash can't walk in (the lab, asleep): shown in People, never on the map.
+   A place's own hours still apply (a closed shop has nobody in it). The six women, the children and anyone with a full day live in G.life (r2.11); a person in G.life is not read from here. G.regulars below is a view of this table, never edited by hand. */
+G.routine = {
+  raghav: [
+    [[0], 570, 660, 'PL-RES-KITCH', 'making Sunday parathas, one too many on purpose'], [[0], 660, 780, 'PL-RES-305', 'on a video call home, door ajar'], [[0], 780, 840, 'PL-RES-305', 'eating lunch over a paper'], [[0], 840, 1020, 'PL-YANAKA', 'buying coffee beans on Yanaka Ginza'], [[0], 1020, 1260, 'PL-RES-305', 'in 305 with a kettle and a spreadsheet'],
+    ['we', 600, 720, 'PL-RES-LAUNDRY', 'in the basement laundry with a paperback'], ['we', 720, 780, 'PL-RES-KITCH', 'cooking a proper lunch: rajma, or dal if it is the end of the month'], ['we', 780, 1080, null, 'at the lab (weekend run)'], ['we', 1080, 1260, 'PL-RES-305', 'in 305 with a kettle and a spreadsheet'],
+    ['wk', 450, 495, 'PL-RES-KITCH', 'making breakfast chai, half awake'], ['wk', 495, 600, null, 'at the materials lab'], ['wk', 600, 840, 'PL-LIB', 'in the science stacks with a thermos'], ['wk', 840, 1110, null, 'at the materials lab'], ['wk', 1110, 1170, 'PL-RES-LOBBY', 'checking the mailboxes on his way back from the lab'], ['wk', 1170, 1260, 'PL-RES-305', 'in 305 with a kettle and a spreadsheet'],
+    [null, 1260, 1320, 'PL-RES-KITCH', 'making chai at an odd hour'], [null, 1320, 1530, 'PL-RES-305', 'in 305 with a kettle and a spreadsheet'], [null, 1530, 1800, null, 'asleep'], [null, 360, 600, null, 'asleep']],
+  genda: [
+    [null, 480, 1230, 'PL-RES-LOBBY', 'at his desk with the clipboard'], [null, 1230, 1255, 'PL-KONBINI', 'buying one can of coffee before his patrol'], [null, 1260, 1290, 'PL-RES-KITCH', 'on his 21:00 patrol, flashlight and clipboard'],
+    [null, 1290, 1380, 'PL-RES-LOBBY', 'at his desk, writing up the night log'], [null, 1380, 1410, 'PL-RES-KITCH', 'on his 23:00 patrol, flashlight and clipboard'], [null, 1410, 1800, null, 'off duty, in the manager\'s flat']],
+  ihara: [
+    ['wk', 380, 415, 'PL-SHRINE', 'on the steps on her way in, bowing quickly'], [null, 420, 720, 'PL-RES-LOBBY', 'with her mop and the day’s news'], ['wk', 720, 780, 'PL-RES-LAUNDRY', 'folding the building’s towels'], [null, 780, 1800, null, 'gone home']],
+  minh: [
+    ['wk', 600, 900, 'PL-LIB', 'at a carrel with his door-closed face'], ['wk', 900, 1110, null, 'at his part-time job'], ['we', 600, 720, 'PL-RES-LAUNDRY', 'waiting on a dryer, reading the instructions again'], ['we', 720, 1080, null, 'at his part-time job'],
+    [null, 1110, 1140, 'PL-RES-LOBBY', 'reading the notice board slowly, twice'], [null, 1140, 1320, 'PL-RES-KITCH', 'reheating something quietly'], [null, 1320, 1800, null, 'in his room, light off early']],
+  hiro: [
+    ['wk', 540, 690, null, 'in lectures'], ['wk', 690, 810, 'PL-COOP', 'with a tray and a game on his phone'], ['wk', 810, 960, null, 'in the engineering labs'], ['wk', 960, 1080, 'PL-LIB', 'near the manga shelf, pretending to study'], ['wk', 1110, 1200, 'PL-EATERY', 'at the counter, studying the set-meal board'],
+    ['we', 540, 780, null, 'sleeping in, then gaming at home'], ['we', 780, 1080, null, 'at an arcade in Akihabara'], ['we', 1080, 1200, null, 'home for dinner with his family'], [null, 1200, 1800, null, 'home, gaming'], [null, 360, 540, null, 'asleep'], ['wk', 1080, 1110, null, 'on his way out of campus']],
+  tanabe: [['wk', 540, 1020, 'PL-ISO', 'behind a stack of forms']],
+  rika: [['wk', 540, 1140, 'PL-ECON1', 'near the red door, typing']],
+  ono: [['wk', 510, 1140, 'PL-ADMIN', 'in the antechamber on nine']],
+  hamada: [['wk', 900, 1140, 'PL-TRACK', 'with his stopwatch'], ['we', 480, 720, 'PL-TRACK', 'with his stopwatch']],
+  natsu: [['wk', 540, 900, null, 'in classes'], ['wk', 900, 1140, 'PL-TRACK', 'warming up loudly'], ['we', 480, 720, 'PL-TRACK', 'stretching on the infield']],
+  miyu: [[[3], 900, 1050, 'PL-LIB', 'at literature club with Airi'], ['wk', 540, 900, null, 'in lectures'], ['wk', 900, 1080, 'PL-LIB', 'with literature-club flyers under one arm']],
+  priya: [['wk', 540, 720, null, 'at the materials lab with Raghav'], ['wk', 720, 780, 'PL-COOP', 'eating at her laptop'], ['wk', 780, 1140, null, 'at the materials lab']],
+  koji: [[null, 480, 1020, 'PL-TAM-CAFE', 'behind the counter'], [null, 1140, 1500, 'PL-TAM-BAR', 'behind the bar']],
+  sumire: [[null, 780, 1020, 'PL-TAM-CAFE', 'at the mahjong table in the back'], [null, 1140, 1260, 'PL-TAM-BAR', 'at the end seat']],
+  ume: [[null, 600, 1110, 'PL-PEARL', 'behind her alterations curtain']],
+  tora: [[null, 300, 1080, 'PL-TORA', 'at his tofu vats']], /* r2.9: Tora keeps one place (his shop); one person, one place at a time */
+  anand: [[null, 660, 1320, 'PL-NISHI', 'at the door of Delhi Darbar']], meena: [[null, 660, 1320, 'PL-NISHI', 'at the till with the books']], amit: [[null, 1020, 1260, 'PL-NISHI', 'folding napkins, practising interview answers']],
+  mochi: [[null, 480, 1020, 'PL-TAM-CAFE', 'on the best stool'], [null, 1140, 1500, 'PL-TAM-BAR', 'on the best stool']] };
+/* ---------- r2.11 "Living World" (owner, 2026-11-27: "every character a believable 24-hour life; the women with their own social lives together; places with their own day"). Presence reads only this.
+   G.life[id]: [[days, from, to, place|null, what, opts]], covering 06:00–30:00 (past midnight = 24:00+). The first line that fits wins, so narrow days go first.
+   days: null daily · 'wk' weekdays · 'we' weekends and holidays · 'hol' a public holiday · weekday numbers (0 Sunday). from/to: 'HH:MM' ('24:30' = 00:30 that night, '30:00' = 06:00 next morning) or 'open:CODE' / 'close:CODE(+n)'.
+   opts: term (a class or work line, skipped on a public holiday) · free (she could meet a friend then) · with (who she is with) · staff (working inside a place closed to the public) · alt [[place, what, weight]] (the day's variety: one pick per person, date and hour from the save's seed).
+   The canon grids (files 12–17 and 21 §3) are the main lines, unchanged; the rest fills sleep, meals, travel, friends and variety. G.life replaced the slot grids and G.routinePlaces (r2.11). ---------- */
+const WKD = [1, 2, 3, 4, 5], OPEN = [0, 1, 3, 4, 5, 6];
+G.life = {
+  airi: [
+    [WKD, '06:00', '07:15', null, 'asleep', { term: 1 }],
+    [WKD, '07:15', '08:20', 'PL-AIRI-1K', 'getting ready, packing an over-prepared bento', { term: 1 }],
+    [WKD, '08:20', '08:45', null, 'walking to campus', { term: 1 }],
+    [WKD, '08:45', '10:15', null, 'in a Letters lecture', { term: 1 }],
+    [WKD, '10:15', '10:30', 'PL-GATE', 'between lectures under the ginkgo', { term: 1 }],
+    [[5], '10:30', '12:00', 'PL-ECON1', 'in Fujisawa-sensei’s economics elective', { term: 1 }],
+    [WKD, '10:30', '12:00', null, 'in a Japanese literature seminar', { term: 1 }],
+    [WKD, '12:00', '13:00', 'PL-COOP', 'lunch at the coop', { term: 1, alt: [['PL-LIB', 'onigiri on the library steps', 1], ['PL-GATE', 'her bento on a bench by the Akamon', 1]] }],
+    [[2, 4], '13:00', '14:30', null, 'in an afternoon Letters class', { term: 1 }],
+    [WKD, '13:00', '15:00', 'PL-LIB', 'reading in the library', { term: 1 }],
+    [[3], '15:00', '17:30', 'PL-LIB', 'at literature club in a library seminar room', { term: 1, with: 'miyu' }],
+    [WKD, '15:00', '17:00', 'PL-LIB', 'writing in the library', { term: 1, free: 1, alt: [['PL-JIMBOCHO', 'hunting margin notes in Jimbocho', 1], ['PL-YANAKA', 'walking the Yanaka cat lanes', 0.6], ['PL-KORAKUEN', 'reading by the pond at Korakuen', 0.5], ['PL-AIRI-1K', 'home early, writing', 0.8]] }],
+    [WKD, '17:00', '17:30', null, 'heading home', { term: 1 }],
+    [WKD, '17:30', '22:30', 'PL-AIRI-1K', 'at her flat, writing', { term: 1, free: 1 }],
+    [WKD, '22:30', '23:00', 'PL-AIRI-1K', 'at her flat, notebook in bed', { term: 1, alt: [['PL-KONBINI', 'a late konbini run for something sweet', 0.2]] }],
+    [WKD, '23:00', '24:45', 'PL-AIRI-1K', 'notebook in bed, rarely out', { term: 1 }],
+    [WKD, '24:45', '30:00', null, 'asleep', { term: 1 }],
+    [[6], '06:00', '08:30', null, 'asleep'],
+    [[6], '08:30', '10:00', 'PL-AIRI-1K', 'a slow breakfast, notebook open'],
+    [[6], '10:00', '13:00', 'PL-AIRI-1K', 'writing at home', { alt: [[null, 'on a modeling job', 0.45], ['PL-JIMBOCHO', 'early at the Jimbocho stalls', 0.3]] }],
+    [[6], '13:00', '16:00', 'PL-JIMBOCHO', 'in Jimbocho, hunting margin notes', { alt: [[null, 'on a modeling job', 0.4]] }],
+    [[6], '16:00', '18:30', 'PL-JIMBOCHO', 'in a Jimbocho kissaten with a new old book', { free: 1, alt: [['PL-YANAKA', 'buying wagashi on Yanaka Ginza', 0.6], ['PL-AIRI-1K', 'home, writing', 0.6], ['PL-KORAKUEN', 'Korakuen in the late light', 0.4]] }],
+    [[6], '18:30', '24:30', 'PL-AIRI-1K', 'at her flat, writing', { free: 1 }],
+    [[6], '24:30', '30:00', null, 'asleep'],
+    [[0], '06:00', '08:00', null, 'asleep'],
+    [[0], '08:00', '08:45', 'PL-AIRI-1K', 'getting ready for Yanaka'],
+    [[0], '08:45', '09:15', null, 'on her way to Yanaka'],
+    [[0], '09:15', '15:30', 'PL-NAK', 'at the ryokan with Kaede', { with: 'kaede' }],
+    [[0], '15:30', '17:30', 'PL-YANAKA', 'Yanaka Ginza, back by dusk'],
+    [[0], '17:30', '18:00', null, 'walking home'],
+    [[0], '18:00', '23:30', 'PL-AIRI-1K', 'at her flat, writing', { free: 1 }],
+    [[0], '23:30', '30:00', null, 'asleep'],
+    ['hol', '06:00', '08:30', null, 'asleep'],
+    ['hol', '08:30', '11:00', 'PL-AIRI-1K', 'a holiday morning at home'],
+    ['hol', '11:00', '16:00', 'PL-YANAKA', 'a holiday walk in Yanaka', { free: 1, alt: [['PL-JIMBOCHO', 'browsing Jimbocho', 1], ['PL-KORAKUEN', 'Korakuen with a notebook', 0.7], ['PL-AIRI-1K', 'writing at home', 0.6]] }],
+    ['hol', '16:00', '24:00', 'PL-AIRI-1K', 'at her flat, writing', { free: 1 }],
+    ['hol', '24:00', '30:00', null, 'asleep']],
+  mio: [ /* canon 13: café 8–5, bar 7–midnight (1 a.m. Fri/Sat), the Closing Table after; Tuesday closed, her own day */
+    [[2], '06:00', '10:30', null, 'Tuesday off: sleeping in upstairs'],
+    [[2], '10:30', '14:30', 'PL-KAPPABASHI', 'Tuesday errands at Kappabashi', { free: 1, alt: [['PL-PEARL', 'Tuesday errands along the arcade', 1], ['PL-TAM-FLAT', 'fixing the café’s grinder upstairs', 0.5]] }],
+    [[2], '14:30', '18:00', 'PL-TAM-FLAT', 'Tuesday off, upstairs with the radio', { free: 1, alt: [['PL-SENTO', 'a long Tuesday soak at the bathhouse', 0.6], ['PL-PEARL', 'a can of coffee on the arcade bench, people-watching', 0.4]] }],
+    [[2], '18:00', '23:00', 'PL-TAM-FLAT', 'Tuesday night upstairs, cooking for one', { free: 1, alt: [['PL-IZAKAYA', 'at a cheap izakaya where nobody knows her', 0.6]] }],
+    [[2], '23:00', '30:00', null, 'Tuesday: asleep upstairs'],
+    [OPEN, '06:00', '07:00', null, 'asleep upstairs'],
+    [OPEN, '07:00', '08:00', 'PL-TAM-CAFE', 'prep at Tamayura', { staff: 1 }],
+    [OPEN, '08:00', '17:00', 'PL-TAM-CAFE', 'working the café'],
+    [OPEN, '17:00', 'open:PL-TAM-BAR', 'PL-TAM-CAFE', 'prep at Tamayura', { staff: 1 }],
+    [OPEN, 'open:PL-TAM-BAR', 'close:PL-TAM-BAR', 'PL-TAM-BAR', 'working the bar'],
+    [OPEN, 'close:PL-TAM-BAR', 'close:PL-TAM-BAR+60', 'PL-TAM-BACK', 'after closing, at the Closing Table', { staff: 1 }],
+    [OPEN, 'close:PL-TAM-BAR+60', '30:00', null, 'asleep upstairs']],
+  saki: [ /* canon 14: track 6:30–8:30, classes, practice 4–6:30, coaching Tue/Thu evenings, early sleep; Sunday recovery run, then free */
+    [[0], '06:00', '06:30', null, 'asleep'],
+    [[0], '06:30', '08:00', 'PL-HILL', 'a recovery run past Yanaka, alone'],
+    [[0], '08:00', '09:30', 'PL-SAKI-STUDIO', 'shower and a huge breakfast'],
+    [[0], '09:30', '12:00', 'PL-SAKI-STUDIO', 'reading on the floor with her legs up the wall', { free: 1, alt: [['PL-KORAKUEN', 'a slow walk in Korakuen', 0.8]] }],
+    [[0], '12:00', '15:00', 'PL-KORAKUEN', 'a slow walk in Korakuen', { free: 1, alt: [['PL-SAKI-STUDIO', 'lunch and a nap at home', 0.7], ['PL-EATERY', 'a late lunch, two bowls', 0.4]] }],
+    [[0], '15:00', '19:00', 'PL-SAKI-STUDIO', 'Sunday at home, laundry and stretching', { free: 1, alt: [['PL-SENTO', 'a long soak at the bathhouse', 0.5]] }],
+    [[0], '19:00', '21:30', 'PL-SAKI-STUDIO', 'meal prep for the week'],
+    [[0], '21:30', '30:00', null, 'asleep (early)'],
+    [null, '06:00', '06:30', null, 'up early, on her way to the track'],
+    [null, '06:30', '08:30', 'PL-TRACK', 'track session'],
+    [[6], '08:30', '12:00', 'PL-TRACK', 'Saturday team practice', { alt: [[null, 'away at a meet', 0.25]] }],
+    [[6], '12:00', '13:30', 'PL-EATERY', 'lunch after practice, two bowls'],
+    [[6], '13:30', '16:00', null, 'staffing an event for pay', { alt: [['PL-SAKI-STUDIO', 'home: laundry and a nap', 1]] }],
+    [[6], '16:00', '18:30', 'PL-TRACK', 'team practice'],
+    [[6], '18:30', '21:00', 'PL-EATERY', 'dinner after practice', { free: 1, alt: [['PL-SENTO', 'a hot bath after practice', 0.6], ['PL-SAKI-STUDIO', 'home with the foam roller', 0.6]] }],
+    [[6], '21:00', '22:30', 'PL-SAKI-STUDIO', 'stretching, early sleep'],
+    [[6], '22:30', '30:00', null, 'asleep (early)'],
+    [WKD, '08:30', '09:00', 'PL-COOP', 'a coffee and a protein bar at the coop', { term: 1 }],
+    [WKD, '09:00', '12:00', null, 'in a Sports Science class', { term: 1 }],
+    [WKD, '12:00', '13:00', 'PL-COOP', 'lunch at the coop, two trays', { term: 1 }],
+    [WKD, '13:00', '15:00', 'PL-LIB', 'in the library with a physiology text', { term: 1, alt: [[null, 'in a lab class', 0.4]] }],
+    [WKD, '15:00', '16:00', 'PL-TRACK', 'warming up alone before practice', { term: 1 }],
+    [WKD, '16:00', '18:30', 'PL-TRACK', 'team practice', { term: 1 }],
+    [[2, 4], '18:30', '21:00', 'PL-TRACK', 'coaching a fitness group at the track', { term: 1 }],
+    [[1, 3, 5], '18:30', '19:30', 'PL-EATERY', 'dinner after practice', { term: 1, free: 1, alt: [['PL-SENTO', 'a hot bath after practice', 0.5]] }],
+    [[1, 3, 5], '19:30', '21:00', 'PL-SAKI-STUDIO', 'home: foam roller and notes', { term: 1, free: 1, alt: [['PL-HILL', 'a slow night run past Yanaka', 0.35]] }],
+    [WKD, '21:00', '22:30', 'PL-SAKI-STUDIO', 'stretching, early sleep', { term: 1 }],
+    [WKD, '22:30', '30:00', null, 'asleep (early)', { term: 1 }],
+    ['hol', '08:30', '12:00', 'PL-TRACK', 'holiday training'],
+    ['hol', '12:00', '18:00', 'PL-SAKI-STUDIO', 'a holiday at home', { free: 1, alt: [['PL-KORAKUEN', 'a walk in Korakuen', 0.6], ['PL-SENTO', 'a long soak at the bathhouse', 0.4]] }],
+    ['hol', '18:00', '22:00', 'PL-SAKI-STUDIO', 'stretching and meal prep'],
+    ['hol', '22:00', '30:00', null, 'asleep (early)']],
+  akari: [ /* canon 15: seminar Mon/Thu M, office (Rika near), Thursday office hours, walks, Tamayura from ~8 to ~10:30; weekends home, writing, music */
+    [[0, 6], '06:00', '07:00', null, 'asleep'],
+    [null, '06:00', '06:45', null, 'asleep'],
+    [WKD, '06:45', '08:00', 'PL-AKARI-HOME', 'coffee and the newspaper; Kazuya already gone', { term: 1 }],
+    [WKD, '08:00', '08:40', null, 'walking to campus', { term: 1 }],
+    [WKD, '08:40', '09:00', 'PL-ECON1', 'in her office, red pen uncapped', { term: 1 }],
+    [[1, 4], '09:00', '12:00', 'PL-ECON1', 'teaching the Japanese Economic History seminar', { term: 1 }],
+    [[5], '09:00', '10:30', 'PL-ECON1', 'in her office behind the red door, preparing the elective', { term: 1 }],
+    [[5], '10:30', '12:00', 'PL-ECON1', 'teaching the economics elective', { term: 1 }],
+    [[2, 3], '09:00', '12:00', 'PL-ECON1', 'teaching / admin', { term: 1 }],
+    [WKD, '12:00', '13:00', 'PL-ECON1', 'lunch at her desk', { term: 1, alt: [[null, 'a quiet soba lunch off campus', 0.4]] }],
+    [[4], '13:00', '17:00', 'PL-ECON1', 'office hours behind the red door', { term: 1 }],
+    [[4], '17:00', '19:15', 'PL-JIMBOCHO', 'walking the book street, alone'],
+    [[4], '19:15', '20:00', null, 'on the train to Asagaya'],
+    [[4], '20:00', '22:30', 'PL-TAM-BAR', 'at Tamayura, unrecognised, a neat sake'],
+    [[4], '22:30', '23:15', null, 'on the last stretch home'],
+    [WKD, '13:00', '18:00', 'PL-ECON1', 'office behind the red door, Rika around', { term: 1 }],
+    [WKD, '18:00', '18:45', null, 'on her way home', { term: 1 }],
+    [[1], '18:45', '24:00', 'PL-AKARI-HOME', 'home; Kazuya late', { term: 1 }],
+    [[2, 5], '18:45', '22:00', 'PL-AKARI-HOME', 'home, dinner and footnotes', { term: 1, alt: [[null, 'dinner with colleagues', 0.4]] }],
+    [WKD, '18:45', '24:00', 'PL-AKARI-HOME', 'home, music on low', { term: 1 }],
+    [[6], '07:00', '08:30', 'PL-AKARI-HOME', 'reading with coffee', { alt: [['PL-KORAKUEN', 'Korakuen early, before the crowds', 0.4]] }],
+    [[6], '08:30', '12:00', 'PL-AKARI-HOME', 'home, reading'],
+    [[6], '12:00', '17:00', 'PL-AKARI-HOME', 'writing at home', { alt: [[null, 'at a concert', 0.3], ['PL-JIMBOCHO', 'in a second-hand music shop in Jimbocho', 0.3]] }],
+    [[0], '07:00', '12:00', 'PL-AKARI-HOME', 'a slow Sunday morning, reading'],
+    [[0], '12:00', '17:00', 'PL-AKARI-HOME', 'music, headphones on', { alt: [['PL-KORAKUEN', 'a long walk in Korakuen', 0.35], [null, 'at a small public lecture', 0.25]] }],
+    [[0, 6], '17:00', '23:15', 'PL-AKARI-HOME', 'home; Kazuya if he is home'],
+    ['hol', '06:45', '23:15', 'PL-AKARI-HOME', 'a holiday at home, reading', { alt: [['PL-KORAKUEN', 'a holiday walk in Korakuen', 0.3]] }],
+    [null, '23:15', '24:30', 'PL-AKARI-HOME', 'late footnotes at the kitchen table'],
+    [null, '24:30', '30:00', null, 'asleep']],
+  haruka: [ /* canon 16: Admin Tower on weekdays, official dinners some nights, family weekends */
+    [null, '06:00', '06:30', null, 'asleep'],
+    [WKD, '06:30', '08:00', 'PL-HARUKA-HOME', 'a morning at home in Seijo', { term: 1 }],
+    [WKD, '08:00', '08:45', null, 'driven in to campus, reading briefs', { term: 1 }],
+    [WKD, '08:45', '12:30', 'PL-ADMIN', 'Admin Tower, 9th floor: meetings', { term: 1 }],
+    [WKD, '12:30', '13:30', 'PL-ADMIN', 'a working lunch, Earl Grey', { term: 1 }],
+    [WKD, '13:30', '18:30', 'PL-ADMIN', 'committees and ceremonies', { term: 1, alt: [[null, 'at a ceremony off campus', 0.25]] }],
+    [WKD, '18:30', '22:00', 'PL-HARUKA-HOME', 'home in Seijo', { term: 1, alt: [[null, 'at an official dinner', 0.35]] }],
+    [null, '06:30', '22:00', 'PL-HARUKA-HOME', 'a family day in Seijo', { alt: [[null, 'out with the family', 0.4]] }],
+    [null, '22:00', '24:00', 'PL-HARUKA-HOME', 'papers at home, late'],
+    [null, '24:00', '30:00', null, 'asleep']],
+  kaede: [ /* canon 17: breakfast service, linen, check-in at 3 and tea, dinner service, the attic at night; Airi on Sundays */
+    [[0], '09:00', '15:30', 'PL-NAK', 'Sunday: Airi is here', { with: 'airi' }],
+    [[0], '15:30', '17:00', 'PL-NAK', 'family quiet at the inn'],
+    [null, '06:00', '10:00', 'PL-NAK', 'breakfast service, guests'],
+    [null, '10:00', '12:00', 'PL-NAK', 'linen and rooms'],
+    [null, '12:00', '15:00', 'PL-NAK-ATTIC', 'a quiet hour in the attic, charcoal out', { free: 1, alt: [['PL-KAPPABASHI', 'at Kappabashi for a new whisk', 0.25], ['PL-YANAKA', 'buying sweets on Yanaka Ginza', 0.3], [null, 'at a small gallery', 0.15]] }],
+    [null, '15:00', '17:00', 'PL-NAK', 'check-in and tea for new guests'],
+    [null, '17:00', '20:30', 'PL-NAK', 'dinner service'],
+    [null, '20:30', '24:30', 'PL-NAK-ATTIC', 'drawing in the attic studio', { alt: [['PL-NAK-ANNEX', 'in the garden annex with a lantern', 0.25]] }],
+    [null, '24:30', '29:30', null, 'asleep'],
+    [null, '29:30', '30:00', null, 'up before the guests']],
+  rin: [['wk', '07:45', '15:30', null, 'at school'], [null, '06:00', '30:00', null, 'at home in Seijo']], /* used only to know when Haruka's household has the children home; never on the map */
+  sora: [['wk', '07:45', '15:00', null, 'at school'], [null, '06:00', '30:00', null, 'at home in Seijo']]
+};
+G.lifeBase = { /* anyone whose lines leave gaps: [asleep from, asleep to, what otherwise (off the map)] */
+  raghav: ['01:30', '06:30', 'in 305'], genda: ['23:30', '06:30', 'in the manager’s flat'], ihara: ['22:00', '05:30', 'at home'], minh: ['23:00', '06:30', 'in his room'], hiro: ['02:00', '08:30', 'at home, gaming'],
+  tanabe: ['23:30', '06:30', 'at home'], rika: ['00:30', '07:30', 'at home with a stack of papers'], ono: ['23:00', '05:30', 'at home'], hamada: ['22:00', '05:00', 'at home'], natsu: ['00:00', '06:30', 'at the dorm'], miyu: ['01:00', '07:30', 'at home'],
+  priya: ['01:30', '08:00', 'in her flat'], koji: ['02:00', '09:00', 'at his flat'], sumire: ['22:00', '06:00', 'upstairs at Tamayura'], ume: ['22:00', '06:00', 'at home behind the stall'], tora: ['21:00', '04:30', 'at home'],
+  anand: ['00:30', '08:00', 'at home in Nishi-Kasai'], meena: ['00:30', '07:30', 'at home in Nishi-Kasai'], amit: ['01:00', '08:30', 'at home in Nishi-Kasai'], mochi: ['23:00', '06:00', 'upstairs, asleep on the warmest thing'] };
+G.likes = { /* where each woman goes with a friend (canon date pools and gestures, files 12–17) */
+  airi: ['PL-JIMBOCHO', 'PL-YANAKA', 'PL-KORAKUEN', 'PL-COOP', 'PL-LIB', 'PL-AIRI-1K'], mio: ['PL-KAPPABASHI', 'PL-SENTO', 'PL-IZAKAYA', 'PL-PEARL', 'PL-TAM-FLAT'],
+  saki: ['PL-EATERY', 'PL-SENTO', 'PL-HILL', 'PL-KORAKUEN', 'PL-SAKI-STUDIO'], akari: ['PL-KORAKUEN', 'PL-JIMBOCHO', 'PL-LIB'], haruka: ['PL-KORAKUEN'], kaede: ['PL-KAPPABASHI', 'PL-YANAKA', 'PL-NAK', 'PL-KORAKUEN'] };
+G.ties = { /* friends outside the six (file 18): [friend, closeness 2–5, places]; the six among themselves use their pair bonds (file 19), which only the page moves */
+  airi: [['miyu', 3, ['PL-AIRI-1K', 'PL-JIMBOCHO', 'PL-YANAKA', 'PL-COOP']]], saki: [['natsu', 3, ['PL-EATERY', 'PL-SENTO', 'PL-KORAKUEN']]],
+  mio: [['sumire', 3, ['PL-SENTO', 'PL-PEARL']], ['koji', 2, ['PL-IZAKAYA', 'PL-PEARL']]], kaede: [['sumire', 3, ['PL-NAK', 'PL-YANAKA']]] };
+G.socialRate = { 2: 0.5, 3: 1, 4: 1.5, 5: 2 }; /* outings a week by closeness; women need pair bond 2+ and pair tension 1 or less (an open rift keeps them apart) */
+G.together = { 'airi|kaede': 1 }; /* pairs who already share canon time every week (Airi's Sundays at the ryokan) */
+G.outingActs = { 'PL-JIMBOCHO': 'browsing used books', 'PL-YANAKA': 'walking Yanaka Ginza', 'PL-KORAKUEN': 'a walk in Korakuen', 'PL-COOP': 'lunch at the coop', 'PL-LIB': 'studying together in the library', 'PL-AIRI-1K': 'at Airi’s flat', 'PL-KAPPABASHI': 'browsing kitchen tools', 'PL-SENTO': 'a long soak at the bathhouse', 'PL-IZAKAYA': 'drinks at the izakaya', 'PL-PEARL': 'croquettes along the arcade', 'PL-TAM-FLAT': 'upstairs at Mio’s', 'PL-EATERY': 'dinner at the set-meal shop', 'PL-HILL': 'an easy run on the hill path', 'PL-SAKI-STUDIO': 'at Saki’s studio', 'PL-NAK': 'tea at the ryokan' };
+G.placeMood = { /* r2.11: what a place is like at an hour; a fact for the HERE screen and the writer's NOW line, never a line to paste. [days, from, to, 'quiet'|'steady'|'busy', what] */
+  'PL-RES-LOBBY': [[null, '06:00', '08:00', 'quiet', 'mail slots, a radiator ticking'], ['wk', '08:00', '09:30', 'busy', 'residents heading out, shoes and umbrellas'], [null, '09:30', '18:00', 'quiet', 'Genda’s desk, the notice board'], [null, '18:00', '21:00', 'steady', 'people coming home, mailboxes clacking'], [null, '21:00', '30:00', 'quiet', 'lights low; no guests after nine']],
+  'PL-RES-KITCH': [['wk', '07:00', '09:00', 'busy', 'a queue for the one free burner'], [null, '18:00', '21:00', 'busy', 'three dinners at once, the rice cooker’s tune'], [null, '06:00', '30:00', 'quiet', 'a dripping tap, labelled shelves']],
+  'PL-RES-LAUNDRY': [['we', '09:00', '13:00', 'steady', 'every machine taken, a sign-up sheet'], [null, '06:00', '30:00', 'quiet', 'machines humming to nobody']],
+  'PL-RES-FIRE': [[null, '18:00', '30:00', 'quiet', 'cold metal, the lane lit below'], [null, '06:00', '18:00', 'quiet', 'pigeons and somebody’s drying socks']],
+  'PL-GATE': [['wk', '08:00', '09:30', 'busy', 'a river of students through the red gate'], ['wk', '12:00', '13:00', 'busy', 'lunch traffic and club flyers'], ['wk', '17:00', '18:30', 'steady', 'students heading out'], ['we', '10:00', '16:00', 'steady', 'tourists photographing the gate'], [null, '06:00', '30:00', 'quiet', 'ginkgo lanes, a cyclist or two']],
+  'PL-ECON1': [['wk', '08:30', '12:00', 'busy', 'seminars in session, corridors full between classes'], ['wk', '12:00', '18:00', 'steady', 'office doors half open, a printer going'], [null, '06:00', '30:00', 'quiet', 'dim corridors, a cleaner’s trolley']],
+  'PL-LIB': [['wk', '10:00', '18:00', 'busy', 'every carrel taken, staff walking the stacks'], [null, '18:00', '22:00', 'steady', 'the late crowd, a whisper here and there'], [null, '06:00', '30:00', 'quiet', 'long empty aisles, the hush']],
+  'PL-COOP': [['wk', '11:45', '13:15', 'busy', 'the lunch rush, trays and queues'], ['wk', '06:00', '30:00', 'steady', 'a few students at the long tables'], ['we', '06:00', '30:00', 'quiet', 'half the lights off']],
+  'PL-TRACK': [['wk', '06:30', '08:30', 'steady', 'early sessions, spikes on the rubber'], ['wk', '16:00', '18:30', 'busy', 'team practice, Hamada’s whistle'], ['we', '08:00', '12:00', 'busy', 'weekend training'], [null, '06:00', '30:00', 'quiet', 'the empty oval, sprinklers ticking']],
+  'PL-ADMIN': [['wk', '08:30', '18:30', 'steady', 'quiet carpets, people with appointments'], [null, '06:00', '30:00', 'quiet', 'a guard at the desk, the lift humming']],
+  'PL-ISO': [['wk', '09:00', '17:00', 'steady', 'a queue with forms, a ticket machine'], [null, '06:00', '30:00', 'quiet', 'shutters down']],
+  'PL-EATERY': [[null, '11:30', '13:30', 'busy', 'a lunch line, orders shouted to the grill'], [null, '18:00', '20:00', 'busy', 'every counter seat taken'], [null, '06:00', '30:00', 'steady', 'a television nobody watches']],
+  'PL-KONBINI': [[null, '07:00', '09:00', 'busy', 'commuters, onigiri and coffee'], [null, '12:00', '13:00', 'busy', 'the lunch grab'], [null, '24:00', '30:00', 'quiet', 'one clerk, the fridges humming'], [null, '06:00', '30:00', 'steady', 'the door chime']],
+  'PL-SENTO': [[null, '15:00', '18:00', 'steady', 'old men and the first bathers'], [null, '18:00', '22:00', 'busy', 'after-work soaks, steam on the mural'], [null, '06:00', '30:00', 'quiet', 'tiles drying']],
+  'PL-SHRINE': [[null, '06:00', '08:00', 'quiet', 'a sweeper, the first bows'], [null, '06:00', '30:00', 'quiet', 'crows, stone and a rope bell']],
+  'PL-STATION': [['wk', '07:30', '09:30', 'busy', 'rush hour, packed platforms'], ['wk', '17:30', '19:30', 'busy', 'the evening rush'], [null, '23:30', '24:30', 'steady', 'last-train faces'], [null, '06:00', '30:00', 'steady', 'trains every few minutes']],
+  'PL-HILL': [[null, '06:00', '08:00', 'steady', 'morning runners and dog walkers'], [null, '19:00', '30:00', 'quiet', 'dark, a few night runners'], [null, '06:00', '30:00', 'quiet', 'the cemetery’s quiet, cats on walls']],
+  'PL-YANAKA': [[null, '11:00', '17:00', 'busy', 'shoppers, cats and menchi-katsu'], [null, '17:00', '19:00', 'steady', 'the steps at dusk, shutters coming down'], [null, '06:00', '30:00', 'quiet', 'empty lanes, a cat on every wall']],
+  'PL-NAK': [[null, '07:00', '09:30', 'busy', 'breakfast trays, guests in yukata'], [null, '15:00', '17:00', 'steady', 'check-in, tea for new guests'], [null, '18:00', '20:00', 'busy', 'dinner service'], [null, '06:00', '30:00', 'quiet', 'wet stone, hinoki, a guest reading']],
+  'PL-TAM-CAFE': [[null, '08:00', '10:00', 'steady', 'regulars and the siphon'], [null, '12:00', '14:00', 'busy', 'the lunch crowd, Koji’s nicknames'], [null, '06:00', '30:00', 'steady', 'a few regulars, Mochi on a stool']],
+  'PL-TAM-BAR': [[[5, 6], '21:00', '25:00', 'busy', 'all eight seats taken, honey light'], [null, '19:00', '21:00', 'steady', 'the first drinkers'], [null, '06:00', '30:00', 'quiet', 'two regulars and Mochi']],
+  'PL-PEARL': [[null, '10:00', '13:00', 'steady', 'shoppers under the arcade roof'], [null, '16:00', '19:00', 'busy', 'fry oil and evening shopping'], [null, '20:00', '30:00', 'quiet', 'shutters down one by one'], [null, '06:00', '30:00', 'quiet', 'the arcade waking up']],
+  'PL-TORA': [[null, '06:00', '11:00', 'busy', 'steam, tofu vats, early customers'], [null, '06:00', '30:00', 'quiet', 'tofu steam and a radio']],
+  'PL-PARK': [[null, '06:00', '09:00', 'steady', 'joggers and radio calisthenics'], ['we', '10:00', '17:00', 'busy', 'families and picnic sheets'], [null, '06:00', '30:00', 'quiet', 'benches and pigeons']],
+  'PL-IZAKAYA': [[null, '18:00', '23:00', 'busy', 'loud tables, skewers, toasts'], [null, '06:00', '30:00', 'quiet', 'the last stragglers']],
+  'PL-KORAKUEN': [['we', '10:00', '16:00', 'busy', 'strollers on every bridge'], [null, '06:00', '30:00', 'quiet', 'carp, stone lanterns, a gardener raking']],
+  'PL-JIMBOCHO': [['we', '11:00', '17:00', 'busy', 'browsers at every outdoor rack'], [null, '06:00', '30:00', 'steady', 'old men reading standing up']],
+  'PL-KAPPABASHI': [[null, '10:00', '17:00', 'steady', 'chefs buying knives, plastic food in windows'], [null, '06:00', '30:00', 'quiet', 'shutters, a delivery van']],
+  'PL-NISHI': [[null, '18:00', '21:30', 'busy', 'Delhi Darbar full, cumin in the street'], [null, '06:00', '30:00', 'steady', 'grocers, Hindi pop from a speaker']] };
+G.planMove = { /* r2.11: now and then her own life moves a plan (a shift, a deadline): she texts the morning of and offers the next day, same time; never a story plan; nothing is owed either way (EN-07: notice given) */
+  pct: 6, at: 480, why: {
+    airi: ['ehh sorry!! the club moved its meeting to today. tomorrow, same time? I’ll bring something to make up for it', 'my essay draft is due today and it is a disaster. same time tomorrow? sorry sorry'],
+    mio: ['delivery got screwed up, I’m stuck here today. tomorrow. same time. don’t be late', 'Koji’s sick so I’m covering. tomorrow instead'],
+    saki: ['coach added a session today. tomorrow same time?', 'an event shift came up today, can’t turn down the money. tomorrow?'],
+    akari: ['I’m afraid a faculty meeting has claimed today. Would tomorrow, at the same time, suit you?'],
+    haruka: ['A board matter has taken today. Tomorrow, same hour, if you would.'],
+    kaede: ['Ara. A full house today. Come tomorrow instead, same time.'] } };
+
+G.regulars = {}; for (const [id, R] of Object.entries(G.routine)) for (const [days, a, b, place, what] of R) if (place) (G.regulars[place] = G.regulars[place] || []).push([id, what, a, b, ...(days ? [days] : [])]); /* the place-keyed view (tests, scene background) */

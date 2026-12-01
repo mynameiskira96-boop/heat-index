@@ -24,7 +24,7 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
   const st = stage(N, lab(N), rough.replace('{mio:want} "Harder. Spank me."', '{mio:upset} "Stop. Stop it."')); ok(!st.result.ok && st.result.fails.some((x) => /^SC-07 /.test(x)), 'A2 a real stop still refuses', st.result.fails); }
 
 /* A3 Lab: an open act the writer forgot to tag is added, not refused (was "undeclared act F" in r2.11.2) */
-{ const o = stage(O, lab(O), rough); ok(!o.result.ok && o.result.fails.includes('undeclared act F'), 'A3 r2.11.2 refused it (the false refusal)', o.result.fails);
+{ const o = stage(O, lab(O), rough); const oldV = O.E.fresh(1).appv; if (oldV === 'r2.11.2') ok(!o.result.ok && o.result.fails.includes('undeclared act F'), 'A3 r2.11.2 refused it (the false refusal)', o.result.fails); else ok(o.result.ok, 'A3 the previous release (' + oldV + ') keeps it too', o.result.fails);
   const n = stage(N, lab(N), rough); ok(n.result.ok, 'A3 r2.12.0 keeps it', n.result.fails); ok(n.result.dropped.some((x) => /ACT added for a familiar act: F/.test(x)), 'A3 recorded as an added act', n.result.dropped);
   const S2 = lab(N, ['airi', 'mio', 'saki'], 'PL-LIB'); const g = stage(N, S2, rough.replace(/\{mio:want\} \*pulls him/, '{airi:want} *watches, then pulls him').replace('You pin her wrists', 'You pin Mio\'s wrists').replace('You spank her and', 'You spank Mio and').replace('"On her bed above Tamayura, wrists pinned, laughing."', '"In the stacks, Mio\'s wrists pinned, Airi and Saki close."'));
   ok(!g.result.fails.includes('undeclared act F'), 'A3 Lab group: no undeclared F either', g.result.fails); }

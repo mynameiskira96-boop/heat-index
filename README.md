@@ -4,29 +4,30 @@ Heat Index is an adult interactive-fiction visual novel shipped as **one self-co
 
 ## Layout
 ```
-build.mjs            zero-dependency bundler: src/ → dist/index.html (--check: must equal releases/LIVE.sha256)
+build.mjs            zero-dependency bundler: src/ → dist/index.html (--check: must equal releases/LIVE.sha256); runs the asset budget first
 src/
   shell.html         the page shell (/*CSS*/ and /*JS*/ slots)
   ui.css             all styles
-  game-data.js       GAME: canon, cast, places, schedules, rules, prompt texts (no engine logic)
+  game-data/         GAME, in domain files: 01-rules, 02-cast, 03-world, 04-events, 05-prompts-lexicon, 06-phone-ui
   art-index.js       generated art line (sprites, places, UI art, sheets, close-ups, voices) — tools/art-index.js
-  engine.js          E: pure logic (world modules, prompt builder, parser, gate, apply) — testable in Node
+  engine/            E, pure logic, testable in Node: 01-core, 02-presence, 03-gate, 04-parse-apply, 05-facts-bond,
+                     06-calendar, 07-lab-montage, 08-world-map, 09-views-prompt, 10-phone-knowledge, 11-voice-stage, 12-save-validate
   io.js              platform layer (model tiers, device + cloud saves, backups, trail)
   art.js, pics.js    art loading (files and asset-store sheets)
-  ui.js              screens (VN, map, phone, journal, settings, cards)
+  ui/                screens: 01-base, 02-screens, 03-turn, 04-map, 05-sheets-phone, 06-vn, 07-sound-polish
+  (a part is one file or a folder; build.mjs joins a folder's files in name order with nothing between them)
   VERSION            APPV (must match the release)
-releases/            live release + one rollback, SHA256SUMS, LIVE.sha256
+releases/            live release + one rollback, SHA256SUMS, LIVE.sha256, LIVE-FILES.txt (the live artifact's 510 files)
 qa/                  extract.mjs (page → page-script.js + engine.cjs), module tests (t-r2110), replay tests
                      (t-r2111, t-r2112 need the owner's trail fixtures), compat.js (saves both ways), sim-week.js,
                      ui-smoke.js / ui-retry.js (Playwright, stubbed writer), tests-<release>.txt (release logs)
-tools/               measure-sections.js (prompt size per section, 5 archetypes, ceilings), art-index.js,
+tools/               asset-guard.mjs (no new files in the live artifact; new sheets ≤ 2048² in the asset store), measure-sections.js (prompt size per section, 5 archetypes, ceilings), art-index.js,
                      prepare-art.js (placeholder art from art-manifest.json), split-page.js (page → src, reverse of build),
-                     art_pack.py / art_cells.py / face_find.py / ui_art.py (art pipeline), voice_cut.py
+                     art_pack.py / art_cells.py / face_find.py / ui_art.py (art pipeline), voice_cut.py, asset-grandfather.json
 voice/               the women's voice clips (one MP3 each) and voices.json
 art-manifest.json    every published art file with size and sha256; art-pics.json: packed sheets (some in the asset store)
 art-maps/, art-src/  real map/UI images and atlas sources
-docs/                ARCHITECTURE-OVERVIEW (how it all works), REVIEW-RESPONSE-r2.11.2 (current plan), history/ (patch kits
-                     r2.10.1→r2.11.2); older files are the r2.8.1-era record (see docs/README.md)
+docs/                DEV-NOTES, ARCHITECTURE-OVERVIEW, REVIEW-RESPONSE-r2.11.2 (current plan), CANON-GUIDE, history/ (see docs/README.md)
 ```
 
 ## Build and test (Node 22+; no npm install needed)

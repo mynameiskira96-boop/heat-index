@@ -8,14 +8,14 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 ## Read first
 1. `docs/ARCHITECTURE-OVERVIEW.md`: the whole architecture and data flow (turn loop, gate, world modules, saves, safety layers).
 2. `docs/REVIEW-RESPONSE-r2.11.2.md`: the last review, the owner's decisions and the release plan. Pushbacks recorded there are settled (e.g. the plain-stop check stays in code; no streaming check after `===`; whole-day drink counting stays; model calls are stateless, so cards are sent every turn; `cache` stays off because it replays whole responses).
-3. Older files in `docs/` (DEV-NOTES, CANON-INDEX, ENGINE-BASELINE, REVIEW-r2.x) are the r2.8.1-era record; `docs/README.md` says which still hold.
+3. `docs/DEV-NOTES.md` (status and what is verified); `docs/README.md` says where the binding rule texts live.
 
 ## Verify first (Node 22 or 24, no npm install)
 `npm run check` (build sha = BUILD-IDENTITY; syntax) · `npm run test` (t-r2120 52/52, t-r2120-o1 26/26, t-r2110 68/68, sim-week 0 errors, compat 7/7) · `npm run measure` (within ceilings) · `npm run art` (art index matches). If any differ, stop and report.
 
 ## Architecture constraints (judge the code against these)
 1. One self-contained HTML page plus its own art (files beside it, or sheets in its own asset store). Nothing from outside.
-2. Engine vs data: story content lives in `src/game-data.js` (GAME); the engine does not name characters or places.
+2. Engine vs data: story content lives in `src/game-data/` (GAME); the engine does not name characters or places.
 3. **The engine owns facts, the AI only writes words.** One owner per fact (Presence, Places, Calendar, Movement, Clock, Money, Standing, Rapport, Phone), one door per change (`E.act`). Two places deciding one fact is a defect.
 4. Turn loop: act → build prompt → model call (streamed, checked per sentence) → parse/repair → gate on a draft copy → reader (charged turns) → one retry → apply → log → persist → draw.
 5. Saves: never remove/rename/retype a field; new fields additive, the previous release proven to load them (both ways). Rewind = whole state.

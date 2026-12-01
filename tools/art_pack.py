@@ -2,7 +2,7 @@
 
 python3 -I art_pack.py <cells_dir> <originals_dir> <out_dir>
 
-cells_dir     lossless RGBA cut-outs from the LOCKED pipeline (art_build.py geometry): <id>-o<n>-p<k>.png
+cells_dir     lossless RGBA cut-outs from the LOCKED pipeline (the old art_build.py geometry): <id>-o<n>-p<k>.png
 originals_dir the owner's PNGs: <Name>/<NAME>-E<nn>.PNG (main), Sides/<Name>-E01.PNG, Crowd/CROWD-<X>-FACE.PNG
 out_dir       becomes work/art (character part): sheets, pv/ and md/ tiers, pics.json
 

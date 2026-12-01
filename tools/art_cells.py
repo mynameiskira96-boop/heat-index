@@ -1,4 +1,4 @@
-"""Cut originals into lossless RGBA cells with the LOCKED pipeline geometry (same as tools/art_build.py sprite()).
+"""Cut originals into lossless RGBA cells with the LOCKED pipeline geometry (the geometry of the old tools/art_build.py sprite(), removed in r2.12.1; in git history).
 python3 -I tools/art_cells.py <out_dir> <job> ...   job = main:<ID>:<SRCDIR>:<outfits>  side:<id>:<SRCDIR>:<Prefix>  crowd:<id>:<SRCDIR>:<NAME>"""
 import sys, os, re, glob, time, numpy as np
 from PIL import Image
