@@ -10,7 +10,7 @@ Every point in `HEAT_INDEX_Review_and_Roadmap.md`, checked against the live code
 3. **Plans by text:** text-agreed meet-ups become plans through the same `planCheck` (overrides the r2.6.0 "a text never makes a plan" rule). Texts still never move a number.
 4. **Her next commitment:** a one-line cue; she may choose to stay or be late; never forced out of an intimate scene; not in the Lab.
 5. **Prompt trims:** lossless first, then lossy trims one at a time, judged by play.
-6. **GitHub:** rebuild from the live page (split, byte-identical), old r2.8.1 tagged as an archive. Access confirmed 2026-12-01 (push).
+6. **GitHub:** rebuild from the live page (split, byte-identical), old r2.8.1 kept on the branch `archive/r2.8.1`. Access confirmed 2026-12-01 (push). **Done in r2.11.3** (see below).
 
 ## What the review got wrong (so later readers don't repeat it)
 - Invented examples: "Akane", "Mika", "Shimokitazawa" aren't in the game. One example puts **Sora (a 7-year-old)** on a coffee outing; children are never on the map and never in outings. No design consequence, but it shows the reviewer never saw the cast.
@@ -154,10 +154,16 @@ Every release keeps the release gate: `node --check`, save compatibility both wa
 6. **planCheck guards (r2.12.1):** check travel both to the meet-up and from it to her next fixed commitment. A text-proposed plan can never overlap or replace a fixed point (FP-…), a story event, or another plan with her.
 7. **iOS WebView (r2.13.0):** `100dvh` not `100vh`; bottom dock and choice chips padded with `env(safe-area-inset-bottom)`; typed input and Send stay visible when the iOS keyboard opens.
 
+## Results so far (2026-12-01)
+- **r2.11.3 done (repo only, the live page unchanged):** `main` is now the live r2.11.2 split into `src/` (8 parts, along the existing `hi/src` boundaries: there are six script parts, not four). `build.mjs` (zero dependencies) rebuilds it byte for byte; `tools/split-page.js` is its exact reverse. No comment stripping: the kits patched comments into the built page, so stripping would change the live bytes. The art index regenerates exactly from the repo (`tools/art-index.js`). Tests moved in: `t-r2110` 68/68, compat vs r2.11.1 7/7, sim-week 0 errors, ui-smoke 0 errors. `tools/measure-sections.js` gives five archetypes with ceilings (story solo 17,077 chars, story duo 19,755, Lab solo 18,629, Lab group 24,297, phone reply 6,321). The old tree is on the branch `archive/r2.8.1`: this connection can't push tags.
+- **Art test (sign-off #2): settled, nothing to build.** The live game already stores character sheets in **its own asset store**: Akari's and Haruka's 43 sheets, served at `/_blob/…`, live since 2026-11-19 and working on the iPhone. That store holds 5,000 assets / 1 GB (127 / 32 MB used) and doesn't count toward the 512-file limit. So new art goes there: no separate artifact, and no ENGINE-BASELINE change (the assets are the page's own). Character art is already packed into sheets (248, made by `tools/art_pack.py`). 90 existing sheets are 1680×2512, above the 2048 cap Gemini suggested. They've been playing on the phone, so they stay, and **new sheets are capped at 2048×2048** (watch close-up load failures; `akari-ic13` failed once).
+- **Cache (sign-off #3): settled.** The platform's `cache` option is a 5-minute **replay of the whole response** for the same input, not a prompt-prefix cache. It stays off (`cache:false`, as today), because it would break Try again and rewind.
+- **Replay fixtures:** the day-204 Lab trail and the Day-3 trail aren't on hand; `t-r2111`/`t-r2112` need them for the r2.12.0 gate. **Owner: send the day-204 trail again** (plus a recent trail showing the narrated dialogue).
+
 ## §9 Release order (revised)
 1. **r2.11.3 — no behaviour change:** rebuild from live into GitHub (sha proof), bundler, per-section measure. *(Needs GitHub reconnected; if not, r2.11.3 ships the code items below and the split waits.)*
 2. **r2.12.0 — fewer false refusals, cleaner facts, spoken dialogue:** natural dialogue (owner 2026-12-01: her actual words and sounds as speech lines, not narration describing them; zero-call per-turn count fed back into the next turn's card; THIS TURN recap); reader wording; Lab open acts count as familiar; lossless prompt cuts; one-source rules; chronicle witness filter + card one-liner; `reachable`/`chatStatus` single owners; in-room phone guard; firewall tests; typed text kept.
 3. **r2.12.1 — living-world consistency:** plans in `where()` (+ travel, weekly sweep); her-next-commitment cue; text meet-ups → plans with two-sided travel; mood carry line.
-4. **r2.12.2 — art headroom + phone step 1:** art-pack test → art pack or sheets; asset budget; phone dual-write + normaliser.
+4. **r2.12.2 — phone step 1 (+ art pipeline):** phone dual-write + normaliser; new art uploads go to the asset store via `tools/art-index.js` (sheets ≤ 2048), with an asset budget check.
 5. **r2.13.0 — phone step 2 + polish:** switch reads; **mobile UI/UX streamlining (owner 2026-12-01): audit every screen at 393×739/852, then thumb zone, fewer taps, choice chips, map time/fare/closing colours, unread badge, typed text kept**; ambient beats; serendipity; ping triggers; lossy prompt trials one at a time; callback line.
 6. **r3.0.0 — Volume 1 June finale.**
