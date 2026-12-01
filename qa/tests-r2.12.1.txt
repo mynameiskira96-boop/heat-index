@@ -1,0 +1,8 @@
+HEAT INDEX r2.12.1 checks (2026-12-01) — index.html sha256 d78b967284f1b791d05ed33243cce207366946e99028a6a787c5b506cd9ce70f (1,146,328 bytes; read back from the live link: match). Built from GitHub main.
+node --check script: OK · validateGame 0 · lifeCheck 0 · asset budget ok (510/512 live files, 43 sheets in the asset store) · art index matches
+t-r2121: 37/37 (tapped-plan crash fixed; plans first in where() + weekly 15-min sweep, nobody in two places; her next commitment; plans by text: made, day must be said, never over another plan, never on a hidden fixed point's day, never while she is busy, trailing travel; phone step 1 idempotent + both-way rollback; asset guard pass/fail cases; dead code gone; Lab leaves story byte-identical; 60-day device save 474 KB unpacked = 9% of a 5 MB budget)
+t-r2120: 52/52 · t-r2120-o1: 26/26 · t-r2110: 68/68 · compat vs r2.12.0: 7/7 · sim-week 0 errors · ui-smoke 0 errors
+Domain split: sha identical before/after; split-page round trip identical.
+Prompt (chars, vs r2.12.0): story solo 17,427 (0) · story duo 20,427 (+248, her next-commitment line) · Lab solo 19,018 (-3) · Lab group 24,296 (-3) · phone reply 6,531 (+210, @PLAN in the text format)
+Not run: t-r2111 / t-r2112 / ui-retry (need the day-204 trail)
+ERRORS 0
