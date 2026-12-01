@@ -490,7 +490,7 @@ async function runTurn(kind, action, retry) {
     entry.tm = r.clockMarks.map(([line, min], i) => [i ? line + lead : line, min]);
   }
   if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
-  S.flow = 'menu'; entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* r2.2.4 (A-24): older undo points become differences; twelve kept at any length of game. r2.2.6 (Codex D-N1): the flow is set before the undo point is taken, so a rewind lands on the choices */
+  S.flow = 'menu'; draftTyped = null; entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* r2.2.4 (A-24): older undo points become differences; twelve kept at any length of game. r2.2.6 (Codex D-N1): the flow is set before the undo point is taken, so a rewind lands on the choices */
   phoneCard(lenBefore, P.prose);
   drawMenu(fm); drawBar(); persist();
 }
@@ -815,7 +815,7 @@ async function nextDayGo() { if (busy || chatBusy) return; const notes = E.start
   }
   return next();
 }
-let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */
+let lastPick = null; /* r2.2.1c: the choice just made, echoed on the writing card */ let draftTyped = null; /* r2.12.0: the player's typed line, kept until a turn with it is accepted (a refusal or Choose differently gives it back in the box) */
 function choose(o) { return REC.act('choose', [o], () => choose_(o)); }
 function choose_(o) {
   if (busy || chatBusy) return;
@@ -876,11 +876,11 @@ function choosePicks_() {
   const p0 = parseOpt(list[0].text); const choice = `[${p0.tag || 'Story'}] ` + list.map((o) => parseOpt(o.text).text).join(' · then ');
   return runTurn('scene', { choice, note: 'THE PLAYER CHOSE SEVERAL THINGS, IN THIS ORDER: ' + list.map((o, i) => `${i + 1}) ${parseOpt(o.text).text}`).join(' ') + '. Play them in order in this one turn. If something makes one of them impossible, or a moment that always needs a stop arrives, stop there and leave the rest.' }); }
 function typeBox() {
-  const ta = h('textarea', { id: 'typed', rows: '3', placeholder: 'Say or do something. Put spoken words in "quotes".', 'aria-label': 'Your own action' });
+  const ta = h('textarea', { id: 'typed', rows: '3', placeholder: 'Say or do something. Put spoken words in "quotes".', 'aria-label': 'Your own action' }); if (draftTyped) ta.value = draftTyped;
   setMenu([ta, h('div', { class: 'row' }, h('button', { onclick: showFlow }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', onclick: () => sendTyped(ta.value) }, 'Send'))]); ta.focus();
 }
 function sendTyped(text) { return REC.act('typed', [text], () => sendTyped_(text)); }
-function sendTyped_(text) { if (busy || chatBusy) return; lastPick = String(text || '').trim().slice(0, 110) || null;
+function sendTyped_(text) { if (busy || chatBusy) return; lastPick = String(text || '').trim().slice(0, 110) || null; draftTyped = String(text || '').trim() || null;
   turnBase = E.snapshot(S); const r = E.routeTyped(S, text);
   if (r.kind === 'empty') return showFlow();
   if (r.kind === 'pause') return pauseCard();
@@ -1116,7 +1116,7 @@ function threadView(id) {
 function sendChat(id, text) { return REC.act('chat', [id, text], () => sendChat_(id, text)); }
 function sendChat_(id, text) {
   if (chatBusy || busy) return toast('One moment: a reply is being written.');
-  const r = E.chatSend(S, id, text); if (r.kind === 'empty') return; if (r.kind === 'pause') return pauseCard(); if (r.kind === 'ooc') { toast(r.line); return; }
+  const r = E.chatSend(S, id, text); if (r.kind === 'empty') return; if (r.kind === 'pause') return pauseCard(); if (r.kind === 'ooc') { toast(r.line); return; } if (r.kind === 'here') { toast(r.status.desc); return; }
   if (E.packReply(S, id, text)) { persist(); return threadView(id); } /* r2.1.5: a ready reply gets her ready answer, no call */
   persist(); threadView(id); if (r.kind === 'reply') chatReply(id, 'reply');
 }

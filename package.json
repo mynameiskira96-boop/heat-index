@@ -4,9 +4,10 @@
   "description": "Heat Index: one self-contained HTML page. Zero dependencies (Playwright only for the optional page tests).",
   "scripts": {
     "build": "node build.mjs",
-    "check": "node build.mjs --check && node qa/extract.mjs && node --check dist/page-script.js",
-    "test": "node qa/t-r2110.js dist/engine.cjs && node qa/sim-week.js dist/engine.cjs && node qa/extract.mjs releases/heat-index-r2.11.1.html dist/old && node qa/compat.js dist/engine.cjs dist/old/engine.cjs",
-    "measure": "node tools/measure-sections.js dist/engine.cjs",
-    "art": "node tools/prepare-art.js && node tools/art-index.js --check"
+    "check": "node build.mjs && node qa/extract.mjs && node --check dist/page-script.js",
+    "test": "node qa/extract.mjs releases/heat-index-r2.11.2.html dist/prev && node qa/t-r2120.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r2110.js dist/engine.cjs && node qa/sim-week.js dist/engine.cjs && node qa/compat.js dist/engine.cjs dist/prev/engine.cjs",
+    "measure": "node qa/extract.mjs releases/heat-index-r2.11.2.html dist/prev >/dev/null && node tools/measure-sections.js dist/engine.cjs --base dist/prev/engine.cjs",
+    "art": "node tools/prepare-art.js && node tools/art-index.js --check",
+    "check:live": "node build.mjs --check"
   }
 }
