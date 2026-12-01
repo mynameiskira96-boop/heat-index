@@ -9,5 +9,5 @@
 | Rollback release | r2.11.1, sha256 `45a52aec78fddab13c69154a2431eb9fe28f2c5316b8a665cc6457dd783a8b75` (1,128,049 bytes) |
 | Art index | `tools/prepare-art.js && tools/art-index.js --check` → matches `src/art-index.js` (manifest refreshed from the live file list) |
 | Checks on this build | `node --check` OK · `validateGame` 0 · `t-r2110` 68/68 · `compat` vs r2.11.1 7/7 · `sim-week` 0 errors · `ui-smoke` 0 errors · prompt measure within ceilings. Replay tests `t-r2111`/`t-r2112` need the owner's day-204 Lab trail (not committed). |
-| Previous source | r2.8.1 tree (hi/src, the r2.4.3 QA suite, mutants) kept at tag `archive/r2.8.1` |
+| Previous source | r2.8.1 tree (hi/src, the r2.4.3 QA suite, mutants) kept on the branch `archive/r2.8.1` (tags cannot be pushed from here) |
 | How this source was made | the live page cut into its parts (no comment stripping: the shipped text is the source) |
