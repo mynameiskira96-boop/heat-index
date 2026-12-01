@@ -69,7 +69,7 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
 { const S = E.fresh(1); E.bondInit(S); S.chronicle.push({ d: 1, line: 'x', who: ['mio'] }); S.today.ended = { mio: 'stop' };
   let old; try { old = O.E.load(JSON.parse(JSON.stringify(S))); } catch (e) { old = e; } ok(old && !(old instanceof Error) && old.chronicle[0].line === 'x', 'A10 r2.11.2 loads an r2.12.0 save', String(old).slice(0, 200));
   let back; try { back = E.load(JSON.parse(JSON.stringify(O.E.fresh(1)))); } catch (e) { back = e; } ok(back && !(back instanceof Error) && Array.isArray(back.chronicle), 'A10 r2.12.0 loads an r2.11.2 save', String(back).slice(0, 200));
-  { const a = E.fresh(1), b = O.E.fresh(1); a.seed = b.seed = 's'; ok(JSON.stringify(a) === JSON.stringify(b), 'A10 a new game starts the same (fields are added only when used)'); } }
+  { const a = E.fresh(1), b = O.E.fresh(1); a.seed = b.seed = 's'; a.appv = b.appv = 'v'; a.meta.created = b.meta.created = 0; ok(JSON.stringify(a) === JSON.stringify(b), 'A10 a new game starts the same (fields are added only when used)'); } }
 
 /* A11 firewalls (review §3): the Lab never touches a story save; no spine term in early prompts; Standing never reads romance numbers */
 { const S = E.fresh(1); E.bondInit(S); const snap = JSON.stringify(S); const L = lab(N); const st = stage(N, L, rough); if (st.result.ok) E.commitTurn(L, st); ok(JSON.stringify(S) === snap, 'A11 a Lab turn leaves a story state untouched'); ok(L !== S && !!L.lab && !S.lab, 'A11 the Lab is its own state');

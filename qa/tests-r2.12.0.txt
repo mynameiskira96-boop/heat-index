@@ -1,0 +1,10 @@
+HEAT INDEX r2.12.0 checks (2026-12-01) — index.html sha256 a6ac45cd7c7a26916b843b20ffc33204ef1f7b9a097bce66212778d4be7af614 (1,138,347 bytes; read back from the live link: match). Built from GitHub main (node build.mjs).
+node --check script: OK
+validateGame 0 [] · lifeCheck 0 []
+Commit A — t-r2120: 52/52 (reader Q1/Q3 wording; trail-free day-204 cases: stop readings, oral vs hands, bruise, real stop refuses; Lab untagged open act kept (r2.11.2 refused it: "undeclared act F"); story first still never inferred; gate packet written once; reachable + chatStatus identical to r2.11.2 over two weeks; diary witnesses; each woman knows only her card; in-room phone guard; today's stop carried; saves both ways; firewalls; 600-page save 684 KB raw)
+Commit B — t-r2120-o1: 26/26 (two-line Not/Write example; THIS TURN last in every scene prompt, never in hubs/texts, < 60 tokens; dialogue counter in the trail only, not fed back)
+t-r2110: 68/68 · compat vs r2.11.2: 7/7 · sim-week 0 errors · ui-smoke 0 errors
+Not run: t-r2111 / t-r2112 / ui-retry (need the day-204 Lab trail, not on hand; their trail-free cases are in t-r2120)
+Prompt (chars, vs r2.11.2): story solo 17,077 -> 17,427 (+350) · story duo 19,755 -> 20,179 (+424) · Lab solo 18,632 -> 19,055 (+423) · Lab group 24,297 -> 24,296 (-1) · phone reply 6,321 (0)
+Saves: additive chronicle[].who, today.ended (ADDED r2.12.0). Rollback r2.11.2 loads r2.12.0 saves.
+ERRORS 0
