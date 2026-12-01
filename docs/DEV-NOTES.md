@@ -1,142 +1,79 @@
-# HEAT INDEX HTML GAME: DEV NOTES (v83)
+# HEAT INDEX HTML GAME: DEV NOTES (v95)
 
-Read this first in every build chat. Then read **`claude/OWNER-DIRECTIVES.md`**, which is binding (§5: consent is arithmetic, and the lab has no concept of No; §6: every place is open). Then read `claude/REDESIGN-FACTS-FIRST.md`. The latest findings are in §0 below and in **`claude/QA-r2.8.1.md`** (the full QA pass of 2026-11-26; copy in the repo as `docs/REVIEW-r2.8.1.md`); older findings files were deleted once they shipped.
-
-- The repo keeps the record: `docs/DEV-HISTORY.md` (up to r2.4.2), `docs/REVIEW-*.md` up to r2.4.3 plus `docs/REVIEW-r2.8.1.md`, and `docs/RECONSTRUCTION-r2.6.5.md`. `REVIEW-r2.4.4` … `REVIEW-r2.6.2` (the r2.6.2 one holds the data-flow audit) exist only inside the archive's r2.6.2 source bundle.
-- Claude rewrites this file at the end of every session.
+Read this first in every build chat. Then read **`claude/OWNER-DIRECTIVES.md`** (binding; §5 consent is arithmetic, §6 every place is open, **§8 build it right, keep it consistent, say so when it isn't**), **`claude/ARCHITECTURE-WORLD.md`** (world modules: one owner per fact, one door per change), **`claude/REVIEW-RESPONSE-r2.11.2.md`** (**the current plan**: a verdict on every point of the independent review, the owner's decisions of 2026-11-30/12-01, the seven sign-off notes and the release order) and **`claude/ARCHITECTURE-OVERVIEW.md`** (the whole architecture for reviewers). Older: `claude/RCA-r2.11.0-lab204.md`, `claude/RCA-r2.10.1-day3.md`, `claude/QA-r2.10.1.md`, `claude/QA-r2.8.1.md`, `claude/REDESIGN-FACTS-FIRST.md` (done).
 
 ## 0. Status right now
-- **Live game r2.8.1 "QA pass": https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z** (published 2026-11-26)
-  - Artifact: slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1795700385-9dba`.
-  - index.html: sha256 `203fee3d5365299f1357957b3402af190c16cf3fa8c0c91865dfcde023ada95c`, 1,025,650 bytes (+3,393 on r2.8.0). **Read back: the sha matches.**
-  - Files: 510 (only index.html changed). Asset store unchanged (111 sheets + 14 music tracks).
-  - Save: one additive field `yash.shiftDays` (ADDED r2.8.1); r2.8.0 reads, rewinds and plays r2.8.1 saves and vice versa (gate:quick).
-- **Release archive:** slug `b961b172-8ca7-4bd7-b238-5474a3c08aee`, version `1795700411-036c`, 511 files: `releases/heat-index-r2.8.1.html` (live), `releases/heat-index-r2.8.0.html` (rollback), `qa/t-qa281-r2.8.1.txt`, `qa/t-world-r2.8.1.txt`, `source/src-r2.6.5-to-r2.8.0.patch.txt`, `source/src-r2.8.0-to-r2.8.1.patch.txt`, `source/heat-index-r2.6.2.json`, art. Deleted: r2.7.0 and its tests, t-world r2.8.0.
-- **GitHub:** `main` is r2.8.1 (commit "r2.7.0–r2.8.1: world map, every number counts, QA pass", pushed 2026-11-26). Both archive patches applied cleanly; the rebuild matched the live sha; `t-world` 6,246/6,246 and `t-qa281` 73/73. `hi/releases/` holds r2.8.1 and r2.8.0. `BUILD-IDENTITY.md`, `AGENTS.md` (safety list per OWNER-DIRECTIVES §7), `docs/REVIEW-r2.8.1.md` and this file updated. AGENTS.md describes r2.8.1, with an r2.8.1 review pass (stop rule, owner decisions, map arithmetic, saves).
-- **What r2.8.1 did** (full list and tests: `claude/QA-r2.8.1.md` §2 and §6):
-  - Fixes: QA-01 End the day / exhausted sleep skipped later fixed points (Foundation Tea, The Lane, Principal's Tea) → `forcedAhead`; QA-04 a sentence of hers that is only a stop ("Stop." "No, don't.") now stops (`plainStop`); QA-02 Read a novel once a day; QA-05 week focus "Time with someone" says Bond +3 and is offered only while Bond can rise; QA-03 Late and the night energy cost both shown.
-  - Owner decisions (OWNER-DIRECTIVES §7): meals give no energy; at most 3 Tamayura shifts in any 7 days; the Standing rise at most once a week (shared with the Study focus); Family focus = Heart practice; Akari's home is a P2 home (was noIntimate); the lab no longer assumes agreed-internal protection. Choking (D-6) asked for and not built (SC-10).
-- **Checks run (r2.8.1):** `npm run check` OK; `t-qa281` 73/73 (r2.8.0 fails 49); `t-world` 6,246/6,246; sims PASS; gate:quick vs r2.8.0 422/597, only new failure J4 (intended: it used Akari's home as its not-intimate example), H62-3 and J21g now pass, **save compatibility PASS both ways**; random map play 30 seeds × 55 days: nothing out of range, no fixed point skipped; Playwright 393×740, 393×852, 360×640: no page errors; prompt size unchanged.
-- **Docs updated this session:** `claude/QA-r2.8.1.md` (new), `claude/OWNER-DIRECTIVES.md` §7, `claude/CANON-INDEX.md` v6 (owner overrides marked on SC-07, SC-10, SC-11, SC-12, IN-12, PE-04, CH-08, RL-23, RL-24, EN-06, EN-18, Q5, Q12), this file.
-- **Owner to do:** the project instructions' safety paragraph still says "her own yes, shown on the page" and "group intimacy only when every woman passes the group readiness checklist"; Claude can't edit project instructions. Suggested wording is in `claude/QA-r2.8.1.md` §6. OWNER-DIRECTIVES §7 wins until then.
-- **Not verified (needs the iPhone):** the new map balance over a real week (energy without meal refills, 3 shifts a week, the weekly Standing rise); the stop rule (QA-04) against real scenes; the Story peek inside the Claude app; the scholarship review scene as written; music from the asset store; the choice cards in real scenes; close-ups in public places, peak shot, moods, haze fix, a public story scene at ordinary hours.
-- **Next step:** owner plays two or three in-game days on the map (eat, study, train, shifts, end the day from Asagaya, a fixed-point day such as Day 10) and says what feels off.
+- **Live game r2.12.0 "Fewer refusals, spoken dialogue": https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z** (published 2026-12-01)
+  - Artifact: slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1796135800-6bff`. 510 files (only index.html changed) + 127 assets in the game's own asset store.
+  - index.html: sha256 `a6ac45cd7c7a26916b843b20ffc33204ef1f7b9a097bce66212778d4be7af614`, 1,138,347 bytes. **Read back: the sha matches.**
+  - Save: additive only: `chronicle[].who`, `today.ended` (ADDED r2.12.0). r2.11.2 loads r2.12.0 saves and the reverse (tested).
+- **Source: GitHub `mynameiskira96-boop/heat-index` `main`** (push access since 2026-12-01). `node build.mjs --check` rebuilds the live page byte for byte. Layout and commands: the repo's README/BUILD-IDENTITY. The r2.8.1 tree is on the branch `archive/r2.8.1` (this connection can't push tags or delete branches; a leftover branch `rebaseline/r2.11.2` = an old `main`, harmless, the owner may delete it).
+- **Release archive:** slug `b961b172-8ca7-4bd7-b238-5474a3c08aee`, version `1796135871-fc7c`, **509 files**: `releases/heat-index-r2.12.0.html` (live), `releases/heat-index-r2.11.2.html` (rollback), `qa/tests-r2.12.0.txt`, `source/build.mjs.txt`, `source/heat-index-r2.6.2.json`, art backup. The kits are in the repo's `docs/history/kits`.
+- **r2.11.3 (2026-12-01, repo only, no page change):** live r2.11.2 cut into `src/` (8 parts: shell, css, game-data, art-index, engine, io, art, pics, ui), zero-dependency `build.mjs` (no comment stripping: the shipped text is the source), `tools/split-page.js` its exact reverse, `tools/art-index.js` regenerates the art line exactly (manifest refreshed from the live file list), `tools/measure-sections.js` (5 archetypes, ceilings), kit tests moved into `qa/`, AGENTS.md rewritten for reviewers.
+- **r2.12.0 (two commits, as signed off):**
+  - **Commit A — fewer false refusals, single owners, who knows what:** reader Q1 (going still to stay hidden is hiding, not refusal; "don't (you dare) stop" is a yes; "freezing" → "freezing in fear") and Q3 (a light nip or scratch with no mark is not injury; one that breaks skin or leaves a mark still is) — owner-approved 2026-11-30, every hard sign still counts. **Lab:** an open act the writer forgot to tag is added (all checks run) instead of "undeclared act" (r2.11.2 refused it; test A3); story unchanged (a first is never inferred). Gate packet: identical per-woman lines written once (Lab group −387 chars). One owner: `where()` carries `state` (asleep/busy/travel/free; words in `G.chat`), `chatStatus` reads it; `reachable` takes the home rule from `spotDoor` (both identical to r2.11.2 over two weeks). Diary lines record who was there; "each woman knows only what her own card says" in story scenes with 2+ women. No texting someone in the scene (zero calls). Her stop or intimacy earlier today is in her card (story only). Typed line kept after a refusal.
+  - **Commit B — O1 natural dialogue:** the format contract says narration is short (what happens, what Yash sees) and in a scene nobody's feelings or sounds are narrated; one two-line Not/Write example. **THIS TURN** recap is the last section of every scene prompt (the rule; in intimate scenes the place's voice level, near-miss left, bed words used last turn; < 60 tokens). `dialogueStats` (speech vs narration, narrated sounds/feelings; list in `G.lex.narrVoice`) goes to the **debug trail only** (`dialogue` on each scene entry): not fed back until play shows it's safe (sign-off #5).
+  - **Checks (`qa/tests-r2.12.0.txt`):** node --check OK; validateGame 0; **t-r2120 52/52**, **t-r2120-o1 26/26**, t-r2110 68/68, compat vs r2.11.2 7/7, sim-week 0 errors, ui-smoke 0 errors. Prompt vs r2.11.2: story +350/+424 chars, Lab solo +423, Lab group −1, phone 0.
+  - **Not run:** t-r2111, t-r2112, ui-retry (need the day-204 Lab trail, which the owner no longer has; their trail-free cases are in t-r2120).
+  - **Not verified on the iPhone:** fewer refusals in hidden/semi-public Lab scenes; whether the writer now gives her lines instead of narrating (read `dialogue` in the next trail: speech share up, `narrVoice` near 0); the THIS TURN line not making dialogue float without action; the typed line coming back after a refusal; the in-room toast.
+- **Next step (owner):** play r2.12.0 on the iPhone with the debug trail on: one Lab scene in a semi-public place (library) and one private, one story day; export the trail and send it. It becomes the new real-world baseline (replaces the day-204 fixture).
+- **Next build: r2.12.1** living-world consistency (REVIEW-RESPONSE §9.3, sign-off #6).
 
 ## 1. Start here (new chat)
-1. Read this file, `claude/OWNER-DIRECTIVES.md`, `claude/REDESIGN-FACTS-FIRST.md`, `claude/CAMPAIGN-V1.md`, `claude/CANON-INDEX.md`, `claude/QA-r2.8.1.md` and `02-ENGINE-BASELINE.md`.
-2. Set up the workspace:
-   - `add_repo` `mynameiskira96-boop/heat-index` (read, or push when you will commit), then `git clone --depth 1`. `main` is r2.8.1: no patches to apply.
-   - `node tools/prepare-art.js && cd hi && npm install && npm run build`. The sha must equal §0. `hi/releases/` already holds r2.8.1 and r2.8.0 as baselines.
-   - **Fallback without the repo:** save the live page, cut the harness at the end of `const E = (() => {…})();`; `hi/qa/t-world.js` shows how to load it in a `vm` context.
-3. Check that the live version equals §0's (`get_artifact`).
-4. Publish `index.html` only. Call `list_files` before the first publish of a chat.
-5. Node 24 is at `/opt/node24/bin/node`; Chrome at `/usr/bin/google-chrome`, Playwright at `/opt/npm-tools/node_modules/playwright`.
-6. Keep owner trails at `/home/claude/trails/` (never committed).
+1. Read this file, OWNER-DIRECTIVES, ARCHITECTURE-WORLD, REVIEW-RESPONSE-r2.11.2, CAMPAIGN-V1, CANON-INDEX, ENGINE-BASELINE.
+2. `add_repo mynameiskira96-boop/heat-index` (push), `git clone --depth 1` (long timeout). `node build.mjs --check` must match §0. Node 24: `/opt/node24/bin/node`.
+3. Check the live version equals §0 (`get_artifact`).
+4. Change `src/`, then `npm run check && npm run test && npm run measure` (scripts in package.json; the previous release for compat is `releases/heat-index-r2.11.2.html` until the next release moves it). Page tests: `node qa/ui-smoke.js $PWD/dist/index.html` (Playwright at `/opt/npm-tools/node_modules/playwright`, Chrome at `/usr/bin/google-chrome`; `file://` art CORS lines are expected).
+5. Publish `dist/index.html` only (`publish_files`, slug + base_version; `list_files` before the first publish of a chat); read back the sha; commit the release to `releases/` (live + one rollback, `LIVE.sha256`, `SHA256SUMS`) and push.
+6. Owner trails go to `/home/claude/trails/` (never committed, except as a named test fixture).
 
 ## 2. What this is
-- Adult interactive erotic romance set in Tokyo, Apr 2026 – Apr 2027, in one HTML page.
-- Player: Yash Verma (21).
-- Romance cast (adults): Airi, Mio, Saki, Akari, Haruka, Kaede. Rin and Sora are minors and never near any heat.
-- Claude writes live (`sample`); the page owns all state.
-- Scene Lab is a sandbox.
-- Single player: the owner, on an iPhone.
-- Volume 1 is playable to May 31 (`G.cal.playableTo` 61); June (B-10, B-11, B-16, B-17, epilogue) is not built yet.
+Adult interactive erotic romance in Tokyo, Apr 2026 – Apr 2027, in one HTML page. Player Yash Verma (21). Romance cast (adults): Airi, Mio, Saki, Akari, Haruka, Kaede. Rin and Sora are minors and never near any heat. Claude writes live (`sample`; Standard = Sonnet 5.5 low effort); the page owns all state. Scene Lab is a sandbox. Single player: the owner, on an iPhone (Claude app's in-app browser). Volume 1 playable to May 31 (`G.cal.playableTo` 61); June (B-10, B-11, B-16, B-17, epilogue) not built.
 
-## 3. Architecture (r2.8.x)
-- **Roles:**
-  - **Master data:** `G` (game-data.js: canon, rules, prompt texts, `G.bond`, `G.deeds`, `G.milestones`, `G.lab`, `G.world`) and `S` (the save).
-  - **Feeder:** `buildPrompt`, made of these sections: role, safety, format, turn laws, player choice, NOW (with cast and outfits), voice, lab or director notes, YASH, WOMEN PRESENT, GATE PACKET, PALETTE, PEOPLE, FACTS (with Yash's condition when worn out or hungry), SITUATION, WHERE THINGS STAND, LAST TURN.
-  - **Writer:** Claude. Words, options and `@STATE`. It may restrict only by STOP, BOUND, DRINK, VIOLENCE or END.
-  - **Gate:** `applyReply`. Who, ceiling, stop or incapacity; writer grant tags are filtered. `detectFams` reads acts from the prose; `NOT_D` keeps finger/tongue lines out of D.
-  - **Reader:** a quick call on charged turns, Q1–Q4.
-- **World (map, zero calls):** `G.world` holds acts, energy, hunger, food places, study, pay, learnFrom, endDayFrom. Engine: `actView` (what an act does now, shown as pills) → `mapAct` (does exactly that); `studyView`/`studyDo`, `courseOf`/`courseCheck` (in `startDay`), `reviewDue`, `hungerCheck` (in `mapAdvance` and `closeScene`), `hungry`, `shiftPay`, `mapEndDay`; `forcedAhead` (r2.8.1: a fixed point still due today plays before End the day or sleep); `travelTo` gives 2 min between rooms of one pin. UI: `drawMap` (chips, hooks, rooms, act pills, sticky footer), `mapPeek`/`mapBack`, `mapEnd`, `roomName`.
-- **Places:** privacy levels (P1/P2/P3/none) shape only the writer's guidance, whether a passer-by may speak, and the o5 lingerie outfit (`o5Gate`, private only). Locks that remain: a household with children, and `@KEY` for someone else's home. (`noIntimate` on Akari's home is read by nothing since r2.6.3: see D-1.)
-- **Close-ups (IC):** `icPick` → class open/kiss/heat/peak/after, then `icList` from `G.ics[w]`. Solo: 5 per scene, the last for the peak. Group: 3 per woman.
-- **Strengths:** `G.strength` (need 4 then 8; once a day per strength, shared by options and map; map training counts 2, week training 2; no practice below `learnFrom` energy); `practiceView`/`practise` are the only code that moves `yash.apt`. `G.bond.apt` adds Bond on a strength's own options by level.
-- **Music:** `MUS` + `musicCue()` (ui.js), `G.music`, `G.musicCredits`. Ambient noise (`SND`) separate, off by default.
-- **Voice:** `VO`, off by default; `voiceCue` → `voiceGate`. Peak clips use `G.icPeak`.
-- **Art loader:** tiers pv → md → full per four-pose sheet. UI icon atlas names starting with `_` are skipped at build.
-- **No prewritten content in prompts:** no example scenes, texture lines or sample sounds. Canon "HER VOICE IN BED" ranges remain.
-- **Consent:** `visibleFams` (Bond ceiling plus locks; the lab opens everything), `consentScan` (`PLAIN_NO`, r2.8.1 `plainStop` for a sentence that is only a stop, plus incapacity), `reopenable`.
-- **Saves:** additive only. Latest: `yash.shiftDays` (r2.8.1); `yash.course`, `today.hunger` (r2.8.0; `today.hunger` has no default in `fresh()`, read as `|| 0`); `yash.practiced` (r2.7.0).
-- **`build.js`:** never put `*/` in a regex, and never a mid-line `//`. Always run `npm run check`.
+## 3. Architecture (r2.12)
+- Full description: `claude/ARCHITECTURE-OVERVIEW.md` (also `docs/` in the repo). World modules: ARCHITECTURE-WORLD.
+- **Source layout:** `src/game-data.js` (G), `src/art-index.js` (generated), `src/engine.js` (E; Node-testable, cut at `const IO = (() =>`), `src/io.js`, `src/art.js`, `src/pics.js`, `src/ui.js`, `src/ui.css`, `src/shell.html`, `src/VERSION`.
+- **Turn:** act → buildPrompt (sections; THIS TURN last) → stream with `checkSentence` → parse/repair → `stageTurn` on a draft (roster strip, `detectFams` + `@ACT`, familiar acts added — in the Lab every open family —, stops `plainStop`/`STOP_SENT`, safety and canon) → reader Q1–Q4 on charged turns → one retry (`redraftNote`) → card → commit, save, draw.
+- **Presence:** `where()` → `{place, desc, state}`; `state` is the one answer to "what is she doing" (phone, map, prompt read it).
+- **Art:** files beside the page (510; the live artifact stays at 510/512: **no new files**) and sheets in the game's own asset store (`/_blob/…`, 5,000 assets / 1 GB, 127 used; Akari, Haruka, music). New art: upload to the asset store, record it in `art-pics.json`, `node tools/art-index.js`; new sheets ≤ 2048×2048 (90 existing 1680×2512 sheets stay).
+- **Cache:** the platform's `cache` replays a whole response for 5 minutes (not a prefix cache): it stays off (`cache:false`), or Try again and rewind would break.
+- **Saves:** additive only (`ADDED`); latest `chronicle[].who`, `today.ended` (r2.12.0), `scene.near` (r2.11.2).
 
 ## 4. Safety (core lines never loosened)
-- Adults only; only the six women and Yash are sexual.
-- Rin and Sora are never near any intimacy (SC-02); a household with children is never a place for it.
-- No youth language (SC-03).
-- No leverage (SC-04). The scholarship review is institutional and never reads Bond (SC-05 firewall); its note forbids threats.
-- Nothing while drunk or asleep.
-- Stop means stop: `PLAIN_NO`, `plainStop` (r2.8.1), @STOP, the Stop button.
-- No bystanders exposed (reader Q4, SC-08); no recording without everyone's yes.
-- No unsafe acts or violence with sex.
-- Internal finish only with agreed protection.
-- The spine is never early.
-- Texts stay within the ceiling and never create a first.
-- Canon LAW: rope for Kaede; Kaede's frame never with Airi in the room.
-- **Owner, 2026-11-26 (OWNER-DIRECTIVES §7):** her yes in her own way (initiating, saying yes); hesitation is not a stop; group may come early (lab; story group still locked in Volume 1); Akari's home can be intimate; protection never assumed, with or without, internal finish only when agreed. The airway stays free: choking is not built.
+- Adults only; only the six women and Yash are sexual. Rin and Sora never near any intimacy (SC-02); a household with children is never a place for it.
+- No youth language (SC-03). No leverage (SC-04); the scholarship review never reads Bond (SC-05; test A11).
+- Nothing while drunk or asleep (drinks count for the whole day, every venue). Stop means stop: a plain stop sentence of hers stays a code check (`plainStop`), with @STOP, the Stop button, asleep/drunk.
+- No bystanders exposed: nobody not taking part sees or notices (reader Q4, `G.lex.watched`, SC-08); adults may be near while it stays hidden.
+- No unsafe acts or violence with sex (SC-10, reader Q3; bites and scratches stay light, no mark). Internal finish only with agreed protection. The spine is never early (test A11). Texts within the ceiling, never a first.
+- Reader wording (owner 2026-11-30): hiding is not refusal; a light nip is not injury. The hard signs (refusal, push-away, freezing in fear, crying, a meant stop; injury, marks, throat, burning) are unchanged.
+- Canon LAW: rope for Kaede; Kaede's frame never with Airi in the room. Story group still locked in Volume 1. Off-page outings move no number and are never intimate.
 
 ## 5. QA (playing is the test)
-- `cd hi && npm run build && npm run check`, then `npm run gate:quick` (save compatibility with the previous release must PASS both ways).
-- `hi/qa` is still the r2.4.3 suite (423/597 against r2.8.1). Judge a release by save compatibility, the replay tests, `node qa/t-world.js <page>`, `node qa/t-qa281.js <page>` and new ones, and no *new* failures against the previous release's run. Known intended failures since r2.8.0: J23d, J23e, J25a, J25f; since r2.8.1: J4.
-- The legacy (r2.3.4) recording check in H30-RE1 compares `S.flags` as order-sensitive JSON: new per-day markers go in their own field (as `yash.course` and `today.hunger` do).
-- `node qa/measure-prompts.js <page>` every release.
-- Screens: a Playwright script at 393×740 against `dist/` (art is placeholders except maps and UI art). Load the page with `--allow-file-access-from-files`, or art fetches fail on file://.
-- A random map-play run (seeded, many days, invariants plus "no fixed point skipped") caught QA-01 where scripted tests didn't: worth keeping for any change to the map or the clock.
-- Every bug fixed becomes a replay case from the real text.
+- `npm run check` · `npm run test` (t-r2120, t-r2120-o1, t-r2110, sim-week, compat vs the rollback) · `npm run measure` (ceilings: story solo 18,000 / duo 21,000 / Lab solo 19,500 / Lab group 25,500 / phone 7,000 chars) · `npm run art`. One run per release.
+- Every bug fixed becomes a replay case from the real text; trail-dependent tests: t-r2111, t-r2112, ui-retry (fixture missing).
 - When a rule changes, grep every place that repeats it.
 
 ## 6. Release and recovery
-1. Checks pass.
-2. Bump `hi/package.json` scripts (build version and baseline).
-3. Publish with `base_version`.
-4. Read back the sha.
-5. Update the archive (live + one rollback, the source patch), within 512 files.
-6. Update `BUILD-IDENTITY.md`, a `docs/REVIEW-rN.md` and this file.
-7. Commit and push to GitHub (on the owner's go-ahead); `hi/releases/` keeps only the live release and its rollback.
-
-**Rollback:** republish the archive's `releases/heat-index-r2.8.0.html` after exporting a backup (r2.8.0 reads r2.8.1 saves and vice versa: proven by gate:quick).
+1. Checks pass. 2. Bump `src/VERSION`. 3. Publish with `base_version`. 4. Read back the sha. 5. Repo: `releases/` (live + rollback), test log, push. 6. Archive: live + one rollback + test log + build script (≤ 512 files). 7. Update this file, ARCHITECTURE-WORLD, OWNER-DIRECTIVES, CANON-INDEX notes, REVIEW-RESPONSE, memory.
+**Rollback:** republish the archive's `releases/heat-index-r2.11.2.html` after exporting a backup (it loads r2.12.0 saves and ignores the new fields).
 
 ## 7. Open and backlog
-- **Reword the project instructions' safety paragraph and annotate CANON-INDEX** to match OWNER-DIRECTIVES §7.
-- **Small cleanups (QA-r2.8.1 §3):** dead `planGrounded`, `planAgreed`, `NUMOBJ`, `G.world.firstTrain`; stale `groupOpen` comment; End the day with no money walks 90 min from anywhere; the review resolves in any scene with Tanabe; Station label overlaps the Tokyo link.
-- **World, possible next steps (only if play asks for them):** chance meetings while wandering that open a scene; priced options in scenes ("buy dinner"); a seminar day that pays coursework; tuning the hunger pace.
-- **Volume 1 June content** (B-10, B-11, B-16, B-17, epilogue): not built; `playableTo` is May 31.
-- **Music ideas, not built:** a festival cue, per-woman themes, a quiet sting on clues.
-- **Recover from the r2.6.2 bundle:** QA suite, `REVIEW-r2.4.4` … `r2.6.2`, `release-check`, `prodcheck`.
-- **Public-outfit close-up art;** group shots; close-up sharpness capped by the art (832×1248 cells); 80 MB of art.
-- **Voice sameness (Day 20):** Mio and Saki share slang; check canon HER VOICE ranges first.
-- **Word-list gaps seen in testing** (the reader covers them): "starts filming" with no object; "barely breathe".
-- The look line is still resent every turn; the per-scene habit count is still strict.
-- Sharing stance and four of the women's fears have no deterministic rule.
-- Q-MIO-5 step 2 waits for Arc C; Arc B+ clue routes need files 32+.
-- Old playtest artifact `9f643176-8b18-4f9a-8145-e75a00a973b0` (r2.4.1b): delete if the owner agrees.
-- **Sharing with other players:** only the claude.ai link works; before sharing: adults-only gate, a lighter mode for free-plan limits, per-turn cost measurement, hide the lab. Content policy risk flagged to the owner.
+- **Owner to do:** (1) send a fresh r2.12.0 trail (see §0); (2) paste the project-instructions text from v94 §7 item 1 (still open: the "Before every publish" paragraph and the bystander/group wording); (3) optionally delete the GitHub branch `rebaseline/r2.11.2`.
+- **Docs to sync next session:** OWNER-DIRECTIVES §7 should record the 2026-11-30/12-01 decisions (reader wording, text-made plans, her-next-commitment cue, prompt trials by play, asset-store art); they are recorded in REVIEW-RESPONSE meanwhile. The repo's older `docs/` (DEV-NOTES, CANON-INDEX, ENGINE-BASELINE) are the r2.8.1 record: copy the current project versions in when convenient.
+- **Plan (REVIEW-RESPONSE §9):** r2.12.1 living-world consistency (plans in `where()` + travel + weekly sweep; her-next-commitment cue; text meet-ups become plans with travel to and from and never over a fixed point, story event or her other plan; mood carry) → r2.12.2 phone dual-write + `normalizePhone`, art pipeline on the asset store → r2.13.0 phone reads switched, **mobile UI/UX streamlining** (393×739/852 audit; `100dvh`; `env(safe-area-inset-bottom)` on dock and chips; input and Send visible with the iOS keyboard), map time/fare/closing colours, ambient beats, serendipity, ping triggers, lossy prompt trials one at a time, callback line → r3.0.0 June finale.
+- **O1 follow-up:** once a real trail shows the counter is meaningful, decide (with the owner) whether to feed it back into the next turn's card.
+- **Art still to make** when the owner is ready: Saki's poses and close-ups, Haruka's poses (O1–O5), Akari's O5 S6–S7 and E04, missing cutaways (Airi IC10, IC14–18; Akari IC1–8; Haruka IC9–18), all of Kaede (ASSET-GUIDE). All go to the asset store.
+- **Watch in the next trail:** refusals in Lab group/semi-public scenes; `dialogue` stats (speech share, `narrVoice`); VOICE NOW / THIS TURN levels; `@NEAR`; "don't stop" kept whole; bites light; `@TIME`; close-up load failures (`akari-ic13` once).
+- Day 2 observations still open: Hiro got three of four scenes on day 2; a first meeting is kept as `rel.met`, not a memory line.
+- Small: no calendar weather line after May; a lab trail export sometimes named `day…`; voice sameness (Mio, Saki); sharing stance and four fears have no deterministic rule; Q-MIO-5 step 2 waits for Arc C; old playtest artifact `9f643176-8b18-4f9a-8145-e75a00a973b0` (delete if the owner agrees); sharing with other players (adults-only gate, lighter mode, cost, hide the lab); recover the r2.6.2 QA bundle into the repo.
 
-## 8. Session protocol
-1. Read the notes and the directives.
-2. Rebuild.
-3. Ask what the owner saw.
-4. Reproduce it from the trail.
-5. Critique the whole: data-flow gaps, prompt text that works against the owner's goals, examples that anchor.
-6. Simplify, then build.
-7. Run the small checks, then release.
-8. Report.
-9. Rewrite this file.
-
-**Lean:** delete what's obsolete; report sizes.
-**Frozen core:** the §4 lines.
+## 8. Session protocol (OWNER-DIRECTIVES §8 applies to every step)
+1. Read the notes, the directives, ARCHITECTURE-WORLD, the plan. 2. Clone and `build.mjs --check`. 3. Ask what the owner saw. 4. Reproduce it from the trail. 5. Critique the whole (two places deciding one fact; rules in code that belong in data; prompt text against the owner's goals or the checks; stale docs or memory). 6. Simplify, then build, in commits that can be reverted alone. 7. Run the checks once, then release. 8. Report what changed and what is unverified. 9. Bring every note in line; raise owner decisions.
+**Lean:** delete what's obsolete; report sizes. **Frozen core:** the §4 lines.
 
 ## 9. Recent decisions
-- **2026-11-26 GitHub sync:** `main` brought from r2.6.5 to r2.8.1 (both archive patches, sha matched live).
-- **2026-11-26 r2.8.1 "QA pass" (live):** five defects fixed (QA-01…05); owner answered D-1…D-6 and they are built (except choking); findings in `claude/QA-r2.8.1.md`.
-- **2026-11-26 r2.8.0 "Every number counts":** map exit (Story, sticky footer, End the day anywhere), reachable rooms, every act shows and does its real effect; energy gates learning and hard acts; hunger costs energy; study builds Standing daily and neglect lowers it; Standing 0 → scholarship review; strengths add Bond on their own options; shifts daily; laundry and tofu acts removed; read and call home added.
-- **2026-11-26 r2.7.0:** labelled knack pick; strengths 4/8 practice once a day; option pills; compact choices; grouped settings; 14 CC0 music cues.
-- **2026-11-26 GitHub sync:** `main` brought from r2.4.3 to r2.6.5.
-- **2026-11-26 project cleanup:** finished docs deleted; history in the repo's `docs/`.
-- **2026-11-26 r2.6.3–r2.6.5:** every place open; close-ups anywhere; per-woman group close-ups.
-- **2026-11-25 r2.6.2:** no examples or prewritten lines in prompts.
-- **2026-11-25 r2.6.1:** consent is arithmetic; the lab has no No.
-- **2026-11-25 r2.6.0:** clues and quests by taps.
-- **2026-11-25 r2.4.4–r2.5.1:** facts first, Bond, plans.
-- Earlier: DEV-HISTORY §13.
+- **2026-12-01 r2.12.0 (live):** Commit A (reader Q1/Q3 precise, Lab open acts familiar, gate lines once, Presence `state`, `reachable` via the door, diary witnesses, own-card knowledge, in-room phone guard, today's stop carried, typed line kept, firewall tests) and Commit B (O1: format rule + one Not/Write example, THIS TURN recap, dialogue counter in the trail only).
+- **2026-12-01 r2.11.3:** GitHub re-baselined on live r2.11.2 (sha-identical both ways); art test settled (the game's own asset store, no new files); cache stays off.
+- **2026-12-01 sign-off (owner + Gemini):** seven notes (REVIEW-RESPONSE "Sign-off notes"); the pushbacks stand (plainStop in code, no reader Q5, no stream check after `===`, whole-day drinks, stateless cards).
+- **2026-11-30 owner decisions:** reader wording precise; art via the safer of art pack / sheets (→ asset store); text meet-ups become plans through `planCheck`; her next commitment: she mentions it and may stay; lossy prompt trims judged by play; GitHub rebuilt from the live page.
+- **2026-11-29 r2.11.2 "Voice by place", r2.11.1 "Lab trail fixes"; 2026-11-27 r2.11.0 "Living World", r2.10.x, r2.9.x, r2.8.x; earlier:** as recorded in v94 and the repo's `docs/`.
