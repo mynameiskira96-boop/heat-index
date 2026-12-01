@@ -1,0 +1,71 @@
+r2.13.0 release gate 2026-12-01
+page sha256 aaac9f1fa09779fcb5f2dc42a79958f423e0e3c53b57e15626d7a8ee9d52a805
+> node qa/extract.mjs releases/heat-index-r2.12.1.html dist/prev && node qa/t-r2130.js dist/engine.cjs dist/prev/engine.cjs dist/page-script.js && node qa/t-r2121.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r2120.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r2120-o1.js dist/engine.cjs && node qa/t-r2110.js dist/engine.cjs && node qa/sim-week.js dist/engine.cjs && node qa/compat.js dist/engine.cjs dist/prev/engine.cjs
+t-r2130: 41/41
+t-r2121: 37/37
+t-r2120: 52/52
+t-r2120-o1: 26/26
+t-r2110: 68/68
+{"days":9,"moves":90,"metHer":88,"goneByArrival":2,"futureMessages":0,"weeksPlanned":[1,2],"errors":[]}
+compat 7/7
+
+== measure (vs r2.12.1)
+story_solo: 17427 chars ≈ 4357 tokens (+0 vs base) · ceiling 18000
+story_duo: 20427 chars ≈ 5107 tokens (+0 vs base) · ceiling 21000
+lab_solo: 19138 chars ≈ 4785 tokens (+120 vs base) · ceiling 19500
+lab_group: 24447 chars ≈ 6112 tokens (+148 vs base) · ceiling 25500
+phone_reply: 6531 chars ≈ 1633 tokens (+0 vs base) · ceiling 7000
+
+== art
+work/art ready: 504 files (0 real maps and UI art, rest placeholders) + pics.json
+art index matches
+
+== 60-day audit (vs r2.11.2 for f)
+60-day run: {"samples":2340,"textPlans":16,"scenes":60,"mems":120,"chats":60,"posts":60,"moves":151}
+a) nobody in two places: PASS
+b) no impossible travel chain: PASS
+c) no witness / knowledge leak: PASS
+d) no minor on the map; no intimacy in a household with children: PASS
+e) every art reference resolves: PASS
+f) prompt size vs r2.11.3 (r2.11.2 page):
+   story_solo: 17427 chars ≈ 4357 tokens (+350 vs base) · ceiling 18000
+   story_duo: 20427 chars ≈ 5107 tokens (+672 vs base) · ceiling 21000
+   lab_solo: 19132 chars ≈ 4783 tokens (+497 vs base) · ceiling 19500
+   lab_group: 24416 chars ≈ 6104 tokens (+122 vs base) · ceiling 25500
+   phone_reply: 6531 chars ≈ 1633 tokens (+210 vs base) · ceiling 7000
+g) 60-day device save: 231 K chars raw, 65 KB packed = 1.3% of a 5 MB budget (240 log pages in the whole save; the device keeps the last 150)
+   known art gap (not a broken reference): kaede (no art yet: the drawn fallback shows)
+AUDIT: all green
+
+== UI audit 393x739 and 393x852 (after)
+739 01-title {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 02-lab-setup {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 03-map-here {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 04-map-world {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 04b-place-sheet {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 05-whos-where {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 06-scene {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 6, "overflowX": false, "primaryAboveThumb": 2}
+739 07-typed {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 6, "overflowX": false, "primaryAboveThumb": 0}
+739 keyboard {"inputBottom": 375, "sendBottom": 128, "visibleTop": 439, "inputVisible": true, "sendVisible": true}
+739 09-refusal-card {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 1}
+739 10-phone {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 11-thread {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 12-journal {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+739 13-more {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 01-title {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 02-lab-setup {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 03-map-here {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 04-map-world {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 04b-place-sheet {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 05-whos-where {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 06-scene {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 6, "overflowX": false, "primaryAboveThumb": 3}
+852 07-typed {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 6, "overflowX": false, "primaryAboveThumb": 0}
+852 keyboard {"inputBottom": 488, "sendBottom": 128, "visibleTop": 552, "inputVisible": true, "sendVisible": true}
+852 09-refusal-card {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 1}
+852 10-phone {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 11-thread {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 12-journal {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+852 13-more {"small": [], "smallN": 0, "low": [], "lowN": 0, "overPhotoN": 0, "overflowX": false, "primaryAboveThumb": 0}
+
+== ui-smoke
+ERRORS 0 []

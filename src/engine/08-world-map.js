@@ -37,6 +37,18 @@ function knownNow(S) { /* r2.10 Presence view: everyone Yash knows and where the
   for (const id of keys(G.routine || {})) { const c = G.chars[id]; if (!c || G.props[id] || c.role === 'minor' || c.role === 'antagonist' || G.romance.includes(id) || !knownSide(S, id)) continue; const w = where(id, S.clock.day, S.clock.min, S); const pin = w.place && pinOf(w.place); out.push({ id, place: pin && pinShown(S, pin.key) ? w.place : null, desc: w.desc || '' }); }
   return out; }
 function spotName(code) { const p = G.places[code] || {}; const n = p.short || (p.name || code).replace(/\s*\(.*\)$/, '').replace(/^A |^The /, ''); return n[0].toUpperCase() + n.slice(1); }
+function worldBeats(S, code) { /* r2.13.0 (zero calls): one or two facts about this place in the next hour or so, from Presence, the place's hours and the sky; never prewritten lines */
+  const out = [], d = S.clock.day, m = S.clock.min, later = m + 60;
+  for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met)) { const now = where(id, d, m, S); if (now.place === code) continue; for (const t of [m + 20, m + 45]) { const soon = where(id, d, Math.min(t, 1439), S); if (soon.place === code || soon.to === code) { out.push(`${firstName(id)} is due here soon`); break; } } if (out.length) break; }
+  if (later < 1440 && placeOpen(code, d, m) && !placeOpen(code, d, later)) out.push('it closes within the hour');
+  { const a = skyNow(S, d, m), b = skyNow(S, d, Math.min(m + 120, 1439)); if (a && b && a !== b && /rain|snow|storm|shower/i.test(b)) out.push(`${b} later`); }
+  if (m >= 1350 && !trainsRun(S)) out.push('the trains have stopped: a taxi is ¥' + WD().taxi.toLocaleString('en')); else if (m >= 1350) out.push(`last train around ${hhmm(WD().lastTrain % 1440)}`);
+  return out.slice(0, 2); }
+function spottedOnWay(S, from, to) { /* r2.13.0 serendipity (zero calls): on his way across town he may see a woman he knows on her own way somewhere; once a day each, seeded */
+  S.today.spotted = S.today.spotted || {}; const fa = placeArea(from), ta = placeArea(to);
+  for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met && !S.today.spotted[x])) { const w = where(id, S.clock.day, S.clock.min, S); if (!w.travel || !w.to || w.to === to) continue; const areas = [placeArea(w.to), w.from ? placeArea(w.from) : null]; if (!areas.includes(fa) && !areas.includes(ta)) continue;
+    if (rr(S, 'spot|' + S.clock.day + '|' + id) >= (WD().spotChance || 0.4)) continue; S.today.spotted[id] = true; return { id, to: w.to, desc: w.desc }; }
+  return null; }
 function trainsRun(S) { const m = S.clock.min; return m < WD().lastTrain; }
 function route(S, from, code) { /* r2.9 Movement (ARCHITECTURE-WORLD §2.3): the one travel model ({mins, yen, how} or {no}); the map, scene moves, plans and turn timing all use it */
   from = from || S.scene.place; if (code === from) return { mins: 0, yen: 0, how: 'here' }; { const pa = pinOf(code), pb = pinOf(from); if (pa && pb && pa.key === pb.key) return { mins: pa.inner || 2, yen: 0, how: 'walk', inner: true }; } /* r2.8.0: another room in the same building; r2.10: a place's own inner minutes (the campus is bigger) */ const a = from === S.scene.place ? curArea(S) : placeArea(from), b = placeArea(code); const lg = areaLeg(a, b); /* r2.11: the one area rule, shared with everyone's travel (travelMins) */

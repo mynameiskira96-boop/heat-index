@@ -25,7 +25,7 @@ function retainBoundaries(boundaries, before = E.snapshot(S)) {
 async function runTurn(kind, action, retry) {
   if (busy || chatBusy) return; busy = true; const T = ticket(); if (!retry) reactNow = action.react || null; setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; }
   S.pending = { kind, action }; IO.deviceSave(S);
-  const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(S.chats || {}).map(([k, v]) => [k, v.m.length]));
+  const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(E.threadsOf(S)).map(([k, v]) => [k, v.m.length]));
   const bp = E.buildPrompt(S, kind, action);
   if (bp.over) { busy = false; S.pending = null; persist(); return card('This turn can\'t be written', 'Everything she has asked you to respect no longer fits in one request, and none of it is ever cut. Undo, or start a new scene.', [['OK', () => { closeCard(); showFlow(); }]], 'warn'); } /* r2.2.1 (Codex N-10) */
   let revealed = 0, aborted = null; ctl = new AbortController();
@@ -100,8 +100,8 @@ async function runTurn(kind, action, retry) {
 const tnorm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function phoneCard(lenBefore, prose) {
   const items = []; const shownIn = (t) => !!prose && !!tnorm(t) && tnorm(prose).includes(tnorm(t));
-  for (const [id, th] of Object.entries(S.chats || {})) { const add = th.m.slice((lenBefore || {})[id] || 0).filter((x) => x.f !== 'yash' && x.f !== 'sys' && !(shownIn(x.t) && delete x.unread)); if (add.length) items.push({ id, n: add.length, who: add[add.length - 1].who || null, t: add[add.length - 1].t }); }
-  for (const m of S.msgs.filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.text)) continue; const it = items.find((x) => x.id === m.from); if (it) { it.n++; it.t = m.text; } else items.push({ id: m.from, n: 1, who: null, t: m.text }); }
+  for (const [id, th] of Object.entries(E.threadsOf(S))) { const add = th.m.slice((lenBefore || {})[id] || 0).filter((x) => !x.inbox && x.f !== 'yash' && x.f !== 'sys' && !(shownIn(x.t) && delete x.unread)); /* r2.13.0: inbox entries are announced by the loop below */ if (add.length) items.push({ id, n: add.length, who: add[add.length - 1].who || null, t: add[add.length - 1].t }); }
+  for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.text)) continue; const it = items.find((x) => x.id === m.from); if (it) { it.n++; it.t = m.text; } else items.push({ id: m.from, n: 1, who: null, t: m.text }); }
   if (!items.length) return; addEntry({ kind: 'phone', d: S.clock.day, min: S.clock.min, items }); const last = items[items.length - 1]; banner(last.id, last.who, last.t); drawTabs(); }
 function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
 function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
@@ -139,7 +139,7 @@ function platformFail(e, kind, action) {
 function endScene(kind) {
   const ev = S.scene.event ? E.evById(S.scene.event) : null; const out = E.closeScene(S); out.notes.forEach((n) => S.scene.moves.push(n));
   addEntry({ kind: 'status', text: E.statusLine(S) });
-  for (const m of S.msgs.filter((x) => !x.shown)) { m.shown = true; addEntry({ kind: 'msg', from: m.from, text: m.text }); }
+  for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; addEntry({ kind: 'msg', from: m.from, text: m.text }); }
   if (S.lab) { S.flow = 'labEnd'; showFlow(); return persist(); } /* r2.3.8: a lab scene ends here: no day, texts or arcs */
   if (ev && ev.closesArc) { E.recordA24(S); S.arcSummary.A = S.chronicle.filter((c) => c.d <= 30).map((c) => c.line).join(' ').slice(0, 900); S.flow = 'arcEnd'; addEntry({ kind: 'note', text: 'End of Arc A: Fine Print.' }); }
   else S.flow = kind === 'day' ? 'dayEnd' : 'closed';

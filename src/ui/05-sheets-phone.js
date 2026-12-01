@@ -57,7 +57,7 @@ function saveSummary() {
   const row = (icon, k, v) => [ic(icon), h('span', {}, k), h('span', { class: 'v' }, v)];
   return h('div', { class: 'card' }, h('div', { class: 'save-list' },
     ...row('cal', 'Time and place', `Day ${S.clock.day}, ${E.hhmm(S.clock.min)}`), ...row('heart', 'People met', `${met} of ${GAME.romance.length}`), ...row('people', 'Allies and rapport', String(GAME.allies.filter((a) => S.rap[a] > 0).length)),
-    ...row('yen', 'Money and standing', yen(S.yash.purse)), ...row('quest', 'Threads, clues, plans', `${Object.keys(S.quests).length} / ${S.clues.length} / ${S.plans.length}`), ...row('chat', 'Messages', String(S.msgs.length)),
+    ...row('yen', 'Money and standing', yen(S.yash.purse)), ...row('quest', 'Threads, clues, plans', `${Object.keys(S.quests).length} / ${S.clues.length} / ${S.plans.length}`), ...row('chat', 'Messages', String(E.inbox(S).length)),
     ...row('star', 'Memories', String(S.mem.length)), ...row('book', 'Story pages', String(pages)), ...row('rewind', 'Rewind points', String(snaps)), ...row('spark', 'Settings', `Burn: ${S.set.burn} · Voice: ${S.set.voice === '3p' ? 'He' : 'You'}`),
     ...row(IO.cloudOK() ? 'cloud' : 'save', IO.cloudOK() ? 'Saved to your account and this device' : 'Saved on this device only', `#${S.meta.saveNo}`)),
     h('p', { class: 'legend', style: 'margin:.6rem 0 0' }, 'The game saves after every choice, with every story page in full. People only remember what they saw or were told.'));
@@ -162,20 +162,20 @@ function diaryCard(day) {
     h('div', { class: 'dfoot' }, seen.length ? h('span', { class: 'row' }, seen.map((id) => face(id, 'smile', 'xs')), h('span', { class: 'muted small' }, 'today')) : h('span'), h('span', { class: 'muted small' }, 'Purse ' + yen(S.yash.purse))));
 }
 /* ---------- phone: messenger + Pulse ---------- */
-function msgsFor(id) { const th = (S.chats || {})[id] || { m: [] }; const legacy = S.msgs.filter((x) => x.from === id).map((x) => ({ d: x.d, min: x.min || 0, f: id, t: x.text, legacy: 1 })); return [...legacy, ...th.m].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)); }
-function chatUnread() { let n = 0; for (const [id, th] of Object.entries(S.chats || {})) { if (th.ping) n++; n += th.m.filter((x) => x.unread).length; } return n; }
-function threadIds() { const cs = E.chatContacts(S); const extra = [...new Set(S.msgs.map((m) => m.from))].filter((f) => f !== 'yash' && GAME.chars[f] && !cs.some((c) => c.id === f)).map((id) => ({ id, ok: false, ro: true })); return [...cs, ...extra]; }
+function msgsFor(id) { const th = E.threadsOf(S)[id] || { m: [] }; const legacy = E.inbox(S).filter((x) => x.from === id).map((x) => ({ d: x.d, min: x.min || 0, f: id, t: x.text, legacy: 1 })); return [...legacy, ...th.m.filter((x) => !x.inbox)].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)); }
+function chatUnread() { let n = 0; for (const [id, th] of Object.entries(E.threadsOf(S))) { if (th.ping) n++; n += th.m.filter((x) => x.unread).length; } return n; }
+function threadIds() { const cs = E.chatContacts(S); const extra = [...new Set(E.inbox(S).map((m) => m.from))].filter((f) => f !== 'yash' && GAME.chars[f] && !cs.some((c) => c.id === f)).map((id) => ({ id, ok: false, ro: true })); return [...cs, ...extra]; }
 function lastLine(id) { const m = msgsFor(id); const x = m[m.length - 1]; return x ? (x.f === 'yash' ? 'You: ' : x.who ? x.who + ': ' : '') + x.t : ''; }
 function phoneSheet() { markRead(); drawTabs(); if (openId) return threadView(openId); phoneHome(); }
 function phoneHome() {
   openId = null; const seg = h('div', { class: 'seg tabseg' }, [['chats', 'Chats'], ['pulse', 'Pulse']].map(([k, t]) => h('button', { 'aria-pressed': phoneTab === k ? 'true' : 'false', onclick: () => { phoneTab = k; phoneHome(); } }, t)));
   if (phoneTab === 'pulse') return sheet('Phone', 'phone', seg, pulseFeed());
-  const rows = threadIds().map(({ id, ok, ro }) => { const th = (S.chats || {})[id] || { m: [] }; const un = (th.ping ? 1 : 0) + th.m.filter((x) => x.unread).length; const st = GAME.romance.includes(id) ? E.chatStatus(S, id) : null; const ll = lastLine(id);
+  const rows = threadIds().map(({ id, ok, ro }) => { const th = E.threadsOf(S)[id] || { m: [] }; const un = (th.ping ? 1 : 0) + th.m.filter((x) => x.unread).length; const st = GAME.romance.includes(id) ? E.chatStatus(S, id) : null; const ll = lastLine(id);
     const sub = chatBusy === id ? h('span', { class: 'typing' }, 'typing…') : th.ping ? h('span', { class: 'new' }, 'New message') : !ok && !ro ? h('span', { class: 'muted' }, 'No number yet') : th.wait ? h('span', { class: 'muted' }, st && st.state !== 'free' ? `Seen. ${st.state === 'asleep' ? 'Asleep' : 'Busy'}: ${st.desc}` : 'Seen') : h('span', { class: 'muted' }, ll || (st ? st.desc : 'Say hello'));
     return h('button', { class: 'thread-row', onclick: () => { threadView(id); } }, face(id, moodOf(id), 'md'), h('span', { class: 'tr-body' }, h('b', {}, (U.chatName && U.chatName[id]) || nameOf(id)), sub), un ? h('span', { class: 'badge in' }, String(un)) : null); });
   const plans = S.plans.length ? h('div', { class: 'card' }, h('div', { class: 'sec', style: 'margin:0 0 .4rem' }, ic('cal'), 'Plans'), ...S.plans.map((p) => h('div', { class: 'plan' }, calChip(p.day), h('span', { class: 'body' }, h('b', {}, p.what), h('div', { class: 'muted small' }, SLOTW[p.slot] || p.slot)), p.notice ? h('span', { class: 'muted small' }, 'cancelled') : h('button', { class: 'x', onclick: () => { E.act(S, { type: 'cancel', id: p.id }); { const m = E.post(S, 'yash', `Sorry, I can't make it: ${p.what}. Can we move it?`); if (m) m.shown = true; } persist(); phoneHome(); } /* r2.9: one cancel path (logged) */ }, 'Send notice')))) : null;
   sheet('Phone', 'phone', seg, h('div', { class: 'threads' }, rows), plans);
-  for (const { id, ok } of threadIds()) { const th = (S.chats || {})[id]; if (!ok || !th) continue; if (th.ping || (th.wait && E.chatStatus(S, id).state === 'free' && !th.retry)) { /* answers arrive when you open the chat */ } }
+  for (const { id, ok } of threadIds()) { const th = E.threadsOf(S)[id]; if (!ok || !th) continue; if (th.ping || (th.wait && E.chatStatus(S, id).state === 'free' && !th.retry)) { /* answers arrive when you open the chat */ } }
 }
 const FAMC = { Mummy: '#e8a0bf', Papa: '#8fb8de', Dadi: '#e7c873', Diya: '#9fd4a3' };
 function famColor(who) { return who ? FAMC[who] || null : null; }

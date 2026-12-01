@@ -62,7 +62,7 @@ const LAB = 'lab'; /* r2.3.8 "Scene Lab": a lab game is written only to its own 
 const labMismatch = (S) => !!(S && S.lab) !== (S && S.slot === LAB);
 function deviceSave(S) {
   if (labMismatch(S)) return { ok: false, bytes: lsUsage(), trimmed: false, packed: false, refused: 'lab' };
-  if (!S.lab) E.normalizePhone(S); /* r2.12.1 phone step 1: the unified copy is written with every save */
+  if (!S.lab) E.mirrorPhone(S); /* r2.13.0 phone step 2: the phone is the store; the old stores are rebuilt from it for rollback */
   const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
   const gap = S.meta.logGap || 0; const st = Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }); delete st.meta.logGap; /* r2.3.2 (Codex R231-SV1): logBase is where the copy's first page sits in the whole history, so pages already missing stay missing through any number of device saves and reloads (r2.3.1 wrote 0 for a copy that was itself a tail) */
   const obj = { st, logBase: gap + base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
@@ -86,7 +86,7 @@ let queue = Promise.resolve(); const dirty = {}, marks = {};
 function markDirty(slot, from) { dirty[slot] = Math.min(dirty[slot] == null ? Infinity : dirty[slot], from); marks[slot] = (marks[slot] || 0) + 1; }
 function cloudOK() { return !!(db && uid); }
 async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? dat(snap) : null; }
-function cloudSave(S, force) { if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' }); /* r2.3.8: the lab never reaches the cloud */ E.normalizePhone(S); /* r2.12.1 phone step 1 */ /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
+function cloudSave(S, force) { if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' }); /* r2.3.8: the lab never reaches the cloud */ E.mirrorPhone(S); /* r2.13.0 phone step 2 */ /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
   const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
   const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
   const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; } /* r2.3.1 (Codex R23-SV2): the history the player chose is whole as written */ delete F.st.meta.ack; F.stJson = JSON.stringify(F.st); F.ack = ackPage + '.' + (++ackN); ackUp[F.ack] = S.meta.ack || null; S.meta.ack = F.ack; /* r2.3.7: the open game (and every phone copy written from it from now on) carries this job's token; the cloud copy never does */

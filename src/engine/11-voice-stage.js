@@ -3,7 +3,7 @@ function restMotifs(S) { /* r2.2.4: two of the last four turns, or today's texts
   const turns = S.log.filter((x) => x.prose && x.kind !== 'interlude').slice(-4); const texts = textsToday(S);
   return G.motifs.filter(([, re]) => turns.filter((t) => re.test(t.prose)).length + new Set(texts.filter((x) => re.test(x.t)).map((x) => x.who)).size >= 2).map(([name]) => name); }
 function restedIn(S, e) { const rm = new Set(restMotifs(S)); if (!rm.size) return false; const t = (e.t || []).join(' '); return G.motifs.some(([name, re]) => rm.has(name) && re.test(t)); } /* r2.2.4: a ready-made opener does not repeat a rested motif */
-function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(S.chats || {})) for (const m of th.m || []) if (m.d === S.clock.day && m.f !== 'yash' && m.f !== 'sys') out.push({ who: m.who || m.f || tid, t: String(m.t || '') }); for (const m of S.msgs || []) if (m.d === S.clock.day) out.push({ who: m.from, t: String(m.text || '') }); return out; }
+function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(threadsOf(S))) for (const m of th.m || []) if (m.d === S.clock.day && m.f !== 'yash' && m.f !== 'sys') out.push({ who: m.who || m.f || tid, t: String(m.t || '') }); /* r2.13.0: inbox entries are in the threads */ return out; }
 /* ---------- r2.4.2 "Her own day" (owner: no constant tics; every conversation fresh, natural, true to her). Zero calls, no save field. ---------- */
 function todayOf(S, id) { /* her state for this day (story) or this lab scene: a different one each time (17 states, step 7: no repeat for 17 days or lab runs) */
   const L = (G.days || []).length; if (!L || !G.romance.includes(id) || S.lab) return ''; /* r2.6.1: in the lab the opening sets the mood */

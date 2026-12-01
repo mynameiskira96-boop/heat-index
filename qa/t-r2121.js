@@ -53,7 +53,7 @@ const free = (S, id, day, src = 'text') => { for (let at = 600; at <= 1260; at +
   ok(E.applyChat(world(), 'mio', E.parseChat('hi\n===\n@MOVE PL-LIB\n===\nQUICK\n1. a\n2. b\n3. c', false)).notes.some((x) => /dropped: MOVE/.test(x)), 'L4 texts still never move anything else'); }
 
 /* L5 phone step 1: one store rebuilt from the legacy stores, idempotent, beside them; rollback both ways */
-{ const S = world('phone'); const th = E.chatThread(S, 'mio'); th.m.push({ d: 8, min: 600, f: 'yash', t: 'hi' }, { d: 8, min: 610, f: 'mio', t: 'hey' }); th.wait = true; S.msgs.push({ d: 8, min: 605, from: 'raghav', text: 'dinner?' }, { d: 8, min: 620, from: 'mio', text: 'page note' });
+{ const S = world('phone'); S.chats = { mio: { m: [{ d: 8, min: 600, f: 'yash', t: 'hi' }, { d: 8, min: 610, f: 'mio', t: 'hey' }], wait: true, ping: null } }; S.msgs.push({ d: 8, min: 605, from: 'raghav', text: 'dinner?' }, { d: 8, min: 620, from: 'mio', text: 'page note' });
   const a = JSON.stringify(E.normalizePhone(S)), b = JSON.stringify(E.normalizePhone(S)); ok(a === b, 'L5 idempotent');
   ok(S.phone.v === 1 && S.phone.threads.mio.m.length === 3 && S.phone.threads.mio.wait === true && S.phone.threads.raghav.m[0].inbox === 1, 'L5 chats + inbox merged per person, thread state kept', S.phone);
   ok(S.phone.threads.mio.m.map((x) => x.min).join() === '600,610,620', 'L5 in time order');

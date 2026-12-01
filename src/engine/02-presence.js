@@ -34,10 +34,11 @@ function travelMins(from, code) { if (!from || !code || from === code) return 0;
 function shortOf(code) { const p = G.places[code] || {}; return p.short || (p.name || code).replace(/\s*\(.*\)$/, ''); }
 function where(id, day, min, S, o = {}) { /* {place, desc} for anyone; place null when nowhere Yash could walk in (asleep, at work off the map, travelling). r2.11: the week's outings, the day's variety, and travel between places ("on the way to …"). r2.12.1: a plan with Yash comes first (o.noPlans: her own day without plans, for planCheck) */
   const m0 = ((min % 1440) + 1440) % 1440, mm = m0 < 360 ? m0 + 1440 : m0;
+  if (S && !o.noPlans && !o.noScene && S.scene && S.scene.open && S.scene.kind === 'scene' && !S.lab && day === S.clock.day && m0 === S.clock.min && (S.scene.here || []).includes(id)) return { place: S.scene.place, desc: 'with Yash', state: 'busy', scene: true }; /* r2.13.0: the scene's cast is where the scene is, right now (roster rule); her own day resumes after it */
   if (S && !o.noPlans) { const pw = planWhere(S, id, day, mm); if (pw) return pw; }
   if (G.lifeUntil[id] && day >= G.lifeUntil[id] && !G.romance.includes(id)) return { desc: '', place: null };
   const r = lifeAt(S, id, day, mm); if (!r) return { desc: G.romance.includes(id) ? 'busy' : '', place: null, state: G.romance.includes(id) ? 'busy' : 'free' };
-  if (r.place && r.start != null && r.start > 360 && mm < r.start + 60) { const prev = lifeAt(S, id, day, r.start - 1); if (prev && prev.place && prev.place !== r.place && mm < r.start + travelMins(prev.place, r.place)) return { place: null, desc: 'on the way to ' + shortOf(r.place), travel: true, state: 'travel' }; }
+  if (r.place && r.start != null && r.start > 360 && mm < r.start + 60) { const prev = lifeAt(S, id, day, r.start - 1); if (prev && prev.place && prev.place !== r.place && mm < r.start + travelMins(prev.place, r.place)) return { place: null, desc: 'on the way to ' + shortOf(r.place), travel: true, state: 'travel', to: r.place, from: prev.place }; }
   return { place: r.place, desc: r.desc, state: lifeState(r.desc), ...(r.with ? { with: r.with } : {}), ...(r.free ? { free: true } : {}) }; }
 function planFrame(p) { const [a, e] = planSpan(p); const f = (x) => (x < 360 ? x + 1440 : x); return [f(a), f(a) + (e - a)]; } /* a plan's window in the 06:00–30:00 frame */
 function plansOf(S, id, day) { return (S.plans || []).filter((p) => p.day === day && p.where && G.places[p.where] && (p.who === id || (p.also || []).includes(id))); }

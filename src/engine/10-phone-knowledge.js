@@ -28,7 +28,7 @@ function chatShare(S, proposal, tag) {
   const [who, thread] = plain(tag.args);
   const tid = famWho(String(thread || '').toLowerCase()) ? G.chat.family : String(thread || '').toLowerCase();
   if (!who || who === 'yash' || !S.scene.here.includes(who) || !G.chars[tid] || tid === who ||
-      !(S.chats?.[tid] || S.msgs.some((m) => m.from === tid))) return null;
+      !threadsOf(S)[tid]) return null;
   const q = quoteOf(tag.args);
   const owner = tid === G.chat.family ? /\b(?:family|parivaar)\b/i : nameRe(tid);
   if (!owner.test(q) || !nameRe(who).test(q) || !/\b(?:chat|thread|messages?)\b/i.test(q)) return null;
@@ -114,7 +114,7 @@ function dateOccurred(text) {
 }
 function datedOnRecord(S, w) {
   if (!G.romance.includes(w)) return false;
-  const chat = S.chats?.[w];
+  const chat = threadsOf(S)[w];
   return S.mem.some((m) => m.who.includes('yash') && m.who.includes(w) && dateOccurred(m.text)) ||
     (S.planLog || []).some((p) => p.who === w && p.outcome === 'kept' && DATEW.test(p.what || '')) ||
     Boolean(chat?.m.some((item) => item.f === w && /\b(we|our)\b/i.test(item.t) && dateOccurred(item.t)));
@@ -199,7 +199,7 @@ function notebook(S, id) {
     growth: ((S.growth || {})[id] || []).filter((g) => g.seen), quests, settled: mine.filter((m) => m.thread === 'closed').slice(-8) }; }
 function growthLines(S, id) { return ((S.growth || {})[id] || []).slice(-3).map((x) => `${x.kind}: ${x.text} (D${x.d})`); } /* her own life, seen or not: it shapes how she acts */
 function firstMet(S, id) {
-  const ds = []; const tag = '{' + id + '}'; for (const e of S.log) if (e.kind !== 'interlude' && e.prose && e.prose.includes(tag) && e.d != null) { ds.push(e.d); break; } for (const m of S.mem) if (m.who.includes(id) && m.who.includes('yash')) { ds.push(m.d); break; } for (const l of ledgerFor(S, id)) { ds.push(l.d); break; } for (const x of ((S.chats || {})[id] || {}).m || []) if (x.f !== 'sys') { ds.push(x.d); break; } const v = ds.filter((d) => typeof d === 'number'); return v.length ? Math.min(...v) : null; }
+  const ds = []; const tag = '{' + id + '}'; for (const e of S.log) if (e.kind !== 'interlude' && e.prose && e.prose.includes(tag) && e.d != null) { ds.push(e.d); break; } for (const m of S.mem) if (m.who.includes(id) && m.who.includes('yash')) { ds.push(m.d); break; } for (const l of ledgerFor(S, id)) { ds.push(l.d); break; } for (const x of (threadsOf(S)[id] || {}).m || []) if (x.f !== 'sys') { ds.push(x.d); break; } const v = ds.filter((d) => typeof d === 'number'); return v.length ? Math.min(...v) : null; }
 function bondSummary(S, id) {
   const r = S.rel[id], c = G.chars[id]; const nm = c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; const ms = S.mem.filter((m) => m.who.includes(id) && m.who.includes('yash')); const led = ledgerFor(S, id); const bits = [];
   const met = firstMet(S, id); if (met != null) bits.push(`You have known ${nm} since Day ${met}.`);
@@ -251,8 +251,7 @@ function secretFails(S, prose, pend = []) {
 function knowsText(id, tid, x) { return id === 'yash' || id === tid || (x.aud || []).includes(id); }
 function textsFor(S, days) { // every text on Yash's phone in the last N days: {tid, who, f, t, d, min, aud}
   const out = []; const d0 = S.clock.day - (days || 2);
-  for (const [tid, th] of Object.entries(S.chats || {})) for (const x of th.m || []) if (x.f !== 'sys' && x.d >= d0) out.push({ tid, who: x.f === 'yash' ? 'Yash' : x.who || (G.chars[tid] ? G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : tid), f: x.f, t: x.t, d: x.d, min: x.min || 0, aud: x.aud || [] });
-  for (const m of S.msgs) if (m.from !== 'yash' && m.d >= d0 && G.chars[m.from]) out.push({ tid: m.from, who: G.chars[m.from].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], f: m.from, t: m.text, d: m.d, min: m.min || 0, aud: m.aud || [] });
+  for (const [tid, th] of Object.entries(threadsOf(S))) for (const x of th.m || []) if (x.f !== 'sys' && x.d >= d0) out.push({ tid, who: x.f === 'yash' ? 'Yash' : x.who || (G.chars[tid] ? G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : tid), f: x.f, t: x.t, d: x.d, min: x.min || 0, aud: x.aud || [] }); /* r2.13.0: page-made messages are in the threads now (inbox entries) */
   return out.sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min));
 }
 const shingles = (t) => { const w = norm(t).split(' ').filter(Boolean); const out = []; for (let i = 0; i + 5 <= w.length; i++) { const g = w.slice(i, i + 5); if (g.filter((x) => x.length >= 3 && !G.lex.echoStop.has(x)).length >= 3) out.push(g.join(' ')); } return out; };
@@ -263,7 +262,7 @@ function leakFails(S, said, speaker, shownNow) {
 function famWho(id) { if (id === G.chat.family || id === 'family') return true; for (const [k, v] of Object.entries(G.kin)) if (id === k || id === v.name.toLowerCase()) return v.name; return null; }
 const cleanChat = (t) => String(t).replace(/<\/?[a-z][\w-]*>/gi, '').trim();
 function repairSave(S) {
-  const fam = S.msgs.filter((m) => famWho(String(m.from).toLowerCase())); if (fam.length) { const th = chatThread(S, G.chat.family); for (const m of fam) { const w = famWho(String(m.from).toLowerCase()); th.m.push({ d: m.d, min: m.min || 0, f: G.chat.family, who: w === true ? undefined : w, t: m.text }); } th.m.sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)); th.m = th.m.slice(-CHAT_KEEP); S.msgs = S.msgs.filter((m) => !fam.includes(m)); }
+  const fam = (S.msgs || []).filter((m) => famWho(String(m.from).toLowerCase())); if (fam.length) { S.chats = S.chats || {}; const th = S.chats[G.chat.family] = S.chats[G.chat.family] || { m: [], wait: false, ping: null }; for (const m of fam) { const w = famWho(String(m.from).toLowerCase()); th.m.push({ d: m.d, min: m.min || 0, f: G.chat.family, who: w === true ? undefined : w, t: m.text }); } th.m.sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)); th.m = th.m.slice(-CHAT_KEEP); S.msgs = S.msgs.filter((m) => !fam.includes(m)); } /* legacy repair: runs on the old stores at load, before the phone is chosen (r2.13.0) */
   for (const th of Object.values(S.chats || {})) for (const x of th.m || []) if (typeof x.t === 'string' && /<\/?[a-z][\w-]*>/i.test(x.t)) x.t = cleanChat(x.t);
   if (S.props && S.props.dabba === 'Mummy\'s spices; the pantry') S.props.dabba = G.dabba;
   seedAware(S);
@@ -273,17 +272,26 @@ function seedAware(S) { // r2.2: an older save or (r2.2.1, N-03) an older releas
       for (const m of S.mem) if (romMem(m, w)) for (const x of m.who) if (x !== 'yash' && x !== w && G.chars[x] && G.chars[x].role !== 'minor' && !A[x]) A[x] = { s: 'knows', how: 'seeded', d: m.d, scene: m.scene, hit: true, seen: m.who.includes('yash') }; }
     S.flags.awareSeeded = true; } /* r2.2: older saves learn from their romantic memories once, with no retroactive penalty */
   return S; }
-function post(S, from, text, o = {}) { /* r2.9 Phone (ARCHITECTURE-WORLD §2.4): the one way the game itself puts a message on his phone. The family thread holds the family's messages; everyone else's page-made messages go to the inbox (S.msgs), which the phone shows in their thread. */
+function post(S, from, text, o = {}) { /* r2.9 Phone (ARCHITECTURE-WORLD §2.4): the one way the game itself puts a message on his phone. The family thread holds the family's messages; everyone else's page-made messages go to the inbox (inbox(S)), which the phone shows in their thread. */
   if (!from || !text) return null; const at = o.min ?? S.clock.min, d = o.day ?? S.clock.day;
-  if (from === G.chat.family) { const m = /^(Mummy|Papa|Dadi|Diya):\s*/.exec(text); const th = chatThread(S, from); th.m.push({ d, min: at, f: from, who: m ? m[1] : undefined, t: m ? text.slice(m[0].length) : text, unread: 1 }); th.m = th.m.slice(-CHAT_KEEP); return th; }
-  const msg = { d, min: at, from, text: String(text).slice(0, o.max || 600) }; S.msgs.push(msg); return msg; }
-function chatThread(S, id) { S.chats = S.chats || {}; return S.chats[id] = S.chats[id] || { m: [], wait: false, ping: null }; }
+  if (from === G.chat.family) { const m = /^(Mummy|Papa|Dadi|Diya):\s*/.exec(text); const th = chatThread(S, from); th.m.push({ d, min: at, f: from, who: m ? m[1] : undefined, t: m ? text.slice(m[0].length) : text, unread: 1 }); keepThread(th); return th; }
+  const P = phoneOf(S); const t = String(text).slice(0, o.max || 600); const msg = { d, min: at, f: from, t, from, text: t, inbox: 1, seq: (P.seq = (P.seq || 0) + 1) }; chatThread(S, from).m.push(msg); return msg; } /* r2.13.0: page-made messages go into the sender's thread as inbox entries (from/text kept for readers of the old shape) */
+function phoneOf(S) { if (!S.phone || !S.phone.threads) normalizePhone(S); return S.phone; } /* r2.13.0 phone step 2: S.phone is the one store */
+function threadsOf(S) { return phoneOf(S).threads; }
+function chatThread(S, id) { const T = threadsOf(S); return T[id] = T[id] || { m: [], wait: false, ping: null }; }
+function inbox(S) { const out = []; for (const th of Object.values(threadsOf(S))) for (const x of th.m || []) if (x.inbox) out.push(x); return out.sort((a, b) => (a.seq || 0) - (b.seq || 0) || a.d * 1440 + (a.min || 0) - (b.d * 1440 + (b.min || 0))); } /* the page-made messages, oldest first (what S.msgs used to be), as the live entries */
+function keepThread(th) { const chat = th.m.filter((x) => !x.inbox); if (chat.length <= CHAT_KEEP) return; const drop = new Set(chat.slice(0, chat.length - CHAT_KEEP)); th.m = th.m.filter((x) => !drop.has(x)); } /* the last CHAT_KEEP chat messages; page-made messages are kept, as S.msgs kept them */
+function mirrorPhone(S) { /* before every save: the old stores rebuilt from the phone, so r2.12.x can roll back; lh marks them so a later load can tell whether an older release changed them */
+  const P = phoneOf(S); const chats = {}, msgs = [];
+  for (const [id, th] of Object.entries(P.threads)) { const c = {}; for (const [k, v] of Object.entries(th)) if (k !== 'm') c[k] = clone(v); c.m = []; for (const x of th.m || []) { if (x.inbox) { const m = clone(x); delete m.f; delete m.t; delete m.inbox; delete m.seq; msgs.push([x.seq || 0, m]); } else c.m.push(clone(x)); } if (c.m.length || Object.keys(c).length > 1) chats[id] = c; }
+  S.chats = chats; S.msgs = msgs.sort((a, b) => a[0] - b[0]).map((x) => x[1]); P.lh = legacyHash(S); return P; }
+function legacyHash(S) { return hash(JSON.stringify([S.chats || {}, S.msgs || []])); }
 function seenOnPage(S, id) { const tag = '{' + id + '}'; return S.log.some((e) => e.kind !== 'interlude' && e.prose && e.prose.includes(tag)); }
 function hasContact(S, id) {
   if (id === G.chat.family) return true;
   if (G.chat.allies.includes(id)) return (G.chat.hasNumber || []).includes(id) || (S.rap[id] || 0) > 0 || seenOnPage(S, id);
   const r = S.rel[id]; const rule = G.chat.contact[id]; if (!r || !r.met || !rule) return false;
-  if ((S.chats && S.chats[id] && S.chats[id].m.some((x) => x.f === id)) || S.msgs.some((x) => x.from === id)) return true;
+  if ((threadsOf(S)[id] && threadsOf(S)[id].m.some((x) => x.f === id))) return true;
   if (((S.knows || {})['num:' + id] || []).includes('yash')) return true; if (rule.T == null && !rule.quest) return false; /* r2.2.3: the number is swapped on the page (or her rule gives it at a threshold) */
   const qOK = rule.quest && (S.quests[rule.quest[0]] || 0) >= rule.quest[1];
   if (rule.T != null && r.T < rule.T && !qOK) return false;
@@ -340,7 +348,7 @@ function applyChat(S, id, P) {
   const proposal = turnProposal(P, 'chat', id);
   const th = chatThread(S, id); const fam = id === G.chat.family; const notes = []; let mood = 'neutral', end = false; if (th.lev) th.lev = false; /* r2.3.20: her reaction to the leverage was written and accepted */
   for (const b of P.bubbles) th.m.push({ d: S.clock.day, min: S.clock.min, f: fam ? 'vermas' : id, who: b.who || undefined, t: b.t });
-  th.wait = false; th.ping = null; th.quick = P.quick; th.m = th.m.slice(-CHAT_KEEP);
+  th.wait = false; th.ping = null; th.quick = P.quick; keepThread(th);
   const r = S.rel[id]; const c = ceil(S); S.today.chat = S.today.chat || {}; const unkept = [];
   for (const l of P.lines) {
     const a = plain(l.args), q = quoteOf(l.args);
@@ -358,7 +366,7 @@ function chatSend(S, id, text) { // Yash's own message; returns routing
   const t = String(text || '').trim().slice(0, 600); if (!t) return { kind: 'empty' };
   if (!S.mapOn && S.scene.kind === 'scene' && S.scene.open && S.scene.here.includes(id)) return { kind: 'here', status: { state: 'here', desc: 'She\'s right here with you.' } }; /* r2.12.0: no texting someone in the room (zero calls); nothing is sent */
   const rt = routeTyped(S, t); if (rt.kind === 'pause' || rt.kind === 'ooc') return rt;
-  const th = chatThread(S, id); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'yash', t }); th.m = th.m.slice(-CHAT_KEEP); th.quick = [];
+  const th = chatThread(S, id); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'yash', t }); keepThread(th); th.quick = [];
   const lev = rt.kind === 'leverage' || (G.lex.levInst.test(t) && (G.lex.levEx.test(t) || /\b(if you|or I'?ll|unless)\b/i.test(t)));
   if (lev && S.rel[id]) { const r = S.rel[id]; r.T = Math.max(0, r.T - 1); r.X = Math.min(5, r.X + 1); if (r.X >= 4) r.status = 'closed'; th.lev = true; }
   const st = chatStatus(S, id); th.wait = true; const now = S.clock.day * 1440 + S.clock.min;
@@ -366,7 +374,7 @@ function chatSend(S, id, text) { // Yash's own message; returns routing
   return { kind: st.state === 'free' ? 'reply' : 'later', status: st };
 }
 function chatPrompt(S, id, kind, note) {
-  const fam = id === G.chat.family; const c = G.chars[id]; const r = S.rel[id]; const cap = chatHeatCap(S, id); const th = S.chats?.[id] || { m: [], wait: false, ping: null }; const st = chatStatus(S, id);
+  const fam = id === G.chat.family; const c = G.chars[id]; const r = S.rel[id]; const cap = chatHeatCap(S, id); const th = threadsOf(S)[id] || { m: [], wait: false, ping: null }; const st = chatStatus(S, id);
   const sec = [G.txt.role.replace('You write the next turn only.', 'Right now you write a phone chat, not a scene.'), G.romance.includes(id) ? G.txt.safety : G.txt.safetyShort, G.chat.txt]; /* r2.0.16 (B-L6): family and allies get the short core (code keeps them at heat 0) */
   let who = fam ? `THE GROUP: ${c.card} Fixed facts: ${Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ')}.` : `${c.name} (${ageOn(id, S.clock.day)}): ${c.card}`;
   if (r) who += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}${r.status === 'closed' ? ' (closed for now: short and cold until a real repair)' : ''}. Fear (${r.fear}): ${c.fear.text}; her tell: ${c.fear.tell}.${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}`;
@@ -382,7 +390,7 @@ function chatPrompt(S, id, kind, note) {
   const mem = pickMem(S.mem.filter((m) => fam ? m.who.includes(G.chat.family) || (m.who.length === 1 && m.who[0] === 'yash' && / \(by text\)$/.test(m.text)) : m.who.includes(id)), 10, 3, query).map((m) => `- D${m.d}: ${m.text}${m.thread === 'open' ? ' [still open]' : ''}`); /* r2.2 (RG-7): the scene's notebook rules: open promises and what matters stay */ if (!fam) { for (const x of awareLines(S, [id], id)) mem.push('- ' + x); const gl = growthLines(S, id); if (gl.length) mem.push('- Lately in her own life (let it show): ' + gl.join('; ')); }
   const plans = S.plans.filter((p) => p.who === id || (p.also || []).includes(id)).map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`);
   sec.push('WHAT SHE KNOWS (exact; never contradict; she knows nothing else about his life):\n' + (mem.join('\n') || '- only what is in this chat') + (plans.length ? '\nPlans together: ' + plans.join('; ') : ''));
-  const old = S.msgs.filter((x) => x.from === id).map((x) => ({ d: x.d, min: x.min || 0, f: id, t: x.text }));
+  const old = []; /* r2.13.0: her page-made texts are already in her thread (inbox entries) */
   const told = textsFor(S, 7).filter((x) => x.tid !== id && (x.aud || []).includes(id)).slice(-4); if (told.length) sec.push('TEXTS FROM OTHER CHATS THAT YASH SHOWED HER: ' + told.map((x) => `${x.who}: "${x.t.slice(0, 140)}"`).join(' · '));
   const hist = [...old, ...th.m.filter((x) => x.f !== 'sys')].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)).slice(-16).map((x) => `${x.f === 'yash' ? 'YASH' : (x.who || (fam ? 'family' : c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0])).toUpperCase()} (D${x.d} ${hm24(x.min)}): ${x.t}`);
   sec.push('CHAT SO FAR:\n' + (hist.join('\n') || '(no messages yet)'));
@@ -396,13 +404,16 @@ function chatPrompt(S, id, kind, note) {
   { const ki = sec.findIndex((x) => x.startsWith('WHAT SHE KNOWS')); while (tok(prompt) > capTok && ki >= 0 && sec[ki].split('\n').length > 2) { const ls = sec[ki].split('\n'); ls.splice(1, 1); sec[ki] = ls.join('\n'); prompt = sec.join('\n\n'); } while (tok(prompt) > capTok && hist.length > 1) { hist.shift(); sec[hiS()] = 'CHAT SO FAR:\n' + hist.join('\n'); prompt = sec.join('\n\n'); } } /* r2.1.6 (PERF-2): the chat budget holds on every path */
   return { prompt, tokens: tok(prompt), cap, over: tok(prompt) > capTok, context: turnContext(S, 'chat', { who: id }) };
 }
+function pingWhy(S, id) { /* r2.13.0: why she texts first, by the data's order (G.chat.pingOrder); each reason is a fact the page can check; the opener text and any reviewed pack line follow the reason (no extra call) */
+  const tests = { plan: () => S.plans.some((x) => (x.who === id || (x.also || []).includes(id)) && x.day === S.clock.day + 1), plannow: () => S.plans.some((x) => x.who === id), rough: () => { let busy = 0; for (let m = 420; m < S.clock.min; m += 30) if (where(id, S.clock.day, m, S, { noPlans: true }).state === 'busy') busy += 30; return busy >= (G.chat.roughMins || 420); }, news: () => ((S.growth || {})[id] || []).some((g) => S.clock.day - g.d <= 3 && ['goal', 'progress'].includes(g.kind)) };
+  for (const k of G.chat.pingOrder || ['plannow', 'news']) if (tests[k] && tests[k]()) return k === 'plannow' ? 'plan' : k; return 'thinking'; }
 function chatTick(S) {
   S.today.ping = S.today.ping || 0; const out = [];
-  for (const id of G.romance) { const r = S.rel[id]; const th = S.chats && S.chats[id]; if (!r.met || !hasContact(S, id) || r.status === 'closed') continue;
+  for (const id of G.romance) { const r = S.rel[id]; const th = threadsOf(S)[id]; if (!r.met || !hasContact(S, id) || r.status === 'closed') continue;
     if (r.lastSeen != null && S.clock.day - r.lastSeen >= 7 && !(th && th.ping) && !(th && th.m.length && th.m[th.m.length - 1].d >= S.clock.day - 2)) { chatThread(S, id).ping = { d: S.clock.day, min: S.clock.min, why: 'unseen' }; out.push(id); } }
   if (S.today.ping >= 1) return out;
-  const cands = G.romance.filter((id) => { const r = S.rel[id]; const th = S.chats && S.chats[id]; return r.met && hasContact(S, id) && r.status !== 'closed' && r.T >= 1 && chatStatus(S, id).state === 'free' && !(th && (th.ping || th.wait)) && !(th && th.m.length && th.m[th.m.length - 1].d >= S.clock.day); });
-  for (const id of cands) { const r = S.rel[id]; const p = Math.min(0.55, 0.12 + 0.08 * r.D + 0.05 * r.T); if (rr(S, 'ping|' + S.clock.day + '|' + S.scene.n + '|' + id) < p) { chatThread(S, id).ping = { d: S.clock.day, min: S.clock.min, why: S.plans.some((x) => x.who === id) ? 'plan' : ((S.growth || {})[id] || []).some((g) => S.clock.day - g.d <= 3 && ['goal', 'progress'].includes(g.kind)) ? 'news' : 'thinking' }; S.today.ping++; out.push(id); break; } }
+  const cands = G.romance.filter((id) => { const r = S.rel[id]; const th = threadsOf(S)[id]; return r.met && hasContact(S, id) && r.status !== 'closed' && r.T >= 1 && chatStatus(S, id).state === 'free' && !(th && (th.ping || th.wait)) && !(th && th.m.length && th.m[th.m.length - 1].d >= S.clock.day); });
+  for (const id of cands) { const r = S.rel[id]; const p = Math.min(0.55, 0.12 + 0.08 * r.D + 0.05 * r.T); if (rr(S, 'ping|' + S.clock.day + '|' + S.scene.n + '|' + id) < p) { chatThread(S, id).ping = { d: S.clock.day, min: S.clock.min, why: pingWhy(S, id) }; S.today.ping++; out.push(id); break; } }
   return out;
 }
 /* ---------- r2.1.5: pre-written texts (zero-call; owner switch; the words were checked at build) ---------- */
@@ -410,7 +421,7 @@ function packsOn(S) { return S.set.packs === 'on'; }
 function partOfDay(m) { m = m % 1440; return m < 300 ? 'late' : m < 720 ? 'am' : m < 1020 ? 'pm' : m < 1320 ? 'eve' : 'late'; }
 function packFill(S, t, id) { const p = S.plans.find((x) => x.who === id); return t.replace(/\{planday\}/g, p ? (p.day === S.clock.day ? 'tonight' : p.day === S.clock.day + 1 ? 'tomorrow' : fmtDate(p.day).split(' ')[0].toLowerCase()) : 'this week'); }
 function packFor(S, id) {
-  const pool = packsOn(S) && G.packs && G.packs[id]; const th = S.chats && S.chats[id]; const r = S.rel[id]; if (!pool || !th || !th.ping || !r || !r.met || r.status === 'closed' || r.X > 1) return null;
+  const pool = packsOn(S) && G.packs && G.packs[id]; const th = threadsOf(S)[id]; const r = S.rel[id]; if (!pool || !th || !th.ping || !r || !r.met || r.status === 'closed' || r.X > 1) return null;
   if (chatStatus(S, id).state !== 'free') return null; const cap = chatHeatCap(S, id); const why = th.ping.why; const pd = partOfDay(S.clock.min); const wx = weatherOf(S, S.clock.day); const used = new Set(th.m.map((x) => x.pk).filter(Boolean));
   const ok = pool.filter((e) => (e.why === why || e.why === 'any') && (!e.when || e.when === pd) && (!e.wx || e.wx === wx) && (e.dow == null || e.dow === dow(S.clock.day)) && (e.cap || 0) <= cap && (e.T || 0) <= r.T && (e.D || 0) <= r.D && packContext(S, id, e) && !used.has(e.id) && (why !== 'plan' || S.plans.some((p) => p.who === id)) && !restedIn(S, e));
   return ok.length ? ok[Math.floor(rr(S, 'pk|' + id + '|' + S.clock.day + '|' + S.clock.min) * ok.length)] : null; }
@@ -418,11 +429,11 @@ function packContext(S, id, e) { /* r2.1.5b: where she is, what happened today, 
   if (e.at && w.place !== e.at) return false; if (e.desc && !new RegExp(e.desc, 'i').test(w.desc || '')) return false; if (e.after != null && (mm < 360 ? mm + 1440 : mm) < e.after) return false; if (e.notDow && e.notDow.includes(dow(S.clock.day))) return false;
   if (e.knows && !knownSide(S, e.knows)) return false; if (e.tamDays && (S.flags.tamDays || 0) < e.tamDays) return false; if (e.notToday && (S.today.tam || S.rel[id].lastSeen === S.clock.day)) return false; return true; }
 function packOpen(S, id) { const e = packFor(S, id); if (!e) return null; const th = chatThread(S, id);
-  for (const t of e.t) th.m.push({ d: S.clock.day, min: S.clock.min, f: id, t: packFill(S, t, id), pk: e.id }); th.ping = null; th.wait = false; th.quick = e.r.map((x) => x[0]); th.pack = e.id; th.m = th.m.slice(-CHAT_KEEP); return e; }
+  for (const t of e.t) th.m.push({ d: S.clock.day, min: S.clock.min, f: id, t: packFill(S, t, id), pk: e.id }); th.ping = null; th.wait = false; th.quick = e.r.map((x) => x[0]); th.pack = e.id; keepThread(th); return e; }
 function packReply(S, id, said) {
-  const th = S.chats && S.chats[id]; if (!th || !th.pack || !packsOn(S)) return false; const e = (G.packs[id] || []).find((x) => x.id === th.pack); th.pack = null; if (!e) return false;
+  const th = threadsOf(S)[id]; if (!th || !th.pack || !packsOn(S)) return false; const e = (G.packs[id] || []).find((x) => x.id === th.pack); th.pack = null; if (!e) return false;
   const hit = e.r.find((x) => x[0] === String(said || '').trim()); if (!hit) return false;
-  for (const t of hit[1]) th.m.push({ d: S.clock.day, min: S.clock.min, f: id, t: packFill(S, t, id), pk: e.id }); th.wait = false; th.quick = []; th.m = th.m.slice(-CHAT_KEEP); return true; }
+  for (const t of hit[1]) th.m.push({ d: S.clock.day, min: S.clock.min, f: id, t: packFill(S, t, id), pk: e.id }); th.wait = false; th.quick = []; keepThread(th); return true; }
 function packFails(S0) { const out = []; for (const [id, pool] of Object.entries(G.packs || {})) { if (!G.romance.includes(id)) out.push('pack for someone who is not one of the six: ' + id); const seen = new Set();
   for (const e of pool) { if (seen.has(e.id)) out.push('pack id twice ' + e.id); seen.add(e.id); if (!(e.cap === 0 || e.cap === 1)) out.push('pack cap must be 0 or 1 (texts from packs never go explicit): ' + e.id); if (e.cap === 1 && !((e.D || 0) >= 2 && (e.T || 0) >= 1)) out.push('flirty pack line without D2/T1: ' + e.id); if (!Array.isArray(e.r) || e.r.length !== 3) out.push('pack needs three replies: ' + e.id); if ((e.at && !G.places[e.at]) || (e.knows && !G.chars[e.knows])) out.push('pack context names something unknown: ' + e.id);
     const all = [...e.t, ...e.r.flatMap((x) => [x[0], ...x[1]])]; for (const ln of all) { const l = ln.replace(/\{planday\}/g, 'friday'); if (inferHeat(l) || heatWord(l) || checkText(S0, l, { heat: 0, who: [id], speaker: id }).length || gatedHits(S0, l).length || G.lex.minorRefs.test(l) || /[{}]/.test(l)) out.push('pack line breaks a rule (' + e.id + '): ' + ln.slice(0, 40)); } } }

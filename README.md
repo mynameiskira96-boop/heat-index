@@ -20,7 +20,9 @@ src/
 releases/            live release + one rollback, SHA256SUMS, LIVE.sha256, LIVE-FILES.txt (the live artifact's 510 files)
 qa/                  extract.mjs (page → page-script.js + engine.cjs), module tests (t-r2110), replay tests
                      (t-r2111, t-r2112 need the owner's trail fixtures), compat.js (saves both ways), sim-week.js,
-                     ui-smoke.js / ui-retry.js (Playwright, stubbed writer), tests-<release>.txt (release logs)
+                     ui-smoke.js / ui-retry.js / ui-audit.js (Playwright, stubbed writer; ui-audit measures taps, contrast,
+                     thumb zone and the iOS keyboard at 393×739 and 393×852), audit-60.js (60-day zero-call world audit),
+                     tests-<release>.txt (release logs)
 tools/               asset-guard.mjs (no new files in the live artifact; new sheets ≤ 2048² in the asset store), measure-sections.js (prompt size per section, 5 archetypes, ceilings), art-index.js,
                      prepare-art.js (placeholder art from art-manifest.json), split-page.js (page → src, reverse of build),
                      art_pack.py / art_cells.py / face_find.py / ui_art.py (art pipeline), voice_cut.py, asset-grandfather.json

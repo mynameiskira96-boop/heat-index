@@ -1405,3 +1405,24 @@ body.nomotion :is(.wmap .hv-bg,.wmap .hv-bg img,.wmap .hv-title,.wmap .hv-panel,
 body.nomotion .wmap .mhook.here-story{animation:none}
 @media (prefers-reduced-motion: reduce){.wmap .mhook.here-story{animation:none}}
 .wmap .hv-title .hv-mood{opacity:.85;font-size:.8rem;font-style:italic;margin:.15rem 0 0}
+/* ---------- r2.13.0 O2 (mobile audit at 393×739/852): iOS WebView, 44 px targets, readable primary buttons in the reading panel, the typed box, map pins ---------- */
+html,body{min-height:100dvh}
+.vn,.wmap,.cardov{bottom:var(--kb,0px)}
+.kbd .vdock,.kbd .tabs{display:none}
+.vback{width:44px;height:44px;margin-right:0}
+.vtools{gap:0;margin:0 2px}
+.vtools .vt{width:44px;height:44px}
+.vxrow .vopt{min-height:44px}
+.seg button{min-height:44px}
+.planbtn,button[aria-label="Close"],button[aria-label="Back to chats"]{min-width:44px;min-height:44px}
+.wmap .mwho button{min-height:44px}
+.vchoices{max-height:56%}
+.vchoices .vopt.primary{background:linear-gradient(180deg,#ffd788,#ffb93f);color:#2a1600;border-color:#ffcf73;text-shadow:none}
+.vchoices.typing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-content:end;max-height:none}
+.vchoices.typing textarea{grid-column:1/-1;width:100%;box-sizing:border-box;min-height:96px;font-size:16px;line-height:1.4;padding:.7rem .85rem;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:var(--text);resize:none}
+.vchoices.typing .vopt{min-height:48px;justify-content:center}
+.mpin .eta{font-size:.62rem;line-height:1.2;background:rgba(0,0,0,.62);border-radius:6px;padding:1px 5px;white-space:nowrap;color:#f4ecef}
+.mpin .eta.soon{color:#ffd27a}
+.mpin.closing .lbl{color:#ffd27a}
+.wmap .hv-beat{font-size:.82rem;color:#ffd9a0;margin:.15rem 0 0}
+.wmap .mmark{min-height:44px;min-width:44px;justify-content:center} /* r2.13.0 (O2): in-campus marks get a 44 px tap box; the label itself is unchanged */

@@ -2,7 +2,7 @@
 G.world = {
   maps: { hongo: 'Hongo & Yanaka', asagaya: 'Asagaya', tokyo: 'Tokyo' },
   areas: { hongo: { map: 'hongo', mins: 0, yen: 0 }, yanaka: { map: 'hongo', mins: 15, yen: 0, walk: true }, asagaya: { map: 'asagaya', mins: 30, yen: 210 }, koishikawa: { map: 'tokyo', mins: 15, yen: 170 }, jimbocho: { map: 'tokyo', mins: 20, yen: 170 }, asakusa: { map: 'tokyo', mins: 25, yen: 210 }, nishikasai: { map: 'tokyo', mins: 45, yen: 310 }, seijo: { map: 'tokyo', mins: 50, yen: 330 } },
-  taxi: 3500, lastTrain: 1440, walkHome: 90, /* walkHome: minutes home on foot when there is no fare (End the day) */
+  taxi: 3500, spotChance: 0.4 /* r2.13.0: the chance to see her on her own way somewhere when crossing town (once a day each) */, lastTrain: 1440, walkHome: 90, /* walkHome: minutes home on foot when there is no fare (End the day) */
   /* r2.10 "Places and spots" (owner: "a straightforward tree: go to the Residence, get the lobby with options to go to the kitchen, my room, Raghav's room…"): the map shows PLACES; each place holds SPOTS (G.places codes).
      pin: [map, x%, y%]; places: its spots in the order they are offered; entry: where you arrive (default: the first open spot); inner: minutes between two spots of one place (default 2);
      marks: small labels on the map picture for spots inside a place (tap = that place, that spot); show: when the place appears (default: always).

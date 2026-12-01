@@ -194,13 +194,13 @@ function runMontage(S, plan, picks) {
   if (!current || current.focus !== plan?.focus || current.days.length !== plan?.days?.length ||
       current.days.some((day, i) => day !== plan.days[i])) return null;
   plan = current;
-  const notes = [], msgs0 = S.msgs.length; let applied = [];
+  const notes = [], msgs0 = inbox(S).length; let applied = [];
   for (let i = 0; i < plan.days.length; i++) {
     notes.push(...startDay(S)); S.today.played = ['M', 'A', 'E', 'N']; S.today.meals = WD().mealsPerDay; /* r2.8.0: summarised days are fed days */
     if (i === 0) for (const f of (picks || []).slice(0, plan.focus)) { const n = applyFocus(S, f); if (n) { notes.push(n); applied.push(f); } }
     familyPing(S); S.clock.min = 1320; tick(S, { notes });
   }
-  return { from: plan.days[0], to: plan.days[plan.days.length - 1], notes, picks: applied, msgs: S.msgs.slice(msgs0) };
+  return { from: plan.days[0], to: plan.days[plan.days.length - 1], notes, picks: applied, msgs: inbox(S).slice(msgs0) };
 }
 function recordA24(S) {
   if (S.flags.a24) return S.flags.a24; const ch = [];
