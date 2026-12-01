@@ -1,6 +1,3 @@
-hi/art/
-hi/dist/
-hi/node_modules/
-hi/qa/last-gate-dev.json
-
-hi/node_modules
+dist/
+work/
+node_modules/

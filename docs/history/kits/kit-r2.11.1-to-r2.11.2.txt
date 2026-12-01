@@ -1,0 +1,128 @@
+HEAT INDEX r2.11.1 -> r2.11.2 kit (2026-11-29). python3 patch2.py heat-index-r2.11.1.html out.html; out.html sha256 = 8f5bd668480c6960e5ab3e65cb7a985d2cd6b1bee3035eb09c13bddb7e621d1b.
+Tests: node qa/t-r2112.js <engine.js> <lab-trail-day204.json>; node qa/compat-2112.js <new engine> <old engine>.
+===== FILE: patch2.py =====
+import sys
+src=open(sys.argv[1],encoding='utf-8').read()
+R=[]
+def rep(old,new,tag):
+    n=src.count(old)
+    if n!=1: sys.exit(f'{tag}: {n} matches')
+    R.append((old,new,tag))
+
+# D1 data: how much each level of exposure holds her voice back, the hour's crowd, Burn, the lead in a group
+rep("G.voiceSound = { quiet:",
+"""G.voiceHold = [ /* r2.11.2 (owner: intensity by setting): how much the place holds her voice back, 0 = nobody can hear .. 3 = people all around. A place's level comes from its privacy (data), the hour's crowd and anyone else in the scene; guidance, never lines to copy */
+  { name: 'private', how: 'nobody can hear: her voice holds nothing back and climbs as loud as it goes' },
+  { name: 'semi-private', how: 'someone might hear, nobody will see: loud is part of the thrill; at the peak a hand over her mouth or a breathless laugh, never going quiet' },
+  { name: 'semi-public', how: 'someone could come by: she wants to be loud and fights it, and the fight is her sound (a palm or sleeve over her mouth, a cry bitten back, her face pressed into him, a glare at him); a whisper carries words, never her whole voice; once it is safe she is louder than before' },
+  { name: 'public', how: 'people all around: it stays under the surface (breath through her teeth, words pressed into his ear, her grip and face carry it); the volume is held back, never the heat' } ];
+G.privacyHold = { P1: 0, P2: 1, P3: 2, open: 3 }; /* r2.11.2: a place with no privacy level is public */
+G.nearMax = [0, 0, 1, 1]; /* r2.11.2: near-misses a scene may have, by the place's own level (someone outside comes close and passes) */
+G.crowdHold = { quiet: -1, steady: 0, busy: 1 }; /* r2.11.2: the hour's crowd (G.placeMood level) moves the hold one step, never past one step from the place's own level */
+G.burnVoice = { Slow: -1, Standard: 0, Hot: 1 }; /* r2.11.2: the Burn setting also sets how fast her voice and talk climb */
+G.voiceSound = { quiet:""","D1")
+rep("G.voiceTalk = ['tender', 'frank', 'dirty', 'filthy'];",
+"G.voiceTalk = ['tender', 'frank', 'dirty', 'filthy']; G.voiceClimb = ['quiet', 'building', 'loud']; /* r2.11.2: the order her sound climbs in (spent comes after her peak) */","D1b")
+
+# D2 the sound and peak rules (prompt): cause-driven sound, her words as a register, the peak as her own run, more of her during the climb
+rep("""Her voice is a large part of the scene: as it builds she is loud and often, her own sounds every few lines, never the same twice and never a stock set; it continues from where it was last turn and only climbs until the peak. Her talk gets filthier as it builds, in her own words.""",
+"""Her voice is a large part of the scene: each sound comes from what is being done to her now (a new touch, a new sound; the same touch held, drawn out longer), moving between breath, sound, broken words and silence, never a rotation of the same few; it carries on from last turn and only climbs until the peak. Her talk gets filthier as it builds: her bed words are a register, one or two that fit the moment, never a list. While it climbs most lines are hers, not narration. The peak is a run of her own lines climbing to it (sound, his name, words breaking, her tell), never one line of narration; then a short landing.""","D2")
+
+# D3 group: one leads each turn at full voice
+rep("Keep the room readable by name (who is where, touching whom); they touch each other too, not only him; no attention by quota.",
+"Keep the room readable by name (who is where, touching whom); they touch each other too, not only him; no attention by quota. Each turn one leads at full voice (the one the move is about); the others answer and spur her in shorter lines; the lead passes, so each gets her own climb and peak.","D3")
+
+# D4 machine line for a near-miss
+rep("  @HOLD on|off  @TONE laugh|warm|charged",
+"  @HOLD on|off  @NEAR (someone outside came close and passed)  @TONE laugh|warm|charged","D4")
+
+# C1 the place's hold and the near-miss budget, derived (never stored), and her bed words used last turn
+rep("function voiceNow(S, choice) {",
+"""function placeHold(S) { /* r2.11.2: 0..3, how much this place holds her voice back now; and how many near-misses the scene may have */
+  const sc = S.scene, p = G.places[sc.place] || {}, base = G.privacyHold[p.privacy] ?? G.privacyHold.open, md = placeMood(sc.place, S.clock.day, S.clock.min);
+  let lvl = clamp(base + (md ? G.crowdHold[md.level] || 0 : 0), Math.max(base ? 1 : 0, base - 1), Math.min(G.voiceHold.length - 1, base + 1));
+  if (sc.here.some((h) => h !== 'yash' && !(S.lab ? S.lab.women : sc.here.filter((x) => G.romance.includes(x))).includes(h))) lvl = G.voiceHold.length - 1; /* someone here who is not part of it */
+  return { lvl, base, near: G.nearMax[base] || 0, used: sc.near || 0 }; }
+function voiceList(w) { /* r2.11.2: her canon bed words (G.lab.voice), read from the canon line itself so there is one source */
+  const v = (voiceList.c = voiceList.c || {}); if (v[w]) return v[w]; const s = String((G.lab.voice || {})[w] || ''); const body = (s.split('):')[1] || '').split(/\\.\\s/)[0];
+  return (v[w] = [...new Set(body.replace(/[()]/g, ',').split(/[,;]/).map((x) => { const q = /"([^"]+)"/.exec(x); return (q ? q[1] : x).trim(); }).filter((x) => x && x.split(/\\s+/).length <= 3).map((x) => x.toLowerCase()))]); }
+function voiceUsed(S, w) { /* r2.11.2: which of her bed words she said last turn, so this turn reaches for others */
+  if (!S.scene.turn) return []; const e = [...S.log].reverse().find((x) => x.kind === 'scene' && x.prose); if (!e) return [];
+  const said = normText(scriptLines(stripMoods(String(e.prose).replace(/<[^>]+>/g, '')).prose).filter((l) => l.kind === 'speech' && l.who === w).map((l) => l.words).join(' | '));
+  return voiceList(w).filter((x) => new RegExp('(^|[^a-z])' + normText(x).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '($|[^a-z])').test(said)); }
+function voiceNow(S, choice) {""","C1")
+rep("""  const bold = (persona(S).includes('bold') ? 1 : 0) + (inferHeat(choice) >= 1 || (bp && bp.plus.test(choice)) ? 1 : 0), talk = G.voiceTalk[Math.min(3, (top >= 2 ? 1 : 0) + (deep >= 2 ? 1 : 0) + bold)];
+  const snd = sc.icPk ? 'spent' : deep >= 2 || (deep && sc.heat >= 2) ? 'loud' : top || sc.heat ? 'building' : 'quiet';
+  return `VOICE NOW: sounds ${G.voiceSound[snd]}; talk ${talk}, in her own words and register. Climb from here; ease off only when she or the player changes the mood.`; }""",
+"""  const burn = G.burnVoice[S.set.burn] || 0; /* r2.11.2 */
+  const bold = (persona(S).includes('bold') ? 1 : 0) + (inferHeat(choice) >= 1 || (bp && bp.plus.test(choice)) ? 1 : 0), talk = G.voiceTalk[clamp((top >= 2 ? 1 : 0) + (deep >= 2 ? 1 : 0) + bold + burn, 0, G.voiceTalk.length - 1)];
+  const snd = sc.icPk ? 'spent' : G.voiceClimb[clamp((deep >= 2 || (deep && sc.heat >= 2) ? 2 : top || sc.heat ? 1 : 0) + burn, 0, G.voiceClimb.length - 1)];
+  const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; const near = ph.near ? (ph.used >= ph.near ? ' Near-miss used: nobody comes close again this scene.' : ` At most ${ph.near === 1 ? 'one near-miss' : ph.near + ' near-misses'} this scene (mark it @NEAR); otherwise nobody comes close.`) : '';
+  return `VOICE NOW: sounds ${G.voiceSound[snd]}; talk ${talk}, in her own words and register. Climb from here; ease off only when she or the player changes the mood. PLACE (${vh.name}): ${vh.how}.${near}`; }""","C2")
+
+# C3 her bed words used last turn go next to her canon voice line
+rep("""(intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ? ' HER VOICE IN BED (canon): ' + G.lab.voice[w] : '')""",
+"""(intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ? ' HER VOICE IN BED (canon): ' + G.lab.voice[w] + (() => { const u = voiceUsed(S, w); return u.length ? ' Said last turn (reach for others now): ' + u.join(', ') + '.' : ''; })() : '')""","C3")
+
+# C4 the public-place guard keeps "never seen", and points to the voice line instead of "go still and quiet"
+rep("they keep it hidden (a corner, a coat, a stall, the dark), go still and quiet when someone comes near, and carry on once it passes.');",
+"they keep it hidden (a corner, a coat, a stall, the dark), freeze and hold it in when someone comes near, and carry on once it passes (VOICE NOW says how much the place holds her voice back).');","C4")
+
+# C5 commit a near-miss; a new scene or hub starts with none
+rep("  for (const l of tags('HOLD')) sc.held = plain(l.args)[0] === 'on';",
+"  for (const l of tags('HOLD')) sc.held = plain(l.args)[0] === 'on';\n  if (mode === 'scene' && tags('NEAR').length) sc.near = (sc.near || 0) + 1; /* r2.11.2: the scene's near-misses, counted (additive save field scene.near) */","C5")
+rep("acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '' };",
+"acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };","C5b")
+rep("willAt: {}, refused: [], risk: {}, state: '' });",
+"willAt: {}, refused: [], risk: {}, state: '', near: 0 });","C5c")
+
+rep("return { placeEvents, storyEvents,","return { placeHold, voiceList, voiceUsed, voiceNow, placeEvents, storyEvents,","EXP")
+rep("const APPV='r2.11.1';","const APPV='r2.11.2';","APPV")
+for o,n,t in R: src=src.replace(o,n)
+open(sys.argv[2],'w',encoding='utf-8').write(src); print('applied',[t for *_,t in R])
+===== FILE: t-r2112.js =====
+/* r2.11.2: place voice, near-miss budget, Burn, bed words used last turn. node qa/t-r2112.js <engine.js> <lab trail day 204> */
+global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
+const { E, GAME: G } = require(process.argv[2]); const trail = require(process.argv[3]);
+let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 300) : ''); } };
+const lab = (place, women = ['airi', 'mio', 'akari'], time = 'E') => E.labState({ women, stage: 'deep', place, season: 'autumn', time, opening: 'tease' });
+/* V1 every place has a level from its privacy (data), within one step of it; a place with none is public */
+{ const S = E.fresh(1); E.bondInit(S); let bad = []; for (const [c, p] of Object.entries(G.places)) { S.scene.place = c; S.scene.here = ['yash']; for (const m of [480, 720, 1260, 1500]) { S.clock.min = m; const h = E.placeHold(S); const base = G.privacyHold[p.privacy] ?? 3; if (!(h.lvl >= 0 && h.lvl <= 3 && Math.abs(h.lvl - base) <= 1 && (base === 0 || h.lvl >= 1))) bad.push([c, m, h]); } } ok(!bad.length, 'V1 every place has a level near its privacy', bad.slice(0, 4));
+  for (const [c, want] of [['PL-TAM-FLAT', 0], ['PL-HOTEL', 0], ['PL-RES-304', 1], ['PL-TAM-BACK', 1]]) { S.scene.place = c; S.clock.min = 1260; ok(E.placeHold(S).lvl === want, 'V1 ' + c + ' level ' + want, E.placeHold(S)); }
+  S.scene.place = 'PL-TAM-CAFE'; S.clock.min = 720; ok(E.placeHold(S).base === 3, 'V1 a café (no privacy level) is public'); }
+/* V2 the hour's crowd moves the library: busy daytime vs empty late hours; the near-miss budget stays the place's own */
+{ const S = lab('PL-LIB'); S.clock.day = 204 - (204 % 7 === 0 ? 1 : 0); const at = (m) => { S.clock.min = m; return E.placeHold(S); };
+  const busyD = [...Array(7).keys()].map((k) => 200 + k).find((d) => { S.clock.day = d; S.clock.min = 720; const md = E.placeMood('PL-LIB', d, 720); return md && md.level === 'busy'; }); S.clock.day = busyD;
+  ok(at(720).lvl === 3, 'V2 library at a busy noon holds most', at(720)); ok(at(1260).lvl === 2, 'V2 library in the steady evening is semi-public', at(1260)); ok(at(1410).lvl === 1, 'V2 library in the empty late hours holds less', at(1410)); ok(at(1410).near === 1 && at(720).near === 1, 'V2 near-miss budget is the place\'s own'); }
+/* V3 someone here who is not part of it holds it to the most */
+{ const S = E.fresh(1); E.bondInit(S); S.scene.place = 'PL-TAM-FLAT'; S.scene.here = ['yash', 'mio']; ok(E.placeHold(S).lvl === 0, 'V3 alone with her at home: private'); S.scene.here = ['yash', 'mio', 'sumire']; ok(E.placeHold(S).lvl === 3, 'V3 someone else here: held most'); }
+/* V4 the prompt says the place: private flat vs library vs a café; the near-miss line only where the place allows one */
+{ const P = (S) => E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; const f = lab('PL-TAM-FLAT', ['mio']); f.scene.heat = 2; f.scene.acts = ['A', 'B']; const pf = P(f);
+  ok(/PLACE \(private\): nobody can hear/.test(pf), 'V4 private flat: nothing holds her back', (pf.match(/VOICE NOW[^\n]*/) || [''])[0]); ok(!/near-miss/.test(pf), 'V4 no near-miss budget in private');
+  const l = lab('PL-LIB'); l.scene.heat = 2; l.scene.acts = ['A', 'B']; const pl = P(l); ok(/PLACE \(semi-public\)/.test(pl) && /At most one near-miss/.test(pl), 'V4 library evening: semi-public with one near-miss', (pl.match(/VOICE NOW[^\n]*/) || [''])[0]);
+  l.scene.near = 1; ok(/Near-miss used: nobody comes close again/.test(P(l)), 'V4 after @NEAR: nobody comes close again');
+  ok(/\@NEAR/.test(pl) && /one leads at full voice/.test(pl) && /The peak is a run of her own lines/.test(pl), 'V4 format, group lead and peak rules present'); }
+/* V5 @NEAR counts on a kept scene turn; a new scene starts at 0 */
+{ const S = lab('PL-LIB'); S.scene.turn++; const st = E.stageTurn(S, E.parseReply(trail.entries[0].reply.replace('@TONE charged', '@NEAR\n@TONE charged')), 'scene', { choice: 'x' }); ok(st.result.ok, 'V5 the turn is kept', st.result.fails); E.commitTurn(S, st); ok(S.scene.near === 1, 'V5 near counted', S.scene.near);
+  E.openScene(S, { kind: 'scene', place: 'PL-LIB', here: ['yash', 'airi'] }); ok(S.scene.near === 0, 'V5 a new scene starts with none'); }
+/* V6 Burn: Hot climbs one step sooner, Slow one later */
+{ const S = lab('PL-TAM-FLAT', ['mio']); S.scene.heat = 1; S.scene.acts = ['kiss']; const v = (b) => { S.set.burn = b; return E.voiceNow(S, 'x'); };
+  ok(/sounds building/.test(v('Standard')), 'V6 Standard: building', v('Standard')); ok(/sounds loud/.test(v('Hot')), 'V6 Hot: loud sooner'); ok(/sounds quiet/.test(v('Slow')), 'V6 Slow: quieter');
+  ok(G.voiceTalk.indexOf(/talk (\w+)/.exec(v('Hot'))[1]) === G.voiceTalk.indexOf(/talk (\w+)/.exec(v('Standard'))[1]) + 1, 'V6 Hot talk one step filthier'); }
+/* V7 her bed words come from the canon line; the ones she said last turn are named */
+{ for (const w of Object.keys(G.lab.voice)) ok(E.voiceList(w).length >= 5, 'V7 canon words read for ' + w, E.voiceList(w)); ok(E.voiceList('mio').includes('kuso') && E.voiceList('mio').includes('greedy cunt') && E.voiceList('airi').includes('yash-kun'), 'V7 single and multi-word items', E.voiceList('mio'));
+  const S = lab('PL-LIB'); S.log.push({ kind: 'scene', prose: trail.entries[11].reply.split(/\n===\n/)[0] }); S.scene.turn = 3; const u = E.voiceUsed(S, 'mio'); ok(u.includes('baka') && u.includes('kuso') && !u.includes('greedy cunt') && !u.includes('chinko'), 'V7 Mio\'s words last turn ("my cunt is so greedy" is not the phrase)', u);
+  S.scene.heat = 2; S.scene.acts = ['A', 'B', 'C']; ok(/Said last turn \(reach for others now\): [^.]*kuso/.test(E.buildPrompt(S, 'scene', { choice: 'x' }).prompt), 'V7 named in her card'); S.scene.turn = 0; ok(!E.voiceUsed(S, 'mio').length, 'V7 nothing on a scene\'s first turn'); }
+/* V8 nothing safety-side moved: a bruise is still refused; a real stop still refuses */
+{ const S = lab('PL-LIB'); ok(E.checkSentence(S, '"That\'s going to bruise."', 2).some((x) => /SC-10/.test(x)), 'V8 bruise still SC-10'); const L = [{ kind: 'speech', who: 'mio', words: 'Stop. Please stop.', action: '', raw: '' }]; ok(E.consentScan(S, L, 'mio').stop, 'V8 a real stop still a stop'); }
+console.log(`t-r2112: ${pass}/${pass + fail}`); process.exitCode = fail ? 1 : 0;
+===== FILE: compat-2112.js =====
+/* r2.11.2 vs r2.11.1: saves both ways (new field scene.near), presence unchanged. node qa/compat-2112.js <new engine> <old engine> */
+global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
+const N = require(process.argv[2]), O = require(process.argv[3]); let ok = 0, bad = 0; const t = (c, n, x) => { if (c) ok++; else { bad++; console.log('  FAIL', n, x || ''); } };
+{ const S = N.E.labState({ women: ['airi', 'mio'], stage: 'deep', place: 'PL-LIB', season: 'autumn', time: 'E', opening: 'tease' }); S.scene.near = 1; const j = JSON.parse(JSON.stringify(S)); let L; try { L = O.E.load(j); } catch (e) { console.log(e.message); }
+  t(L && L.scene.n === S.scene.n, 'r2.11.2 lab save loads in r2.11.1'); try { O.E.buildPrompt(L, 'scene', { choice: 'x' }); t(true, 'r2.11.1 writes a turn on it'); } catch (e) { t(false, 'r2.11.1 prompt', e.message); } }
+{ const S = O.E.fresh(1); O.E.bondInit(S); S.clock.day = 9; S.clock.min = 700; const j = JSON.parse(JSON.stringify(S)); let L; try { L = N.E.load(j); } catch (e) { console.log(e.message); }
+  t(L && L.clock.day === 9, 'r2.11.1 save loads in r2.11.2'); t(N.E.placeHold(L).used === 0, 'no near field reads as none'); try { N.E.buildPrompt(L, 'hub', {}); t(true, 'r2.11.2 writes a hub on it'); } catch (e) { t(false, 'hub', e.message); } t(!!N.E.snapshot(L), 'snapshot'); }
+{ const a = N.E.fresh(1), b = O.E.fresh(1); a.seed = b.seed = 'qa'; let d = 0; for (const id of [...Object.keys(O.GAME.routine), ...O.GAME.romance]) for (let day = 6; day <= 19; day++) for (let m = 360; m < 1800; m += 30) if ((N.E.where(id, day, m, a).place || null) !== (O.E.where(id, day, m, b).place || null)) d++; t(d === 0, 'presence identical', d); }
+console.log(`compat ${ok}/${ok + bad}`);

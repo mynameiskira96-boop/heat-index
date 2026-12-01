@@ -1,41 +1,38 @@
-# Heat Index — source snapshot r2.6.5 (review copy)
+# Heat Index — source of the live game
 
-Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** (plus its own WebP art). Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. This repository is a **read-only snapshot for independent review**; development continues elsewhere. See `BUILD-IDENTITY.md` for the exact version.
+Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** plus its own art. Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. **This repository is the source of truth for code** (since r2.11.2, 2026-12-01): `node build.mjs` rebuilds the live page byte for byte. See `BUILD-IDENTITY.md`.
 
 ## Layout
 ```
-hi/src/          game-data.js, engine.js, io.js, art.js, ui.js, ui.css, shell.html, build.js
-hi/qa/           run-qa.js (gate: tests + mutation harness + safety probes + save-compat),
-                 flow sims, prompt/size measurements, screenshot scripts, save fixtures,
-                 last-gate.json (result of the last release gate), mutcheck.js (mutant pattern pre-check)
-hi/releases/     heat-index-r2.6.5.html (live) and heat-index-r2.6.4.html (rollback/baseline)
-tools/           art_cells.py + art_pack.py + face_find.py (character art: lossless cells, packed sheets with preview tiers, face crops), art_build.py (older single-file pipeline, kept for rollbacks), ui_art.py (UI art: sheets, stills, loops, atlas), prepare-art.js (placeholder art + packed index for builds), split-page.js (cut a built page back into its parts), bundle-source.js (archive bundle), release-docs.js (release numbers in these docs)
-art-manifest.json  every art file with size and sha256 (+ the two atlas JSONs, build inputs)
-art-maps/        real map images and every real ui-* file (atlases, stills, loops); place/character photos are placeholders
-art-src/icons/   the single icons and stickers the atlases are packed from
-docs/            DEV-NOTES (status, architecture, roadmap), ENGINE-BASELINE (architecture rules),
-                 CANON-GUIDE, CANON-INDEX (every binding rule by ID), QA-AUDIT-2026-11 (audit of r2.0.13), REVIEW-r2.1.6, REVIEW-r2.1.7, REVIEW-r2.2, REVIEW-r2.2.1 … REVIEW-r2.4.3 (what each release changed), RECONSTRUCTION-r2.6.5 (how the r2.6.5 source was restored), patches-r2.6.3-to-r2.6.5
-AGENTS.md        instructions for automated reviewers
+build.mjs            zero-dependency bundler: src/ → dist/index.html (--check: must equal releases/LIVE.sha256)
+src/
+  shell.html         the page shell (/*CSS*/ and /*JS*/ slots)
+  ui.css             all styles
+  game-data.js       GAME: canon, cast, places, schedules, rules, prompt texts (no engine logic)
+  art-index.js       generated art line (sprites, places, UI art, sheets, close-ups, voices) — tools/art-index.js
+  engine.js          E: pure logic (world modules, prompt builder, parser, gate, apply) — testable in Node
+  io.js              platform layer (model tiers, device + cloud saves, backups, trail)
+  art.js, pics.js    art loading (files and asset-store sheets)
+  ui.js              screens (VN, map, phone, journal, settings, cards)
+  VERSION            APPV (must match the release)
+releases/            live release + one rollback, SHA256SUMS, LIVE.sha256
+qa/                  extract.mjs (page → page-script.js + engine.cjs), module tests (t-r2110), replay tests
+                     (t-r2111, t-r2112 need the owner's trail fixtures), compat.js (saves both ways), sim-week.js,
+                     ui-smoke.js / ui-retry.js (Playwright, stubbed writer), tests-<release>.txt (release logs)
+tools/               measure-sections.js (prompt size per section, 5 archetypes, ceilings), art-index.js,
+                     prepare-art.js (placeholder art from art-manifest.json), split-page.js (page → src, reverse of build),
+                     art_pack.py / art_cells.py / face_find.py / ui_art.py (art pipeline), voice_cut.py
+voice/               the women's voice clips (one MP3 each) and voices.json
+art-manifest.json    every published art file with size and sha256; art-pics.json: packed sheets (some in the asset store)
+art-maps/, art-src/  real map/UI images and atlas sources
+docs/                ARCHITECTURE-OVERVIEW (how it all works), REVIEW-RESPONSE-r2.11.2 (current plan), history/ (patch kits
+                     r2.10.1→r2.11.2); older files are the r2.8.1-era record (see docs/README.md)
 ```
 
-## Build and test (Node 18+)
+## Build and test (Node 22+; no npm install needed)
 ```
-node tools/prepare-art.js        # creates hi/art/: real maps + zero-byte placeholders + pics.json (build needs names and the packed index)
-cd hi
-npm install                      # jsdom 24
-npm run build                    # → dist/heat-index-r2.6.5.html; prints sha256 (must equal BUILD-IDENTITY)
-npm run check                    # node --check on the page's script
-npm run gate:quick               # all tests + save compatibility with r2.6.4 (~2 min; the suite is still r2.4.3's, see BUILD-IDENTITY)
-npm run gate                     # full gate incl. 847 mutants (~3 min)
+npm run check      # build, sha must equal the live release, node --check on the script
+npm run test       # module tests, week simulation, save compatibility with the rollback release
+npm run measure    # prompt size per section; fails if an archetype crosses its ceiling
+npm run art        # placeholder art + art index regenerated and compared
 ```
-`build.js` strips comments from the shipped page. The gate loads the page headless in jsdom with a scripted fake model and fake storage.
-
-Optional: `qa/shots-*.js` take phone-size screenshots with Playwright/Chromium; they `require` Playwright from `/opt/npm-tools/node_modules/playwright` (the original build machine). Install Playwright and adjust that path locally if you want them; they are not part of the gate. `tools/art_build.py` needs Python with rembg, pillow and numpy and the original PNG sheets (not included).
-
-## Not included
-- The published character and place images (438 files: packed character sheets with `pv/` and `md/` tiers, and place photos). The build and tests only need their names (`art-manifest.json`); placeholders are created by `prepare-art.js`. Drop the real files into `hi/art/` to view the game with art.
-- The full canon pack (files 00–33, kept in a separate private project). `docs/CANON-INDEX.md` lists every binding rule by ID.
-- Credentials, player saves, caches and build output. `hi/qa/fixture-*.json` are QA test saves used by the compatibility tests.
-
-## Running the page
-The page expects the Claude artifact runtime (`sample`, `db`, `user`, `downloads` capabilities). Opened in a plain browser it loads but cannot write scenes; the QA harness provides stand-ins.

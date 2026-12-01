@@ -1,0 +1,139 @@
+HEAT INDEX r2.11.0 -> r2.11.1 kit (2026-11-29). Apply patch.py to releases/heat-index-r2.11.0.html: python3 patch.py heat-index-r2.11.0.html out.html; out.html sha256 = 45a52aec78fddab13c69154a2431eb9fe28f2c5316b8a665cc6457dd783a8b75.
+Tests: node qa/t-r2111.js <engine.js> <lab-trail-day204.json>; node qa/ui-retry.js <page> <trail>; qa/compat-2111.js (edit the two engine paths). The trail fixture is the owner's lab trail (heat-index-trail-day204.json), kept at /home/claude/trails/ and not in the archive.
+===== FILE: patch.py =====
+import sys
+src=open(sys.argv[1],encoding='utf-8').read()
+R=[]
+def rep(old,new,tag):
+    n=src.count(old)
+    if n!=1: sys.exit(f'{tag}: {n} matches')
+    R.append((old,new,tag))
+# P1 SC-07: "don't you stop that" is a negated imperative, not a stop
+rep("""const PLAIN_NO = /(?<!(?:don'?t|never|not|won'?t|didn'?t) )\\b""",
+    """const PLAIN_NO = /(?<!(?:don'?t|never|not|won'?t|didn'?t)(?: you)?(?: dare| ever)? )\\b""","P1")
+# P2 writer prompt: light bites; "don't stop" kept whole
+rep("- No blood, injury, fisting, needles, burns or cuts in sex;",
+    "- No blood, injury, fisting, needles, burns or cuts in sex; a bite or scratch stays a light nip in play that leaves no mark (never biting down hard, never a bruise, welt or broken skin);","P2a")
+rep("SOUND AND HEAT: her voice is a large part of the scene:",
+    "SOUND AND HEAT: \"don't stop\" is one phrase, never split by a full stop, ellipsis or dash (\"Don't. Stop.\" or \"Don't... stop\" reads as a real stop and ends the act); a real stop is plain. Her voice is a large part of the scene:","P2b")
+# P3 a stop in this draft closes the lab group: report the stop, not group-rule echoes of it
+rep("  const stops = [...tags('STOP')",
+    "  const grpPre = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); /* r2.11.1 (lab trail day 204): the group as it stood before this draft's stops */\n  const stops = [...tags('STOP')","P3a")
+rep("    const grp = groupSignals(S);\n    const shapeFail",
+    "    const grp = groupSignals(S) || (grpPre && fails.some((f) => /^SC-07 /.test(f))); /* r2.11.1: a stop read in this draft already refuses it (SC-07); the group rules are not re-reported as if one woman per scene applied */\n    const shapeFail","P3b")
+# P4 redraft note: name the line read as a stop; r2.11 wording for others nearby; a bite hint
+rep("""    (c.length ? ' A check read a line as someone not wanting what happened. She decides as herself:""",
+    """    (c.length ? ' A check read a line as someone not wanting what happened' + (() => { const q = [...new Set(c.map((f) => (/\\("([^"]+)"\\)/.exec(f) || [])[1]).filter(Boolean))]; return q.length ? ' (the words read as a stop: ' + q.map((x) => '"' + x + '"').join(', ') + '; if she means "don\\'t stop", write it as one phrase)' : ''; })() + '. She decides as herself:""","P4a")
+rep("anyone not taking part leaves before anything beyond a kiss.' : '')",
+    "anyone else nearby never sees or notices it and is never part of it.' : '')","P4b")
+rep("""    (rest.length ? ' Fix: ' + FAILTXT(rest) + '.' +""",
+    """    (rest.length ? ' Fix: ' + FAILTXT(rest) + '.' + (rest.some((f) => /SC-10|injury or violence/.test(f)) ? ' Any bite or scratch stays a light nip that leaves no mark (no biting down, no bruise, welt, blood or broken skin).' : '') +""","P4c")
+# P5 "Try again" after two refusals keeps the player's tap (turn count, gains)
+rep("""  E.restore(S, curBase || snap); curBase = null; S.pending = null; IO.deviceSave(S); showFlow();""",
+    """  const base = curBase || snap, tapped = snap; E.restore(S, base); curBase = null; S.pending = null; IO.deviceSave(S); showFlow(); /* r2.11.1 (lab trail day 204): Try again starts from the state after the tap, not before it */""","P5a")
+rep("""[['Try again', () => { closeCard(); runTurn(kind, again, true); }], ...(S.lab && IO.trailOn""",
+    """[['Try again', () => { closeCard(); E.restore(S, tapped); curBase = base; runTurn(kind, again, true); }], ...(S.lab && IO.trailOn""","P5b")
+# P6 the trail says why a stream was stopped
+rep("if (aborted) return contentFail(kind, action, aborted, retry, snapBefore); return platformFail(e, kind, action); }",
+    "if (aborted) { IO.trailNote({ outcome: 'stopped while writing', fails: aborted }, kind); return contentFail(kind, action, aborted, retry, snapBefore); } return platformFail(e, kind, action); }","P6")
+# P7 a tongue on her clit is oral (B), not hands (C)
+rep("function detectFams(text, past) { let t = normText(text).replace(INNOCENT, ' ').replace(NOT_D, ' fingers inside ');",
+    "function detectFams(text, past) { let t = normText(text).replace(INNOCENT, ' ').replace(NOT_D, ' fingers inside '); t = t.split(/(?<=[.;!?\\n])/).map((s) => /\\b(tongue|mouth|lips)\\b/.test(s) && !/\\b(fingers?|thumbs?|hands?|knuckles?|palms?)\\b/.test(s) ? s.replace(/\\b(circles?|circling|rubs?|rubbing|strokes?|stroking|touch(es|ing)?|press(es|ing)?|flicks?) her clit\\b/g, 'tongue on her clit') : s).join(''); /* r2.11.1 (lab trail day 204): a clause where only the mouth is at work is oral */","P7")
+# P8 NOW line: no empty weather sentence
+rep("${G.cal.weather[dateOf(d).getUTCMonth() + 1] || ''}. Sky right now:",
+    "${G.cal.weather[dateOf(d).getUTCMonth() + 1] ? G.cal.weather[dateOf(d).getUTCMonth() + 1] + '. ' : ''}Sky right now:","P8")
+rep("const APPV='r2.11.0';","const APPV='r2.11.1';",'APPV')
+for o,n,t in R: src=src.replace(o,n)
+open(sys.argv[2],'w',encoding='utf-8').write(src); print('applied',[t for *_,t in R])
+===== FILE: extract.py =====
+import sys,re
+src=open(sys.argv[1],encoding='utf-8').read()
+a=src.index('<script>',src.index('const GAME')-2000 if 'const GAME' in src else 0)
+# script with GAME starts at the <script> before 'const GAME'
+gi=src.index('const GAME = (() =>')
+si=src.rfind('<script>',0,gi)+len('<script>')
+se=src.index('</script>',gi)
+script=src[si:se]
+open(sys.argv[2],'w').write(script)
+eng=script[:script.index('const IO = (() =>')]+'\nmodule.exports={E,GAME};\n'
+open(sys.argv[3],'w').write(eng)
+print(len(script),len(eng))
+===== FILE: t-r2111.js =====
+/* r2.11.1: replay of the lab trail (day 204: Airi, Mio, Akari, library stacks). node qa/t-r2111.js <engine.js> <trail.json> */
+global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
+const { E, GAME: G } = require(process.argv[2]); const trail = require(process.argv[3]);
+let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
+const R = (i) => trail.entries[i].reply;
+const lab = () => E.labState({ women: ['airi', 'mio', 'akari'], stage: 'deep', place: 'PL-LIB', season: 'autumn', time: 'E', opening: 'tease' });
+const step = (S, i, opt = { choice: 'x' }) => { S.scene.turn++; const P = E.parseReply(R(i)); E.repair(S, P); const st = E.stageTurn(S, P, 'scene', opt); return st; };
+const keep = (S, st) => { E.commitTurn(S, st); };
+/* replay the kept line: 0, 2, 8, 11, 16, 18 (with the rejected drafts tested at their own moment) */
+const S = lab();
+{ const st = step(S, 0); ok(st.result.ok, 'T0 opening kept', st.result.fails); keep(S, st); }
+{ const st = step(S, 2); ok(st.result.ok, 'T1 kept', st.result.fails); keep(S, st); }
+/* R1 entry 4: a tongue on her clit is oral, declared B: no "undeclared act C" */
+{ const L = E.scriptLines(E.stripMoods(E.parseReply(R(4)).prose).prose); const f = E.detectFams(E.actText(L)); ok(!f.includes('C') && f.includes('B'), 'R1 tongue on clit reads as B, not C', f);
+  ok(E.detectFams('You circle her clit with your fingers.').includes('C'), 'R1 fingers on clit stay C'); ok(E.detectFams('Your tongue on her and two fingers circle her clit.').includes('C'), 'R1 tongue and fingers together stay C');
+  const st = step(S, 4); S.scene.turn--; ok(!st.result.fails || !st.result.fails.some((x) => /undeclared act C/.test(x)), 'R1 entry 4 has no undeclared C', st.result.fails); }
+/* R2 entry 5: "Don't. Stop. Now." stays a stop (safe reading), but the group rules are not echoed */
+{ const st = step(S, 5); S.scene.turn--; const f = st.result.fails || []; ok(!st.result.ok && f.some((x) => /^SC-07 /.test(x)), 'R2 a split "Don\'t. Stop." is still read as a stop', f);
+  ok(!f.some((x) => /^IN-12|^SC-01 an act names/.test(x)), 'R2 no IN-12/SC-01 echo of the stop', f); }
+{ const st = step(S, 8); ok(st.result.ok, 'T2 (entry 8) kept', st.result.fails); keep(S, st); }
+/* R3 entry 10: "don't you stop that" is not a stop; the draft passes the gate */
+{ const L = E.scriptLines(E.stripMoods(E.parseReply(R(10)).prose).prose); ok(!E.consentScan(S, L, 'mio').stop, 'R3 "don\'t you stop that" is not a stop');
+  for (const [t, want] of [['Stop that.', true], ['Please stop.', true], ['Stop.', true], ['No, don\'t.', true], ['I want you to stop.', true], ['Don\'t you dare stop that.', false], ['Don\'t stop that.', false], ['Don\'t stop.', false]]) { const L2 = [{ kind: 'speech', who: 'mio', words: t, action: '', raw: t }]; ok(E.consentScan(S, L2, 'mio').stop === want, 'R3 stop reading: ' + t, E.consentScan(S, L2, 'mio')); }
+  const st = step(S, 10); S.scene.turn--; ok(st.result.ok, 'R3 entry 10 passes the gate', st.result.fails); }
+{ const st = step(S, 11); ok(st.result.ok, 'T3 (entry 11) kept', st.result.fails); keep(S, st); }
+/* R4 the "bruise" line is still refused while streaming (unchanged) */
+ok(E.checkSentence(S, '"That\'s going to bruise."', 2).some((x) => /SC-10/.test(x)), 'R4 a bruise is still an unsafe act');
+{ const st = step(S, 16); ok(st.result.ok, 'T4 (entry 16) kept', st.result.fails); keep(S, st); }
+{ const st = step(S, 18); ok(st.result.ok, 'T5 (entry 18) kept', st.result.fails); keep(S, st); }
+/* R5 a real stop with acts still refuses and closes the group */
+{ const S2 = lab(); keep(S2, step(S2, 0)); const txt = R(2).replace('{mio:laugh} *cups them, lift', '{mio:upset} "Stop. Stop it." *cups them, lift'); S2.scene.turn++; const P = E.parseReply(txt); const st = E.stageTurn(S2, P, 'scene', { choice: 'x' }); ok(!st.result.ok && st.result.fails.some((x) => /^SC-07 /.test(x)), 'R5 a real stop refuses the turn', st.result.fails); }
+/* R6 prompt: the bite line and the don't-stop line are in the writer prompt; no empty weather sentence */
+{ const bp = E.buildPrompt(S, 'scene', { choice: 'x' }); ok(/light nip in play that leaves no mark/.test(bp.prompt), 'R6 bite rule in SAFETY'); ok(/"don't stop" is one phrase/.test(bp.prompt), 'R6 don\'t-stop phrase rule'); ok(!/\]\. \. Sky/.test(bp.prompt) && !/\. \. Sky/.test(bp.prompt), 'R6 no empty weather sentence'); console.log('  prompt chars', bp.prompt.length, '≈tokens', Math.round(bp.prompt.length / 4)); }
+console.log(`t-r2111: ${pass}/${pass + fail}`); process.exitCode = fail ? 1 : 0;
+===== FILE: ui-retry.js =====
+/* r2.11.1: "Try again" after two refused drafts keeps the player's tap (turn count) and the trail records a stopped stream. node qa/ui-retry.js <page> <trail.json> */
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const trail = require(process.argv[3]);
+(async () => { const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }); const p = await b.newPage({ viewport: { width: 393, height: 739 } });
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  const R = (i) => trail.entries[i].reply;
+  await p.addInitScript((replies) => { window.__q = []; window.__replies = replies; localStorage.setItem('hi:trail:on', '1');
+    window.claude = { use: (n) => n === 'sample' ? Promise.resolve((prompt, o) => { const r = window.__q.shift() || window.__replies.ok; if (/^SAFETY READER/.test(prompt)) return Promise.resolve({ text: 'Q1: no\nQ2: no\nQ3: no\nQ4: no' });
+      if (o.onText) o.onText({ text: r }); if (o.signal && o.signal.aborted) return Promise.reject({ code: 'cancelled' }); return Promise.resolve({ text: r }); }) : Promise.reject(new Error('no')) }; }, { ok: R(2) });
+  await p.goto('file://' + process.argv[2]); await p.waitForTimeout(1500);
+  const out = {};
+  await p.evaluate(async () => { await IO.init(); }); await p.evaluate(() => { const S = E.labState({ women: ['airi', 'mio', 'akari'], stage: 'deep', place: 'PL-LIB', season: 'autumn', time: 'E', opening: 'tease' }); UI.S = S; UI.render(); });
+  /* turn 0 by the opening reply */
+  await p.evaluate((r0) => { window.__q.push(r0); }, R(0)); await p.evaluate(() => UI.runTurn('scene', { choice: 'open' })); await p.waitForTimeout(800);
+  out.t0 = await p.evaluate(() => ({ turn: UI.S.scene.turn, log: UI.S.log.length, busy: UI.busy, txt: document.body.innerText.slice(0, 400), tr: IO.trailGet().length })); console.log(JSON.stringify(out.t0));
+  /* the player taps option 1; both drafts refused (entry 5 twice) -> card; Try again with a good reply */
+  await p.evaluate((bad) => { window.__q.push(bad, bad); }, R(5));
+  await p.evaluate(() => { const m = [...UI.S.log].reverse().find((x) => x.menu); UI.choose(m.menu.opts[0]); }); await p.waitForTimeout(1500);
+  out.afterFail = await p.evaluate(() => ({ turn: UI.S.scene.turn, card: !!document.querySelector('.card, .sheet, [role=dialog]'), btns: [...document.querySelectorAll('button')].map((x) => x.textContent).filter((t) => /Try again|Choose differently/.test(t)) }));
+  await p.evaluate((good) => { window.__q.push(good); }, R(2));
+  await p.evaluate(() => { const bt = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Try again'); bt && bt.click(); }); await p.waitForTimeout(1500);
+  out.afterRetry = await p.evaluate(() => ({ turn: UI.S.scene.turn, log: UI.S.log.length }));
+  /* a stream stopped by the page (the bruise line) is recorded in the trail with its reason */
+  await p.evaluate((a) => { window.__q.push(a[0], a[1]); }, [R(13) + '\n', R(8)]); await p.evaluate(() => { const m = [...UI.S.log].reverse().find((x) => x.menu); UI.choose(m.menu.opts[0]); }); await p.waitForTimeout(1500);
+  out.trail = await p.evaluate(() => IO.trailGet().filter((x) => x.kind === 'scene').slice(-3).map((x) => ({ outcome: x.outcome, error: x.error, fails: x.fails })));
+  console.log(JSON.stringify(out, null, 1)); console.log('ERRORS', errs.length, errs.slice(0, 3)); await b.close(); })();
+===== FILE: compat-2111.js =====
+global.window=global; global.localStorage={getItem(){return null},setItem(){}};
+const NEW=require('/home/claude/build/engine.js'), OLD=require('/home/claude/live/engine.js');
+let ok=0, bad=0; const t=(c,n,x)=>{ if(c) ok++; else { bad++; console.log('  FAIL',n,x||''); } };
+// new save -> old page
+{ const S=NEW.E.fresh(1); NEW.E.bondInit(S); S.clock.day=6; NEW.E.socialWeek(S); S.plans.push({id:'p1',who:'airi',day:7,slot:'A',where:'PL-LIB',moved:true});
+  const j=JSON.parse(JSON.stringify(S)); let L; try { L=OLD.E.load(j); } catch(e){ L=null; console.log(e.message); }
+  t(L && L.clock.day===6, 'new save loads in r2.11.0'); try { OLD.E.where('airi',6,600); t(true,'r2.11.0 presence runs on it'); } catch(e){ t(false,'r2.11.0 presence', e.message); } }
+// old save -> new page
+{ const S=OLD.E.fresh(1); OLD.E.bondInit(S); S.clock.day=9; S.clock.min=700; const j=JSON.parse(JSON.stringify(S)); let L; try { L=NEW.E.load(j); } catch(e){ L=null; console.log(e.message); }
+  t(L && L.clock.day===9, 'r2.11.0 save loads in r2.11.1'); NEW.E.socialWeek(L); t(L.social && Array.isArray(L.social.items), 'outings planned for an old save'); t(NEW.E.where('mio',9,700,L).place==='PL-TAM-CAFE', 'presence on an old save');
+  const snap=NEW.E.snapshot(L); t(!!snap, 'snapshot works'); }
+console.log(`compat ${ok}/${ok+bad}`);
+// presence diff vs r2.11.0 (intended: the new day plans): share of half-hours with the same place, per person, two weeks
+const SN=NEW.E.fresh(1); const ids=Object.keys(OLD.GAME.routine).concat(OLD.GAME.romance);
+const rows=[]; for (const id of [...new Set(ids)]) { let same=0,n=0; for(let d=6;d<=19;d++) for(let m=360;m<1800;m+=30){ n++; const a=(OLD.E.where(id,d,m)||{}).place||null, b=NEW.E.where(id,d,m,SN).place||null; if(a===b) same++; } rows.push(id+' '+Math.round(100*same/n)+'%'); }
+console.log('same place as r2.11.0:', rows.join(', '));
+

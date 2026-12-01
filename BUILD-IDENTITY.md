@@ -1,14 +1,13 @@
-# Build identity of this snapshot
+# Build identity
 
 | Item | Value |
 |---|---|
-| Release | **r2.8.1 "QA pass"** (live; `APPV='r2.8.1'`) |
-| Live artifact | slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1795700385-9dba` · 510 files |
-| Live `index.html` sha256 | `203fee3d5365299f1357957b3402af190c16cf3fa8c0c91865dfcde023ada95c` (1,025,650 bytes) |
-| Rebuilt from `hi/src` | `node tools/prepare-art.js && cd hi && npm install && npm run build` → same sha256 (checked 2026-11-26, Node 24.22.3) |
-| Rollback / baseline release | r2.8.0, sha256 `d3affa359f797371778f61d681627f353edd6e0c098a309b47baee0a8d4bb364` (1,022,257 bytes) |
-| Source archive | private artifact `b961b172-8ca7-4bd7-b238-5474a3c08aee`, version `1795700411-036c` (releases r2.8.1 + r2.8.0, r2.6.5 → r2.8.0 and r2.8.0 → r2.8.1 source patches, r2.6.2 source bundle, `qa/t-qa281-r2.8.1.txt`, `qa/t-world-r2.8.1.txt`, art) · 511 files |
-| Art | Asset store unchanged (111 sheets + 14 music tracks); r2.8.0 changed only `art-maps/ui-atlas-ic.json`. |
-| How this source was made | `main` r2.6.5 (see `docs/RECONSTRUCTION-r2.6.5.md`) plus the archive's two source patches, applied 2026-11-26. |
-| QA in this repo | `npm run check` passes. `node qa/t-world.js dist/heat-index-r2.8.1.html` 6,246/6,246; `node qa/t-qa281.js dist/heat-index-r2.8.1.html` 73/73. `gate:quick` against r2.8.0 (run at release): save compatibility PASS both ways; tests 422/597, because `hi/qa` is still the r2.4.3 suite. Known intended failures: J23d, J23e, J25a, J25f (since r2.8.0), J4 (since r2.8.1). |
-| What changed | r2.7.0 – r2.8.1: `docs/DEV-NOTES.md` §0 and §9; the r2.8.1 QA pass: `docs/REVIEW-r2.8.1.md` |
+| Release | **r2.11.2 "Voice by place"** (live; `APPV='r2.11.2'`), re-baselined into this repo 2026-12-01 (r2.11.3 = repo only, no page change) |
+| Live artifact | slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1795923906-729f` · 510 files + 127 assets in the asset store (limit 5,000 assets, 1 GB) |
+| Live `index.html` sha256 | `8f5bd668480c6960e5ab3e65cb7a985d2cd6b1bee3035eb09c13bddb7e621d1b` (1,133,000 bytes) |
+| Rebuilt from `src/` | `node build.mjs --check` → same sha256 (Node 24.22.3, 2026-12-01). `tools/split-page.js` on the live page reproduces `src/` exactly. |
+| Rollback release | r2.11.1, sha256 `45a52aec78fddab13c69154a2431eb9fe28f2c5316b8a665cc6457dd783a8b75` (1,128,049 bytes) |
+| Art index | `tools/prepare-art.js && tools/art-index.js --check` → matches `src/art-index.js` (manifest refreshed from the live file list) |
+| Checks on this build | `node --check` OK · `validateGame` 0 · `t-r2110` 68/68 · `compat` vs r2.11.1 7/7 · `sim-week` 0 errors · `ui-smoke` 0 errors · prompt measure within ceilings. Replay tests `t-r2111`/`t-r2112` need the owner's day-204 Lab trail (not committed). |
+| Previous source | r2.8.1 tree (hi/src, the r2.4.3 QA suite, mutants) kept at tag `archive/r2.8.1` |
+| How this source was made | the live page cut into its parts (no comment stripping: the shipped text is the source) |

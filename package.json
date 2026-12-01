@@ -1,0 +1,12 @@
+{
+  "name": "heat-index",
+  "private": true,
+  "description": "Heat Index: one self-contained HTML page. Zero dependencies (Playwright only for the optional page tests).",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check && node qa/extract.mjs && node --check dist/page-script.js",
+    "test": "node qa/t-r2110.js dist/engine.cjs && node qa/sim-week.js dist/engine.cjs && node qa/extract.mjs releases/heat-index-r2.11.1.html dist/old && node qa/compat.js dist/engine.cjs dist/old/engine.cjs",
+    "measure": "node tools/measure-sections.js dist/engine.cjs",
+    "art": "node tools/prepare-art.js && node tools/art-index.js --check"
+  }
+}

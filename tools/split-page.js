@@ -1,20 +1,20 @@
-// node tools/split-page.js <page.html> <hi/src> <outdir>: cut a built page back into its comment-stripped parts (used to rebuild r2.6.5 source from the live page; see docs/RECONSTRUCTION-r2.6.5.md)
-const fs=require('fs');const [page,srcdir,out]=process.argv.slice(2);
-const strip = (src) => src.replace(/\/\*(?![\s\S]*?['"`][\s\S]*?\*\/)[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/[^\n]*\n/gm, '').replace(/([;,{}()\[\]]) \/\/ [^'"`\n]*$/gm, '$1').replace(/[ \t]+$/gm, '');
-const h=fs.readFileSync(page,'utf8');const shell=fs.readFileSync(srcdir+'/shell.html','utf8');
-const [sa,sb]=shell.split('/*CSS*/');const [sb1,sc]=sb.split('/*JS*/');
-if(!h.startsWith(sa)||!h.endsWith(sc))throw 'shell edges differ';
-const mid=h.slice(sa.length,h.length-sc.length);const ci=mid.indexOf(sb1);if(ci<0||mid.indexOf(sb1,ci+1)>=0)throw 'shell middle not unique';
-const css=mid.slice(0,ci);let js=mid.slice(ci+sb1.length);
-const m=/^"use strict";\nconst APPV='([^']+)';\n/.exec(js);if(!m)throw 'no header';js=js.slice(m[0].length);
-const names=['game-data.js','engine.js','io.js','art.js','pics.js','ui.js'];
-const gi=js.indexOf('\nGAME.sprites=');const ge=js.indexOf(';\n',js.indexOf('GAME.voices=',gi))+2;
-const gd=js.slice(0,gi);const gline=js.slice(gi+1,ge-1);let rest=js.slice(ge);
-if(!rest.startsWith('\n'))throw 'no join after game line';rest=rest.slice(1);
-const parts={'game-data.js':gd};const anchors=names.slice(2).map(n=>{const a=strip(fs.readFileSync(srcdir+'/'+n,'utf8')).split('\n')[0];return [n,a]});
-let cur='engine.js';for(const [n,a] of anchors){const i=rest.indexOf('\n'+a+'\n');if(i<0||rest.indexOf('\n'+a+'\n',i+1)>=0)throw 'anchor not unique for '+n+': '+a.slice(0,60);parts[cur]=rest.slice(0,i);rest=rest.slice(i+1);cur=n;}
-parts[cur]=rest;fs.mkdirSync(out,{recursive:true});
-for(const n of names)fs.writeFileSync(out+'/'+n,parts[n]);fs.writeFileSync(out+'/ui.css',css);fs.writeFileSync(out+'/GAMELINE.txt',gline);fs.writeFileSync(out+'/APPV.txt',m[1]);
-// self-check: reassemble
-const re=sa+css+sb1+`"use strict";\nconst APPV='${m[1]}';\n`+names.map(n=>parts[n]+(n==='game-data.js'?'\n'+gline+'\n':'')).join('\n')+sc;
-if(re!==h)throw 'reassembly differs';console.log('split ok',m[1],names.map(n=>n+':'+parts[n].length).join(' '),'css:'+css.length);
+// node tools/split-page.js <page.html> [srcdir=src]: cut a built page back into src/ (the exact reverse of build.mjs).
+// Use it only if a page was ever changed outside the repo. The part boundaries are the first lines of the current src files.
+// Self-check: the parts reassemble to the page byte for byte, or nothing is written.
+const fs = require('fs'), path = require('path');
+const [page, srcdir = 'src'] = process.argv.slice(2); if (!page) { console.error('usage: node tools/split-page.js <page.html> [srcdir]'); process.exit(2); }
+const h = fs.readFileSync(page, 'utf8'); const rd = (f) => fs.readFileSync(path.join(srcdir, f), 'utf8');
+const shell = rd('shell.html'); const [sa, sb] = shell.split('/*CSS*/'); const [sb1, sc] = sb.split('/*JS*/');
+if (!h.startsWith(sa) || !h.endsWith(sc)) throw new Error('shell edges differ');
+const mid = h.slice(sa.length, h.length - sc.length); const ci = mid.indexOf(sb1); if (ci < 0 || mid.indexOf(sb1, ci + 1) >= 0) throw new Error('shell middle not unique');
+const css = mid.slice(0, ci); let js = mid.slice(ci + sb1.length);
+const m = /^"use strict";\nconst APPV='([^']+)';\n/.exec(js); if (!m) throw new Error('no header'); js = js.slice(m[0].length);
+const gi = js.indexOf('\nGAME.sprites='); const ge = js.indexOf(';\n', js.indexOf('GAME.voices=', gi)) + 2; if (gi < 0 || ge < 2) throw new Error('no art line');
+const parts = { 'game-data.js': js.slice(0, gi) }; const artLine = js.slice(gi + 1, ge - 1); let rest = js.slice(ge); if (!rest.startsWith('\n')) throw new Error('no join after the art line'); rest = rest.slice(1);
+const names = ['engine.js', 'io.js', 'art.js', 'pics.js', 'ui.js']; let cur = names[0];
+for (const n of names.slice(1)) { const a = rd(n).split('\n')[0]; const i = rest.indexOf('\n' + a + '\n'); if (i < 0 || rest.indexOf('\n' + a + '\n', i + 1) >= 0) throw new Error('anchor not unique for ' + n); parts[cur] = rest.slice(0, i); rest = rest.slice(i + 1); cur = n; }
+parts[cur] = rest;
+const order = ['game-data.js', ...names]; const js2 = `"use strict";\nconst APPV='${m[1]}';\n` + order.map((f) => parts[f] + (f === 'game-data.js' ? '\n' + artLine + '\n' : '')).join('\n');
+if (sa + css + sb1 + js2 + sc !== h) throw new Error('reassembly differs: nothing written');
+for (const f of order) fs.writeFileSync(path.join(srcdir, f), parts[f]); fs.writeFileSync(path.join(srcdir, 'ui.css'), css); fs.writeFileSync(path.join(srcdir, 'art-index.js'), artLine); fs.writeFileSync(path.join(srcdir, 'VERSION'), m[1]);
+console.log('split ok', m[1], order.map((n) => n + ':' + parts[n].length).join(' '), 'css:' + css.length);

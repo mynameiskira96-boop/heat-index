@@ -4,17 +4,17 @@
   python3 tools/ui_art.py sheet  <sheet.png> <cols> <rows> <kind> <name> [<name> ...]
       kind = ic (icons, 128 px) | fx (mood stickers, 256 px)
       Cuts a grid sheet into cells, trims empty edges, centres each on a square,
-      writes hi/art/ui-<kind>-<name>.webp (WebP q90, alpha kept). Use '-' to skip a cell.
+      writes work/art/ui-<kind>-<name>.webp (WebP q90, alpha kept). Use '-' to skip a cell.
       A white or black backdrop is keyed out if the sheet has no transparency.
   python3 tools/ui_art.py image  <file> <name> [max_px]
-      One still (title key art, panel texture) -> hi/art/ui-<name>.webp, q90, longest side <= max_px (default 1400).
+      One still (title key art, panel texture) -> work/art/ui-<name>.webp, q90, longest side <= max_px (default 1400).
   python3 tools/ui_art.py video  <clip.mp4> <name> [height] [crush]
-      One loop filmed on black -> hi/art/ui-v-<name>.mp4: H.264, no audio, <= height px tall
+      One loop filmed on black -> work/art/ui-v-<name>.mp4: H.264, no audio, <= height px tall
       (default 720), blacks crushed to pure black (crush = the input level mapped to black, default 0.04;
       use ~0.02-0.03 for soft light such as dust, steam or haze, which a strong crush erases) so the page's screen blend shows only the light.
       Title loops are not blended; use name 'title' and the blacks are left alone.
   python3 tools/ui_art.py atlas  <src_dir> <kind>
-      Pack every ui-<kind>-*.webp in src_dir (kind = ic or fx) into one atlas: hi/art/ui-atlas-<kind>.webp plus
+      Pack every ui-<kind>-*.webp in src_dir (kind = ic or fx) into one atlas: work/art/ui-atlas-<kind>.webp plus
       ui-atlas-<kind>.json ({cell, cols, rows, names}). The build reads the JSON (it is not published); the page
       draws each icon from the atlas. Keeps the artifact under its 512-file cap and loads one file instead of dozens.
 """

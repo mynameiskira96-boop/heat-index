@@ -1,5 +1,5 @@
-# Heat Index voice files: cut the owner's sound pack into short graded clips, one MP3 per woman (hi/voice/).
-# Run: python3 -I tools/voice_cut.py   (SRC = the unpacked pack, OUT = a fresh folder; then copy vo-*.mp3 and voices.json to hi/voice/).
+# Heat Index voice files: cut the owner's sound pack into short graded clips, one MP3 per woman (voice/).
+# Run: python3 -I tools/voice_cut.py   (SRC = the unpacked pack, OUT = a fresh folder; then copy vo-*.mp3 and voices.json to voice/).
 # Screen (r2.3.14): the five highest-pitched takes (median voiced pitch above ~470 Hz: the 'Cute'/'Kawaii' medium-rough, muffled, plain and giggling moans) are left out so nothing reads as young; the owner listens to the rest.
 # Cut the pack into short clips and build one sprite per voice (a woman's own set, plus a shared kiss set).
 import os, json, subprocess, numpy as np, warnings

@@ -1,13 +1,13 @@
-// Creates hi/art/ for building/testing: real map and UI images from art-maps/, the real packed-art index
-// (art-pics.json -> hi/art/pics.json), zero-byte placeholders for every other file in art-manifest.json
-// (sheets and their pv/ and md/ tiers included). build.js needs only file names, plus pics.json's content.
-// If you have the real art, put it in hi/art/ instead (the character part is made by tools/art_pack.py).
+// Creates work/art/ for building/testing: real map and UI images from art-maps/, the real packed-art index
+// (art-pics.json -> work/art/pics.json), zero-byte placeholders for every other file in art-manifest.json
+// (sheets and their pv/ and md/ tiers included). tools/art-index.js needs only file names, plus pics.json's content.
+// If you have the real art, put it in work/art/ instead (the character part is made by tools/art_pack.py).
 //
-// node tools/prepare-art.js                      prepare hi/art
-// node tools/prepare-art.js --manifest "<note>"  after a release: rewrite art-manifest.json and art-pics.json from hi/art
+// node tools/prepare-art.js                      prepare work/art
+// node tools/prepare-art.js --manifest "<note>"  after a release: rewrite art-manifest.json and art-pics.json from work/art
 //                                                (a zero-byte placeholder keeps its recorded size and hash)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const root = path.join(__dirname, '..'), dir = path.join(root, 'hi', 'art'), manP = path.join(root, 'art-manifest.json'), picsP = path.join(root, 'art-pics.json');
+const root = path.join(__dirname, '..'), dir = path.join(root, 'work', 'art'), manP = path.join(root, 'art-manifest.json'), picsP = path.join(root, 'art-pics.json');
 const m = JSON.parse(fs.readFileSync(manP, 'utf8'));
 const mi = process.argv.indexOf('--manifest');
 if (mi > 0) {
@@ -29,5 +29,5 @@ if (mi > 0) {
     if (fs.existsSync(src) && !file.includes('/')) { fs.copyFileSync(src, dst); real++; } else fs.writeFileSync(dst, '');
   }
   if (fs.existsSync(picsP)) fs.copyFileSync(picsP, path.join(dir, 'pics.json'));
-  console.log('hi/art ready:', m.files.length, 'files (' + real + ' real maps and UI art, rest placeholders) + pics.json');
+  console.log('work/art ready:', m.files.length, 'files (' + real + ' real maps and UI art, rest placeholders) + pics.json');
 }
