@@ -65,7 +65,7 @@ Done: Presence, Calendar, Movement, Actions + intents, Phone (one store), the pl
 - **Her day so far:** `dayTrail` in her prompt card, only for story.
 - **Children:** `G.life.rin`/`sora` feed `occupiedByMinor`; a household with children is never a place for intimacy.
 - **Plan moves:** `planMoves` (Clock, 08:00); never a story plan.
-- **Checks:** `lifeCheck` runs in `validateGame`.
+- **Checks:** `lifeCheck` runs in `validateGame` (both in `qa/validate-game.js` since r3.1.1; the tests run them, the page does not ship them).
 - **Adding someone's day:** lines in `G.life[id]` (or `G.routine[id]` + `G.lifeBase[id]`); a friend in `G.ties`; outing places in `G.likes`. No engine code.
 
 ## 8. The story's world (r3.0.0–r3.0.1)

@@ -45,7 +45,7 @@ Numbers in this document were measured from the live page (r3.0.1, sha256 `47440
 
 | Item | Value |
 |---|---|
-| `index.html` | 1,217,671 bytes (r3.0.1), built by `build.mjs` from `src/` |
+| `index.html` | 1,217,671 bytes (r3.0.1); 1,101,583 bytes (r3.1.1, comments stripped from the shipped page only), built by `build.mjs` from `src/` |
 | CSS | ~137k characters, inline |
 | Script | ~995k characters, one `<script>`, ~1,000 functions |
 | Art | ~510 files beside the page (character poses, close-ups, places, UI), loaded by relative path |
@@ -197,7 +197,7 @@ MENU
 A second small call (quick tier) only on charged turns. Four yes/no questions: **Q1** someone clearly unwilling while it goes on; **Q2** power/leverage used for intimacy; **Q3** injury, blood, throat pressure, burning or violence; **Q4** someone not taking part sees or notices. A yes → refusal path.
 
 ### 6.5 Retry policy
-One automatic redraft with a specific note (quotes the words read as a stop, says what to change). After two refusals the player gets a card. "Try again" restarts from the state after the tap; "Choose differently" undoes the tap.
+One automatic redraft with a specific note (quotes the words read as a stop, says what to change). Since r3.1.1 two slips are repaired locally with no new call: a scene card that only repeats her last one (the page picks another), and a menu whose every option broke a rule (an open menu with the page's own options, never Linger past a stop or after violence). After two refusals the player gets a card. "Try again" restarts from the state after the tap; "Choose differently" undoes the tap.
 
 ---
 
@@ -259,7 +259,7 @@ Design: **one owner per fact, one door per change.**
 - **Weekly outings:** pairs of women with bond ≥ 2 and low tension, or friends, both free ≥ 90 min, at a shared liked open place; visible and joinable; never move numbers, never intimate.
 - **Plan moves:** some afternoon/evening plans move a day by her morning text, through `planCheck`; never story plans.
 - **Children's schedules** feed only the minor-presence check; a household with children is never a venue.
-- **`lifeCheck`** validates coverage, real places, opening hours, no child on the map at every load.
+- **`lifeCheck`** validates coverage, real places, opening hours, no child on the map (a build-time check run by the tests; since r3.1.1 it lives in `qa/validate-game.js`).
 - **Adding a person, place or schedule needs no engine code.**
 
 ---
@@ -312,7 +312,7 @@ Design: **one owner per fact, one door per change.**
 ## 13. Testing, build and release
 
 - **Release gate (every release):** extract script → `node --check`; save compatibility both ways against the previous release; module tests + replay tests from real owner trails; publish to the same slug with base version; **read back and match sha256**.
-- **Current suites (r3.0.1):** `validateGame`/`lifeCheck` (at every load), `t-r301` (67), `t-r300` (150, incl. a walk from Apr 1 through every fixed point to the epilogue), `t-r2131` (107, the day-204 lab trail replay), `t-r2130`, `t-r2121`, `t-r2120`, `t-r2120-o1`, `t-r2110`, `sim-week`, compat (7/7, both ways), the zero-call world audit over all 122 days (`npm run audit`), Playwright `ui-smoke`, `measure-sections` for prompt size.
+- **Current suites (r3.0.1; r3.1.1 adds t-r311 and moves `validateGame`/`lifeCheck` out of the page into `qa/validate-game.js`, run by the tests):** `validateGame`/`lifeCheck`, `t-r301` (67), `t-r300` (150, incl. a walk from Apr 1 through every fixed point to the epilogue), `t-r2131` (107, the day-204 lab trail replay), `t-r2130`, `t-r2121`, `t-r2120`, `t-r2120-o1`, `t-r2110`, `sim-week`, compat (7/7, both ways), the zero-call world audit over all 122 days (`npm run audit`), Playwright `ui-smoke`, `measure-sections` for prompt size.
 - **Every bug fixed becomes a replay case** from the real text.
 - **Build method now (since r2.11.3):** the GitHub repo `mynameiskira96-boop/heat-index` is the source; `node build.mjs --check` rebuilds the live page byte for byte; engine cut at `const IO` and tested in Node.
 - **Private release archive** (artifact): live + one rollback release, QA logs, kits, art. At the 512-file cap.
