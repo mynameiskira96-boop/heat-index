@@ -212,7 +212,7 @@ async function nextDay_() {
     return runTurn('scene', { choice: 'begin the scene' });
   }
   const nd = S.clock.day + 1;
-  if (nd > (GAME.cal.playableTo || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
+  if (nd > (E.lastDay(S) || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
   if (S.pace === 'week') { if (E.needWeekPick(S, nd)) return weekPickCard(nd); if (!E.isOpenDay(S, nd)) { const plan = E.montagePlan(S); if (plan) return plan.focus ? focusPick(plan, []) : montageGo(plan, []); } }
   return nextDayGo();
 }

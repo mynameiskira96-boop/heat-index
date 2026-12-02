@@ -21,6 +21,7 @@ function hm24(min) { const m = ((min % 1440) + 1440) % 1440; return `${String(Ma
 function parseClock(s, cur) { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); if (!m) return null; let v = (+m[1]) * 60 + (+m[2]); while (v < cur - 120) v += 1440; return v; }
 const isHoliday = (day) => !!G.cal.holidays[day];
 const isWeekday = (day) => { const d = dow(day); return d >= 1 && d <= 5 && !isHoliday(day); };
+const classDay = (day) => isWeekday(day) && day >= G.cal.classFrom && !(G.cal.summerBreak && day >= G.cal.summerBreak.from); /* r3.0.1: Yash's class days (none in the summer break) */
 function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; const [mm, dd] = c.born.split('-').map(Number); const t = dateOf(day).getTime(), t0 = dateOf(1).getTime(); let a = c.age; for (const y of [2026, 2027]) { const b = Date.UTC(y, mm - 1, dd); if (b > t0 && b <= t) a++; } return a; }
 
 /* ---------- fresh state (SV-07) ---------- */

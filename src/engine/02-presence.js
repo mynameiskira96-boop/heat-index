@@ -1,26 +1,32 @@
 /* ---------- presence & availability (CA-03, WP-01, CH-04) ---------- */
-function placeOpen(code, day, min) { const p = G.places[code]; if (!p) return false; if (p.onDays && !p.onDays.includes(day)) return false; if (p.closedFrom != null && day >= p.closedFrom) return false; if (p.closedDow != null && dow(day) === p.closedDow) return false; if (p.weekdaysOnly && !isWeekday(day)) return false; if (p.hours) { const m = min % 1440; const end = (p.hoursLate && (dow(day) === 5 || dow(day) === 6)) ? p.hoursLate : p.hours[1]; const mm = (m < 360 ? m + 1440 : m); return mm >= p.hours[0] && mm < end; } return true; }
+function placeOpen(code, day, min) { const p = G.places[code]; if (!p) return false; if (p.onDays && !p.onDays.includes(day)) return false; if (p.closedFrom != null && day >= p.closedFrom) return false; if (p.closedOn && p.closedOn.includes(day)) return false; /* r3.0.1: closed on given days (Tamayura after the fire) */ if (p.closedDow != null && dow(day) === p.closedDow) return false; if (p.weekdaysOnly && !isWeekday(day)) return false; if (p.hours) { const m = min % 1440; const end = (p.hoursLate && (dow(day) === 5 || dow(day) === 6)) ? p.hoursLate : p.hours[1]; const mm = (m < 360 ? m + 1440 : m); return mm >= p.hours[0] && mm < end; } return true; }
 function closeAt(code, day) { const p = G.places[code]; if (!p || !p.hours) return null; return p.hoursLate && (dow(day) === 5 || dow(day) === 6) ? p.hoursLate : p.hours[1]; } /* r2.1.5b: closing minute (past midnight as 1440+) */
 /* ---------- r2.9 Presence (ARCHITECTURE-WORLD §2.1): one schedule per person, one query. Every "who is where" in the game reads where() or occupants(). ---------- */
 let SCHED = null;
 function schedTime(v, day) { if (typeof v === 'number') return v; const hm = /^(\d\d):(\d\d)$/.exec(String(v)); if (hm) { const t = +hm[1] * 60 + +hm[2]; return t < 360 ? t + 1440 : t; } /* r2.11: 'HH:MM' (before 06:00 = that night; '24:30' = 00:30, '30:00' = 06:00 next morning) */ const m = /^(open|close):([A-Z0-9-]+)([+-]\d+)?$/.exec(String(v)); if (!m) return 0; const p = G.places[m[2]] || {}; const t = m[1] === 'open' ? (p.hours || [0])[0] : (closeAt(m[2], day) ?? 1800); return t + (+m[3] || 0); }
 function buildSched() { /* r2.11 Living World: one person-keyed day plan each. G.life (the six women, the children, anyone given a full day) wins; otherwise G.routine (the side cast's lines). Gaps fall to G.lifeBase in lifeAt (asleep / off the map). Segment {days, from, to, place, desc, o, src} */
   const out = {}; const add = (id, seg) => (out[id] = out[id] || []).push(seg); const L = G.life || {};
-  for (const [id, R] of Object.entries(L)) for (const [days, a, b, place, desc, o] of R) add(id, { days: days || null, from: a, to: b, place: place || null, desc, o: o || {}, src: 'life' });
-  for (const [id, R] of Object.entries(G.routine || {})) if ((G.chars[id] || G.props[id]) && !L[id]) for (const [days, a, b, place, desc] of R) add(id, { days: days || null, from: a, to: b, desc, place: place || null, o: {}, src: 'regular' });
+  for (const [id, R] of Object.entries(G.lifeDated || {})) for (const [on, a, b, place, desc, o] of R) add(id, { days: null, on, from: a, to: b, place: place || null, desc, o: o || {}, src: 'dated', id }); /* r3.0.1: dated days first (the first fitting line wins) */
+  for (const [id, R] of Object.entries(L)) for (const [days, a, b, place, desc, o] of R) add(id, { days: days || null, from: a, to: b, place: place || null, desc, o: o || {}, src: 'life', id });
+  for (const [id, R] of Object.entries(G.routine || {})) if ((G.chars[id] || G.props[id]) && !L[id]) for (const [days, a, b, place, desc] of R) add(id, { days: days || null, from: a, to: b, desc, place: place || null, o: {}, src: 'regular', id });
   return out; }
 function schedOf(id) { if (!SCHED) SCHED = buildSched(); return SCHED[id] || []; }
 function lifeIds() { if (!SCHED) SCHED = buildSched(); return [...new Set([...keys(SCHED), ...keys(G.lifeBase || {})])]; }
-function dayFits(days, day) { if (!days) return true; if (days === 'wk') return isWeekday(day) && !isHoliday(day); if (days === 'we') return !(isWeekday(day) && !isHoliday(day)); if (days === 'hol') return isHoliday(day); return days.includes(dow(day)); }
-function segFits(s, day, mm) { return dayFits(s.days, day) && !(s.o.term && isHoliday(day)) && mm >= schedTime(s.from, day) && mm < schedTime(s.to, day); } /* term: a class or work line, skipped on a public holiday */
+function inBreak(id, day) { const b = G.cal.summerBreak; return !!(b && day >= b.from && (b.who || []).includes(id)); } /* r3.0.1: the summer break: no classes for students (their weekdays run like holidays) */
+function offDay(id, day) { return isHoliday(day) || inBreak(id, day); }
+function dayFits(days, day, id) { if (!days) return true; if (days === 'wk') return isWeekday(day) && !offDay(id, day); if (days === 'we') return !(isWeekday(day) && !offDay(id, day)); if (days === 'hol') return offDay(id, day); return days.includes(dow(day)); }
+function fxOK(S, fx) { return !fx || (!!S && fx[1].includes(S.flags['fx:' + fx[0]])); } /* r3.0.1: a dated line that holds only for a page-fixed outcome */
+function segFits(s, day, mm) { return (!s.on || (day >= s.on[0] && day <= s.on[1])) && dayFits(s.days, day, s.id) && !(s.o.term && offDay(s.id, day)) && mm >= schedTime(s.from, day) && mm < schedTime(s.to, day); } /* term: a class or work line, skipped on a public holiday */
 function pickAlt(S, id, day, s) { /* the day's variety: one choice per person, date and hour, from the save's seed (undo and reload give the same day) */
   const alts = s.o.alt; if (!alts || !alts.length) return { place: s.place, desc: s.desc };
   const opts = [[s.place, s.desc, s.o.w ?? 1], ...alts]; const tot = opts.reduce((a, x) => a + (x[2] ?? 1), 0); let r = ((hash(((S && S.seed) || '0') + '|' + id + '|' + day + '|' + s.from) % 10000) / 10000) * tot;
   for (const x of opts) { r -= (x[2] ?? 1); if (r < 0) return { place: x[0] || null, desc: x[1] }; } return { place: s.place, desc: s.desc }; }
+function datedAt(S, id, day, mm) { for (const s of schedOf(id)) if (s.src === 'dated' && segFits(s, day, mm) && fxOK(S, s.o.fx)) return { place: s.place, desc: s.desc, start: schedTime(s.from, day), end: schedTime(s.to, day), dated: true }; return null; }
 function lifeAt(S, id, day, mm, noSocial) { /* the plain answer at a minute of the day (06:00–30:00 frame): an outing from the week's social plan, else the first fitting line (its seeded variety; a closed place falls back to the main line), else the person's base (asleep / off the map) */
+  const dt = datedAt(S, id, day, mm); if (dt) return dt; /* r3.0.1: a dated day wins over outings and the ordinary day */
   if (!noSocial) { const so = socialAt(S, id, day, mm); if (so) return so; }
   const min = mm % 1440;
-  for (const s of schedOf(id)) { if (!segFits(s, day, mm)) continue;
+  for (const s of schedOf(id)) { if (s.src === 'dated' || !segFits(s, day, mm)) continue;
     if (s.src === 'regular' && s.place && !placeOpen(s.place, day, min)) continue;
     let p = pickAlt(S, id, day, s); if (p.place && p.place !== s.place && !placeOpen(p.place, day, min)) p = { place: s.place, desc: s.desc };
     return { place: p.place, desc: p.desc, start: schedTime(s.from, day), end: schedTime(s.to, day), free: !!s.o.free, with: s.o.with || null, staff: !!s.o.staff }; }
@@ -36,7 +42,7 @@ function where(id, day, min, S, o = {}) { /* {place, desc} for anyone; place nul
   const m0 = ((min % 1440) + 1440) % 1440, mm = m0 < 360 ? m0 + 1440 : m0;
   if (S && !o.noPlans && !o.noScene && S.scene && S.scene.open && S.scene.kind === 'scene' && !S.lab && day === S.clock.day && m0 === S.clock.min && (S.scene.here || []).includes(id)) return { place: S.scene.place, desc: 'with Yash', state: 'busy', scene: true }; /* r2.13.0: the scene's cast is where the scene is, right now (roster rule); her own day resumes after it */
   if (S && !o.noPlans) { const pw = planWhere(S, id, day, mm); if (pw) return pw; }
-  if (G.lifeUntil[id] && day >= G.lifeUntil[id] && !G.romance.includes(id)) return { desc: '', place: null };
+  if (G.lifeUntil[id] && day >= G.lifeUntil[id] && !G.romance.includes(id) && !datedAt(S, id, day, mm)) return { desc: '', place: null }; /* r3.0.1: a dated day still places him (Tora-san in hospital) */
   const r = lifeAt(S, id, day, mm); if (!r) return { desc: G.romance.includes(id) ? 'busy' : '', place: null, state: G.romance.includes(id) ? 'busy' : 'free' };
   if (r.place && r.start != null && r.start > 360 && mm < r.start + 60) { const prev = lifeAt(S, id, day, r.start - 1); if (prev && prev.place && prev.place !== r.place && mm < r.start + travelMins(prev.place, r.place)) return { place: null, desc: 'on the way to ' + shortOf(r.place), travel: true, state: 'travel', to: r.place, from: prev.place }; }
   return { place: r.place, desc: r.desc, state: lifeState(r.desc), ...(r.with ? { with: r.with } : {}), ...(r.free ? { free: true } : {}) }; }
@@ -62,7 +68,7 @@ function socialPairs(S) { const out = []; const W = G.romance; const rate = (n, 
   return out.filter((p) => p.n > 0 && p.places.length); }
 function socialWeek(S) { /* plan the rest of this week once; the same seed always gives the same week */
   if (!S || S.lab) return; const wk = weekOf(S.clock.day); if (S.social && S.social.wk === wk) return; const items = [];
-  const d0 = Math.max(S.clock.day, wk * 7 - 1), d1 = Math.min(wk * 7 + 5, G.cal.playableTo || 999); const shim = { seed: S.seed };
+  const d0 = Math.max(S.clock.day, wk * 7 - 1), d1 = Math.min(wk * 7 + 5, lastDay(S) || 999); const shim = { seed: S.seed };
   const taken = (id, day, a, b) => items.some((it) => it.day === day && it.who.includes(id) && a < it.to + 60 && it.from - 60 < b);
   const storyDay = (who, day) => (G.events || []).some((e) => e.from === day && e.to === day && (e.who || []).some((w) => who.includes(w)));
   for (const pr of socialPairs(S)) { let n = pr.n; const days = []; for (let d = d0; d <= d1; d++) days.push(d); days.sort((x, y) => hash(S.seed + pr.key + x) - hash(S.seed + pr.key + y));

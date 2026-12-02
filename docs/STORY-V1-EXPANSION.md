@@ -1,4 +1,4 @@
-# Heat Index: Volume 1 story expansion (r3.0.0 "Closing Time")
+# Heat Index: Volume 1 story expansion (r3.0.0 "Closing Time", r3.0.1 "Summer")
 
 Written 2026-12-02 for the owner and the outside review (Gemini). The owner's brief: finish Volume 1, expand the main story, bring far more life, events and activities into the world, and use our own logic where canon doesn't fit or has drifted. Owner calls are listed in §8 with a recommendation each.
 
@@ -64,10 +64,17 @@ The fire and the day after are **violent events**: no intimacy is offered or all
 ## 7. Safety and the frozen core
 Nothing in §4 of DEV-NOTES changes. New: violent events set the existing day lock (no intimacy), and the epilogue is a no-intimacy scene. No new names from the spine are used (the delivery man stays nameless; no lender, no firm). The new deeds and decisions are page buttons; the writer never decides them.
 
-## 8. Owner calls (recommendation first)
-1. **After the epilogue, keep living in the world?** The map, texts and free scenes in late June and July with no new main story, while Volume 2 is built. **Recommended: yes, in the next release** (it needs July holidays, the summer-break routines and a free-roam mode; about a day of work).
-2. **The epilogue's tone:** quiet and specific, one image to end on, no "where are they now" list in the prose (the list is on the Volume 1 screen). **Recommended as built.**
-3. **Canon wording** still to paste in the canon project (from r2.13.1): the husbands may be named in her own dirty talk; degradation once rough play is open.
+## 8. Owner calls (answered 2026-12-02)
+1. **Free roam after the epilogue: approved**, built in r3.0.1 (§10).
+2. **The epilogue's tone: kept as built** (quiet, specific, ending on an image; the breakdown is on the Volume 1 screen). `epilogueFacts` stays unchanged until the owner's playtest; if the epilogue reads like a checklist it will be trimmed to the top two or three threads.
+3. **Canon wording: approved.** The text to paste into the canon project is in `claude/CANON-ALIGN.md`.
 
 ## 9. Not verified until played
 Every new scene's writing; whether June feels full or crowded on the weekly pace; whether the fire scene lands without being graphic; whether the epilogue reads as an image and not a list; new places without art; the hospital decision buttons on the iPhone.
+
+## 10. r3.0.1 "Summer" (owner scope, 2026-12-02)
+1. **The world after the fire (Presence: dated days, `G.lifeDated`).** Lines for given days come before anyone's outings and ordinary day. On 24 Jun Mio is at the hospital, then sweeping the arcade, asleep at last, cooking upstairs; on 25 Jun she is scrubbing the awning; Tamayura opens again on the 26th. Tamayura is closed on 24–25 Jun (`closedOn`), so Koji's and Grandma's ordinary lines skip those days by themselves; Koji helps clear the arcade, Grandma rests. **Tora-san** is in hospital (visitable 13:00–20:00 at the Asagaya hospital, whose pin appears after the fire) until day 87 / 90 / 95 by outcome (watch / warned / none), then at Tamayura's counter in the afternoons, never back at his shop. **Ume-san**: watch → her stall untouched; warned → scrubbing soot off it until the 27th; none → her stall is gone: mending at Tamayura in the afternoons, at her sister's otherwise. The arcade's live notes show the police tape and soot for two weeks.
+2. **The fire's handoff.** B-16 is an interrupting fixed point: the evening of the 23rd is free (a date with Mio at 21:00 is no longer swallowed), the fire comes at 23:20, and an open scene that reaches 23:20 ends there. Who was in that scene (or one that ended at or after 23:20) comes with Yash, not from upstairs; at the arcade nobody calls; otherwise the first of Koji, Grandma, Ume-san, Mio who is not with him calls. If a turn jumped past the minute, the writer is told the time and that the call came while he was busy. Ending the day early still brings the fire (never "day over" before it).
+3. **B-12 and the cutoffs.** B-12 is always first in the hub's six hooks. The night rota can't be suggested from 18:00 on the 23rd; a warning and the extinguisher count until 23:20.
+4. **Free roam to 31 July.** The Volume 1 screen offers "Keep living (to 31 July)": the map, texts, free scenes and the weekly pace carry on with no new main story; the story fields (events, quests, clues) stay exactly as the epilogue left them, so Volume 2 can start from this save. July: Marine Day (20 Jul), the rainy season ending around 19 Jul, Tanabata wishes at the shrine (5–7 Jul), the hozuki market at Senso-ji (9–10 Jul), the Sumida River fireworks (25 Jul, evening). From 25 Jul the summer break: no classes for Yash, Airi, Saki, Akari, Hiro, Natsu, Miyu and Minh (their weekdays run like holidays), and no study week for Yash. A save past 31 July shows the end-of-roam card.
+5. **Not verified until played:** the interrupt on the iPhone mid-scene; how the post-fire days read; July's pacing.

@@ -40,7 +40,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
   ok(E.actsAt(S, 'PL-KARAOKE').some((x) => x.id === 'sing'), 'A1 karaoke'); ok(E.actsAt(S, 'PL-NISHI').some((x) => x.id === 'darbar'), 'A1 Delhi Darbar');
   ok(E.actsAt(S, 'PL-ASAKUSA').some((x) => x.id === 'sensoji'), 'A1 Senso-ji'); ok(E.actsAt(S, 'PL-TORA').some((x) => x.id === 'soymilk'), 'A1 soy milk at Tora-san\'s');
   S.clock.day = 85; ok(!E.actsAt(S, 'PL-TORA').some((x) => x.id === 'soymilk'), 'A1 no soy milk after the fire');
-  ok(!!G.world.pins['PL-ASAKUSA'] && !!G.world.pins['PL-KARAOKE'] && !G.world.pins['PL-HOSP'], 'A1 Asakusa and karaoke on the map; the hospital is story only'); }
+  ok(!!G.world.pins['PL-ASAKUSA'] && !!G.world.pins['PL-KARAOKE'] && !E.pinShown(S, 'PL-HOSP'), 'A1 Asakusa and karaoke on the map; the hospital only after the fire (r3.0.1)'); }
 
 /* D1 preparation is page buttons: each deed records a fact once; the fire reads only those facts */
 { const S = world(78, 900); scene(S, { place: 'PL-TORA' }); S.scene.here = ['yash', 'tora'];
@@ -113,6 +113,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
   while (S.clock.day <= 85 && guard++ < 400) {
     for (const k of G.cal.slotOrder) { S.clock.min = Math.max(S.clock.min, G.cal.slots[k][0]); let ev; let n = 0;
       while ((ev = E.forcedEvent(S)) && n++ < 3) { try { E.openScene(S, { event: ev.id }); S.scene.open = true; if (ev.decisions) S.flags[E.decideFlag(ev)] = (E.decisionsOf(S, ev) || ev.decisions)[0][0]; E.closeScene(S); if (!S.eventsDone.includes(ev.id)) { errs.push('stuck ' + ev.id); S.eventsDone.push(ev.id); } } catch (e) { errs.push(ev.id + ' ' + e.message); S.eventsDone.push(ev.id); } } }
+    { let h, n = 0; while ((h = E.forcedAhead(S)) && n++ < 3) { S.clock.min = Math.max(S.clock.min, h.at || 0); try { E.openScene(S, { event: h.id }); S.scene.open = true; if (h.decisions) S.flags[E.decideFlag(h)] = (E.decisionsOf(S, h) || h.decisions)[0][0]; E.closeScene(S); if (!S.eventsDone.includes(h.id)) { errs.push('stuck ' + h.id); S.eventsDone.push(h.id); } } catch (e) { errs.push(h.id + ' ' + e.message); S.eventsDone.push(h.id); } } } /* r3.0.1: a fixed point that waits for its minute (the fire) is reached by ending the day */
     if (S.clock.day === 85) break; try { E.startDay(S); } catch (e) { errs.push('day ' + S.clock.day + ' ' + e.message); break; } }
   ok(!errs.length, 'Z1 no errors on the walk', errs);
   for (const id of ['A-24', 'B-13', 'B-16', 'B-17', 'V1-EPI']) ok(S.eventsDone.includes(id), 'Z1 reached ' + id);

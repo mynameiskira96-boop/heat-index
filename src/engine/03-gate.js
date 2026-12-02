@@ -266,6 +266,7 @@ function deedOK(S, d) { const sc = S.scene; if (!d || S.lab || sc.kind !== 'scen
   if (d.wake) { const qo = G.questOutcomes['Q-AIRI-1']; if ((S.quests['Q-AIRI-1'] || 0) < qo.step || qo.words.indexOf(wakeOutcome(S)) <= qo.words.indexOf(S.flags['qout:Q-AIRI-1'])) return false; }
   if (d.eff && d.eff.yen && S.yash.purse < -d.eff.yen) return false;
   if (d.flag && S.flags[d.flag]) return false; /* r3.0.0: a deed that records a fact is done once */
+  if (d.before && S.clock.day * 1440 + S.clock.min >= d.before[0] * 1440 + d.before[1]) return false; /* r3.0.1: too late to count (the rota after 18:00 on the 23rd) */
   return true; }
 function deedCost(d) { const e = d.eff || {}; return [...Object.entries(e.rap || {}).map(([id, n]) => firstName(id) + ' ' + (n > 0 ? '+' : '−') + Math.abs(n)), ...(e.yen ? ['¥' + Math.abs(e.yen).toLocaleString('en')] : [])].join(' · '); }
 function deedsNow(S) { const out = [], rank = (d) => Array.isArray(d.at) ? 0 : d.night || d.step ? 1 : 2; for (const d of (G.deeds || []).slice().sort((a, b) => rank(a) - rank(b))) { /* the scene's own route first, then a rare moment, then a standing lead */ if (out.length >= 2) break; if (!deedOK(S, d)) continue; const ws = deedWho(S, d); const cost = deedCost(d); out.push({ k: 'D', deed: d.id, text: d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + (cost ? ' (' + cost + ')' : '') }); } return out; }

@@ -17,6 +17,17 @@ const OPENERS = {
   fire(S) { return { k: S.flags.fireWatch ? 'watch' : (S.flags.fireWarned || S.flags.fireExt) ? 'warned' : 'none' }; }
 };
 const OUTCOME_WORDS = () => ({ inspection: G.inspect, fire: G.fire });
+/* r3.0.1 (the fire's handoff): computed once, before the new scene replaces the last one. Company = the event's people who were in Yash's scene when the minute came (it was open, or closed at or after the minute). At the arcade nobody calls; otherwise the first caller not with him. */
+function startCompany(S, ev, prev) { const d = S.clock.day, together = prev && prev.kind === 'scene' && !prev.event && (prev.open || ((prev.closedDay ?? d) === d && (prev.closedAt ?? -1) >= ev.at - 5));
+  const comp = together ? ev.who.filter((id) => (prev.here || []).includes(id)) : []; const there = together && (ev.near || []).includes(prev.place);
+  const caller = there ? 'none' : (ev.callers || []).find((id) => !comp.includes(id)) || 'none';
+  S.flags['with:' + ev.id] = comp.join(',') || '-'; S.flags['call:' + ev.id] = caller; S.flags['from:' + ev.id] = together ? prev.place : '-'; S.flags['late:' + ev.id] = Math.max(0, S.clock.min - ev.at); }
+function startNote(S, ev) { const w = S.flags['with:' + ev.id]; if (!w) return ''; const comp = w === '-' ? [] : w.split(','), call = S.flags['call:' + ev.id], late = S.flags['late:' + ev.id] || 0, from = S.flags['from:' + ev.id];
+  const names = comp.map(firstName), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  const parts = [call === 'none' ? `Yash was already at the arcade (${shortOf(from)}) when the smoke came; nobody needs to call him.` : `${firstName(call)} calls Yash at ${hm24(ev.at)}${from && from !== '-' ? ' (he is at ' + shortOf(from) + ')' : ''}; he gets there.`];
+  if (comp.length) parts.push(`${list} ${comp.length > 1 ? 'were' : 'was'} with Yash, so ${comp.length > 1 ? 'they hear' : (G.male || []).includes(comp[0]) ? 'he hears' : 'she hears'} it with him and ${comp.length > 1 ? 'come' : 'comes'} with him, not from upstairs or behind a counter.`);
+  if (late > 10) parts.push(`It is ${hm24(S.clock.min)}: the call came at ${hm24(ev.at)} while he was busy; he sees it now and goes.`);
+  parts.push('Everyone else in the scene is already there when he arrives.'); return 'WHEN IT STARTED (fixed by the page): ' + parts.join(' '); }
 function fixedOutcome(S, ev) { const k = ev && ev.onOpen && S.flags['fx:' + ev.id]; return k ? (OUTCOME_WORDS()[ev.onOpen] || {})[k] || '' : ''; }
 /* r3.0.0 Volume end (docs/STORY-V1-EXPANSION.md §2): what each person is to Yash now, in words, from the save (Bond, friction, the ledger). Never numbers, never the spine. */
 function endState(S, id) { const r = S.rel[id]; if (!r || !r.met) return null; if ((r.fric || 0) >= G.bond.closedAt) return 'hurt';
@@ -59,19 +70,23 @@ function placeEvents(S, code = S.scene.place) { /* r2.10.1 (owner: "encounters a
   if (S.lab || !code || S.clock.day > G.cal.playableTo || !placeOpen(code, S.clock.day, S.clock.min)) return []; const sl = slotOf(S.clock.min); const area = placeArea(code); const near = (c) => !!c && placeArea(c) === area;
   return dueEvents(S, sl).filter((e) => !e.force && !e.hub && !e.mapHook && e.place === code && (e.who || []).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
 function storyEvents(S) { return [...mapEvents(S), ...placeEvents(S)]; } /* every story scene the free map can start now: travel hooks and scenes due where he stands */
-function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot)); }
+function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot) && !(e.interrupt && e.at && S.clock.min < e.at)); } /* r3.0.1: an interrupting fixed point (the fire) waits for its minute; the evening before it is free */
+/* r3.0.1 free roam (owner 2026-12-02): after the Volume 1 epilogue the world runs on to G.cal.roamTo with no new story; the story fields stay as the epilogue left them (Volume 2 starts from this save) */
+function lastDay(S) { return S && S.flags && S.flags.freeRoam ? (G.cal.roamTo || G.cal.playableTo) : G.cal.playableTo; }
+function startRoam(S) { if (S.lab || !S.flags.volume1 || S.flags.freeRoam) return false; S.flags.freeRoam = true; S.flags.roamFrom = S.clock.day; S.today.hubWritten = true; S.flow = 'closed'; return true; }
+function interruptDue(S) { if (S.lab || !S.scene.open || S.scene.kind !== 'scene') return null; return G.events.find((e) => e.interrupt && e.force && e.from === S.clock.day && e.at && S.clock.min >= e.at && !S.eventsDone.includes(e.id) && S.scene.event !== e.id) || null; } /* r3.0.1: an open scene that reaches the minute ends there (the fire is never mid-scene) */
 function nextSlot(S) {
   if (forcedEvent(S)) return 'forced'; /* r2.2.5 (Codex D-N4): a scene that ends just past a slot boundary (A-03 at 12:10) still opens that slot's due forced event (A-04) before moving on */
   const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1;
   if (!S.today.played.includes(cur) && !S.today.hubWritten && S.clock.min === slotStart(cur)) i--; /* r2.1.7 (R-07, EN-02): a new day opens its own first slot (weekend and holiday mornings are open) */
   while (i < order.length) { const k = order[i]; S.clock.min = Math.max(S.clock.min, slotStart(k));
-    if (k === 'M' && isWeekday(S.clock.day) && S.clock.day >= G.cal.classFrom && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
+    if (k === 'M' && classDay(S.clock.day) && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
     if (S.today.played.length >= G.cal.maxPlayedSlots && !forcedEvent(S) && !planDue(S)) { i++; continue; }
     break; }
   if (i >= order.length) {
-    const handoff = requiredHandoff(S);
+    const handoff = requiredHandoff(S) || forcedAhead(S); /* r3.0.1: a fixed point still waiting for its minute (the fire) is never skipped */
     if (!handoff) return 'dayEnd';
-    S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));
+    S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot), handoff.interrupt ? handoff.at : 0);
     return 'forced';
   }
   const f = forcedEvent(S);
@@ -127,7 +142,7 @@ function agenda(S, day) { /* everything Yash could know is on a day, as typed it
   if (dateOf(day).getUTCDate() === 1) push('money', '¥' + G.cal.income.toLocaleString('en') + ' allowance arrives');
   if (G.cal.holidays[day]) push('holiday', G.cal.holidays[day]);
   for (const h of happeningsOn(S, day)) if (day === h.from || day === S.clock.day) push('public', h.label[0].toUpperCase() + h.label.slice(1) + ' (' + ((G.places[h.place] || {}).short || (G.places[h.place] || {}).name || h.place) + ')', { id: 'h-' + h.id, where: h.place }); /* r3.0.0: a happening shows on its first day and on today */
-  if (isWeekday(day) && day >= G.cal.classFrom) push('class', 'Classes in the morning');
+  if (classDay(day)) push('class', 'Classes in the morning');
   { const seen = new Set(); for (const [key, pin] of Object.entries(WD().pins)) { if (!pin.show || !pinShown(S, key)) continue; const codes = (pin.places || [key]).filter((c) => !isDoor(c)); if (codes.length && codes.every((c) => (G.places[c] || {}).closedDow === dw) && !seen.has(pin.name)) { seen.add(pin.name); push('closure', pin.name + ' closed (' + DOWF[dw][0].toUpperCase() + DOWF[dw].slice(1) + ')', { where: codes[0] }); } } }
   if (dw === (G.cal.familyDow ?? 0)) push('family', 'Family call day');
   return out; }
@@ -198,6 +213,7 @@ function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) r
   S.scene.moved.placeSince = S.clock.min; S.scene.moved.at = S.scene.turn + 1; homeLearn(S, code, S.scene.here); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
 function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
+  if (ev && ev.interrupt && !S.flags['with:' + ev.id]) startCompany(S, ev, prev); /* r3.0.1: who was with Yash when it started, and who calls */
   S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab || o.kind === 'hub' ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, card: null, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* r3.0.0 (SC-13): a violent event closes intimacy for the rest of the day (the existing lock) */

@@ -93,6 +93,7 @@ async function runTurn(kind, action, retry) {
     entry.tm = r.clockMarks.map(([line, min], i) => [i ? line + lead : line, min]);
   }
   if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
+  { const iv = E.interruptDue(S); if (iv) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · Something is wrong: the night breaks off here.` }); turnBase = E.snapshot(S); endScene('scene'); if (S.flow === 'closed') next(); return; } } /* r3.0.1: an interrupting fixed point (the fire) ends the open scene at its minute; who was with Yash comes with him */
   S.flow = 'menu'; draftTyped = null; entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* r2.2.4 (A-24): older undo points become differences; twelve kept at any length of game. r2.2.6 (Codex D-N1): the flow is set before the undo point is taken, so a rewind lands on the choices */
   phoneCard(lenBefore, P.prose);
   drawMenu(fm); drawBar(); persist();

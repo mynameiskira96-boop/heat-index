@@ -11,14 +11,17 @@ G.cal = {
   slotOrder: ['M', 'A', 'E', 'N'],
   maxPlayedSlots: 4,
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
-  holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)' },
+  holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)', 111: 'Marine Day' },
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
   playableTo: 85,               // r3.0.0: Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)
   weatherFixed: { 74: 'storm', 84: 'clear', 85: 'cloud' }, /* r3.0.0: story weather is a calendar fact (the storm of B-11; a clear night for the fire) */
   home: 'PL-RES-304',             // where Yash wakes (r2.0.1)
   sleepOver: ['PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ATTIC', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'],
-  rainFrom: 75,                  // rainy season from ~Sun 14 Jun (file 21, LAW over 32 B-10)
-  weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June' },
+  rainFrom: 75,
+  rainTo: 110,                   // r3.0.1: the rainy season ends ~Sun 19 Jul
+  roamTo: 122,                   // r3.0.1: free roam after the Volume 1 epilogue runs to Fri 31 Jul (owner 2026-12-02)
+  summerBreak: { from: 116, who: ['yash', 'airi', 'saki', 'akari', 'hiro', 'natsu', 'miyu', 'minh'] }, // r3.0.1: from Sat 25 Jul no classes for these (their weekdays run like holidays); Yash's class blocks and the study week stop too                  // rainy season from ~Sun 14 Jun (file 21, LAW over 32 B-10)
+  weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June', 7: 'July: the rainy season lingers to mid-month, then hot, bright and humid; cicadas, evening thunder, festivals' },
   income: 25000, familyDow: 0 /* r2.9: the family's call day (Sunday), read by the calendar */
 };
 G.ceilings = { A: { T: 3, D: 4, tier: 2, bond: 3 }, B: { T: 4, D: 5, tier: 3, bond: 4 }, C: { T: 4, D: 5, tier: 3, bond: 4 }, D: { T: 5, D: 5, tier: 4, bond: 5 }, E: { T: 5, D: 5, tier: 4, bond: 5 }, F: { T: 5, D: 5, tier: 5, bond: 5 } };
@@ -95,10 +98,10 @@ G.places = {
   'PL-COOP': P('Campus coop and cafeteria', 'hongo', { short: 'Coop cafeteria' }),
   'PL-EATERY': P('Set-meal shop near the back gate', 'hongo', { hours: [660, 1260], noIntimate: true, texture: 'a counter of stools, a grill, a noren curtain at the door' }),
   'PL-FOUND': P("Faculty Housing Foundation office", 'hongo'),
-  'PL-TAM-CAFE': P('Tamayura (café)', 'asagaya', { short: 'Café', hours: [480, 1020], closedDow: 2, texture: 'the BANNED chalkboard, mismatched stools, afternoon light' }),
-  'PL-TAM-BAR': P('Tamayura (bar)', 'asagaya', { short: 'Bar', hours: [1140, 1440], hoursLate: 1500, closedDow: 2, texture: 'honey-coloured bar light, eight seats' }),
-  'PL-TAM-KITCHEN': P('Tamayura kitchen', 'asagaya', { short: 'Kitchen', staff: 'mio', privacy: 'P2', texture: 'walk-in cooler, Mio’s domain' }),
-  'PL-TAM-BACK': P('Tamayura back room (the Closing Table)', 'asagaya', { short: 'Back room', staff: 'mio', privacy: 'P2', texture: 'felt table, a bench, Grandma’s cardigan on a hook' }),
+  'PL-TAM-CAFE': P('Tamayura (café)', 'asagaya', { closedOn: [85, 86], short: 'Café', hours: [480, 1020], closedDow: 2, texture: 'the BANNED chalkboard, mismatched stools, afternoon light' }),
+  'PL-TAM-BAR': P('Tamayura (bar)', 'asagaya', { closedOn: [85, 86], short: 'Bar', hours: [1140, 1440], hoursLate: 1500, closedDow: 2, texture: 'honey-coloured bar light, eight seats' }),
+  'PL-TAM-KITCHEN': P('Tamayura kitchen', 'asagaya', { closedOn: [85, 86], short: 'Kitchen', staff: 'mio', privacy: 'P2', texture: 'walk-in cooler, Mio’s domain' }),
+  'PL-TAM-BACK': P('Tamayura back room (the Closing Table)', 'asagaya', { closedOn: [85, 86], short: 'Back room', staff: 'mio', privacy: 'P2', texture: 'felt table, a bench, Grandma’s cardigan on a hook' }),
   'PL-TAM-FLAT': P("Mio's flat above Tamayura", 'asagaya', { short: "Mio's flat", host: 'mio', privacy: 'P1', texture: 'thin ceiling to the shop' }),
   'PL-TAM-ROOF': P('Tamayura roof', 'asagaya', { short: 'Roof', outdoor: true, privacy: 'P3', key: 'sumire' }),
   'PL-PEARL': P('Asagaya Pearl Center arcade', 'asagaya', { texture: 'shutters, tofu steam, sewing-machine rattle, fry-oil dusk' }),
@@ -129,7 +132,7 @@ G.places = {
   'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', hours: [660, 1740], texture: 'staff cameras, a time slot, surprisingly thin doors' }),
   'PL-HOTEL': P('A themed hotel', 'hongo', { privacy: 'P1', privateRoom: 'private guest room', texture: 'a price board by the hour, a clerk behind frosted glass' }),
   'PL-ASAKUSA': P('Asakusa (Senso-ji)', 'asakusa', { short: 'Asakusa', outdoor: true, texture: 'incense smoke, the big red lantern, rickshaw men, the river beyond' }), /* r3.0.0 */
-  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital corridor', noIntimate: true, texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* r3.0.0: story only (B-17), no pin */
+  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital', noIntimate: true, hours: [780, 1200], /* r3.0.1: visiting hours 13:00–20:00; the pin appears after the fire */ texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* r3.0.0: story only (B-17), no pin */
   'PL-LEGAL': P('Legal Affairs Bureau (Kudan)', 'jimbocho', { short: 'Legal Affairs Bureau', hours: [510, 1035], weekdaysOnly: true, texture: 'numbered tickets, a fee window, forms in triplicate' })
 };
 

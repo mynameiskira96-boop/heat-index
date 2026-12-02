@@ -14,7 +14,7 @@ G.world = {
     'PL-EATERY': { name: 'Set-meal shop', pin: ['hongo', 50, 53] }, 'PL-KONBINI': { name: 'Konbini', pin: ['hongo', 40, 64] }, 'PL-SENTO': { name: 'Bathhouse', pin: ['hongo', 16, 78] }, 'PL-SHRINE': { name: 'Shrine', pin: ['hongo', 41, 80] }, 'PL-STATION': { name: 'Station', pin: ['hongo', 60, 87] },
     'PL-HILL': { name: 'Hill path', pin: ['hongo', 87, 26] }, 'PL-AIRI-1K': { name: "Airi's flat", pin: ['hongo', 63, 70], show: { home: 'PL-AIRI-1K' } }, 'PL-SAKI-STUDIO': { name: "Saki's studio", pin: ['hongo', 14, 91], show: { home: 'PL-SAKI-STUDIO' } }, /* r2.10.1 (owner): her home is on the map once he knows it; only when she is in */ NAK: { name: 'Ryokan', pin: ['hongo', 77, 43], places: ['PL-NAK', 'PL-NAK-ANNEX', 'PL-NAK-ATTIC'], entry: 'PL-NAK', show: { met: 'kaede' } }, 'PL-YANAKA': { name: 'Yanaka Ginza', pin: ['hongo', 85, 72] },
     TAM: { name: 'Tamayura', pin: ['asagaya', 64, 64], places: ['PL-TAM-CAFE', 'PL-TAM-BAR', 'PL-TAM-KITCHEN', 'PL-TAM-BACK', 'PL-TAM-ROOF', 'PL-TAM-FLAT'], show: { flag: 'tamVisited', met: 'mio' } }, 'PL-PEARL': { name: 'Pearl Center', pin: ['asagaya', 38, 54], show: { flag: 'tamVisited', met: 'mio' } }, 'PL-TORA': { name: 'Tofu shop', pin: ['asagaya', 27, 80], show: { flag: 'tamVisited', met: 'mio' } },
-    'PL-PARK': { name: 'Park', pin: ['asagaya', 62, 12] }, 'PL-KARAOKE': { name: 'Karaoke', pin: ['hongo', 56, 64] }, 'PL-ASAKUSA': { name: 'Asakusa', pin: ['tokyo', 74, 49] }, /* r3.0.0 */ 'PL-IZAKAYA': { name: 'Izakaya', pin: ['asagaya', 14, 46] },
+    'PL-PARK': { name: 'Park', pin: ['asagaya', 62, 12] }, 'PL-KARAOKE': { name: 'Karaoke', pin: ['hongo', 56, 64] }, 'PL-ASAKUSA': { name: 'Asakusa', pin: ['tokyo', 74, 49] }, 'PL-HOSP': { name: 'Hospital', pin: ['asagaya', 86, 82], show: { flag: 'fx:B-16' } }, /* r3.0.1: visiting Tora-san after the fire */ /* r3.0.0 */ 'PL-IZAKAYA': { name: 'Izakaya', pin: ['asagaya', 14, 46] },
     'PL-KORAKUEN': { name: 'Korakuen', pin: ['tokyo', 55, 33] }, JIM: { name: 'Jimbocho', pin: ['tokyo', 32, 46], places: ['PL-JIMBOCHO', 'PL-LEGAL'] }, 'PL-KAPPABASHI': { name: 'Kappabashi', pin: ['tokyo', 66, 45] }, 'PL-AKARI-HOME': { name: "Akari's apartment", pin: ['tokyo', 31, 31], show: { home: 'PL-AKARI-HOME' } }, 'PL-HARUKA-HOME': { name: "Haruka's home", pin: ['tokyo', 12, 55], show: { home: 'PL-HARUKA-HOME' } }, 'PL-NISHI': { name: 'Nishi-Kasai', pin: ['tokyo', 88, 60], show: { seen: ['anand', 'meena'] } }
   },
   knownFromStart: ['raghav'], /* r2.10 (owner: "I know him before coming to Japan as per story"): never shown as a stranger */
@@ -78,7 +78,12 @@ G.world = {
 G.happenings = [
   { id: 'azalea', from: 8, to: 30, place: 'PL-YANAKA', label: 'the azaleas are out at Nezu Shrine', act: { label: 'See the azaleas at Nezu', icon: 'wish', mins: 40, yen: 500, energy: 1, hours: [570, 1050], lines: ['A whole hillside of azaleas in every pink there is. You stop taking photos after the third because none of them are it.', 'Crowds on the paths, an old couple sharing one umbrella for shade, the shrine gates glowing red behind the flowers.'] } },
   { id: 'sanja', from: 45, to: 47, place: 'PL-ASAKUSA', label: 'the Sanja Matsuri: portable shrines through the streets', act: { label: 'Watch the mikoshi go by', icon: 'people', mins: 60, energy: 1, hours: [600, 1200], lines: ['A portable shrine heaves past on forty shoulders, everyone chanting. The street sways with it.', 'Happi coats, sweat, drums, a festival stall selling something on a stick that you eat without asking what it is.'] } },
-  { id: 'ajisai', from: 67, to: 75, place: 'PL-SHRINE', label: 'hydrangeas in bloom along the shrine paths', act: { label: 'Walk among the hydrangeas', icon: 'rain', mins: 30, energy: 1, hours: [540, 1080], lines: ['Blue and violet heads of hydrangea, heavy with last night\'s rain. A snail is making its way across a leaf like it has an appointment.', 'Rain season colours: blue, mauve, a white one nobody photographs. You photograph it.'] } }
+  { id: 'ajisai', from: 67, to: 75, place: 'PL-SHRINE', label: 'hydrangeas in bloom along the shrine paths', act: { label: 'Walk among the hydrangeas', icon: 'rain', mins: 30, energy: 1, hours: [540, 1080], lines: ['Blue and violet heads of hydrangea, heavy with last night\'s rain. A snail is making its way across a leaf like it has an appointment.', 'Rain season colours: blue, mauve, a white one nobody photographs. You photograph it.'] } },
+  /* r3.0.1: after the fire, and July (free roam) */
+  { id: 'aftermath', from: 85, to: 99, place: 'PL-PEARL', needs: 'done.B-16', label: 'police tape and soot where the tofu shop stood; the neighbours sweeping' },
+  { id: 'tanabata', from: 96, to: 98, place: 'PL-SHRINE', label: 'Tanabata: bamboo hung with paper wishes', act: { label: 'Write a wish and tie it on', icon: 'wish', mins: 20, yen: 100, energy: 1, hours: [540, 1260], lines: ['You write something in English and then, embarrassed, something in Hindi. You tie them both on the same branch.', 'Strips of coloured paper turning in a hot wind, a child\'s wish for a dog next to an office worker\'s wish for a raise.'] } },
+  { id: 'hozuki', from: 100, to: 101, place: 'PL-ASAKUSA', label: 'the hozuki market at Senso-ji: lantern plants and wind chimes', act: { label: 'Walk the lantern-plant market', icon: 'wish', mins: 45, energy: 1, hours: [480, 1260], lines: ['Rows of orange lantern plants in pots and glass wind chimes ringing in the heat. One visit today counts as forty-six thousand days of prayer, the sign says.', 'You buy nothing and carry the sound of the wind chimes home anyway.'] } },
+  { id: 'fireworks', from: 116, to: 116, place: 'PL-ASAKUSA', label: 'the Sumida River fireworks tonight', act: { label: 'Watch the fireworks from the river bank', icon: 'people', mins: 90, energy: 1, hours: [1110, 1230], lines: ['A million people, the river, the sky going gold and green over the Skytree. Everyone says "tamaya" and you say it too, late.', 'Yukata everywhere, the smell of gunpowder and grilled corn, the last big shell hanging in the air for a second too long.'] } }
 ];
 /* r3.0.0: dated messages as data (a day, a sender, the words); each arrives once, in the morning or at its minute */
 G.pings = [
@@ -159,6 +164,39 @@ G.milestones = [
 ];
 G.avoids = { airi: { places: /^PL-TAM/, quest: 'Q-AIRI-1', after: { full: 'all', partial: { places: ['PL-TAM-CAFE'], slots: ['M', 'A'] }, delayed: 'none' } } };
 G.lifeUntil = { tora: 85 };
+/* r3.0.1 dated days (Presence): lines for given days that come before anyone's ordinary day, so the world does not snap back after the fire.
+   [[first day, last day], from, to, place (null = off the map), what, { fx: [event, [outcomes]] } (only when the page-fixed outcome matches)].
+   Tamayura itself is closed on 24–25 Jun (closedOn), so Koji's and Grandma's ordinary lines skip those days by themselves. */
+G.lifeDated = {
+  mio: [
+    [[85, 85], '06:00', '09:30', 'PL-HOSP', 'at the hospital; she has not slept'],
+    [[85, 85], '09:30', '12:30', 'PL-PEARL', 'sweeping glass and soot with the neighbours'],
+    [[85, 85], '12:30', '15:00', null, 'asleep upstairs at last'],
+    [[85, 85], '15:00', '19:00', 'PL-TAM-FLAT', 'cooking for the neighbours upstairs (Tamayura is closed)'],
+    [[85, 85], '19:00', '30:00', null, 'upstairs; Tamayura closed tonight'],
+    [[86, 86], '06:00', '09:00', null, 'asleep'],
+    [[86, 86], '09:00', '17:00', 'PL-PEARL', 'scrubbing smoke off Tamayura\'s awning; the insurance man, the neighbours'],
+    [[86, 86], '17:00', '30:00', 'PL-TAM-FLAT', 'upstairs; Tamayura opens again tomorrow']
+  ],
+  koji: [[[85, 86], '09:30', '17:00', 'PL-PEARL', 'helping clear the arcade']],
+  sumire: [[[85, 85], '06:00', '09:30', 'PL-HOSP', 'at the hospital with Mio'], [[85, 86], '09:30', '30:00', null, 'resting upstairs']],
+  tora: [
+    [[85, 87], '13:00', '20:00', 'PL-HOSP', 'in a hospital bed, hands bandaged, complaining about the food', { fx: ['B-16', ['watch']] }],
+    [[85, 90], '13:00', '20:00', 'PL-HOSP', 'in a hospital bed, his arm bandaged, complaining about the food', { fx: ['B-16', ['warned']] }],
+    [[85, 95], '13:00', '20:00', 'PL-HOSP', 'in a hospital bed, bandaged, on oxygen some of the day', { fx: ['B-16', ['none']] }],
+    [[85, 87], '06:00', '30:00', null, 'in hospital', { fx: ['B-16', ['watch']] }], [[85, 90], '06:00', '30:00', null, 'in hospital', { fx: ['B-16', ['warned']] }], [[85, 95], '06:00', '30:00', null, 'in hospital', { fx: ['B-16', ['none']] }],
+    [[88, 122], '14:00', '16:00', 'PL-TAM-CAFE', 'at Tamayura\'s counter, bandaged, refusing sympathy', { fx: ['B-16', ['watch']] }],
+    [[91, 122], '14:00', '16:00', 'PL-TAM-CAFE', 'at Tamayura\'s counter, bandaged, refusing sympathy', { fx: ['B-16', ['warned']] }],
+    [[96, 122], '14:00', '16:00', 'PL-TAM-CAFE', 'at Tamayura\'s counter, slow, refusing sympathy', { fx: ['B-16', ['none']] }],
+    [[85, 122], '06:00', '30:00', null, 'staying with his nephew in Koenji', { fx: ['B-16', ['watch', 'warned', 'none']] }]
+  ],
+  ume: [
+    [[85, 88], '09:00', '17:00', 'PL-PEARL', 'scrubbing soot off her stall', { fx: ['B-16', ['warned']] }],
+    [[85, 86], '09:00', '17:00', 'PL-PEARL', 'standing where her stall was, sorting what can be saved', { fx: ['B-16', ['none']] }],
+    [[87, 122], '13:00', '16:00', 'PL-TAM-CAFE', 'mending at the corner table; her stall is gone', { fx: ['B-16', ['none']] }],
+    [[85, 122], '06:00', '30:00', null, 'at her sister\'s since the fire', { fx: ['B-16', ['none']] }]
+  ]
+};
 G.approxAge = ['ihara', 'tanabe']; // canon gives "~58", "~35"
 G.allies = ['raghav', 'hiro', 'genda', 'ihara', 'tanabe', 'minh', 'sumire', 'koji', 'ume', 'tora', 'kapoors', 'priya'];
 G.pairs = { 'airi|mio': [2, 'wounded', 2], 'mio|saki': [0, 'rival on sight', 2], 'airi|akari': [1, 'idol', 0], 'airi|kaede': [5, 'family', 0], 'mio|kaede': [3, 'warm', 0], 'mio|akari': [1, 'bartender/regular', 0], 'saki|haruka': [1, 'funds the club', 0], 'akari|haruka': [1, 'rank, fear', 1], 'mio|haruka': [0, 'wary', 0], 'airi|saki': [0, 'unmet', 0], 'airi|haruka': [0, 'unmet', 0], 'saki|akari': [0, 'unmet', 0], 'saki|kaede': [0, 'unmet', 0], 'akari|kaede': [0, 'unmet', 0], 'haruka|kaede': [0, 'unmet', 0] };
