@@ -13,7 +13,8 @@ G.cal = {
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
   holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)' },
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
-  playableTo: 61,
+  playableTo: 85,               // r3.0.0: Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)
+  weatherFixed: { 74: 'storm', 84: 'clear', 85: 'cloud' }, /* r3.0.0: story weather is a calendar fact (the storm of B-11; a clear night for the fire) */
   home: 'PL-RES-304',             // where Yash wakes (r2.0.1)
   sleepOver: ['PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ATTIC', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'],
   rainFrom: 75,                  // rainy season from ~Sun 14 Jun (file 21, LAW over 32 B-10)
@@ -75,6 +76,7 @@ G.palette = {
 
 /* ---------- places (20 §2, §4; +PL-TRAIN, PL-ISO, PL-GATE, PL-FOUND per CANON-INDEX Q6) ---------- */
 const P = (name, area, o = {}) => Object.assign({ name, area, privacy: null, noIntimate: false, key: null, hours: null, closedDow: null, guestCurfew: false, texture: '' }, o);
+G.bgAs = { 'PL-ASAKUSA': 'PL-KAPPABASHI', 'PL-HOSP': 'PL-ISO' }; /* r3.0.0: until their own pictures are made (prompts in PLACES-PROMPTS): Asakusa borrows its neighbour street, the hospital an institutional interior */
 G.places = {
   'PL-TRAIN': P('Keisei Skyliner to Ueno', 'transit'),
   'PL-RES-304': P('Room 304, the Residence', 'hongo', { short: 'My room (304)', privacy: 'P2', guestCurfew: true, texture: 'pipes, thin walls to 305, a window onto the fire stairs' }),
@@ -124,8 +126,10 @@ G.places = {
   'PL-FEST': P('May Festival grounds (campus)', 'hongo', { short: 'May Festival', onDays: [46, 47], outdoor: true, texture: 'stalls, club banners, a stage, too many flyers' }),
   'PL-KAMAKURA': P('Kamakura (day trip)', 'kamakura', { outdoor: true, texture: 'the Great Buddha, a beach, Komachi-dori crowds, a bamboo garden' }),
   'PL-MARU': P('A Marunouchi hotel', 'marunouchi', { privacy: 'P1', privateRoom: 'private guest room', texture: 'a lobby that remembers faces, receipts with names' }),
-  'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', texture: 'staff cameras, a time slot, surprisingly thin doors' }),
+  'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', hours: [660, 1740], texture: 'staff cameras, a time slot, surprisingly thin doors' }),
   'PL-HOTEL': P('A themed hotel', 'hongo', { privacy: 'P1', privateRoom: 'private guest room', texture: 'a price board by the hour, a clerk behind frosted glass' }),
+  'PL-ASAKUSA': P('Asakusa (Senso-ji)', 'asakusa', { short: 'Asakusa', outdoor: true, texture: 'incense smoke, the big red lantern, rickshaw men, the river beyond' }), /* r3.0.0 */
+  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital corridor', noIntimate: true, texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* r3.0.0: story only (B-17), no pin */
   'PL-LEGAL': P('Legal Affairs Bureau (Kudan)', 'jimbocho', { short: 'Legal Affairs Bureau', hours: [510, 1035], weekdaysOnly: true, texture: 'numbered tickets, a fee window, forms in triplicate' })
 };
 

@@ -477,10 +477,10 @@ function applyReply(S, P, mode, opt) {
     end = null;
     sc.moved.associationDiscussed = true;
   }
-  const decisions = evById(sc.event).decisions;
+  const dev = evById(sc.event), decisions = decisionsOf(S, dev), df = decideFlag(dev); /* r3.0.0: any event may carry a page-made decision (A-24's a24, B-17's b17) */
   if (mode === 'scene' && decisions) {
-    if (!S.flags.a24 && decisions.some(([id]) => id === opt?.decision)) S.flags.a24 = opt.decision;
-    if (!S.flags.a24) end = null;
+    if (!S.flags[df] && decisions.some(([id]) => id === opt?.decision)) S.flags[df] = opt.decision;
+    if (!S.flags[df]) end = null;
   }
   for (const l of tags('CHRONICLE')) { const q = quoteOf(l.args); if (q && claimEvidence(proposal, q, { narration: true }) &&
         (mode === 'montage' || end === 'day') &&

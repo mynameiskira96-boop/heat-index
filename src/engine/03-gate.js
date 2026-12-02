@@ -107,6 +107,7 @@ function visibleBrief(context) {
 function gatePacket(S, context = turnContext(S, 'display')) {
   const lines = []; const women = S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h].met);
   if (!women.length) return '';
+  if (!S.lab && (S.scene.violence || S.today.violence)) return 'GATE PACKET (engine): violence happened today (SC-13): nothing romantic or physical with anyone; care, not intimacy.'; /* r3.0.0: the fire and the day after; one plain line instead of cards and hiding rules */
   const p = G.places[S.scene.place]; const pl = placeIntimateOK(S, S.scene.place); const legend = new Set(); const cards = women.map((id) => allowedCards(S, id).join(', ')); const sameCards = cards.every((c) => c === cards[0]); /* r2.4.3: the code legend and the card list once, not per woman */
   for (const id of women) {
     const r = S.rel[id]; const vis = context.paused.length ? [] : context.people.find((p) => p.id === id).eligible; const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))]; vis.forEach((f) => legend.add(f.replace('*', '')));
@@ -259,11 +260,12 @@ function deedOK(S, d) { const sc = S.scene; if (!d || S.lab || sc.kind !== 'scen
   const m = S.clock.min % 1440; if (d.night && m >= 360 && m < 1260) return false;
   if (d.needs && !evalNeeds(S, d.needs)) return false;
   if (d.clue && (!G.clues[d.clue] || S.clues.includes(d.clue) || (S.today.mystery && S.today.mysteryScene !== sc.n))) return false; /* 33 §7: one mystery beat a day */
-  if (d.step && (S.quests[d.step[0]] || 0) !== d.step[1] - 1) return false;
+  if (d.step) { const ev = sc.event ? evById(sc.event) : null; const own = ev && ev.quest && ev.quest[0] === d.step[0] && sc.moved && sc.moved.eventQuest ? ev.quest[1] : 0; /* r3.0.0: this scene's own quest step already happened on the page */ if (Math.max(S.quests[d.step[0]] || 0, own) !== d.step[1] - 1) return false; }
   if (d.knownDays) { const f = firstMet(S, ws[0]); if (f == null || S.clock.day - f < d.knownDays) return false; }
   if (d.calm && ws.some((w) => ((S.rel[w] || {}).fric || 0) >= 20)) return false;
   if (d.wake) { const qo = G.questOutcomes['Q-AIRI-1']; if ((S.quests['Q-AIRI-1'] || 0) < qo.step || qo.words.indexOf(wakeOutcome(S)) <= qo.words.indexOf(S.flags['qout:Q-AIRI-1'])) return false; }
   if (d.eff && d.eff.yen && S.yash.purse < -d.eff.yen) return false;
+  if (d.flag && S.flags[d.flag]) return false; /* r3.0.0: a deed that records a fact is done once */
   return true; }
 function deedCost(d) { const e = d.eff || {}; return [...Object.entries(e.rap || {}).map(([id, n]) => firstName(id) + ' ' + (n > 0 ? '+' : '−') + Math.abs(n)), ...(e.yen ? ['¥' + Math.abs(e.yen).toLocaleString('en')] : [])].join(' · '); }
 function deedsNow(S) { const out = [], rank = (d) => Array.isArray(d.at) ? 0 : d.night || d.step ? 1 : 2; for (const d of (G.deeds || []).slice().sort((a, b) => rank(a) - rank(b))) { /* the scene's own route first, then a rare moment, then a standing lead */ if (out.length >= 2) break; if (!deedOK(S, d)) continue; const ws = deedWho(S, d); const cost = deedCost(d); out.push({ k: 'D', deed: d.id, text: d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + (cost ? ' (' + cost + ')' : '') }); } return out; }
@@ -273,6 +275,7 @@ function applyDeed(S, id) { const d = deedById(id), sc = S.scene, notes = []; if
   if (d.clue) { S.clues.push(d.clue); S.today.mystery = true; S.today.mysteryScene = sc.n; notes.push('Clue: ' + G.clues[d.clue].plain); }
   if (d.step) { S.quests[d.step[0]] = d.step[1]; sc.qsteps.push(`◆ ${d.step[0]} step ${d.step[1]}`); if (d.step[0] === 'Q-YASH-PERM' && d.step[1] === 5) { S.flags.permSubmitDay = S.clock.day; S.flags.permExp = S.yash.exposure; } }
   if (d.wake) { const o = wakeOutcome(S); S.flags['qout:Q-AIRI-1'] = o; notes.push('Airi and Mio: ' + o); }
+  if (d.flag) { S.flags[d.flag] = true; notes.push('Done: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', '')); } /* r3.0.0 */
   const e = d.eff || {}; for (const [rid, n] of Object.entries(e.rap || {})) if (rid in S.rap) { if (rapport(S, rid, n)) notes.push(firstName(rid) + ' ' + (n > 0 ? '▲' : '▼')); }
   if (e.yen && (e.yen > 0 ? (earn(S, e.yen), true) : pay(S, -e.yen))) { notes.push('¥' + Math.abs(e.yen).toLocaleString('en')); }
   return notes; }

@@ -1,12 +1,39 @@
 /* ---------- expression eval for event needs (safe, never throws) ---------- */
 function evalNeeds(S, expr) {
   try {
-    const ctx = { day: S.clock.day, dow: dow(S.clock.day), holiday: isHoliday(S.clock.day), flag: new Proxy({}, { get: (_, k) => !!(S.flags[k] || S.clues.includes(k)) }), met: new Proxy({}, { get: (_, k) => !!(S.rel[k] && S.rel[k].met) }), rel: S.rel, rap: S.rap };
+    const ctx = { day: S.clock.day, dow: dow(S.clock.day), holiday: isHoliday(S.clock.day), flag: new Proxy({}, { get: (_, k) => !!(S.flags[k] || S.clues.includes(k)) }), met: new Proxy({}, { get: (_, k) => !!(S.rel[k] && S.rel[k].met) }), rel: S.rel, rap: S.rap,
+      /* r3.0.0: a story condition may also read the day's weather, the Wake's recorded outcome, finished events, quest steps and who has been on the page */
+      rain: weatherOf(S, S.clock.day) === 'rain', wake: S.flags['qout:Q-AIRI-1'] || '', done: new Proxy({}, { get: (_, k) => S.eventsDone.includes(k) }), q: new Proxy({}, { get: (_, k) => S.quests[k] || 0 }), seen: new Proxy({}, { get: (_, k) => seenOnPage(S, k) }),
+      process: undefined, window: undefined, globalThis: undefined, global: undefined, self: undefined, Function: undefined, eval: undefined, require: undefined, constructor: undefined }; /* r3.0.0: conditions are data, but they still cannot reach the page's globals */
     if (!/^[\w\s.<>=!&|()'"-]+$/.test(expr)) return false;
-    return !!Function('c', 'with(c){return (' + expr.replace(/flag\.([\w-]+)/g, (_, k) => `flag["${k}"]`) + ')}')(ctx);
+    return !!Function('c', 'with(c){return (' + expr.replace(/\b(flag|done|q|seen)\.([\w-]+)/g, (_, o, k) => `${o}["${k}"]`) + ')}')(ctx);
   } catch (e) { return false; }
 }
 
+/* r3.0.0 page-fixed outcomes (docs/STORY-V1-EXPANSION.md §2). Arithmetic from what the player did; the words are data (G.inspect, G.fire); the writer is told and writes toward it. */
+const OPENERS = {
+  inspection(S) { if (!((S.yash.cashShifts || 0) > 0 && !S.flags.permOK)) return { k: 'clean' }; if ((S.rap.genda || 0) >= 2) return { k: 'spared' };
+    S.yash.exposure = Math.min(3, S.yash.exposure + 1); return { k: 'report', note: 'Exposure ▲ (a documented report)' }; }, /* canon RL-25: a documented Genda report */
+  fire(S) { return { k: S.flags.fireWatch ? 'watch' : (S.flags.fireWarned || S.flags.fireExt) ? 'warned' : 'none' }; }
+};
+const OUTCOME_WORDS = () => ({ inspection: G.inspect, fire: G.fire });
+function fixedOutcome(S, ev) { const k = ev && ev.onOpen && S.flags['fx:' + ev.id]; return k ? (OUTCOME_WORDS()[ev.onOpen] || {})[k] || '' : ''; }
+/* r3.0.0 Volume end (docs/STORY-V1-EXPANSION.md §2): what each person is to Yash now, in words, from the save (Bond, friction, the ledger). Never numbers, never the spine. */
+function endState(S, id) { const r = S.rel[id]; if (!r || !r.met) return null; if ((r.fric || 0) >= G.bond.closedAt) return 'hurt';
+  const led = ledgerFor(S, id).filter((l) => !l.lab); if (led.some((l) => l.fam && l.fam !== 'kiss')) return 'lover'; if (led.length || (r.bond || 0) >= 50) return 'close'; return (r.bond || 0) >= 20 ? 'friend' : 'distant'; }
+function epilogueFacts(S) { const out = [], fn = (id) => firstName(id);
+  for (const id of G.romance) { const st = endState(S, id); if (st) out.push(`${fn(id)}: ${G.endWords[st]}`); }
+  if (S.rel.airi.met && S.rel.mio.met) { const w = S.flags['qout:Q-AIRI-1']; out.push('Airi and Mio: ' + (w ? G.wakeWords[w].split(':')[1].trim() : 'nothing mended yet; the mug still on the shelf')); }
+  const allies = G.allies.filter((a) => (S.rap[a] || 0) >= 2).map((a) => a === 'kapoors' ? 'the Kapoors' : fn(a)); if (allies.length) out.push('Friends he has earned: ' + allies.join(', '));
+  const as = S.association && S.association.result; if (as) out.push('The arcade: ' + ({ public: 'the joint statement is still in the window', private: 'Mio keeps the neighbours\' list behind the bar', delay: 'the window space is still blank' }[as.kind] || ''));
+  const fx = S.flags['fx:B-16']; if (fx) out.push('Last night: ' + ({ watch: 'the rota caught it early; only the back of the tofu shop was lost', warned: 'Tora-san fought it himself; the tofu shop is gutted', none: 'the tofu shop and Ume-san\'s stall burned' }[fx]) + '; Tora-san is in hospital and will live');
+  const b = S.flags.b17; if (b) out.push('This morning, to Det. Hayase: ' + ({ saw: 'he told her about the man at the shutters', arcade: 'he told her about the offers and the neighbours', sheet: 'he told her about Raghav\'s spreadsheet', later: 'he took her card and asked for a day' }[b] || ''));
+  const pr = S.flags.permResult; out.push('MEXT work permission: ' + (pr === 'approved' ? 'approved' : pr === 'conditional' ? 'approved, with conditions' : pr === 'denied' ? 'denied' : (S.quests['Q-YASH-PERM'] || 0) >= 5 ? 'submitted; no answer yet' : 'never applied for'));
+  out.push('The seminar: ' + (S.yash.standing >= 4 ? 'going well' : S.yash.standing <= 1 ? 'a letter from the scholarship office in the drawer' : 'keeping up'));
+  return out; }
+/* r3.0.0: a page-made decision on any event. decisions: [id, label, needs?]; the choice is recorded in S.flags[decideFlag] (A-24 keeps 'a24'). An option whose needs fail is not offered (B-17: only what Yash has actually seen). */
+function decideFlag(ev) { return (ev && ev.decideFlag) || 'a24'; }
+function decisionsOf(S, ev) { if (!ev || !ev.decisions) return null; const out = ev.decisions.filter((d) => !d[2] || evalNeeds(S, d[2])); return out.length ? out : null; }
 /* ---------- scheduler: slots, events, ticks (EN-01..09) ---------- */
 function slotStart(k) { return G.cal.slots[k][0]; }
 function dueEvents(S, slot, day = S.clock.day) {
@@ -99,6 +126,7 @@ function agenda(S, day) { /* everything Yash could know is on a day, as typed it
   for (const id of birthdaysOn(S, day)) push('birthday', (id === 'yash' ? 'Your' : firstName(id) + '\'s') + ' birthday', { who: [id] });
   if (dateOf(day).getUTCDate() === 1) push('money', '¥' + G.cal.income.toLocaleString('en') + ' allowance arrives');
   if (G.cal.holidays[day]) push('holiday', G.cal.holidays[day]);
+  for (const h of happeningsOn(S, day)) if (day === h.from || day === S.clock.day) push('public', h.label[0].toUpperCase() + h.label.slice(1) + ' (' + ((G.places[h.place] || {}).short || (G.places[h.place] || {}).name || h.place) + ')', { id: 'h-' + h.id, where: h.place }); /* r3.0.0: a happening shows on its first day and on today */
   if (isWeekday(day) && day >= G.cal.classFrom) push('class', 'Classes in the morning');
   { const seen = new Set(); for (const [key, pin] of Object.entries(WD().pins)) { if (!pin.show || !pinShown(S, key)) continue; const codes = (pin.places || [key]).filter((c) => !isDoor(c)); if (codes.length && codes.every((c) => (G.places[c] || {}).closedDow === dw) && !seen.has(pin.name)) { seen.add(pin.name); push('closure', pin.name + ' closed (' + DOWF[dw][0].toUpperCase() + DOWF[dw].slice(1) + ')', { where: codes[0] }); } } }
   if (dw === (G.cal.familyDow ?? 0)) push('family', 'Family call day');
@@ -127,6 +155,7 @@ function startDay(S) {
   if (S.clock.day >= 20 && !S.clues.includes('C13')) S.flags.overhearStaged = true;
   for (const e of G.events) { const pg = e.ping; if (!pg || pg.day !== S.clock.day || S.eventsDone.includes(e.id) || (pg.needs && !evalNeeds(S, pg.needs))) continue;
     post(S, pg.from, pg.text, { min: pg.at || 600 }); }
+  for (const pg of G.pings || []) if (pg.day === S.clock.day && (!pg.needs || evalNeeds(S, pg.needs))) post(S, pg.from, pg.text, { min: pg.at || 600 }); /* r3.0.0: dated messages are data */
   permCheck(S, notes);
   associationClock(S, notes);
   return notes;
@@ -171,6 +200,8 @@ function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
   S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab || o.kind === 'hub' ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, card: null, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
+  if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* r3.0.0 (SC-13): a violent event closes intimacy for the rest of the day (the existing lock) */
+  if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* r3.0.0: a page-fixed outcome, computed once from the save */
   if (ev && ev.enters && !S.rel[ev.enters].met) { const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
   if (!ev?.associationInvite) for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* r2.9: the same query as rosterAt (hubs too) */
   const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); if (S.today.slotScenes[sl] >= 2) S.scene.short = true; /* r2.1.7 (R-10): the second scene in a slot is a short one */ S.mapOn = false;

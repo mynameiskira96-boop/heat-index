@@ -43,7 +43,7 @@ function worldBeats(S, code) { /* r2.13.0 (zero calls): one or two facts about t
   if (later < 1440 && placeOpen(code, d, m) && !placeOpen(code, d, later)) out.push('it closes within the hour');
   { const a = skyNow(S, d, m), b = skyNow(S, d, Math.min(m + 120, 1439)); if (a && b && a !== b && /rain|snow|storm|shower/i.test(b)) out.push(`${b} later`); }
   if (m >= 1350 && !trainsRun(S)) out.push('the trains have stopped: a taxi is ¥' + WD().taxi.toLocaleString('en')); else if (m >= 1350) out.push(`last train around ${hhmm(WD().lastTrain % 1440)}`);
-  return out.slice(0, 2); }
+  return [...happeningsOn(S, d, code).map((h) => h.label), ...out].slice(0, 2); } /* r3.0.0: a happening here comes first */
 function spottedOnWay(S, from, to) { /* r2.13.0 serendipity (zero calls): on his way across town he may see a woman he knows on her own way somewhere; once a day each, seeded */
   S.today.spotted = S.today.spotted || {}; const fa = placeArea(from), ta = placeArea(to);
   for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met && !S.today.spotted[x])) { const w = where(id, S.clock.day, S.clock.min, S); if (!w.travel || !w.to || w.to === to) continue; const areas = [placeArea(w.to), w.from ? placeArea(w.from) : null]; if (!areas.includes(fa) && !areas.includes(ta)) continue;
@@ -88,9 +88,12 @@ function talkOK(S, id, code) { const p = Object.assign({}, WD().pins[(pinOf(code
   { const tr = (G.talkRules || {})[id]; if (tr && !(tr.T != null && (plan || (S.rel[id] || {}).T >= tr.T))) return { ok: false, why: tr.why }; } /* r2.9: data */
   if (!scenesLeft(S) && !plan) return { ok: false, why: 'A full day already: the rest of it passes quietly.' };
   return { ok: true }; }
+/* r3.0.0 Happenings (data G.happenings): the city's seasonal events. One reader for the map, the place's live notes, the calendar and the writer's place line. */
+function happeningsOn(S, day, code) { if (S.lab) return []; return (G.happenings || []).filter((h) => day >= h.from && day <= h.to && (!code || h.place === code)); }
+function allActs(S) { return [...WD().acts, ...happeningsOn(S, S.clock.day).filter((h) => h.act).map((h) => Object.assign({ once: true }, h.act, { id: 'h-' + h.id, at: [h.place], hours: h.act.hours ? { [h.place]: h.act.hours } : null }))]; }
 function actsAt(S, code) {
   const e = energyOf(S), m = S.clock.min % 1440, mm = m < 360 ? m + 1440 : m; const t = S.today; const out = [];
-  for (const a of WD().acts) { if (a.at !== 'any' && !a.at.includes(code)) continue; if (!placeOpen(code, S.clock.day, S.clock.min) && a.id !== 'sleep' && a.id !== 'wait') continue;
+  for (const a of allActs(S)) { if (a.at !== 'any' && !a.at.includes(code)) continue; if (!placeOpen(code, S.clock.day, S.clock.min) && a.id !== 'sleep' && a.id !== 'wait') continue;
     const h = a.hours && a.hours[code]; if (h && !(mm >= h[0] && mm < h[1])) continue; if (a.weekdays && (!isWeekday(S.clock.day) || isHoliday(S.clock.day))) continue;
     if (a.need === 'work' && !(S.flags.tamWorked || S.yash.cashShifts > 0)) continue; if (a.after && mm < a.after && e > 0) continue;
     if (a.favour && !whoAt(S, code).some((p) => p.id === a.favour && !p.stranger)) continue;
@@ -126,7 +129,7 @@ function mapMode(S) { return !!S.today.hubWritten && mapNext(S) === 'map'; }
 function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 'Unknown place.' }; if (homeShut(S, code, [])) return { ok: false, why: 'You don\'t know where she lives yet.' }; const t = travelTo(S, code); if (t.no) return { ok: false, why: t.no }; if (t.how === 'here') return { ok: true, notes: [], next: mapNext(S) };
   if (o.door) { const d = spotDoor(S, code, { min: S.clock.min + t.mins }); if (!d.ok) return { ok: false, why: d.why || 'Not now.' }; }
   if (!pay(S, t.yen)) return { ok: false, why: 'Not enough for the fare.' }; S.scene.place = code; S.yash.lastArea = placeArea(code); markTam(S, code); return mapAdvance(S, t.mins, [t.yen ? `${t.how === 'taxi' ? 'Taxi' : 'Fare'} ¥${t.yen}` : '']); }
-function mapAct(S, id) { const code = S.scene.place; const a = WD().acts.find((x) => x.id === id); const av = actsAt(S, code).find((x) => x.id === id); if (!a || !av) return { ok: false, why: 'Not here, not now.' }; if (av.why) return { ok: false, why: av.why };
+function mapAct(S, id) { const code = S.scene.place; const a = allActs(S).find((x) => x.id === id); const av = actsAt(S, code).find((x) => x.id === id); if (!a || !av) return { ok: false, why: 'Not here, not now.' }; if (av.why) return { ok: false, why: av.why };
   const notes = []; S.today.acts = Object.assign({}, S.today.acts, { [id]: (S.today.acts || {})[id] ? S.today.acts[id] + 1 : 1 }); const fx = a.effect || '';
   { const apt = actApt(a); if (apt) { const n = practise(S, apt, a.favour ? 1 : G.strength.train, true); if (n) notes.push(n); } } /* r2.8.0: before the act changes his energy, as the button showed */
   if (a.yen) { if (!pay(S, a.yen)) return { ok: false, why: 'Not enough money.' }; notes.push(`¥${a.yen}`); } if (a.meal) S.today.meals = (S.today.meals || 0) + 1; if (a.energy) { setEnergy(S, a.energy); notes.push(`energy ${a.energy > 0 ? '▲' : '▼'}`); }

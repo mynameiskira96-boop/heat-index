@@ -66,6 +66,8 @@ G.chars = {
   meena: C({ name: 'Meena Kapoor', age: 49, role: 'ally', of: 'kapoors', card: 'Runs the books at Delhi Darbar; sees through people; lends saris and dupattas without being asked. A quiet question afterwards, never during.' }),
   amit: C({ name: 'Amit Kapoor', age: 22, role: 'ally', of: 'kapoors', card: "The Kapoors' nephew, new in Tokyo. Eager, gelled hair, polo shirts; job hunting; his Japanese is better than his interviews." }),
   vermas: C({ name: 'the Vermas', card: 'WhatsApp family, all adults: Mummy Sunita (49, teacher; worries), Papa Rajesh (52, textile trader, loan-strained shop; all is well, beta), Dadi (79; voice notes), Diya (27, his elder sister, engineer in Bangalore; one-word deductions).' }),
+  hayase: C({ name: 'Det. Noriko Hayase', age: 31, card: 'Suginami police detective. Tired, wry, boxed in by paperwork; a notebook and a question she already knows the answer to. Arrives after the fire (canon 18). Never sexual.' }), /* r3.0.0 */
+  fujita: C({ name: 'Sgt. Fujita', age: 45, card: 'Hayase\'s partner: kind, slow, underestimated; notices the vending machine is out of the good coffee. Never sexual.' }), /* r3.0.0 */
   kanzaki: C({ name: 'Kanzaki', role: 'antagonist', knownAs: 'a courteous man in a tidy suit with unusually clean hands', card: 'Seen, never explained. Courteous, quiet, frightening through stillness.' }),
   fence: C({ name: 'the Fence Woman', role: 'antagonist', knownAs: 'a woman in a grey coat at the fence', card: 'Watches; never makes contact.' })
 };
@@ -82,7 +84,7 @@ G.kin = { // r2.0.2: Yash's family (canon 11 §1). Fixed facts; ages checked in 
   dadi: { name: 'Dadi', full: 'Dadi', age: 79, role: 'his grandmother; asks about ghee', g: 'f', re: /\b(Dadi|(?:your|my|his) grand(?:mother|ma))\b/i },
   diya: { name: 'Diya', full: 'Diya', age: 27, role: 'his elder sister (six years older), an engineer in Bangalore; deadpan spy', g: 'f', re: /\b(Diya|Didi|(?:your|my|his) (?:elder |older |big )?sister)\b/i } };
 G.dabba = 'Mummy\'s seven-compartment dented steel masala dabba: the spices, the pantry';
-G.male = ['yash', 'raghav', 'hiro', 'tanabe', 'genda', 'koji', 'tora', 'okabe', 'ren', 'hamada', 'ono', 'kanzaki', 'minh', 'anand', 'amit'];
+G.male = ['yash', 'raghav', 'hiro', 'tanabe', 'genda', 'koji', 'tora', 'okabe', 'ren', 'hamada', 'ono', 'kanzaki', 'minh', 'anand', 'amit', 'fujita'];
 G.extras = {
   kazuya: { name: 'Kazuya Fujisawa', age: 36, g: 'm', role: "Akari's husband, a senior loan officer at a bank" },
   hiroshi: { name: 'Hiroshi Mizuno', age: 40, g: 'm', role: "Haruka's husband, Meiwa Foods executive" },
