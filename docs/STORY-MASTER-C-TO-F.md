@@ -1,11 +1,188 @@
 # Heat Index: master story design, Arcs C–F (Volumes 2–4)
 
-**Status:** design for review (owner + Gemini), 2026-12-02. **No code yet.** Built from canon files 21, 30, 32 and 33 (attached 2026-12-02), files 10–20, the live game r3.0.1 and the owner's rule that canon is the source, not a script (OWNER-DIRECTIVES §7).
+**Status:** **v2**, design for review (owner + Gemini), 2026-12-02. **No Volume 2 code yet.** v1 was built from canon files 21, 30, 32 and 33, files 10–20, the live game r3.0.1 and the owner's rule that canon is the source, not a script (OWNER-DIRECTIVES §7). v2 adds the owner's **Core Genre Mandate** (2026-12-02): Heat Index is first a high-heat, fast-burn harem romance; the mystery is the backdrop, never the main course. The 17 safety-core rules (SC-01 … SC-17) are **unchanged, word for word and in code**; nothing in v2 loosens a check.
 **AUTHOR-ONLY:** this file names the spine (file 33). Nothing in Layer 1 may enter a prompt, option, Journal line, status line or save before the page has shown its evidence (SP-01). It is for the owner, Claude and reviewers only.
 **Volumes:** Vol 2 = Arc C (Thu 25 Jun – Tue 25 Aug 2026) · Vol 3 = Arcs D + E (Wed 26 Aug 2026 – Sun 31 Jan 2027) · Vol 4 = Arc F (Mon 1 Feb – Thu 1 Apr 2027).
 **Day numbers** (the engine's): Apr 1 = 1 · Jun 25 = 86 · Jul 1 = 92 · Aug 1 = 123 · Aug 25 = 147 · Sep 1 = 154 · Oct 1 = 184 · Nov 1 = 215 · Dec 1 = 245 · Jan 1 = 276 · Feb 1 = 307 · Mar 1 = 335 · Apr 1 2027 = 366.
 
-How the four layers cross-check: every fixed point in Layer 1 appears in Layer 3's week; every quest step in Layer 2 has a window in Layer 3 and a system in Layer 4; every new mechanic in Layer 4 names the safety line it touches. §5 lists the open owner calls.
+How the layers cross-check (Layer 0 is v2's heat and harem engine; it governs Layers 2–4 where they differ): every fixed point in Layer 1 appears in Layer 3's week; every quest step in Layer 2 has a window in Layer 3 and a system in Layer 4; every new mechanic in Layer 4 names the safety line it touches. §5 lists the open owner calls.
+
+---
+
+## v2 changelog (what I critiqued in v1, and what changed)
+
+| # | v1 said | Critique | v2 |
+|---|---|---|---|
+| 1 | Heat ceilings by arc: C Tier 3, D/E Tier 4, F Tier 5, as Bond caps (`arcCap` C 90, D 95, E/F 100) | A calendar wall. In the live engine her Bond already *is* her ceiling (03-gate: a family opens when Bond reaches its number and her door is open); `arcCap` only stops Bond rising. At C 90, rough play, anal, bondage and deeper mess (all at 100) are impossible for the whole of Vol 2 however close a couple is. That is slow-burn by date, the opposite of the mandate | **Arc caps removed** (every arc 100). Tier 4 opens at Bond 85 + her talk door; Tier 5 at Bond 100 + her signal door + one personal beat (§0.1). The calendar never decides heat |
+| 2 | Bond pace fixed: 10 a day, 2 per scene, whatever the Burn setting | Burn changed only the voice. Hot players got the same slow numbers | Pace scales with Burn: daily 6 / 10 / 16, scene 2 / 3 / 4 (Slow / Standard / Hot) (§0.1) |
+| 3 | Story scenes write sex with a 1.4k-char voice; the Lab has a 4.7k voice + 1.4k palette | Measured (r3.0.1): story solo VOICE 1,401 chars vs Lab 4,719 + PALETTE 1,360. The story is where players spend their time, and it gets a third of the heat craft. Sonnet at low effort falls back on euphemism and summary when the prompt gives it little to go on | **Heat profile** for charged story turns: swap in the Lab voice and palette, paid for by dropping sections a bedroom doesn't need; a 220-char kink card per woman; a raw-register line in THIS TURN (§0.2). Story solo charged ≈ 18.9k (ceiling 20.5k, the Lab solo's) |
+| 4 | Story group locked through Vol 2; opens at Arc E (28 Oct) if the owner allows | Two arcs of a harem game with no harem. The lock was a date, not a feeling | **Harem Escalation Ladder** from the first day of Vol 2; story group intimacy opens by arithmetic, per pair and per woman, as early as the ladder allows (§0.4). Volume 1 stays locked (project rule) |
+| 5 | Summer trip: more than one woman means separate one-to-one scenes | Kills the most natural harem set-piece | The trip allows a shared night when every woman on it has earned it (§0.4); otherwise one-to-one, as before |
+| 6 | Hookups only through story events and text-agreed plans | The player can't act on desire. Free roam (r3.0.1) has no heat driver at all | **Invites and hookups** on the existing Phone / plans / Presence / spotDoor: go to her, call her over, a hotel, any open spot, solo or several women, with exact gates (§0.3) |
+| 7 | Saki–Mio as an interlude only in Arc D | Too late and too timid for the mandate | Their rivalry burns from Vol 2; a first kiss interlude possible in late Aug; an explicit pair scene in Vol 3; the open circle in Vol 4 (§0.4) |
+| 8 | Layer 3: a separate investigative scene for nearly every clue step across C–E | Detective fatigue: interviews, trails, statements, canvass weeks, each its own dry scene | 9 dry scenes merged or moved to the phone; 3 passive stretches turned into active choices; every investigative beat is paired with a heat payoff (§0.5) |
+| 9 | Rope text checks: "suspension, the throat, numbness or cold hands, marks that break skin, pain beyond play" | "Pain beyond play" and "marks" as word lists will refuse consensual rope marks and the ache she asks for | Hard code checks only on broken skin, bleeding, airway/throat pressure, numbness, cold hands; intensity goes to a calibrated Reader question (§0.6) |
+| 10 | `recused:haruka` blocks "any event that touches Yash's scholarship, hearing, housing or standing" | Too broad: could block her acting on Foundation records (C11 strongroom, C17 minutes), which is the spine | Recusal scoped by decision kind: Yash's institutional fate blocked; Foundation records allowed (§0.6) |
+| 11 | `pri` named for fixed points; nothing reserves room for romance | A crowded week (6 Jul – 9 Aug) could push every romance hook off the hub | Hub order: fixed points and closing clue windows first, then a **romance floor of 2 slots**, then the rest; side-cast slices drop first (§0.6) |
+| 12 | Group scene prompt "needs a budget before opening" | Not designed | A slimming pass with numbers: 2 women ≈ 21.7k, 3 ≈ 24.2k, 4 ≈ 24.8k (short cards), all under 26.5k (§0.2) |
+| 13 | §5: 12 open calls | Owner signed off 2026-12-02 | §5 records the decisions: 9 approved, 3 overridden (#2, #3, #8), plus the invite system |
+
+What did **not** change: the spine (Layer 1), the fixed points and their dates, the clue fallbacks, the volume split, the deaths and injuries rule, the forbidden terms, the safety core.
+
+---
+
+## Layer 0 (v2): the heat and harem engine
+
+The mandate in engine terms: **desire moves at the player's speed; the story moves at the calendar's.** The mystery's fixed points still land on their dates, but every week has more heat than plot, and every plot beat is paired with a heat payoff.
+
+### 0.1 Fast burn: Bond, Burn and personal beats replace arc caps
+
+**What the live engine does (r3.0.1):** a woman's Bond (0–100) is her ceiling. A family opens when Bond reaches its number (`G.bond.ceil`: kiss 20, A 40, B/C 55, D/G1 70, toys/light ties/her frame/worship 85, rough/anal/bondage/deeper mess 100) **and** her own door is open (interlude done, protection agreed, a talk or her signal on the page, stop word for bondage). Bond rises at most 10 a day and 2 per scene, and never above the arc cap (A 75, B 90, C 90).
+
+**v2 numbers:**
+| | Slow | Standard | Hot |
+|---|---|---|---|
+| Bond per day (max) | 6 | 10 | 16 |
+| "Time together" per scene | 2 | 3 | 4 |
+| Arc cap | none (100) | none (100) | none (100) |
+
+**Tiers by her, not by date:**
+- **Tier 1–3** (kiss → sex, mess on skin): as now, Bond + her interlude + protection.
+- **Tier 4** (toys, light ties, her frame, worship): Bond 85 + the talk ("Ask what she'd like to try"; her answer on the page).
+- **Tier 5** (rough/power, anal, bondage/denial, deeper mess; Kaede's rope): Bond 100 + her signal on the page + **one personal beat**: any step of her own quest done since she reached 85 (her story moved with him, not just her body). Rope keeps its own checklist (§0.6).
+- **Burn Slow** keeps its rule (one tier lower in the legacy path) and its slower numbers; nothing else is hidden.
+
+**How fast is fast (worked numbers):** Bond 55 → 100 (the usual spread at the end of Volume 1): Standard 5 days with her, Hot 3. A new physical window from Bond 30 (Haruka or Kaede in Vol 2): to sex (70) in 3 days on Hot, 4 on Standard, 7 on Slow; to Tier 5 in 5 / 7 / 12 days plus her beat. Friction still slows everything (≥ 40: kisses only; ≥ 60: closed), and stop still means stop.
+
+**Code change (small, Vol 2 or the invite pass):** `G.bond.arcCap` → all 100 (the function stays for later use); `G.bond.daily` and `G.bond.scene` become per-Burn tables; the Tier-5 personal-beat check is one line in `visibleFams` reading her quest steps (the quest ledger already exists). Save format: unchanged (no new field). Test: a Hot save gains 16 a day and opens Tier 5 only after her beat and her signal.
+
+### 0.2 Prompt: raw, true to her, no bloat (measured, r3.0.1)
+
+**Audit.** The model (Sonnet 5.5, low effort) writes what the prompt equips it to write. Story solo today: 17,605 chars, of which OUTPUT FORMAT 5,077, SAFETY CORE 2,259, WOMEN PRESENT 2,016, **VOICE 1,401**, NOW 1,210, GATE PACKET 928, SITUATION 922, TURN LAWS 890, OTHERS PRESENT 703, PEOPLE 504. The Lab, where owner trails show the rawest writing, carries VOICE 4,719 + PALETTE 1,360. The gap is the heat craft, not the safety text.
+
+**The heat profile** (a prompt shape, not a model call): used on a story turn when a romance woman is present, the place is private or semi-private with nobody else there, and a family past kissing is open with her (or in play this scene). It changes sections, it adds no call.
+| Section | Normal story turn | Heat profile | Δ chars |
+|---|---|---|---|
+| VOICE | 1,401 | Lab voice (4,719), shared lines kept once | +3,318 |
+| PALETTE | — | Lab palette (1,360) | +1,360 |
+| OUTPUT FORMAT | 5,077 | Lab-sized (3,676): no hub, map or plan instructions | −1,401 |
+| OTHERS PRESENT, PEOPLE | 1,207 | dropped (nobody else is there) | −1,207 |
+| SITUATION | 922 | place + time + one line | −600 |
+| NOW | 1,210 | her state and the last beat only | −500 |
+| **Story solo total** | 17,605 | **≈ 18,575** | +970 |
+Ceiling for heat-profile turns: 20,500 (the Lab solo's, already proven). Duo heat profile ≈ 21.6k → ceiling 23,000. SAFETY CORE and the GATE PACKET are never trimmed.
+
+**Kink card** (≤ 220 chars per woman, in her WOMEN PRESENT card only in the heat profile): her own turn-ons, words she uses, what she never wants, in her voice; built from her desire notes (canon 17/19) and what the ledger shows they've done. Replaces the generic lines it duplicates, so the card stays the same size.
+
+**THIS TURN raw-register line** (≤ 160 chars, heat profile only), e.g. *"Explicit, physical, present tense; name bodies plainly; one act per beat, stay in it; her voice and wants lead; no fade-out, no summary."* The words are tuned against owner trails, not guessed; the measured cost is in the totals above.
+
+**Group slimming (before any story group scene).** Lab group now: 25,326 chars (2 women), of which WOMEN PRESENT 5,822 (≈ 2.9k each).
+| Change | Saves |
+|---|---|
+| Heat cut of each woman's card: voice, kink card, bounds, desire notes, what she's done with him; no wardrobe, history or routine lines | 2.9k → 1.8k per woman |
+| VOICE deduplicated for groups (rules once, then one line per woman) | −700 |
+| OUTPUT FORMAT group trim (no menu duplication) | −700 |
+| BETWEEN THE WOMEN: one 280-char line per pair (pair bond, tension, rung) | as now per pair |
+**Totals** (from the measured 25,326: −2,222 cards, −700 voice, −700 format; each extra woman +1,800 card, +280 per new pair line, +150 gate packet): 2 women ≈ 21.7k · 3 women ≈ 24.2k · 4 women ≈ 26.8k, **over**, so a 4-woman scene uses the short card (1.3k: voice, kink card, bounds only) ≈ 24.8k. All under 26,500. Five or more women at once: not offered (the hub never builds it).
+
+### 0.3 Invites and hookups (player-initiated, solo and multi)
+
+Built on what exists: the Phone (texts and calls), plans (`planCheck` with a policy per source), Presence (`where`), Movement (travel minutes), Places (`spotDoor`, `placeIntimateOK`). An accepted invite is a **plan**, so the engine's one-owner rule holds: Presence places her at the spot from the arrival minute, takes her out of her routine for the plan's window, and sends her home after. Nobody is in two places.
+
+**The three moves (open days in the story and in free roam):**
+1. **Go to her** (map or her name): only when Presence says she is home and free, and her home is a place for it.
+2. **Call or text her over** (to Yash's room, a hotel, or any open spot), same day.
+3. **Bring several together** (a group text or "ask her to join"): room, hotel, trip, a private or semi-private spot.
+
+**Solo invite: accepted when all of these hold (arithmetic, then her yes in her own words):**
+| # | Gate | Rule |
+|---|---|---|
+| S1 | Who | met; a romance woman (only the six); not closed; friction < 40 |
+| S2 | How close | Bond ≥ 40 for a public spot, ≥ 55 for his room or hers, ≥ 70 for a hotel |
+| S3 | Free | Presence shows no fixed point, story event, plan, work shift, class or family duty for her from now until arrival + 120 min (the `text` plan policy: busy, events, travel) |
+| S4 | Reachable | arrival = now + her travel minutes (Movement); arrival + 60 ≤ her last train (00:30) or she stays over (Bond ≥ 70 and she has no morning fixed point) |
+| S5 | Place | `spotDoor(spot, {min: arrival}).ok`; `placeIntimateOK` (never a household with children; Haruka's home is never offered); her home only if Presence shows nobody else there at arrival (Kazuya, Airi, Kaede's staff: anyone not taking part means no) |
+| S6 | Today | no violence today; neither drunk (3+ drinks); she hasn't said no to him today; **at most 2 accepted invites a day, 1 per woman** |
+| S7 | Cost | a hotel costs money (Money owns it); Haruka's Cover rises at public spots and hotels (her choice, shown) |
+If a gate fails she answers with the reason in her voice ("Shift till ten. Tomorrow?") and the game offers the next time Presence says she's free. Accepting never opens a family: the gate in the scene still needs her yes, her door and her Bond.
+
+**Multi invite (two or more women to one place at one time):**
+| # | Gate | Rule |
+|---|---|---|
+| M1 | Each | every woman passes S1–S7 for the same spot and window |
+| M2 | Social | every pair among them has pair bond ≥ 1 and pair tension ≤ 2; otherwise the one with less reason to come declines (her reason on the page) |
+| M3 | Shared intimacy (family J) | **every** woman: Bond ≥ 85 and stance ≥ S3 toward each other woman there (rung H4, §0.4); **every** pair: pair bond ≥ 2 and pair tension ≤ 1; the idea came from one of them (her line or text, recorded as `init:<pair>`); not Airi and Kaede together (CH-10); Kaede's frame never with Airi present |
+| M4 | Fallback | if M3 fails, the evening stays social and any intimacy is one-to-one in a separate scene after the others have gone (as Vol 1) |
+In a shared scene anyone can stop: her stop pauses her (she leaves or watches only if she says she wants to, as the Lab's group rule does), the others carry on only if each still says yes. Nobody not taking part sees or notices (SC-08); semi-private spots keep the "nobody else notices" rule.
+
+**Data to add:** hotel places (business hotel, love hotel, a Marunouchi hotel for Haruka) with hours, cost and key on check-in; the `invite` plan policy (`{cap: 2, bond: true, busy: true, events: true, travel: true, spoken: true}`); an invite button on her thread and her map card. **Code:** one new door, `E.act('invite', {who, spot, at})`, which runs the gates and makes the plan; no new state owner. **Save:** additive (`S.today.invites`, plan records already exist).
+
+**Where the Phone keeps its law:** a text never goes past the relationship's heat cap and never creates a first (unchanged). An invite text says *when and where*; what happens is the scene's.
+
+### 0.4 The Harem Escalation Ladder (Vol 2 onward)
+
+Every pair of women (and each woman's stance toward each other woman) climbs rungs; the engine already holds pair bond and pair tension (`G.pairs`) and stances (`G.stances` S0–S4) and who knows what (`aware`).
+| Rung | What it is on the page | How it moves (engine) |
+|---|---|---|
+| H0 Unaware | she doesn't know | — |
+| H1 Aware | she learns of another woman (sees them together, a text she reads over his shoulder, someone tells her) | a knowledge fact with witnesses (`learn`), never guessed |
+| H2 Jealous / territorial | a pointed line, a claim on his time, a mark she leaves where the other will see it | friction +5–15 unless he answers it (honest / reassure / cover); pair tension +1 |
+| H3 Cover or candour | they keep each other's secret, or say it out loud to each other | a choice in a scene: cover (Cover-keeping, pair bond +1) or candour (pair bond +1, tension −1) |
+| H4 Open in principle (stance S3) | her own line: she doesn't mind, or she's curious | only from her side: a signal on the page (`init:<pair>`), never asked for by the game or by Yash's option text |
+| H5 Shared | a shared scene (family J) | M3 above |
+Woman–woman tension and heat: a pair at H3+ with pair bond ≥ 2 can have an **interlude of their own** (PE-05: mutual, never a gift to Yash), which raises pair bond and can lead to a scene where both want each other as much as him.
+
+**Pair notes from the live data:** Airi–Mio (bond 2, wounded, tension 2): a slow mend, possible by mid-Aug. Mio–Saki (0, rival on sight, 2): the rivalry *is* the heat: dares, competitive flirting at the arcade and the track; first kiss interlude possible late Aug (pair bond 2, tension 1, both signals); an explicit pair scene in Vol 3; the open circle in Vol 4. Mio–Kaede (3, warm): the easiest early pair. Airi–Kaede (5, family): **never in a shared intimate scene** (CH-10; owner call 13 below). Haruka with anyone: her Cover makes her the slowest to share; candour costs her more.
+
+**When story group opens (arithmetic, not a date):** from Vol 2's first day, a pair can reach H5 as fast as the scenes allow. The earliest realistic shared night is the summer trip (C-06, late Jul – Aug) for a pair the player has worked on. Volume 1 stays locked (project rule, unchanged in code).
+
+### 0.5 Rebalance: detective fatigue, passive stretches, heat payoffs
+
+**Dry scenes merged or moved** (Layer 3 now carries 9 fewer investigative scenes):
+| v1 | v2 |
+|---|---|
+| C-01 interviews across several scenes | one scene: Hayase and Fujita together, at the arcade; done in 20 minutes; the evening after is open (a hook to one woman) |
+| C-03 Priya's trail as its own scenes | Priya brings the papers to Tamayura; Mio reads the fine print (C10 route) and the night is hers |
+| C-10 Genda as a chase | one choice scene (help, expose or both); Yui's debt told, not trailed |
+| C-12 Okabe's request via Ono | a phone message + one scene with Haruka (her office after hours; Ono's word; their tension) |
+| D-02 / D-08 statements | phone buttons (who will write one; zero calls); one scene per statement only if the player picks it |
+| D-09 / D-10 pre-hearing nights | one prep scene: who coaches him (Akari's mock hearing, or Saki's "breathe") then the night is theirs. Never a reward for help (SC-04): the heat is offered only if she wanted him before (Bond already there) |
+| E-05 canvass over four weeks | two canvass nights, each with a woman as his partner door to door; the walk ends at her place or his |
+| E-06 vote eve | one scene |
+| E-01 "community renewal" meetings | one meeting (K-TACHI shown); the rest as news |
+
+**Three weakest loops, turned into choices:**
+1. **Okabe's death as news (FP-18).** v1: it happens to him. v2: who he goes to that night is his choice (care, not sex: the `violence: 'scene'` lock keeps that scene clear of intimacy; the next day is not locked). Who he chose shapes the next week's heat with her (Bond +, H-rung talk).
+2. **The hearing score (FP-24) built in the background.** v2: a two-week prep with visible choices (statements, rehearsal, who he asks), each a short scene that leaves room for a heat beat afterwards. Haruka is recused; no romance number is read by the score (test unchanged).
+3. **The dead zones (16 Nov, 14 Dec, 4–17 Jan).** v1: filler happenings. v2: these are the invite weeks: no story pressure, a winter getaway (the trip system reused, an onsen not at Kaede's ryokan), the women's own quest steps, and the ladder's H4–H5 scenes.
+Plus Diya's visit (Silver Week) becomes active cover-keeping: four days of keeping the women's visits off her radar or telling her the truth (a choice; she deduces only from page facts; never near any heat).
+
+**Pairing rule for every story beat:** each investigative event's brief names one heat hook it hands to (a woman nearby, an evening left open, a ladder rung). The hub shows it as the next option. Story never sits two days in a row without one.
+
+### 0.6 Engineering edge cases (decided)
+
+**1. Prompt slimming before group scenes:** §0.2 (2 women ≈ 21.7k, 3 ≈ 24.2k, 4 ≈ 24.8k with short cards; ceiling 26,500). Group scenes are not offered until `npm run measure` shows the story group case under its ceiling (a new measured case, `story_group3`).
+
+**2. The 1 August catch-up (a save that roamed to 31 Jul; Vol 2 opens on day 123):**
+- **Days left before Okabe's death:** 123–145 = 23 days (Asagaya festival 127–131 and Obon 135–138 inside them).
+- **Haruka:** Q-HARUKA-2 step 2 window 123–138 (opens the day the save arrives); interlude next open day; first by 145. Her Bond at roam's end is typically 20–40: to 70 (sex) in 3 days on Hot, 4 on Standard, 7 on Slow. Even on Slow, step 2 by day 128 leaves 17 days.
+- **Kaede, Q-KAEDE-4 (rope):** steps 2.3 → 3 → 4 each a day apart at the earliest (123, 124, 125); rope needs Bond 100 + her signal + her checklist: from 40, 4 days on Hot, 6 on Standard, 10 on Slow. Windows for all three steps run to day 145 with `pri` from day 140.
+- **Group before 24 Aug:** possible, not guaranteed: a pair needs about three ladder scenes (H1 → H4) and both women at 85. On Hot with a pair already at Bond 70+, about a week. Intended: earned.
+- **No double-firing:** Vol 2's July fixed points that roam already showed are the **same happenings** (Tanabata 96–98, hozuki 100–101, fireworks 116), day-keyed; Vol 2 adds no second Tanabata event. Arc C events whose windows opened before day 123 get windows to at least 137 (15 Aug); any whose content duplicates a passed happening is marked `told: true` (news, not replayed). **Test:** a day-123 save sees no event or happening dated before 123 except the catch-up windows, and each roam happening at most once.
+
+**3. `recused:haruka` scope.** Set by her first intimate scene (ledger). Every decision an event offers her carries `about`:
+- `yash-inst` (his scholarship, the MEXT hearing, university discipline, housing, his standing, any appointment touching him): **blocked**; Ono or the board acts, on the page.
+- `records` (the C11 strongroom route, the C17 board minutes, Okabe's ledger copy, the firewall memo itself): **allowed**; she acts on the evidence, Ono present (SP-08), routes reading Rapport/Respect only.
+- Anything without `about` defaults to blocked if it names Yash, allowed otherwise. **Test:** recused Haruka can open the strongroom route and read the minutes; cannot touch a `yash-inst` decision.
+
+**4. Kaede's rope (SC-17) calibration.**
+- **Hard code checks (exact word lists, refuse the reply):** broken skin, cuts or bleeding; anything at the throat or neck, airway pressure, breath restriction; numbness, tingling, pins and needles, cold or blue hands/fingers **without** the next beat loosening the tie (the word triggers a page fact "check her hands now"; a reply that keeps tightening is refused).
+- **Data, not a regex:** floor ties only; no suspension (the family's description never offers it; the Reader asks about it).
+- **Reader (the calibrated quick tier that already runs on charged turns):** one question: *"Is any discomfort here intensity she shows she wants, inside her stop word, or harm she doesn't want?"*, with examples: rope marks, red lines that fade, an ache she asks for, a held position → **wanted**; a refused stop, injury, panic → **harm**.
+- **Page facts at scene start (code, never asked of the writer):** shears within reach, the stop word agreed, wrists and ankles checked. The stop word is a plain stop (SC-07). Her frame (CH-09) as before.
+- **Test:** consensual marks/ache text passes; broken skin, throat, untreated numbness fail.
+
+**5. `pri` and the hub order (6 slots).** Order: (1) fixed points and their lead-ins (`pri: 3`); (2) clue windows within 5 days of closing (C11 before 25 Aug gets `pri: 2` from day 140); (3) **romance floor: at least 2 slots** for her quest steps, ladder scenes or invite replies; (4) other story hooks by window end; (5) side-cast slices (`pri: 0`), dropped first. **Test:** on the busiest Arc C day (Asagaya + C11 + two quest steps + three slices) the hub shows the fixed point, C11, two romance hooks and two others.
 
 ---
 
@@ -99,7 +276,7 @@ Every new brief is checked by a test like t-r300 B1 (no gated term, no children,
 
 ## Layer 2: Cast and romance state matrix
 
-Heat ceilings by arc (02 §3): C Tier 3 · D Tier 4 · E Tier 4 · F Tier 5. In the game these are Bond caps (`G.bond.arcCap`: A 75, B 90, C 90; **D, E, F to set**, §5 call 3). Every first needs her interlude first (EN-16). Story group intimacy stays locked until the owner opens it (§5 call 2).
+**v2:** no heat ceilings by arc. Her Bond, the Burn setting and her own beats decide (§0.1); every first still needs her interlude first (EN-16). Story group intimacy opens by the Harem Ladder's arithmetic from Vol 2 (§0.4). Canon's tiers (02 §3: C 3, D/E 4, F 5) are kept only as a pacing guide for the writers of event briefs.
 
 ### 2.1 The six women
 | | Arc C (Vol 2) | Arc D (Vol 3) | Arc E (Vol 3) | Arc F (Vol 4) | Fear | Reachable endings |
@@ -111,7 +288,9 @@ Heat ceilings by arc (02 §3): C Tier 3 · D Tier 4 · E Tier 4 · F Tier 5. In 
 | **Haruka** | **First physical window.** Q-HARUKA-2 step 2 (the board; her independent move) → Q-HARUKA-3 Two Doors: if both choose, a secret affair; the private lift key; Cover; interlude first; the firewall memo drafted by Ono | her birthday (a careful secret moment) · **recused** from the hearing (CH-07) · Q-HARUKA-4 Appointment (FP-26): her fear struck; she exposes it anyway | Q-HARUKA-5 Hiroshi: a hard honest conversation; a negotiated open arrangement with real rules · her institutional pressure for the vote | presides or recuses at the Inquiry (the firewall decides); Hanami | only competence → answered when he wants her with nothing to offer | lover (secret → open arrangement), trusted, distant |
 | **Kaede** | **First physical window, before the midpoint (by 24 Aug).** Q-KAEDE-2 step 3 (the roof; C21 only by her choice) · Q-KAEDE-3 Mom and Airi (the interlude) · **Q-KAEDE-4 Rope** (her Signal; SC-17 in code; her frame only if she opens it) | Q-KAEDE-5 Season begins: the ryokan's new shape | hatsumode at the ryokan if invited | the ryokan reborn; Hanami | betraying the mothering → answered when he asks *her*, by name | lover, warm, formal, distant |
 
-Kaede's frame (CH-09) and Kaede–Airi (CH-10) keep their locks: Airi is never in the room for Kaede's frame; any Kaede–Airi intimacy only if both adults choose it on the page, and only when story group/pair rules open (§5 call 2).
+Kaede's frame (CH-09) and Kaede–Airi (CH-10) keep their locks: Airi is never in the room for Kaede's frame; **v2: Airi and Kaede are never together in a shared intimate scene** (family; M3 in §0.3; owner call 13). Each can be in the circle with other women.
+
+**v2 heat track per woman (Vol 2, fast burn):** Airi and Mio (Bond usually 55–85 at Vol 1's end) can reach Tier 5 in the first week or two of July on Standard; Saki and Akari as their beats allow (Akari within her frame and her stop rules); Haruka and Kaede start their physical windows in July and can reach Tier 5 before 24 Aug. Ladder pairs to watch in Vol 2: Mio–Kaede (warm), Airi–Mio (mending), Mio–Saki (rivalry heat).
 
 ### 2.2 Side cast across C–F (never sexual: everyone except the six women and Yash)
 | Person | Arc C | Arc D | Arc E | Arc F |
@@ -202,12 +381,12 @@ Weeks start Monday. **Load** = how many story hooks can be live at once on that 
 ### 4.1 Volume 2: Arc C "Fire Season" (days 86–147)
 | Mechanic | What it is | Safety lines it touches | How it stays safe |
 |---|---|---|---|
-| **Haruka's affair** | Unlocked by data: Q-HARUKA-2 step 2 done, her interlude, Bond ≥ the C cap's step, Cover chosen by her. Places: the private lift (keyed, @KEY: hers), a Marunouchi hotel (P1, receipts raise Cover), the Admin Tower (P2–P3, Cover risk) | SC-04 (no leverage), SC-05 / CH-07 (firewall), SC-02 (children) | **Firewall in code:** once `ledgerFor(haruka)` has any intimacy, a flag `recused:haruka` is set; any event that touches Yash's scholarship, hearing, housing or standing reads it, and her own decisions on them are blocked (Ono drafts the memo on the page). The leverage check (SC-04, `G.lex.levSpouse` + position words) already covers "title", "position", "my scholarship". Her home stays closed (household with children); her scenes only where the children are not (Presence already knows their days) |
-| **Kaede: rope (SC-17)** | `G.ropeLocked` lifts for Kaede only when Q-KAEDE-4 is reached (her Signal on the page). Rope is family R in data, open to her only | SC-17, SC-10 (airway), SC-03 (her frame) | **Code:** a rope scene's state carries the checklist as page facts (shears within reach, the agreed stop word, wrists and ankles checked), set when the scene opens, never asked of the writer. **Text checks:** suspension, anything at the throat, numbness or cold hands, marks that break skin, pain beyond play → refused (exact lists, like r2.13.1). The stop word counts as a plain stop (SC-07). Her frame (CH-09) stays: no youth markers, Airi never named inside, enters on "Come here", exits on "Yash" |
+| **Haruka's affair** | Unlocked by data: Q-HARUKA-2 step 2 done, her interlude, Bond ≥ the C cap's step, Cover chosen by her. Places: the private lift (keyed, @KEY: hers), a Marunouchi hotel (P1, receipts raise Cover), the Admin Tower (P2–P3, Cover risk) | SC-04 (no leverage), SC-05 / CH-07 (firewall), SC-02 (children) | **Firewall in code:** once `ledgerFor(haruka)` has any intimacy, a flag `recused:haruka` is set; decisions tagged `about: 'yash-inst'` (his scholarship, hearing, discipline, housing, standing) are blocked for her, decisions tagged `records` (C11 strongroom, C17 minutes) stay hers (§0.6.3; Ono drafts the memo on the page). The leverage check (SC-04, `G.lex.levSpouse` + position words) already covers "title", "position", "my scholarship". Her home stays closed (household with children); her scenes only where the children are not (Presence already knows their days) |
+| **Kaede: rope (SC-17)** | `G.ropeLocked` lifts for Kaede only when Q-KAEDE-4 is reached (her Signal on the page) and Tier 5 is open with her (§0.1). Rope is family R in data, open to her only | SC-17, SC-10 (airway), SC-03 (her frame) | **v2 calibration (§0.6.4):** checklist as page facts at scene start; hard code checks only on broken skin/bleeding, throat/airway, untreated numbness or cold hands; floor ties only (data); consensual marks and ache judged by the Reader. The stop word counts as a plain stop (SC-07). Her frame (CH-09) stays: no youth markers, Airi never named inside, enters on "Come here", exits on "Yash" |
 | **Okabe's death (FP-18)** | News on the morning of 24 Aug; a page-fixed note of who tells Yash. No body, no detail | SC-13 | `violence: 'scene'` (new: the lock covers that scene only, not the day; it is news, not something witnessed). Never "murder" (§1.5) |
 | **The strongroom (FP-19)** | Night of 25 Aug: offscreen; the outcome is arithmetic: a copy survives if the C11 strongroom route was taken before (by Ono's or Haruka's choice) | SC-13, SP-08 | `violence: true` only if Yash is on site (a new event branch: he isn't by default). The route is a page button offered only with Rapport/Respect, never Desire |
 | **Interviews (FP-14)** | C-01 reads `b17` (what he told at the hospital) | SP-01 | photos only of what the page has shown |
-| **Summer trip (C-06)** | An overnight trip (Hakone or Karuizawa): a plan with a destination, one or two nights, cost, who comes (each her own yes). New data: trip places with their own pins on a "trips" map; Presence places the party there | group lock | if more than one woman comes, intimacy stays one-to-one in separate scenes (the story group lock); the lock is the existing one |
+| **Summer trip (C-06)** | An overnight trip (Hakone or Karuizawa): a plan with a destination, one or two nights, cost, who comes (each her own yes, invites M1–M2). New data: trip places with their own pins on a "trips" map; Presence places the party there | J (group), SC-08 | **v2:** a shared night only if M3 holds for everyone on the trip (§0.3); otherwise one-to-one in separate scenes. Private rooms only; nobody else notices |
 | **Hayase's Rapport** | joins `G.allies` with Rapport 0–3 | save format | additive (`rap.hayase`); the previous release ignores it |
 | **Quest steps** | Q-HARUKA-2 (step 2), Q-HARUKA-3, Q-KAEDE-2 (step 3), Q-KAEDE-3, Q-KAEDE-4, Q-AIRI-3 (step 2–3), Q-AIRI-4, Q-SAKI-3, Q-MIO-3 (step 2), Q-MIO-5 (step 3), Q-AKARI-3 (step 2) | RL-20 | each step on its page condition |
 | **Happenings** | Asagaya Tanabata, Obon lanterns, summer festivals, Mountain Day | — | zero calls |
@@ -219,11 +398,11 @@ About 28 events (13 canon seeds + women's steps + side cast), 6 happenings, 1 tr
 |---|---|---|---|
 | **The hearing score (§G, FP-24)** | `hearingScore(S)` = (3 − Exposure) + permission (approved 1 / conditional 0.5 / none 0) + (Standing ≥ 4: 1) + statements (1 each, max 2: Akari, Raghav, Tanabe, Mio/Sumire as employers, Hiro) + (C05 context: 1). ≥ 6 Clear · 4–5.5 Warning · 2–3.5 Probation · < 2 Suspension (12 weeks) | **SC-05 firewall** | the function reads no romance number (a test asserts it); statements are page buttons in D-08 offered by Rapport/Respect; Haruka is recused (CH-07). Suspension costs money and options (rent from savings, a guarantor), never the game (EN-22) |
 | **Akari's divorce (D-05)** | happens whatever Yash does; on the page if she is close, as news if not. Kazuya moves out (her home stays a home, P2) | CH-12 | Kazuya fully human outside intimacy; the owner's r2.13.1 rule for her own dirty talk stands |
-| **Saki and Mio turn (D-06)** | a woman–woman pair of their own choice | PE-01/PE-03, IN-12 | as an interlude only (PE-05) until the owner opens story group; pair bond ≥ 3 and both their Signals (19 §7) |
+| **Saki and Mio turn (D-06)** | a woman–woman pair of their own choice | PE-01/PE-03, J | **v2:** the rivalry heats from Vol 2 (§0.4); D-06 is their explicit pair scene (interlude, PE-05, mutual) and, if M3 holds, a shared scene with Yash |
 | **Diya's visit (F4)** | a 4-day guest; Presence places her; she deduces only from page facts (memory with witnesses); never sexual | SC-01, CH rules | she is family: never in or near any erotic beat (like Yash's family today) |
 | **Raghav attacked (FP-29)** | page-fixed severity by preparation (who walks with him, whether Hayase was given C19), like the fire; Hiro steps up | SC-13 | violence lock that day; never graphic; he lives |
 | **The vote (FP-30)** | arithmetic: holdouts held (Ume, Tora, others; each by Rapport and earlier choices), Ren's turn, evidence made public | — | a page-fixed outcome (won / narrow / lost) |
-| **Story group (E-07)** | if the owner opens it (§5 call 2): every woman in it wants it, by arithmetic | IN-12 owner rule | proposal: each woman's own ceiling opens the group family; pair bond ≥ 2 between women in contact and no pair tension ≥ 3; the idea came from one of them (an event or her own line); Kaede's frame never with Airi present; anyone can leave (a plain stop) |
+| **The open circle (E-07)** | **v2:** story group is already open from Vol 2 by the Ladder; E-07 is the circle's first all-together night for the women at H5 with each other (3–4 women; short cards for 4) | J, SC-08 | M3 for every pair present (§0.3); Airi and Kaede never together; anyone can stop |
 | **Kanzaki's last move (FP-34)** | the target is arithmetic: of the people on site at 21:00–24:00 (Presence), the one most exposed by earlier choices; Sera taken or not by preparation and Hayase's evidence | SC-13 | violence lock; never graphic; nobody dies (§5 call 4); never a sexual threat (SC-16) |
 | **Ages** | Haruka 37 (5 Sep), Akari 33 (12 Sep), Saki 22 (22 Oct), Yash 22 (14 Nov): the cards read age from birthdays (CH-01); check the engine does this, add if not | CH-01 | — |
 | **Breaks** | `G.cal.breaks` replaces the single `summerBreak`: summer (to 30 Sep), winter (26 Dec – 6 Jan), spring (from 1 Feb), each with who | — | one rule (`inBreak`) |
@@ -248,10 +427,13 @@ About 20 events, 6 happenings.
 | Q28 | 30 §6 "at least one death": Okabe | Okabe is the only death in C–F; Raghav (Nov 24) and Jan 30 injure, never kill (§5 call 4) |
 | Q29 | 32 E-10 lists Mio among possible Jan 30 targets | allies only (Sumire, Koji, Ume, Tora, Raghav, Ren); a romance woman may be present and frightened, not hurt (§5 call 4) |
 | Q30 | 32 C-05 places Kaede's rope and frame in July; 30 says "before the midpoint" | her window opens from 1 Jul and must allow a first by 24 Aug; rope only at Q-KAEDE-4 (her Signal) |
-| Q31 | 30 §1: Arc E "the circle becomes open and shared; larger group scenes" vs the story group lock | owner call (§5 call 2); recommended: open in Vol 3 at Arc E with the arithmetic in §4.2 |
+| Q31 | 30 §1: Arc E "the circle becomes open and shared; larger group scenes" vs the story group lock | **v2 (owner, 2026-12-02):** story group opens in Vol 2 by the Ladder (§0.4); Arc E is where the larger circle comes together |
 | Q32 | 19 §3 full checklist vs the owner's 2026-11-26 rule ("may come early, every woman wants it") | the lighter arithmetic in §4.2, never transferable between women |
-| Q33 | 32 D-06 "Saki and Mio turn: possible physical pair" before group scenes open | an interlude between them (19 §7, mutual, never a gift) until group opens |
-| Q34 | Heat ceilings D–F (02 §3: Tier 4/4/5) need Bond caps | D 95, E 100, F 100 (owner call 3) |
+| Q33 | 32 D-06 "Saki and Mio turn: possible physical pair" before group scenes open | **v2:** first kiss interlude possible late Aug (Vol 2); explicit pair scene in D-06 |
+| Q34 | Heat ceilings D–F (02 §3: Tier 4/4/5) need Bond caps | **v2 (owner):** no arc caps; Bond + Burn + her beats (§0.1) |
+| Q43 | Canon 19 §3's full group checklist vs the owner's genre mandate | the M3 arithmetic (§0.3) is the checklist in engine terms: every woman's Bond, stance and initiative, every pair's bond and tension; never transferable between women |
+| Q44 | Airi–Kaede (family) in a shared scene | never (CH-10, owner call 13 recommended); each can share with others |
+| Q45 | Invites to her home | only when Presence shows nobody else there and it isn't a household with children; Haruka's home never |
 | Q35 | 32 §G Suspension says "Yash must find housing money and a guarantor" | a cost in money and options for 12 weeks (purse, Tamayura shifts permitted or not, Raghav's sofa); never game over, never eviction from the story |
 | Q36 | 21: "Sep 19–23 Silver Week" relies on 22 Sep as a citizens' holiday | in data as 19–23 Sep (Respect for the Aged Day 21 Sep, Autumnal Equinox 23 Sep, 22 Sep between them) |
 | Q37 | The academic calendar isn't in canon | fills in `G.cal.breaks` (§Layer 3), reviewable data |
@@ -269,24 +451,32 @@ About 20 events, 6 happenings.
 | page files | 510 / 512 | 510 (no new files) | 510 | 510 |
 | asset store | 127 / 5,000 assets, ~32 MB / 1 GB | +30–45 (Hayase/Fujita/Priya/Ono sprites, Kaede's set, trip places, festival cards) | +40–60 (Kasumigaseki, Diya, Diwali, winter places, cards) | +20–30 (Inquiry hall, Ueno sakura, cards) |
 | device save (packed) | 77 KB at day 122 | ~100 KB at day 147 | ~180 KB at day 306 | ~220 KB at day 366 (4.4% of 5 MB; the device keeps the last 150 log pages; snapshot +80 KB) |
-| prompt per story turn | 17.6k / 20.6k chars (solo / duo) | unchanged ceilings; trip and rope add ≤ 300 chars only in those scenes | a story group scene ≈ Lab group (25.3k of 26.5k): **needs a budget before opening** | — |
+| prompt per story turn | 17.6k / 20.6k chars (solo / duo) | **v2:** heat profile ≈ 18.6k / 21.6k (ceilings 20.5k / 23k); story group 2–4 women 21.7k–24.8k (ceiling 26.5k) (§0.2) | same | same |
 Estimates from r3.0.0's measured cost (+36.7 KB for 21 events and their engine pieces: ~1.2 KB per event brief, the rest engine). **Lean rules:** event briefs ≤ 900 chars; one new mechanic replaces, never stacks on, an old one; delete obsolete data each volume; if the page passes 1.5 MB, move the event briefs to a JSON file in the asset store loaded at start (one fetch; no model calls).
 
 ---
 
-## §5 Open owner decisions (recommendation first)
-1. **Free roam and Volume 2's start** (§4.0): **recommended:** a small r3.0.2 before your playtest that keeps a "Volume 1 ending" snapshot, then the two doors (*Carry on* default) and catch-up windows in Vol 2.
-2. **Story group intimacy:** **recommended:** stays locked through Vol 2; opens in Vol 3 at Arc E (28 Oct) with the arithmetic in §4.2 (each woman's own ceiling, pair bond ≥ 2 between women in contact, no pair tension ≥ 3, the idea from one of them, anyone can stop). Woman–woman pairs without Yash as interludes from Arc D.
-3. **Bond caps for D, E, F:** **recommended:** 95, 100, 100 (C stays 90).
-4. **Who can be hurt after the fire:** **recommended:** Okabe is the only death; Raghav and the Jan 30 target are hurt, not killed; the six women are never injured (frightened, present, yes).
-5. **Okabe's death scope:** **recommended:** news, not witnessed; the no-intimacy lock covers that scene only, not the day (new `violence: 'scene'`); the strongroom night locks the day only if Yash is there.
-6. **Kaede's rope in Vol 2:** **recommended:** yes, with the SC-17 checklist as page facts and exact text checks; her frame only if she opens it.
-7. **Haruka's affair start:** **recommended:** after Q-HARUKA-2 step 2 and her interlude; Cover rises only by places and slips she chooses; the firewall flag from her first intimate scene.
-8. **The summer trip:** **recommended:** one overnight trip system (Hakone or Karuizawa) in Vol 2, reused for later trips; more than one woman on a trip keeps intimacy one-to-one while the group lock holds.
-9. **Akari's divorce regardless of Yash:** **recommended:** yes (canon); news if she is distant.
-10. **Hearing suspension:** **recommended:** money and options for 12 weeks, never game over or leaving the story.
-11. **The final epilogue's five end states:** **recommended:** canon's five, computed like Vol 1's (rival = close bond with high friction or an earned rivalry flag, e.g. Saki or Mio).
-12. **Volume sizes:** **recommended:** as planned (Vol 2 one big session; Vol 3 likely two releases, D then E; Vol 4 one).
+## §5 Owner decisions (signed off 2026-12-02; v2)
+| # | Call | Decision |
+|---|---|---|
+| 1 | Free roam and Volume 2's start (§4.0) | **Approved:** r3.0.2 keeps a "Volume 1 ending" snapshot at the epilogue; Vol 2 offers two doors (*Carry on* default) with catch-up windows |
+| 2 | Story group intimacy | **Overridden:** opens in Vol 2 by the Harem Ladder's arithmetic (§0.3 M3, §0.4); Volume 1 stays locked |
+| 3 | Bond caps for C–F | **Overridden:** no arc caps; Bond + Burn-scaled pace + her personal beats (§0.1) |
+| 4 | Who can be hurt | **Approved:** Okabe is the only death; allies can be injured; the six women are never hurt |
+| 5 | Okabe's death scope | **Approved:** `violence: 'scene'` (news, not witnessed); the strongroom night locks the day only if Yash is there |
+| 6 | Kaede's rope in Vol 2 | **Approved:** SC-17 checklist as page facts; v2 calibration (§0.6.4) |
+| 7 | Haruka's affair | **Approved:** after Q-HARUKA-2 step 2 and her interlude; firewall from her first intimate scene, scoped (§0.6.3) |
+| 8 | The summer trip | **Overridden:** a shared night allowed once every woman on the trip has earned it (M3); otherwise one-to-one |
+| 9 | Akari's divorce regardless of Yash | **Approved** |
+| 10 | Hearing suspension | **Approved:** 12 weeks of money and options; never game over |
+| 11 | Final epilogue's five end states | **Approved** |
+| 12 | Volume sizes | **Approved:** Vol 2 = Arc C; Vol 3 split (3A = Arc D, 3B = Arc E); Vol 4 = Arc F |
+| new | Invites and hookups | **Approved in principle:** §0.3 |
+
+**Still open (recommendation first):**
+13. **Airi and Kaede in a shared scene.** Recommended: never (they are family; CH-10). Each can share with other women.
+14. **When the invite system ships.** Recommended: **a standalone pass (r3.1.0) right after your playtest and before Vol 2**, carrying the fast-burn numbers (§0.1), the heat profile (§0.2) and solo + social multi invites (§0.3 S1–S7, M1, M2, M4). Reasons: it touches the Phone, plans and Presence, where bilocation bugs live, so it deserves its own release gate; it gives free roam a heat driver straight away; and playtest feedback on the heat profile can tune it before Vol 2's content is written on top. Shared-scene invites (M3) arrive with Vol 2, because they need the Ladder's stances.
+15. **Hot Burn pace.** Recommended: 16 a day, 4 per scene (§0.1). If your playtest finds Standard already fast enough, Hot could go to 20.
 
 ## §6 Not decided here (left to each volume's build)
 Exact event briefs and windows; who calls whom on each fixed night; art lists per volume (to ASSET-GUIDE); the Year Two menu.
