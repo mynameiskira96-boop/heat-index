@@ -1,8 +1,8 @@
 # HEAT INDEX — FULL ARCHITECTURE & DATA FLOW (for independent review)
 
-**Release:** r2.11.2 "Voice by place" (live 2026-11-29) · **Author:** Claude (lead developer) · **Audience:** an AI or engineer reviewing the whole project cold.
+**Release:** r3.0.1 "Summer" (live 2026-12-02; first written for r2.11.2, brought up to date for r3.0.1) · **Author:** Claude (lead developer) · **Audience:** an AI or engineer reviewing the whole project cold.
 
-Numbers in this document were measured from the live page (sha256 `8f5bd668…7e621d1b`) and the project's binding docs: `DEV-NOTES.md` (status), `02-ENGINE-BASELINE.md` (architecture rules), `ARCHITECTURE-WORLD.md` (world modules), `OWNER-DIRECTIVES.md` (owner decisions), `CANON-INDEX.md` (every binding canon rule, by ID).
+Numbers in this document were measured from the live page (r3.0.1, sha256 `47440ca8…5da8b3972`) and the project's binding docs (story pass: `STORY-V1-EXPANSION.md`): `DEV-NOTES.md` (status), `02-ENGINE-BASELINE.md` (architecture rules), `ARCHITECTURE-WORLD.md` (world modules), `OWNER-DIRECTIVES.md` (owner decisions), `CANON-INDEX.md` (every binding canon rule, by ID).
 
 ---
 
@@ -11,9 +11,9 @@ Numbers in this document were measured from the live page (sha256 `8f5bd668…7e
 - **What:** an adult interactive romance / visual novel set in Tokyo (Apr 2026 – Apr 2027). One player (the owner) on an iPhone, inside the Claude app.
 - **How:** the whole game is **one self-contained HTML page** plus its own art files. Each scene turn is **written live by Claude** through the Claude app's artifact model access. **No server, no API keys, no paid services.**
 - **The central design rule:** **the engine owns facts, the AI only writes words.** Claude proposes prose, options and tagged change requests. Code decides what is true and what is allowed, checks every word before it shows, and applies changes through one function.
-- **Two modes:** **Story** (Volume 1, playable to May 31; scripted canon arcs, a simulated living city) and **Scene Lab** (a sandbox: pick women, place, time; no story, never saved to the cloud).
+- **Two modes:** **Story** (Volume 1 complete: 1 Apr – 24 Jun 2026, ending with the fire, the morning after and an epilogue from state; then free roam to 31 Jul; a simulated living city) and **Scene Lab** (a sandbox: pick women, place, time; no story, never saved to the cloud).
 - **Main strengths:** deterministic continuity, safety enforced in code, cheap (the world runs with zero AI calls), data-driven extension, exact rewind.
-- **Main risks:** a 1 MB single-file monolith, the source repository four releases behind the live page, brittle text-pattern safety checks that cause costly retries, growing prompt size, and one tester on one device.
+- **Main risks:** a 1.2 MB single-file page (now built from domain-split source in the GitHub repo, byte for byte), brittle text-pattern safety checks that cause costly retries, growing prompt size, and one tester on one device.
 
 ---
 
@@ -45,11 +45,11 @@ Numbers in this document were measured from the live page (sha256 `8f5bd668…7e
 
 | Item | Value |
 |---|---|
-| `index.html` | 1,133,000 bytes, 7,259 lines |
+| `index.html` | 1,217,671 bytes (r3.0.1), built by `build.mjs` from `src/` |
 | CSS | ~137k characters, inline |
 | Script | ~995k characters, one `<script>`, ~1,000 functions |
 | Art | ~510 files beside the page (character poses, close-ups, places, UI), loaded by relative path |
-| Version marker | `const APPV='r2.11.2'` |
+| Version marker | `const APPV='r3.0.1'` (`src/VERSION`) |
 | Outside resources | none (no fonts, libraries, remote images) |
 
 **Inside the script, four parts:**
@@ -96,8 +96,8 @@ The engine never names a character or place in code; names live in `G`. The engi
 | Cast | `G.romance` (6 women), allies, side cast, ages/looks/identity facts, voice palettes, `G.meetAs` (descriptions before a name is known) |
 | Relationships | `G.pairs` (15 woman–woman pairs: bond, tag, tension), `G.bond`, `G.deeds`, `G.milestones` (intimacy ceilings by points) |
 | World | `G.world.pins` (map places), `G.places` (spots with hours, hosts, keys, privacy P1–P3), `G.world.areas` (travel), `G.homes`, `G.placeMood` (crowd by hour) |
-| Living world | `G.life` (every woman's whole day 06:00–30:00), `G.routine` + `G.lifeBase` (side cast), `G.ties` (friends), `G.likes` (outing places), `G.socialRate`, `G.together`, `G.planPolicy`, `G.planMove` |
-| Calendar | `G.cal` (dates, income, turn minutes, playable-to), fixed points FP-01…, events, birthdays |
+| Living world | `G.life` (every woman's whole day 06:00–30:00), `G.lifeDated` (dated days, e.g. after the fire, per page-fixed outcome), `G.routine` + `G.lifeBase` (side cast), `G.ties` (friends), `G.likes` (outing places), `G.socialRate`, `G.together`, `G.planPolicy`, `G.planMove`, `G.happenings` (seasonal city events with a thing to do) |
+| Calendar | `G.cal` (dates, income, turn minutes, playable-to 85, roam-to 122, fixed weather, rainy season, summer break, holidays), fixed points FP-01…, events (window, needs, roster, fixed points, decisions, page-fixed outcomes `onOpen`, `interrupt`, `violence`, `unannounced`, `epilogue`), `G.fire`/`G.inspect`/`G.endWords`, `G.pings` (dated messages), birthdays |
 | Lab | `G.lab` (stages, setups, canon voice lines) |
 | Voice | `G.voiceClimb`, `G.voiceTalk`, `G.voiceHold`, `G.privacyHold`, `G.crowdHold`, `G.nearMax`, `G.burnVoice` |
 | Prompt texts | `G.txt.*` (role, safety core, format, turn laws, reader, redraft notes), reviewed text packs |
@@ -124,7 +124,7 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 | `doors`, `bounds`, `keys`, `ledger`, `last3` | intimacy doors opened, boundaries, place keys, intimacy ledger |
 | `mem[]`, `knows`, `aware`, `chronicle`, `arcSummary` | append-only memory with **who knows it**; per-character knowledge |
 | `clues`, `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden) |
-| `msgs`, `chats` | phone (two stores today; one planned) |
+| `phone` (+ `msgs`, `chats` mirrored for rollback) | phone: one store since r2.13.0 |
 | `social` | this week's women's outings |
 | `log[]` | turns (choice, prose, options, tags, snapshot for the last ~12) |
 | `usage`, `set`, `meta` | counters, settings (voice 2p/3p, dial, Burn, writer tier, motion…), save metadata |
@@ -253,6 +253,9 @@ Design: **one owner per fact, one door per change.**
 | Actions | `act` with `go`, `do`, `talk`, `endDay`, `plan`, `cancel`; `intentOf` for typed commands | every change |
 
 - **Whole days:** `G.life[id]` lines `[days, from, to, place, what, opts]` cover 06:00–30:00 with seeded variety (`alt`), holidays, travel shown as "on the way to …".
+- **Dated days (r3.0.1):** `G.lifeDated[id]` lines `[[first, last], from, to, place, what, {fx}]` come before outings and the ordinary day; `fx` makes a line hold only for a page-fixed outcome (Tora-san in hospital for 3/6/11 days by the fire's result; Ume-san's stall). A place can be closed on given days (`closedOn`: Tamayura on 24–25 Jun).
+- **Summer break (r3.0.1):** from 25 Jul the listed students' weekdays run like holidays (`inBreak`, `offDay`); Yash has no class block (`classDay`) and no study week.
+- **Happenings (r3.0.0):** `G.happenings` add a thing to do, the place's first live note, a calendar line and a phrase in the writer's place line, only on their days (some need a story fact).
 - **Weekly outings:** pairs of women with bond ≥ 2 and low tension, or friends, both free ≥ 90 min, at a shared liked open place; visible and joinable; never move numbers, never intimate.
 - **Plan moves:** some afternoon/evening plans move a day by her morning text, through `planCheck`; never story plans.
 - **Children's schedules** feed only the minor-presence check; a household with children is never a venue.
@@ -273,7 +276,11 @@ Design: **one owner per fact, one door per change.**
 
 ## 11. Story structure
 
-- Volume 1: Arcs A + B (Apr 1 – Jun 24, ending at the fire). Playable to May 31; June content (B-10, B-11, B-16, B-17, epilogue) not built.
+- **Volume 1 (built): Arcs A + B, Apr 1 – Jun 24.** 60 story scenes. June: B-12 plants the threat, three page-button preparations, B-13 the inspection, **B-16 the fire** (an interrupting fixed point at 23:20; its outcome is arithmetic from the preparations; only Tora-san is hurt), **B-17 the morning after** (a page-made decision for Volume 2), **the epilogue** from `epilogueFacts` (words, never numbers), then the Volume 1 screen.
+- **Free roam (r3.0.1):** the Volume 1 screen offers "Keep living" to 31 Jul: map, texts, free scenes, weekly pace, July holidays and festivals, the summer break. No story event runs and the story fields (events, quests, clues) stay as the epilogue left them, so Volume 2 starts from this save.
+- **Page-fixed outcomes and decisions:** an event's `onOpen` computes a result once from the save (`fx:<id>`), and the writer is told it as FIXED BY THE PAGE; `decisions` are page buttons recorded in a flag (`a24`, `b17`), offered only from what Yash has seen.
+- **Interrupting fixed points (r3.0.1):** the evening before is free; an open scene that reaches the minute ends there; who was with Yash comes with him; who calls is computed.
+- **Violent events** set the day's no-intimacy lock (SC-13); the gate tells the writer in one plain line.
 - Fixed points happen on their date whether Yash is there or not.
 - **The spine (mystery) is author-only:** never in a prompt as text; clues are flags set only through listed routes; names gated until shown.
 - Interludes (her POV) before her first intimate scene.
@@ -305,9 +312,9 @@ Design: **one owner per fact, one door per change.**
 ## 13. Testing, build and release
 
 - **Release gate (every release):** extract script → `node --check`; save compatibility both ways against the previous release; module tests + replay tests from real owner trails; publish to the same slug with base version; **read back and match sha256**.
-- **Current suites:** `validateGame`/`lifeCheck` (at every load), `t-r2110` (68), `t-r2111` (27, the day-204 lab trail replay), `t-r2112` (36, voice by place), compat (7/7), Playwright `ui-smoke` and `ui-retry` with a stubbed writer, `measure.js` for prompt size.
+- **Current suites (r3.0.1):** `validateGame`/`lifeCheck` (at every load), `t-r301` (67), `t-r300` (150, incl. a walk from Apr 1 through every fixed point to the epilogue), `t-r2131` (107, the day-204 lab trail replay), `t-r2130`, `t-r2121`, `t-r2120`, `t-r2120-o1`, `t-r2110`, `sim-week`, compat (7/7, both ways), the zero-call world audit over all 122 days (`npm run audit`), Playwright `ui-smoke`, `measure-sections` for prompt size.
 - **Every bug fixed becomes a replay case** from the real text.
-- **Build method now:** exact single-match patch scripts on the live page ("kits"); engine cut at `const IO` and tested in Node. The intended method — build from the GitHub repo and reproduce the live sha — is **four releases behind** (repo at r2.8.1).
+- **Build method now (since r2.11.3):** the GitHub repo `mynameiskira96-boop/heat-index` is the source; `node build.mjs --check` rebuilds the live page byte for byte; engine cut at `const IO` and tested in Node.
 - **Private release archive** (artifact): live + one rollback release, QA logs, kits, art. At the 512-file cap.
 - **Rollback:** republish the previous release (it reads the new save field and ignores it).
 - **Outside review history:** ChatGPT Codex has audited and patched GitHub branches before; findings tagged "Codex" appear in code comments.
@@ -329,7 +336,7 @@ Biggest variable cost: **retries from false refusals** and **prompt size** (~6k 
 ---
 
 ## 15. How it got here (design history in one breath)
-Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/data split, per-character knowledge, whole-state rewind) → r2.4 over-engineering (three systems guessing who is present, false refusals) → owner's critique → **roster rule** and **facts-first redesign** (r2.4.4–r2.6) → consent as arithmetic, every place open (r2.6–r2.8) → **world modules** with one owner per fact (r2.9) → place tree (r2.10) → **living world** (r2.11.0) → lab trail fixes (r2.11.1) → voice by place (r2.11.2).
+Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/data split, per-character knowledge, whole-state rewind) → r2.4 over-engineering (three systems guessing who is present, false refusals) → owner's critique → **roster rule** and **facts-first redesign** (r2.4.4–r2.6) → consent as arithmetic, every place open (r2.6–r2.8) → **world modules** with one owner per fact (r2.9) → place tree (r2.10) → **living world** (r2.11.0) → lab trail fixes (r2.11.1) → voice by place (r2.11.2) → repo rebuilt as the source (r2.11.3) → phone store unified, living world polish (r2.12–r2.13) → intimacy pass (r2.13.1) → **Volume 1 complete (r3.0.0)** → the world after the fire and free roam (r3.0.1).
 
 ---
 
@@ -345,7 +352,7 @@ Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/d
 
 ## 17. Challenges and risks
 1. **Monolith:** ~1M characters of script in one file; hard to read, diff, review; hidden duplicate logic likely.
-2. **Source drift:** repo four releases behind; the "rebuild reproduces the live sha" guarantee currently rests on patch kits.
+2. **Source drift: resolved** (r2.11.3): the repo rebuilds the live page byte for byte.
 3. **Text-pattern safety checks are brittle:** stop/act/injury detection by phrase logic yields false positives ("don't you stop that" read as a stop; tongue read as fingers). Every false positive costs a retry; loosening is restricted by design.
 4. **Prompt/check tension:** prompt guidance and checks can pull against each other (e.g. "go still when someone passes" vs. reader Q1 listing "freezing" as refusal — flagged, owner decision pending).
 5. **Rule duplication in prompt text:** the same rule stated in several sections can go stale (one stale copy found in r2.11.1).
@@ -353,14 +360,13 @@ Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/d
 7. **Writer non-determinism:** voice levels, `@NEAR`, group lead passing are instructed, not guaranteed; r2.11.2 not yet verified on the iPhone.
 8. **Platform dependence:** relies on the Claude app's artifact model access, its content handling, storage and file limits (archive at 512 files).
 9. **Single tester, single device:** coverage depends on what the owner plays.
-10. **Known "two deciders" left:** `reachable` filters homes itself; `chatStatus` reads description words; phone has two message stores (migration planned).
-11. **Content gaps:** June of Volume 1; some art missing.
+10. **Known "two deciders" left:** none recorded since r2.13.0 (phone store unified; Presence `state` answers what someone is doing).
+11. **Content gaps:** Volume 2 (Arc C) not designed; art missing for Saki's and Haruka's poses, Kaede, and the r3.0.0 places and side cast.
 
 ## 18. Open items
-- Phone store unification (needs a save migration under the compatibility law).
-- Port r2.11.0–r2.11.2 into the repo.
-- Owner decisions: reader Q1/Q3 wording; project-instructions text update.
-- Watch in next trail: voice levels, `@NEAR`, refusals in lab groups, "don't stop" kept whole, light bites, `@TIME`.
+- The owner's June and Lab playtest (the fire, the epilogue, free roam, voice levels, `@NEAR`).
+- Held until that playtest: lossy prompt trims, the callback-memory trial, Volume 2 design.
+- Owner to paste: the project-instructions text (DEV-NOTES §7) and the canon alignment (`CANON-ALIGN.md`).
 
 ## 19. Questions for the reviewer
 1. Should more of the gate's decisions come from **structured writer tags** (declared acts, declared stop) checked against the text, instead of inferring from prose with patterns?
