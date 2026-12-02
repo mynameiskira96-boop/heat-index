@@ -20,8 +20,9 @@ function visibleFams(S, id) {
     if (def.group && !groupOpen(S)) continue;
     if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; /* r2.3.8: canon 17 LAW, her frame never with Airi in the room */ // J dormant until 19 checklist + arc (IN-12); r2.3.8: open only in a lab group that passes groupOpen
     if (S.arc === 'A' && f === 'J') continue;
+    if (f === 'J' && bo) { if (groupOpen(S) && r.bond >= G.bond.ceil.J85) out.push('J'); continue; } /* r3.1.0: a shared night in free roam: the invite they each accepted is the agreement (storyGroupOpen), like the Lab's setup */
     if (bo) { /* r2.5.0 (owner): the ceiling is Bond, a number; the data locks (place, key, protection, interlude, stop signal, friction) still hold */
-      if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
+      if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((G.bond.ceil[f] ?? 0) >= G.bond.beat5 && f !== 'J' && !bondBeat(S, id)) continue; /* r3.1.0: the top families need one personal beat */ if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
       if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue; if (f !== 'kiss' && !r.interlude) continue;
       if (keyed && f !== 'kiss') continue;
       if (def.prot && r.prot === 'none') { out.push(f + '*'); continue; }
@@ -124,7 +125,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
     const back = context.paused.every((w) => !S.scene.closed[w] || reopenable(S, w)); /* r2.4.3: promise a way back only where the code allows one */
     lines.push(`- Group paused (${reason}): give space; nothing intimate around her. ${back ? 'It resumes only if she herself comes back to it in her own words in a later turn (never because Yash pushes); otherwise end the scene when it lands.' : 'Care, not intimacy, for the rest of this scene; end it when it lands.'}`);
   } else if (women.length >= 2) {
-    lines.push(context.group ? `- Group open (Scene Lab setup): ${women.map(firstName).join(', ')}. All of them want this; one who watches is part of it.` :
+    lines.push(context.group ? `- Group open (${S.lab ? 'Scene Lab setup' : 'each of them said yes to tonight together'}): ${women.map(firstName).join(', ')}. All of them want this; one who watches is part of it; each still shows her own yes for what she does, and any one of them can stop.` :
       '- Group intimacy is not open here: anything physical involves Yash and at most ONE of the women present; the other never sees or notices it (it stays hidden from her) and is never part of it.');
   }
   const codes = [...legend].filter((f) => G.fam[f]).map((f) => f + ' = ' + G.fam[f].name).join('; ');

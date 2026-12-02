@@ -7,7 +7,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const enginePath = path.resolve(args.find((a) => !a.startsWith('--') && a !== flag('--json') && a !== flag('--base')) || 'dist/engine.cjs');
-const CEIL = { story_solo: 18000, story_duo: 21000, lab_solo: 20500, lab_group: 26500, phone_reply: 7000 }; // r2.11.2 sizes + ~5%; Lab +1,000 in r2.13.1 (owner: degradation, real dirty talk both ways, varied held-back sounds, the Lab ends only on Finish; about +215 tokens a turn)
+const CEIL = { story_solo: 18000, story_duo: 21000, lab_solo: 20500, lab_group: 26500, phone_reply: 7000, story_heat: 22500, story_group3: 26500 }; // r3.1.0: a charged story turn (heat profile; was 23.4k with no case of its own) and a free-roam shared night of three // r2.11.2 sizes + ~5%; Lab +1,000 in r2.13.1 (owner: degradation, real dirty talk both ways, varied held-back sounds, the Lab ends only on Finish; about +215 tokens a turn)
 
 function archetypes(E) {
   const story = (who) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; if (E.socialWeek) E.socialWeek(S); E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };
@@ -18,6 +18,11 @@ function archetypes(E) {
   out.story_duo = text(E.buildPrompt(story(['airi', 'mio']), 'scene', { choice: 'Sit with them' }));
   out.lab_solo = text(E.buildPrompt(lab(['mio']), 'scene', { choice: 'Kiss her slowly' }));
   out.lab_group = text(E.buildPrompt(lab(['airi', 'mio', 'saki']), 'scene', { choice: 'Kiss her slowly' }));
+  const heat = (who, grp) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
+    for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, interlude: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = E.pairKey ? E.pairKey(who[i], who[j]) : (S.bond[who[i] + '|' + who[j]] != null ? who[i] + '|' + who[j] : who[j] + '|' + who[i]); S.bond[k] = 3; S.pairX[k] = 0; }
+    E.openScene(S, { place: grp ? 'PL-HOTEL' : 'PL-RES-304' }); Object.assign(S.scene, { here: ['yash', ...who], heat: 2, turn: 3, open: true, kind: 'scene' }); return S; };
+  out.story_heat = text(E.buildPrompt(heat(['airi']), 'scene', { choice: 'Pull her closer' }));
+  out.story_group3 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede'], true), 'scene', { choice: 'Pull them both closer' }));
   { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Free after class?', d: S.clock.day, min: S.clock.min }); out.phone_reply = text(E.chatPrompt(S, 'airi', 'reply')); }
   return out;
 }
@@ -30,7 +35,7 @@ function measure(file) { const { E } = require(file); const a = archetypes(E); c
 
 const now = measure(enginePath); const base = flag('--base') ? measure(path.resolve(flag('--base'))) : null; let over = 0;
 for (const [k, r] of Object.entries(now)) {
-  const d = base ? ` (${r.chars - base[k].chars >= 0 ? '+' : ''}${r.chars - base[k].chars} vs base)` : '';
+  const d = base && base[k] ? ` (${r.chars - base[k].chars >= 0 ? '+' : ''}${r.chars - base[k].chars} vs base)` : base ? ' (new case)' : '';
   const bad = r.chars > CEIL[k]; if (bad) over++;
   console.log(`\n${k}: ${r.chars} chars ≈ ${r.tokens} tokens${d} · ceiling ${CEIL[k]}${bad ? '  ** OVER **' : ''}`);
   for (const [s, c] of Object.entries(r.sections).sort((x, y) => y[1] - x[1])) console.log(String(c).padStart(7), ' ', s);

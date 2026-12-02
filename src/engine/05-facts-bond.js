@@ -176,13 +176,19 @@ function stageTurn(S, proposal, kind, opt = {}) {
 const OPT_TAG = /^\[(\w+)\]/;
 function bondOn(S, id) { return !S.lab && !!S.rel[id] && S.rel[id].bond != null && G.romance.includes(id); }
 function arcCap(S) { return G.bond.arcCap[S.arc] || 100; }
+function bondPace(S) { const p = (G.bond.pace || {})[(S.set || {}).burn] || [G.bond.daily, G.bond.scene]; return { daily: p[0], scene: p[1] }; } /* r3.1.0: Burn sets the pace */
+function bondBeat(S, id) { /* r3.1.0 (owner, v2.1 §0.1): a personal beat for the top families: any step of her own quest, or a talk with her the page recorded, or a family past sex already shared; never tied to when Bond rose, so nothing can lock */
+  const own = Object.entries(S.quests || {}).some(([q, n]) => n >= 1 && (/^Q-([A-Z]+)-/.exec(q) || [])[1] === String(id).toUpperCase());
+  const talk = Object.values((S.doors || {})[id] || {}).some((d) => d && d.kind === 'talk');
+  const deep = ledgerFor(S, id).some((l) => (G.bond.ceil[l.fam] || 0) >= 85);
+  return own || talk || deep; }
 function bondLevels(b) { return b >= 100 ? [5, 5] : b >= 85 ? [4, 4] : b >= 70 ? [3, 3] : b >= 55 ? [2, 3] : b >= 40 ? [2, 2] : b >= 20 ? [1, 2] : b >= 10 ? [1, 1] : [0, 0]; }
 function syncRel(S, id) { const r = S.rel[id]; if (!r || r.bond == null) return; const [t, d] = bondLevels(r.bond); r.T = t; r.D = d; r.X = clamp(Math.floor((r.fric || 0) / 20), 0, 5); /* trust, desire and tension words follow the numbers; respect is left as it was (SC-05: no institutional reading of Bond) */
   r.tier = Math.max(r.tier || 0, ...ledgerFor(S, id).map((l) => (G.fam[l.fam] || {}).reg || 0)); }
 function bondInit(S) { if (S.lab) return; for (const id of G.romance) { const r = S.rel[id]; if (!r || !r.met || r.bond != null) continue; /* a woman met before Bond, or just met: her start, from the stats she had */
   const done = Math.max(0, ...ledgerFor(S, id).map((l) => G.bond.ceil[l.fam] || 0)); const lv = [100, 85, 70, 55, 40, 20, 10, 0].find((b) => { const [t, d] = bondLevels(b); return (r.T || 0) >= t && (r.D || 0) >= d; }); r.bond = Math.min(100, Math.max(lv, done)); /* the highest Bond whose trust and desire she already had: nothing open before closes */ r.fric = clamp((r.X || 0) * 20, 0, 100); r.runs = []; syncRel(S, id); } }
 function bump(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; let v = n;
-  if (v > 0) { const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; v = Math.min(v, Math.max(0, G.bond.daily - used), Math.max(0, arcCap(S) - r.bond)); if (v <= 0) return null; r.bday = { d: S.clock.day, g: used + v }; }
+  if (v > 0) { const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; v = Math.min(v, Math.max(0, bondPace(S).daily - used), Math.max(0, arcCap(S) - r.bond)); if (v <= 0) return null; r.bday = { d: S.clock.day, g: used + v }; }
   r.bond = clamp(r.bond + v, 0, 100); syncRel(S, id); return firstName(id) + ' ' + (v > 0 ? '+' : '') + v + (why ? ' (' + why + ')' : ''); }
 function friction(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; r.fric = clamp((r.fric || 0) + n, 0, 100); syncRel(S, id); return firstName(id) + ' friction ' + (n > 0 ? '+' : '') + n + (why ? ' (' + why + ')' : ''); }
 function optGain(S, o) { /* what an option does, shown on its button and applied only when the turn is kept */
@@ -196,7 +202,7 @@ function optGain(S, o) { /* what an option does, shown on its button and applied
   const aptB = apt ? ((G.bond.apt || [])[S.yash.apt[apt]] || 0) : 0; /* r2.8.0: his level in that strength */
   const each = who.map((id) => { const r = S.rel[id]; let n = G.bond.tag[tag] + ((G.bond.fav[id] || []).includes(tag) ? G.bond.favBonus : 0) + aptB; let why = '';
     const runs = r.runs || []; if (n && runs.length >= 2 && runs.slice(-2).every((t) => t === tag)) { n = 0; why = 'repeated'; }
-    const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; if (n > 0 && used >= G.bond.daily) { n = 0; why = 'enough for today'; } else if (n > 0 && r.bond >= arcCap(S)) { n = 0; why = 'as close as this part of the story allows'; } else n = Math.min(n, Math.max(0, G.bond.daily - used), Math.max(0, arcCap(S) - r.bond));
+    const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; if (n > 0 && used >= bondPace(S).daily) { n = 0; why = 'enough for today'; } else if (n > 0 && r.bond >= arcCap(S)) { n = 0; why = 'as close as this part of the story allows'; } else n = Math.min(n, Math.max(0, bondPace(S).daily - used), Math.max(0, arcCap(S) - r.bond));
     return { id, n, why }; });
   return { tag, apt, each, rap }; }
 function applyGain(S, g) { const notes = []; if (!g) return notes;
@@ -331,7 +337,7 @@ function applyReply(S, P, mode, opt) {
   let newFirsts = sc.firsts.slice(); const actsOK = [], carriedOK = [];
   if (acts.length && (mode === 'scene' || mode === 'heatpass')) {
     const grp = groupSignals(S) || (grpPre && fails.some((f) => /^SC-07 /.test(f))); /* r2.11.1: a stop read in this draft already refuses it (SC-07); the group rules are not re-reported as if one woman per scene applied */
-    const shapeFail = (a) => { const ws = a.who.filter((x) => x !== 'yash'); if (!a.who.includes('yash') || !(ws.length === 1 || (grp && ws.length >= 2 && ws.every((x) => S.lab.women.includes(x)))) || new Set(a.who).size !== a.who.length) return 'SC-01 an act names Yash and exactly one woman (' + (a.who.join(',') || 'nobody') + ')';
+    const shapeFail = (a) => { const ws = a.who.filter((x) => x !== 'yash'); if (!a.who.includes('yash') || !(ws.length === 1 || (grp && ws.length >= 2 && ws.every((x) => groupWomen(S).includes(x)))) || new Set(a.who).size !== a.who.length) return 'SC-01 an act names Yash and exactly one woman (' + (a.who.join(',') || 'nobody') + ')';
       const w = ws[0]; const c = G.chars[w]; if (!c || c.role !== 'romance') return 'SC-01 non-romance participant ' + w; if (!S.rel[w] || !S.rel[w].met) return 'SC-01 someone Yash has not met (' + w + ')'; if (!sc.here.includes(w)) return 'participant not present ' + w; if (!actorShown(S, L, w)) return 'SC-01 the act\'s partner is not on the page (' + w + ')'; return null; };
     for (const a of acts) {
       if (!G.fam[a.fam]) { fails.push('unknown family ' + a.fam); continue; }
@@ -352,10 +358,10 @@ function applyReply(S, P, mode, opt) {
       }
       if (!a.carried) actsOK.push(a); else carriedOK.push(a);
     }
-    { const sceneWomen = new Set([...S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who), ...acts.flatMap((a) => a.who.filter((w) => w !== 'yash'))]); if (sceneWomen.size > 1 && !(grp && [...sceneWomen].every((x) => S.lab.women.includes(x)))) fails.push('IN-12 group intimacy is not open: one woman per intimate scene'); }
+    { const sceneWomen = new Set([...S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who), ...acts.flatMap((a) => a.who.filter((w) => w !== 'yash'))]); if (sceneWomen.size > 1 && !(grp && [...sceneWomen].every((x) => groupWomen(S).includes(x)))) fails.push('IN-12 group intimacy is not open: one woman per intimate scene'); }
     if (acts.length && sc.here.some((h) => G.chars[h] && G.chars[h].role === 'minor')) fails.push('SC-02 minor present');
   }
-  { const strong = acts.some((a) => a.fam !== 'kiss'); if (mode !== 'interlude' && mode !== 'montage' && (heat >= 2 || strong)) { const grpNow = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); const ws = grpNow ? S.lab.women.slice() : actWomen.length ? actWomen : sc.here.filter((h) => G.romance.includes(h)); fails.push(...guardFails(S, L, { women: ws, act: true, strict: true, group: grpNow })); } } /* r2.3.8: in a lab group both women are in the moment */ /* A-06, D-3: nobody else in the room */
+  { const strong = acts.some((a) => a.fam !== 'kiss'); if (mode !== 'interlude' && mode !== 'montage' && (heat >= 2 || strong)) { const grpNow = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); const ws = grpNow ? groupWomen(S).slice() : actWomen.length ? actWomen : sc.here.filter((h) => G.romance.includes(h)); fails.push(...guardFails(S, L, { women: ws, act: true, strict: true, group: grpNow })); } } /* r2.3.8: in a lab group both women are in the moment */ /* A-06, D-3: nobody else in the room */
   /* r2.6.3 (owner): D-2 removed; public places are open and the reader's Q4 keeps anyone else from seeing */
   if (heat >= 2 && (mode === 'scene')) { const pl = placeIntimateOK(S, sc.place); if (pl) fails.push('place ' + pl); }
   let card = sc.card; for (const l of tags('CARD')) { const c = (plain(l.args)[0] || '').replace(/-only$/, ''); const w = actWomen[0] || sc.here.find((h) => G.romance.includes(h)); const ok = w ? allowedCards(S, w).includes(c) : G.cards.includes(c); if (!G.cards.includes(c)) { dropped.push('card unknown'); continue; } if (!ok && !sc.card) { fails.push('IN-01 card ' + c); continue; } if (!sc.card) card = c; }

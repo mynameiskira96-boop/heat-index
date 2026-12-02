@@ -61,7 +61,7 @@ function travelTo(S, code) { return route(S, S.scene.place, code); }
 const ACTIONS = {
   go: (S, a) => (S.mapOn || S.scene.kind !== 'scene' || !S.scene.open) ? mapGo(S, a.place, { door: a.src === 'tap' || a.src === 'typed' }) : sceneMove(S, a.place, a.who || []), /* r2.10: the player's own walk (a tap, a typed line) goes through the spot's door; plans and story events keep their own checks */
   do: (S, a) => mapAct(S, a.act), talk: (S, a) => mapTalk(S, a.place || S.scene.place, a.who), endDay: (S) => mapEndDay(S),
-  plan: (S, a) => propose(S, a.plan, a.src || 'tap'), cancel: (S, a) => (a.id && callOff(S, a.id) ? { ok: true } : { ok: false, why: 'no plan like that' }) };
+  plan: (S, a) => propose(S, a.plan, a.src || 'tap'), invite: (S, a) => invite(S, a), cancel: (S, a) => (a.id && callOff(S, a.id) ? { ok: true } : { ok: false, why: 'no plan like that' }) };
 function act(S, a) { const f = a && ACTIONS[a.type]; if (!f) return { ok: false, why: 'not something the game can do' }; return f(S, a) || { ok: false, why: 'not now' }; }
 function placeNamed(S, text) { /* a place from the words people use: codes, place names, map pin names, aliases; one clear answer or null */
   const t = norm(String(text || '').replace(/^\s*(the|my|our|a)\s+/i, '').replace(/[.!?]+$/, '')); if (!t) return null; if (G.places[String(text).trim()]) return String(text).trim();

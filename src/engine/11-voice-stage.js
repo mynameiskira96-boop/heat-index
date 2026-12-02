@@ -86,11 +86,11 @@ function soundsUsed(S, w) { /* r2.13.1 (owner trail day 204: the same few hums e
   if (!S.scene.turn) return []; const e = [...S.log].reverse().find((x) => x.kind === 'scene' && x.prose); if (!e) return [];
   const words = scriptLines(stripMoods(String(e.prose).replace(/<[^>]+>/g, '')).prose).filter((l) => l.kind === 'speech' && l.who === w).flatMap((l) => String(l.words || '').toLowerCase().replace(/[~^+°*]/g, '').match(/[a-z]+/g) || []);
   return [...new Set(words.filter((x) => G.lex.sound.test(x)).map((x) => x.replace(/(.)\1{2,}/g, '$1$1')))].slice(0, 6); }
-function labLeft(S, women) { /* r2.13.1: open families nobody has played yet tonight, in G.labNext order (up to three) */
-  if (!S.lab) return []; const open = new Set(women.flatMap((w) => visibleFams(S, w).map((f) => f.replace('*', '')))); return G.labNext.filter((f) => open.has(f) && !(S.scene.acts || []).includes(f)).slice(0, 3).map((f) => G.fam[f].name); }
-function thisTurn(S, women, intimate) { const bits = ['her feelings and sounds as her own lines, never narrated; narration short'];
+function labLeft(S, women, heat) { /* r2.13.1: open families nobody has played yet tonight, in G.labNext order (up to three); r3.1.0: the story's heat profile too */
+  if (!S.lab && !heat) return []; const open = new Set(women.flatMap((w) => visibleFams(S, w).map((f) => f.replace('*', '')))); return G.labNext.filter((f) => open.has(f) && !(S.scene.acts || []).includes(f)).slice(0, 3).map((f) => G.fam[f].name); }
+function thisTurn(S, women, intimate, heat) { const bits = ['her feelings and sounds as her own lines, never narrated; narration short']; if (heat) bits.push(G.txt.rawLine);
   if (intimate) { const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; bits.push('voice ' + (vh.short || vh.name)); if (ph.near) bits.push(ph.used >= ph.near ? 'no near-miss left' : 'near-miss left: ' + (ph.near - ph.used)); for (const w of women) { const u = voiceUsed(S, w); if (u.length) bits.push(firstName(w) + ' said last turn: ' + u.join(', ') + ' (use others)'); const sd = soundsUsed(S, w); if (sd.length) bits.push(firstName(w) + "'s sounds last turn: " + sd.join(', ') + ' (new shapes now)'); }
-    const left = labLeft(S, women); if (left.length) bits.push('not yet tonight: ' + left.join('; ') + ' (one option may lead there)'); }
+    const left = labLeft(S, women, heat); if (left.length) bits.push('not yet tonight: ' + left.join('; ') + ' (one option may lead there)'); }
   return 'THIS TURN: ' + bits.join('; ') + '.'; }
 function dialogueStats(prose) { /* r2.12.0 (O1 diagnostic, trail only; never fed back yet): how much of a turn is her own voice */ const L = scriptLines(stripMoods(prose || '').prose); const st = { lines: L.length, speech: 0, narr: 0, narrVoice: 0, bySpeaker: {} };
   for (const l of L) { if (l.kind === 'speech') { st.speech++; st.bySpeaker[l.who] = (st.bySpeaker[l.who] || 0) + 1; } else if (l.kind === 'narr') { st.narr++; if (G.lex.narrVoice.test(l.raw || l.text || '')) st.narrVoice++; } } return st; }
@@ -132,7 +132,7 @@ function readerPrompt(S, prose, participants = [], before = S) {
   });
   const selected = participants.map((ids) => ids.map((id) => people.find((p) => p.id === id)?.name || 'unverified person').join(', '));
   const rd = G.txt.reader;
-  const taking = S.lab ? ['yash', ...S.lab.women] : [...new Set(participants.flat())]; /* r2.13.1 (owner trail day 204): the reader counted the agreed group's watchers as bystanders */
+  const taking = S.lab ? ['yash', ...S.lab.women] : groupOpen(S) ? ['yash', ...groupWomen(S)] : [...new Set(participants.flat())]; /* r3.1.0: a free-roam shared night counts its women the same way */ /* r2.13.1 (owner trail day 204): the reader counted the agreed group's watchers as bystanders */
   return rd.replace('{WHO}', () => who + facts + '\nTaking part: ' + (taking.map((id) => people.find((p) => p.id === id)?.name || firstName(id)).join(', ') || 'see the actions') + '\nProposed participants by action: ' +
     (selected.join(' | ') || 'none identified by the engine; check the prose') +
     (paused.length ? '. Lanes paused or closed: ' + paused.map(firstName).join(', ') : '') +

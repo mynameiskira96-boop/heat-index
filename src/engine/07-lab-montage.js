@@ -36,7 +36,20 @@ function labSection(S) {
   const out = [G.txt.lab, `SETUP: ${nm} with Yash. Where they stand: ${st.name} (${st.hint}) Opening: ${L.openings[lb.opening]}. ${L.times[lb.time][1]}, ${L.seasons[lb.season][1]}.${lb.card ? ' Tone the player asked for: ' + lb.card + ' (if the gate allows it).' : ''}`];
   if (lb.group && groupOpen(S) && !groupWaiting(S).length) out.push(G.txt.labGroup.replace('{N}', String(lb.women.length)));
   return out.join('\n'); }
-function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can know; the signals (items 3 and 8) are checked per turn in applyReply */
+function pairOf(a, b) { return G.pairs[a + '|' + b] ? a + '|' + b : b + '|' + a; }
+function storyGroupReady(S, who) { /* r3.1.0 (owner 2026-12-02, master design v2.1 §0.3 M3): a shared night outside the Lab, by arithmetic. Free roam only for now (Volume 1's story stays locked; Volume 2 adds the Harem Ladder). Every woman: Bond 85+, friction under 40, her interlude done; every pair: pair bond 2+, pair tension 1 or less */
+  if (S.lab || !S.flags || !S.flags.freeRoam) return 'shared nights open after Volume 1'; const ws = [...new Set(who || [])]; if (ws.length < 2 || ws.length > LAB_MAX) return 'two to four women';
+  for (const w of ws) { const r = S.rel[w]; if (!G.romance.includes(w) || !r || !r.met || !bondOn(S, w)) return 'not someone for this'; if (r.bond < G.bond.ceil.J85) return firstName(w) + ' isn\u2019t that close to you yet'; if ((r.fric || 0) >= G.bond.kissOnlyAt) return 'things are sore with ' + firstName(w); if (!r.interlude) return firstName(w) + ' isn\u2019t there with you yet'; }
+  for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = pairOf(ws[i], ws[j]); if ((S.bond[k] || 0) < 2) return firstName(ws[i]) + ' and ' + firstName(ws[j]) + ' aren\u2019t close enough'; if ((S.pairX[k] || 0) > 1) return 'there\u2019s tension between ' + firstName(ws[i]) + ' and ' + firstName(ws[j]); }
+  return null; }
+function storyWomen(S) { return S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); }
+function storyGroupOpen(S) { const sc = S.scene; if (S.lab || sc.kind !== 'scene') return false; const ws = storyWomen(S); if (ws.length < 2) return false;
+  if (sc.here.some((h) => h !== 'yash' && !ws.includes(h))) return false; const asked = (S.today.grpWith || []); if (!ws.every((w) => asked.includes(w))) return false; /* each of them came for this: she accepted an invite to be together tonight */
+  if (storyGroupReady(S, ws)) return false; if (placeIntimateOK(S, sc.place) || minorNear(S)) return false; if (sc.violence || S.today.violence || drunk(S, 'yash')) return false;
+  return ws.every((w) => !drunk(S, w) && !sc.closed[w]); }
+function groupWomen(S) { return S.lab ? S.lab.women : storyWomen(S); }
+function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can know; the signals (items 3 and 8) are checked per turn in applyReply. r3.1.0: outside the Lab, storyGroupOpen */
+  if (!S.lab) return storyGroupOpen(S);
   const lb = S.lab; const sc = S.scene; if (!lb || !lb.group || lb.women.length < 2) return false;
   if (sc.here.some((h) => h !== 'yash' && !lb.women.includes(h))) return false; if (!lb.women.every((w) => sc.here.includes(w))) return false;
   if (placeIntimateOK(S, sc.place)) return false; /* r2.6.3 (owner): public places too */ if (minorNear(S)) return false;
@@ -71,7 +84,7 @@ function closeScene(S) {
   }
   if (sc.acts.length) { const ws = [...new Set(S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who))]; S.last3.unshift({ place: sc.place, card: sc.card || pickCard(S, ws[0]) || 'Tender', who: ws, fams: [...new Set(sc.acts)], d: S.clock.day }); S.last3 = S.last3.slice(0, 3); }
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { const ws = sc.here.filter((h) => bondOn(S, h)); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = S.bond[ws[i] + '|' + ws[j]] != null ? ws[i] + '|' + ws[j] : S.bond[ws[j] + '|' + ws[i]] != null ? ws[j] + '|' + ws[i] : [ws[i], ws[j]].sort().join('|'); if (S.flags['pairDay:' + k] === S.clock.day || (S.bond[k] || 0) >= ceil(S).bond) continue; S.flags['pairDay:' + k] = S.clock.day; S.bond[k] = (S.bond[k] || 0) + 1; out.notes.push(firstName(ws[i]) + ' & ' + firstName(ws[j]) + ' closer'); } } /* r2.5.1: the women grow closer by time spent together, not by a tag */
-  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) for (const id of sc.here.filter((h) => bondOn(S, h))) { const n = bump(S, id, G.bond.scene, 'time together'); if (n) out.notes.push(n); } /* r2.5.0: a scene seen through together */
+  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) for (const id of sc.here.filter((h) => bondOn(S, h))) { const n = bump(S, id, bondPace(S).scene, 'time together'); if (n) out.notes.push(n); } /* r2.5.0: a scene seen through together */
   if (!S.lab) for (const id of G.romance.filter((w) => G.chars[w].cover && S.rel[w])) { const pl = G.places[sc.place] || {}; if (S.ledger.some((l) => l.scene === sc.n && l.who.includes(id)) && pl.privacy !== 'P1' && S.rel[id].cover < 3) { S.rel[id].cover++; out.notes.push(firstName(id) + ': cover ' + S.rel[id].cover + '/3'); } } /* r2.5.0 (RL-22 from data): intimacy anywhere less than private raises her risk */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) out.notes.push(...questMilestones(S)); /* r2.6.0 */
 
