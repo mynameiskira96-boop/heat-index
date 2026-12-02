@@ -1439,7 +1439,7 @@ html,body{min-height:100dvh}
 <div id="app"><p style="padding:2rem 0;color:#aea6c8;font-family:system-ui">Loading Heat Index…</p></div>
 <script>
 "use strict";
-const APPV='r3.0.0';
+const APPV='r3.0.2';
 /* HEAT INDEX — GAME data (story layer). Engine never names characters or places.
    Compiled from canon v1.1 (00–07, 10–22, 30–33). 33-SPINE text never appears here: only gated terms, clue routes, clock. */
 const GAME = (() => {
@@ -1453,14 +1453,17 @@ G.cal = {
   slotOrder: ['M', 'A', 'E', 'N'],
   maxPlayedSlots: 4,
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
-  holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)' },
+  holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)', 111: 'Marine Day' },
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
   playableTo: 85,               // r3.0.0: Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)
   weatherFixed: { 74: 'storm', 84: 'clear', 85: 'cloud' }, /* r3.0.0: story weather is a calendar fact (the storm of B-11; a clear night for the fire) */
   home: 'PL-RES-304',             // where Yash wakes (r2.0.1)
   sleepOver: ['PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ATTIC', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'],
-  rainFrom: 75,                  // rainy season from ~Sun 14 Jun (file 21, LAW over 32 B-10)
-  weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June' },
+  rainFrom: 75,
+  rainTo: 110,                   // r3.0.1: the rainy season ends ~Sun 19 Jul
+  roamTo: 122,                   // r3.0.1: free roam after the Volume 1 epilogue runs to Fri 31 Jul (owner 2026-12-02)
+  summerBreak: { from: 116, who: ['yash', 'airi', 'saki', 'akari', 'hiro', 'natsu', 'miyu', 'minh'] }, // r3.0.1: from Sat 25 Jul no classes for these (their weekdays run like holidays); Yash's class blocks and the study week stop too                  // rainy season from ~Sun 14 Jun (file 21, LAW over 32 B-10)
+  weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June', 7: 'July: the rainy season lingers to mid-month, then hot, bright and humid; cicadas, evening thunder, festivals' },
   income: 25000, familyDow: 0 /* r2.9: the family's call day (Sunday), read by the calendar */
 };
 G.ceilings = { A: { T: 3, D: 4, tier: 2, bond: 3 }, B: { T: 4, D: 5, tier: 3, bond: 4 }, C: { T: 4, D: 5, tier: 3, bond: 4 }, D: { T: 5, D: 5, tier: 4, bond: 5 }, E: { T: 5, D: 5, tier: 4, bond: 5 }, F: { T: 5, D: 5, tier: 5, bond: 5 } };
@@ -1537,10 +1540,10 @@ G.places = {
   'PL-COOP': P('Campus coop and cafeteria', 'hongo', { short: 'Coop cafeteria' }),
   'PL-EATERY': P('Set-meal shop near the back gate', 'hongo', { hours: [660, 1260], noIntimate: true, texture: 'a counter of stools, a grill, a noren curtain at the door' }),
   'PL-FOUND': P("Faculty Housing Foundation office", 'hongo'),
-  'PL-TAM-CAFE': P('Tamayura (café)', 'asagaya', { short: 'Café', hours: [480, 1020], closedDow: 2, texture: 'the BANNED chalkboard, mismatched stools, afternoon light' }),
-  'PL-TAM-BAR': P('Tamayura (bar)', 'asagaya', { short: 'Bar', hours: [1140, 1440], hoursLate: 1500, closedDow: 2, texture: 'honey-coloured bar light, eight seats' }),
-  'PL-TAM-KITCHEN': P('Tamayura kitchen', 'asagaya', { short: 'Kitchen', staff: 'mio', privacy: 'P2', texture: 'walk-in cooler, Mio’s domain' }),
-  'PL-TAM-BACK': P('Tamayura back room (the Closing Table)', 'asagaya', { short: 'Back room', staff: 'mio', privacy: 'P2', texture: 'felt table, a bench, Grandma’s cardigan on a hook' }),
+  'PL-TAM-CAFE': P('Tamayura (café)', 'asagaya', { closedOn: [85, 86], short: 'Café', hours: [480, 1020], closedDow: 2, texture: 'the BANNED chalkboard, mismatched stools, afternoon light' }),
+  'PL-TAM-BAR': P('Tamayura (bar)', 'asagaya', { closedOn: [85, 86], short: 'Bar', hours: [1140, 1440], hoursLate: 1500, closedDow: 2, texture: 'honey-coloured bar light, eight seats' }),
+  'PL-TAM-KITCHEN': P('Tamayura kitchen', 'asagaya', { closedOn: [85, 86], short: 'Kitchen', staff: 'mio', privacy: 'P2', texture: 'walk-in cooler, Mio’s domain' }),
+  'PL-TAM-BACK': P('Tamayura back room (the Closing Table)', 'asagaya', { closedOn: [85, 86], short: 'Back room', staff: 'mio', privacy: 'P2', texture: 'felt table, a bench, Grandma’s cardigan on a hook' }),
   'PL-TAM-FLAT': P("Mio's flat above Tamayura", 'asagaya', { short: "Mio's flat", host: 'mio', privacy: 'P1', texture: 'thin ceiling to the shop' }),
   'PL-TAM-ROOF': P('Tamayura roof', 'asagaya', { short: 'Roof', outdoor: true, privacy: 'P3', key: 'sumire' }),
   'PL-PEARL': P('Asagaya Pearl Center arcade', 'asagaya', { texture: 'shutters, tofu steam, sewing-machine rattle, fry-oil dusk' }),
@@ -1571,7 +1574,7 @@ G.places = {
   'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', hours: [660, 1740], texture: 'staff cameras, a time slot, surprisingly thin doors' }),
   'PL-HOTEL': P('A themed hotel', 'hongo', { privacy: 'P1', privateRoom: 'private guest room', texture: 'a price board by the hour, a clerk behind frosted glass' }),
   'PL-ASAKUSA': P('Asakusa (Senso-ji)', 'asakusa', { short: 'Asakusa', outdoor: true, texture: 'incense smoke, the big red lantern, rickshaw men, the river beyond' }), /* r3.0.0 */
-  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital corridor', noIntimate: true, texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* r3.0.0: story only (B-17), no pin */
+  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital', noIntimate: true, hours: [780, 1200], /* r3.0.1: visiting hours 13:00–20:00; the pin appears after the fire */ texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* r3.0.0: story only (B-17), no pin */
   'PL-LEGAL': P('Legal Affairs Bureau (Kudan)', 'jimbocho', { short: 'Legal Affairs Bureau', hours: [510, 1035], weekdaysOnly: true, texture: 'numbered tickets, a fee window, forms in triplicate' })
 };
 
@@ -1923,7 +1926,7 @@ G.world = {
     'PL-EATERY': { name: 'Set-meal shop', pin: ['hongo', 50, 53] }, 'PL-KONBINI': { name: 'Konbini', pin: ['hongo', 40, 64] }, 'PL-SENTO': { name: 'Bathhouse', pin: ['hongo', 16, 78] }, 'PL-SHRINE': { name: 'Shrine', pin: ['hongo', 41, 80] }, 'PL-STATION': { name: 'Station', pin: ['hongo', 60, 87] },
     'PL-HILL': { name: 'Hill path', pin: ['hongo', 87, 26] }, 'PL-AIRI-1K': { name: "Airi's flat", pin: ['hongo', 63, 70], show: { home: 'PL-AIRI-1K' } }, 'PL-SAKI-STUDIO': { name: "Saki's studio", pin: ['hongo', 14, 91], show: { home: 'PL-SAKI-STUDIO' } }, /* r2.10.1 (owner): her home is on the map once he knows it; only when she is in */ NAK: { name: 'Ryokan', pin: ['hongo', 77, 43], places: ['PL-NAK', 'PL-NAK-ANNEX', 'PL-NAK-ATTIC'], entry: 'PL-NAK', show: { met: 'kaede' } }, 'PL-YANAKA': { name: 'Yanaka Ginza', pin: ['hongo', 85, 72] },
     TAM: { name: 'Tamayura', pin: ['asagaya', 64, 64], places: ['PL-TAM-CAFE', 'PL-TAM-BAR', 'PL-TAM-KITCHEN', 'PL-TAM-BACK', 'PL-TAM-ROOF', 'PL-TAM-FLAT'], show: { flag: 'tamVisited', met: 'mio' } }, 'PL-PEARL': { name: 'Pearl Center', pin: ['asagaya', 38, 54], show: { flag: 'tamVisited', met: 'mio' } }, 'PL-TORA': { name: 'Tofu shop', pin: ['asagaya', 27, 80], show: { flag: 'tamVisited', met: 'mio' } },
-    'PL-PARK': { name: 'Park', pin: ['asagaya', 62, 12] }, 'PL-KARAOKE': { name: 'Karaoke', pin: ['hongo', 56, 64] }, 'PL-ASAKUSA': { name: 'Asakusa', pin: ['tokyo', 74, 49] }, /* r3.0.0 */ 'PL-IZAKAYA': { name: 'Izakaya', pin: ['asagaya', 14, 46] },
+    'PL-PARK': { name: 'Park', pin: ['asagaya', 62, 12] }, 'PL-KARAOKE': { name: 'Karaoke', pin: ['hongo', 56, 64] }, 'PL-ASAKUSA': { name: 'Asakusa', pin: ['tokyo', 74, 49] }, 'PL-HOSP': { name: 'Hospital', pin: ['asagaya', 86, 82], show: { flag: 'fx:B-16' } }, /* r3.0.1: visiting Tora-san after the fire */ /* r3.0.0 */ 'PL-IZAKAYA': { name: 'Izakaya', pin: ['asagaya', 14, 46] },
     'PL-KORAKUEN': { name: 'Korakuen', pin: ['tokyo', 55, 33] }, JIM: { name: 'Jimbocho', pin: ['tokyo', 32, 46], places: ['PL-JIMBOCHO', 'PL-LEGAL'] }, 'PL-KAPPABASHI': { name: 'Kappabashi', pin: ['tokyo', 66, 45] }, 'PL-AKARI-HOME': { name: "Akari's apartment", pin: ['tokyo', 31, 31], show: { home: 'PL-AKARI-HOME' } }, 'PL-HARUKA-HOME': { name: "Haruka's home", pin: ['tokyo', 12, 55], show: { home: 'PL-HARUKA-HOME' } }, 'PL-NISHI': { name: 'Nishi-Kasai', pin: ['tokyo', 88, 60], show: { seen: ['anand', 'meena'] } }
   },
   knownFromStart: ['raghav'], /* r2.10 (owner: "I know him before coming to Japan as per story"): never shown as a stranger */
@@ -1987,7 +1990,12 @@ G.world = {
 G.happenings = [
   { id: 'azalea', from: 8, to: 30, place: 'PL-YANAKA', label: 'the azaleas are out at Nezu Shrine', act: { label: 'See the azaleas at Nezu', icon: 'wish', mins: 40, yen: 500, energy: 1, hours: [570, 1050], lines: ['A whole hillside of azaleas in every pink there is. You stop taking photos after the third because none of them are it.', 'Crowds on the paths, an old couple sharing one umbrella for shade, the shrine gates glowing red behind the flowers.'] } },
   { id: 'sanja', from: 45, to: 47, place: 'PL-ASAKUSA', label: 'the Sanja Matsuri: portable shrines through the streets', act: { label: 'Watch the mikoshi go by', icon: 'people', mins: 60, energy: 1, hours: [600, 1200], lines: ['A portable shrine heaves past on forty shoulders, everyone chanting. The street sways with it.', 'Happi coats, sweat, drums, a festival stall selling something on a stick that you eat without asking what it is.'] } },
-  { id: 'ajisai', from: 67, to: 75, place: 'PL-SHRINE', label: 'hydrangeas in bloom along the shrine paths', act: { label: 'Walk among the hydrangeas', icon: 'rain', mins: 30, energy: 1, hours: [540, 1080], lines: ['Blue and violet heads of hydrangea, heavy with last night\'s rain. A snail is making its way across a leaf like it has an appointment.', 'Rain season colours: blue, mauve, a white one nobody photographs. You photograph it.'] } }
+  { id: 'ajisai', from: 67, to: 75, place: 'PL-SHRINE', label: 'hydrangeas in bloom along the shrine paths', act: { label: 'Walk among the hydrangeas', icon: 'rain', mins: 30, energy: 1, hours: [540, 1080], lines: ['Blue and violet heads of hydrangea, heavy with last night\'s rain. A snail is making its way across a leaf like it has an appointment.', 'Rain season colours: blue, mauve, a white one nobody photographs. You photograph it.'] } },
+  /* r3.0.1: after the fire, and July (free roam) */
+  { id: 'aftermath', from: 85, to: 99, place: 'PL-PEARL', needs: 'done.B-16', label: 'police tape and soot where the tofu shop stood; the neighbours sweeping' },
+  { id: 'tanabata', from: 96, to: 98, place: 'PL-SHRINE', label: 'Tanabata: bamboo hung with paper wishes', act: { label: 'Write a wish and tie it on', icon: 'wish', mins: 20, yen: 100, energy: 1, hours: [540, 1260], lines: ['You write something in English and then, embarrassed, something in Hindi. You tie them both on the same branch.', 'Strips of coloured paper turning in a hot wind, a child\'s wish for a dog next to an office worker\'s wish for a raise.'] } },
+  { id: 'hozuki', from: 100, to: 101, place: 'PL-ASAKUSA', label: 'the hozuki market at Senso-ji: lantern plants and wind chimes', act: { label: 'Walk the lantern-plant market', icon: 'wish', mins: 45, energy: 1, hours: [480, 1260], lines: ['Rows of orange lantern plants in pots and glass wind chimes ringing in the heat. One visit today counts as forty-six thousand days of prayer, the sign says.', 'You buy nothing and carry the sound of the wind chimes home anyway.'] } },
+  { id: 'fireworks', from: 116, to: 116, place: 'PL-ASAKUSA', label: 'the Sumida River fireworks tonight', act: { label: 'Watch the fireworks from the river bank', icon: 'people', mins: 90, energy: 1, hours: [1110, 1230], lines: ['A million people, the river, the sky going gold and green over the Skytree. Everyone says "tamaya" and you say it too, late.', 'Yukata everywhere, the smell of gunpowder and grilled corn, the last big shell hanging in the air for a second too long.'] } }
 ];
 /* r3.0.0: dated messages as data (a day, a sender, the words); each arrives once, in the morning or at its minute */
 G.pings = [
@@ -2068,6 +2076,39 @@ G.milestones = [
 ];
 G.avoids = { airi: { places: /^PL-TAM/, quest: 'Q-AIRI-1', after: { full: 'all', partial: { places: ['PL-TAM-CAFE'], slots: ['M', 'A'] }, delayed: 'none' } } };
 G.lifeUntil = { tora: 85 };
+/* r3.0.1 dated days (Presence): lines for given days that come before anyone's ordinary day, so the world does not snap back after the fire.
+   [[first day, last day], from, to, place (null = off the map), what, { fx: [event, [outcomes]] } (only when the page-fixed outcome matches)].
+   Tamayura itself is closed on 24–25 Jun (closedOn), so Koji's and Grandma's ordinary lines skip those days by themselves. */
+G.lifeDated = {
+  mio: [
+    [[85, 85], '06:00', '09:30', 'PL-HOSP', 'at the hospital; she has not slept'],
+    [[85, 85], '09:30', '12:30', 'PL-PEARL', 'sweeping glass and soot with the neighbours'],
+    [[85, 85], '12:30', '15:00', null, 'asleep upstairs at last'],
+    [[85, 85], '15:00', '19:00', 'PL-TAM-FLAT', 'cooking for the neighbours upstairs (Tamayura is closed)'],
+    [[85, 85], '19:00', '30:00', null, 'upstairs; Tamayura closed tonight'],
+    [[86, 86], '06:00', '09:00', null, 'asleep'],
+    [[86, 86], '09:00', '17:00', 'PL-PEARL', 'scrubbing smoke off Tamayura\'s awning; the insurance man, the neighbours'],
+    [[86, 86], '17:00', '30:00', 'PL-TAM-FLAT', 'upstairs; Tamayura opens again tomorrow']
+  ],
+  koji: [[[85, 86], '09:30', '17:00', 'PL-PEARL', 'helping clear the arcade']],
+  sumire: [[[85, 85], '06:00', '09:30', 'PL-HOSP', 'at the hospital with Mio'], [[85, 86], '09:30', '30:00', null, 'resting upstairs']],
+  tora: [
+    [[85, 87], '13:00', '20:00', 'PL-HOSP', 'in a hospital bed, hands bandaged, complaining about the food', { fx: ['B-16', ['watch']] }],
+    [[85, 90], '13:00', '20:00', 'PL-HOSP', 'in a hospital bed, his arm bandaged, complaining about the food', { fx: ['B-16', ['warned']] }],
+    [[85, 95], '13:00', '20:00', 'PL-HOSP', 'in a hospital bed, bandaged, on oxygen some of the day', { fx: ['B-16', ['none']] }],
+    [[85, 87], '06:00', '30:00', null, 'in hospital', { fx: ['B-16', ['watch']] }], [[85, 90], '06:00', '30:00', null, 'in hospital', { fx: ['B-16', ['warned']] }], [[85, 95], '06:00', '30:00', null, 'in hospital', { fx: ['B-16', ['none']] }],
+    [[88, 122], '14:00', '16:00', 'PL-TAM-CAFE', 'at Tamayura\'s counter, bandaged, refusing sympathy', { fx: ['B-16', ['watch']] }],
+    [[91, 122], '14:00', '16:00', 'PL-TAM-CAFE', 'at Tamayura\'s counter, bandaged, refusing sympathy', { fx: ['B-16', ['warned']] }],
+    [[96, 122], '14:00', '16:00', 'PL-TAM-CAFE', 'at Tamayura\'s counter, slow, refusing sympathy', { fx: ['B-16', ['none']] }],
+    [[85, 122], '06:00', '30:00', null, 'staying with his nephew in Koenji', { fx: ['B-16', ['watch', 'warned', 'none']] }]
+  ],
+  ume: [
+    [[85, 88], '09:00', '17:00', 'PL-PEARL', 'scrubbing soot off her stall', { fx: ['B-16', ['warned']] }],
+    [[85, 86], '09:00', '17:00', 'PL-PEARL', 'standing where her stall was, sorting what can be saved', { fx: ['B-16', ['none']] }],
+    [[87, 122], '13:00', '16:00', 'PL-TAM-CAFE', 'mending at the corner table; her stall is gone', { fx: ['B-16', ['none']] }],
+    [[85, 122], '06:00', '30:00', null, 'at her sister\'s since the fire', { fx: ['B-16', ['none']] }]
+  ]
+};
 G.approxAge = ['ihara', 'tanabe']; // canon gives "~58", "~35"
 G.allies = ['raghav', 'hiro', 'genda', 'ihara', 'tanabe', 'minh', 'sumire', 'koji', 'ume', 'tora', 'kapoors', 'priya'];
 G.pairs = { 'airi|mio': [2, 'wounded', 2], 'mio|saki': [0, 'rival on sight', 2], 'airi|akari': [1, 'idol', 0], 'airi|kaede': [5, 'family', 0], 'mio|kaede': [3, 'warm', 0], 'mio|akari': [1, 'bartender/regular', 0], 'saki|haruka': [1, 'funds the club', 0], 'akari|haruka': [1, 'rank, fear', 1], 'mio|haruka': [0, 'wary', 0], 'airi|saki': [0, 'unmet', 0], 'airi|haruka': [0, 'unmet', 0], 'saki|akari': [0, 'unmet', 0], 'saki|kaede': [0, 'unmet', 0], 'akari|kaede': [0, 'unmet', 0], 'haruka|kaede': [0, 'unmet', 0] };
@@ -2231,7 +2272,7 @@ G.events = [
     hook: 'the storm over Asagaya; Tamayura still open',
     brief: 'Saturday 13 June, a thunderstorm parks over Asagaya. Around half past nine the arcade\'s power dies. The bar empties except for the stubborn. Candles in old sake glasses, Koji\'s phone torch, Mio swearing at the breaker box by name. Sumire decides it is a mahjong night and teaches everyone by candlelight, then beats them all. Pure fun: rain on the arcade roof, the cat on the warmest lap, nobody going home. Small truths come out easier in the dark.', never: 'danger; the fire foreshadowed; anyone hurt',
     offscreen: 'POWER WENT OUT. we played mahjong by candle. grandma won everything. EVERYTHING. you missed history', offFrom: 'koji', offNeeds: 'met.mio' }),
-  EV({ id: 'B-12', from: 70, to: 82, place: 'PL-PEARL', who: [], title: 'Shutters', needs: 'flag.tamVisited && met.mio',
+  EV({ id: 'B-12', from: 70, to: 82, pri: 1, place: 'PL-PEARL', who: [], title: 'Shutters', /* r3.0.1: first in the hub's six hooks (the fire's preparation depends on it) */ needs: 'flag.tamVisited && met.mio',
     hook: 'the arcade in the late light, half the shutters down',
     brief: 'A quiet hour in the arcade. A man in a delivery uniform and cap is photographing the shutter locks one by one, and the gap above the back door of Tora-san\'s tofu shop. No van, no parcel. If Yash watches or asks, the man says he is "measuring for a delivery", smiles with the bottom half of his face only, and walks off at an ordinary pace. Nobody else noticed. It is a small wrong thing, nothing more on the page.', sets: ['K-SHUTTERS'], never: 'his face; a name; who sent him; a chase; anyone explaining what it means' }),
   EV({ id: 'B-13', from: 72, to: 72, slot: 'A', at: 960, force: true, place: 'PL-RES-304', who: ['genda', 'ihara'], title: 'Inspection', onOpen: 'inspection',
@@ -2255,8 +2296,8 @@ G.events = [
   EV({ id: 'B-LK', from: 75, to: 83, slot: 'E', place: 'PL-NAK-ATTIC', who: ['kaede'], title: 'The Leak', mapHook: 'The ryokan in the first heavy rain', needs: 'met.kaede && rain && q.Q-KAEDE-2>=1',
     hook: 'the first heavy rain of the season, and a blue tarp on an old roof',
     brief: 'The rainy season\'s first real downpour. The tarp over the ryokan roof gives; water comes through into the attic studio. Kaede in an old shirt, sleeves tied up, moving drawings off the floor with quick charcoal-marked hands; buckets; a guest\'s footsteps below. She fills the silence with instructions. Yash is useful with his hands or he isn\'t. Afterwards, tea in the wrecked room, the rain loud. If she decides to say anything about the roof or its money, it is entirely her choice.', never: 'Kaede as anyone\'s mother figure to Yash; papers taken or read without her choice; the loan pushed for' }),
-  EV({ id: 'B-16', from: 84, to: 84, slot: 'N', at: 1400, force: true, unannounced: true, violence: true, place: 'PL-PEARL', who: ['mio', 'koji', 'sumire', 'ume', 'tora'], title: 'Tuesday Night', onOpen: 'fire',
-    brief: 'Tuesday 23 June, about 23:20, a clear night. Koji\'s call (wherever Yash is: he hears it, he gets there; if he was in the middle of something, the call came a while ago and he went). The back of Tora-san\'s tofu shop is burning. Sirens, neighbours in pyjamas, the arcade roof full of smoke, Mio barefoot from the flat upstairs, Sumire in her cardigan refusing to go back inside. The page fixes what happens and who is hurt (see the director note): write toward it. Fire is real and frightening and never graphic: no burned bodies described, no gore, nobody dies. Yash can help, carry, call, hold someone back, or freeze.', never: 'anyone dying; graphic injury; the cause explained or anyone named; romance or anything physical; a hero speech' }),
+  EV({ id: 'B-16', from: 84, to: 84, slot: 'N', at: 1400, force: true, unannounced: true, violence: true, interrupt: true, callers: ['koji', 'sumire', 'ume', 'mio'], near: ['PL-PEARL', 'PL-TORA', 'PL-TAM-CAFE', 'PL-TAM-BAR', 'PL-TAM-BACK', 'PL-TAM-KITCHEN', 'PL-TAM-FLAT', 'PL-TAM-ROOF'], place: 'PL-PEARL', who: ['mio', 'koji', 'sumire', 'ume', 'tora'], title: 'Tuesday Night', onOpen: 'fire',
+    brief: 'Tuesday 23 June, about 23:20, a clear night. The back of Tora-san\'s tofu shop is burning. How Yash hears and who was with him are fixed by the page (WHEN IT STARTED, below): write exactly that. Sirens, neighbours in pyjamas, the arcade roof full of smoke, Sumire in her cardigan refusing to go back inside; Mio comes down from the flat upstairs unless the page says she was with Yash. The page fixes what happens and who is hurt (see the director note): write toward it. Fire is real and frightening and never graphic: no burned bodies described, no gore, nobody dies. Yash can help, carry, call, hold someone back, or freeze.', never: 'anyone dying; graphic injury; the cause explained or anyone named; romance or anything physical; a hero speech' }),
   EV({ id: 'B-17', from: 85, to: 85, slot: 'M', at: 480, force: true, violence: true, place: 'PL-HOSP', who: ['mio', 'sumire', 'ren', 'hayase', 'fujita'], title: 'Paper Cup', quest: ['Q-MIO-5', 2], decideFlag: 'b17', recall: 'B-16',
     brief: 'Wednesday 24 June, early morning, the hospital corridor: vinyl benches, a vending machine humming, hydrangeas in a lobby vase. Tora-san is behind a curtain somewhere (the page\'s result from last night holds). Mio has not slept; Sumire has. Ren Kimura is on a bench with a paper cup he has not drunk from, in yesterday\'s suit, and for once his face is costing him something; he almost says something true. Det. Hayase (tired, wry, a notebook) and Sgt. Fujita (kind, slow) arrive; the fire is being treated as suspicious. Hayase asks Yash what he knows. Show the decision; the game provides the choices.', never: 'the cause named; any firm, lender or person behind it named; Ren forgiven; a confession',
     decisions: [['saw', 'Tell Det. Hayase about the man photographing the shutters', 'flag.K-SHUTTERS'], ['arcade', 'Tell her about the offers and the Association'], ['sheet', "Tell her about Raghav's spreadsheet", 'flag.C06'], ['later', 'Take her card and say you need a day']] }),
@@ -2376,9 +2417,9 @@ G.deeds = [
   { id: 'wake-again', at: 'any', who: ['airi', 'mio'], all: true, wake: true, text: '[Heart] Sit with Airi and Mio together again' },
   { id: 'saki-run', at: 'any', place: 'PL-TRACK', who: ['saki'], step: ['Q-SAKI-1', 2], text: '[Nerve] Ask Saki if you can run with her on Sundays' },
   { id: 'airi-chosen', at: ['B-10'], who: ['airi'], step: ['Q-AIRI-2', 2], text: '[Heart] Give up what you had planned for yourself tonight, and don\'t mention it', note: 'She is not told. Whether she notices is hers.' }, /* r3.0.0 */
-  { id: 'warn-tora', at: 'any', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireWarned', eff: { rap: { tora: 1 } }, text: '[Story] Tell Tora-san about the man photographing his back door', note: 'Tora-san grunts, looks at his back door for a long moment, and says he will check the lock.' }, /* r3.0.0: preparation is a page button; the fire's outcome reads it */
-  { id: 'extinguisher', at: 'any', place: 'PL-TORA', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireExt', eff: { yen: -3000 }, text: '[Hands] Buy an extinguisher and mount it by Tora-san\'s back door', note: 'He protests, then holds the bracket while Yash drills.' },
-  { id: 'night-rota', at: 'any', who: ['mio', 'koji'], needs: 'flag.K-SHUTTERS && done.B-03', flag: 'fireWatch', text: '[Nerve] Suggest a night rota for the arcade', note: 'It is the neighbours\' call: Mio says yes, grudgingly; Koji takes the first nights and makes a chart.' },
+  { id: 'warn-tora', at: 'any', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireWarned', before: [84, 1400], eff: { rap: { tora: 1 } }, text: '[Story] Tell Tora-san about the man photographing his back door', note: 'Tora-san grunts, looks at his back door for a long moment, and says he will check the lock.' }, /* r3.0.0: preparation is a page button; the fire's outcome reads it */
+  { id: 'extinguisher', at: 'any', place: 'PL-TORA', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireExt', before: [84, 1400], eff: { yen: -3000 }, text: '[Hands] Buy an extinguisher and mount it by Tora-san\'s back door', note: 'He protests, then holds the bracket while Yash drills.' },
+  { id: 'night-rota', at: 'any', who: ['mio', 'koji'], needs: 'flag.K-SHUTTERS && done.B-03', flag: 'fireWatch', before: [84, 1080], /* r3.0.1: a rota needs a day to start: not after 18:00 on the 23rd */ text: '[Nerve] Suggest a night rota for the arcade', note: 'It is the neighbours\' call: Mio says yes, grudgingly; Koji takes the first nights and makes a chart.' },
   { id: 'airi-notebook', at: 'any', who: ['airi'], needs: 'rel.airi.bond>=40', step: ['Q-AIRI-3', 1], text: '[Heart] Ask Airi to show you something she has written' }
 ];
 G.wakeWords = { full: 'full: both speak, one touches; something is mended', partial: 'partial: civil and wounded; the door is left ajar', delayed: 'delayed: nobody moves yet; the mug stays on the shelf' };
@@ -2817,6 +2858,7 @@ function hm24(min) { const m = ((min % 1440) + 1440) % 1440; return `${String(Ma
 function parseClock(s, cur) { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); if (!m) return null; let v = (+m[1]) * 60 + (+m[2]); while (v < cur - 120) v += 1440; return v; }
 const isHoliday = (day) => !!G.cal.holidays[day];
 const isWeekday = (day) => { const d = dow(day); return d >= 1 && d <= 5 && !isHoliday(day); };
+const classDay = (day) => isWeekday(day) && day >= G.cal.classFrom && !(G.cal.summerBreak && day >= G.cal.summerBreak.from); /* r3.0.1: Yash's class days (none in the summer break) */
 function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; const [mm, dd] = c.born.split('-').map(Number); const t = dateOf(day).getTime(), t0 = dateOf(1).getTime(); let a = c.age; for (const y of [2026, 2027]) { const b = Date.UTC(y, mm - 1, dd); if (b > t0 && b <= t) a++; } return a; }
 
 /* ---------- fresh state (SV-07) ---------- */
@@ -2904,28 +2946,34 @@ function inflateUndo(S) { /* a backup carries every undo point whole, so any rel
 }
 
 /* ---------- presence & availability (CA-03, WP-01, CH-04) ---------- */
-function placeOpen(code, day, min) { const p = G.places[code]; if (!p) return false; if (p.onDays && !p.onDays.includes(day)) return false; if (p.closedFrom != null && day >= p.closedFrom) return false; if (p.closedDow != null && dow(day) === p.closedDow) return false; if (p.weekdaysOnly && !isWeekday(day)) return false; if (p.hours) { const m = min % 1440; const end = (p.hoursLate && (dow(day) === 5 || dow(day) === 6)) ? p.hoursLate : p.hours[1]; const mm = (m < 360 ? m + 1440 : m); return mm >= p.hours[0] && mm < end; } return true; }
+function placeOpen(code, day, min) { const p = G.places[code]; if (!p) return false; if (p.onDays && !p.onDays.includes(day)) return false; if (p.closedFrom != null && day >= p.closedFrom) return false; if (p.closedOn && p.closedOn.includes(day)) return false; /* r3.0.1: closed on given days (Tamayura after the fire) */ if (p.closedDow != null && dow(day) === p.closedDow) return false; if (p.weekdaysOnly && !isWeekday(day)) return false; if (p.hours) { const m = min % 1440; const end = (p.hoursLate && (dow(day) === 5 || dow(day) === 6)) ? p.hoursLate : p.hours[1]; const mm = (m < 360 ? m + 1440 : m); return mm >= p.hours[0] && mm < end; } return true; }
 function closeAt(code, day) { const p = G.places[code]; if (!p || !p.hours) return null; return p.hoursLate && (dow(day) === 5 || dow(day) === 6) ? p.hoursLate : p.hours[1]; } /* r2.1.5b: closing minute (past midnight as 1440+) */
 /* ---------- r2.9 Presence (ARCHITECTURE-WORLD §2.1): one schedule per person, one query. Every "who is where" in the game reads where() or occupants(). ---------- */
 let SCHED = null;
 function schedTime(v, day) { if (typeof v === 'number') return v; const hm = /^(\d\d):(\d\d)$/.exec(String(v)); if (hm) { const t = +hm[1] * 60 + +hm[2]; return t < 360 ? t + 1440 : t; } /* r2.11: 'HH:MM' (before 06:00 = that night; '24:30' = 00:30, '30:00' = 06:00 next morning) */ const m = /^(open|close):([A-Z0-9-]+)([+-]\d+)?$/.exec(String(v)); if (!m) return 0; const p = G.places[m[2]] || {}; const t = m[1] === 'open' ? (p.hours || [0])[0] : (closeAt(m[2], day) ?? 1800); return t + (+m[3] || 0); }
 function buildSched() { /* r2.11 Living World: one person-keyed day plan each. G.life (the six women, the children, anyone given a full day) wins; otherwise G.routine (the side cast's lines). Gaps fall to G.lifeBase in lifeAt (asleep / off the map). Segment {days, from, to, place, desc, o, src} */
   const out = {}; const add = (id, seg) => (out[id] = out[id] || []).push(seg); const L = G.life || {};
-  for (const [id, R] of Object.entries(L)) for (const [days, a, b, place, desc, o] of R) add(id, { days: days || null, from: a, to: b, place: place || null, desc, o: o || {}, src: 'life' });
-  for (const [id, R] of Object.entries(G.routine || {})) if ((G.chars[id] || G.props[id]) && !L[id]) for (const [days, a, b, place, desc] of R) add(id, { days: days || null, from: a, to: b, desc, place: place || null, o: {}, src: 'regular' });
+  for (const [id, R] of Object.entries(G.lifeDated || {})) for (const [on, a, b, place, desc, o] of R) add(id, { days: null, on, from: a, to: b, place: place || null, desc, o: o || {}, src: 'dated', id }); /* r3.0.1: dated days first (the first fitting line wins) */
+  for (const [id, R] of Object.entries(L)) for (const [days, a, b, place, desc, o] of R) add(id, { days: days || null, from: a, to: b, place: place || null, desc, o: o || {}, src: 'life', id });
+  for (const [id, R] of Object.entries(G.routine || {})) if ((G.chars[id] || G.props[id]) && !L[id]) for (const [days, a, b, place, desc] of R) add(id, { days: days || null, from: a, to: b, desc, place: place || null, o: {}, src: 'regular', id });
   return out; }
 function schedOf(id) { if (!SCHED) SCHED = buildSched(); return SCHED[id] || []; }
 function lifeIds() { if (!SCHED) SCHED = buildSched(); return [...new Set([...keys(SCHED), ...keys(G.lifeBase || {})])]; }
-function dayFits(days, day) { if (!days) return true; if (days === 'wk') return isWeekday(day) && !isHoliday(day); if (days === 'we') return !(isWeekday(day) && !isHoliday(day)); if (days === 'hol') return isHoliday(day); return days.includes(dow(day)); }
-function segFits(s, day, mm) { return dayFits(s.days, day) && !(s.o.term && isHoliday(day)) && mm >= schedTime(s.from, day) && mm < schedTime(s.to, day); } /* term: a class or work line, skipped on a public holiday */
+function inBreak(id, day) { const b = G.cal.summerBreak; return !!(b && day >= b.from && (b.who || []).includes(id)); } /* r3.0.1: the summer break: no classes for students (their weekdays run like holidays) */
+function offDay(id, day) { return isHoliday(day) || inBreak(id, day); }
+function dayFits(days, day, id) { if (!days) return true; if (days === 'wk') return isWeekday(day) && !offDay(id, day); if (days === 'we') return !(isWeekday(day) && !offDay(id, day)); if (days === 'hol') return offDay(id, day); return days.includes(dow(day)); }
+function fxOK(S, fx) { return !fx || (!!S && fx[1].includes(S.flags['fx:' + fx[0]])); } /* r3.0.1: a dated line that holds only for a page-fixed outcome */
+function segFits(s, day, mm) { return (!s.on || (day >= s.on[0] && day <= s.on[1])) && dayFits(s.days, day, s.id) && !(s.o.term && offDay(s.id, day)) && mm >= schedTime(s.from, day) && mm < schedTime(s.to, day); } /* term: a class or work line, skipped on a public holiday */
 function pickAlt(S, id, day, s) { /* the day's variety: one choice per person, date and hour, from the save's seed (undo and reload give the same day) */
   const alts = s.o.alt; if (!alts || !alts.length) return { place: s.place, desc: s.desc };
   const opts = [[s.place, s.desc, s.o.w ?? 1], ...alts]; const tot = opts.reduce((a, x) => a + (x[2] ?? 1), 0); let r = ((hash(((S && S.seed) || '0') + '|' + id + '|' + day + '|' + s.from) % 10000) / 10000) * tot;
   for (const x of opts) { r -= (x[2] ?? 1); if (r < 0) return { place: x[0] || null, desc: x[1] }; } return { place: s.place, desc: s.desc }; }
+function datedAt(S, id, day, mm) { for (const s of schedOf(id)) if (s.src === 'dated' && segFits(s, day, mm) && fxOK(S, s.o.fx)) return { place: s.place, desc: s.desc, start: schedTime(s.from, day), end: schedTime(s.to, day), dated: true }; return null; }
 function lifeAt(S, id, day, mm, noSocial) { /* the plain answer at a minute of the day (06:00–30:00 frame): an outing from the week's social plan, else the first fitting line (its seeded variety; a closed place falls back to the main line), else the person's base (asleep / off the map) */
+  const dt = datedAt(S, id, day, mm); if (dt) return dt; /* r3.0.1: a dated day wins over outings and the ordinary day */
   if (!noSocial) { const so = socialAt(S, id, day, mm); if (so) return so; }
   const min = mm % 1440;
-  for (const s of schedOf(id)) { if (!segFits(s, day, mm)) continue;
+  for (const s of schedOf(id)) { if (s.src === 'dated' || !segFits(s, day, mm)) continue;
     if (s.src === 'regular' && s.place && !placeOpen(s.place, day, min)) continue;
     let p = pickAlt(S, id, day, s); if (p.place && p.place !== s.place && !placeOpen(p.place, day, min)) p = { place: s.place, desc: s.desc };
     return { place: p.place, desc: p.desc, start: schedTime(s.from, day), end: schedTime(s.to, day), free: !!s.o.free, with: s.o.with || null, staff: !!s.o.staff }; }
@@ -2941,7 +2989,7 @@ function where(id, day, min, S, o = {}) { /* {place, desc} for anyone; place nul
   const m0 = ((min % 1440) + 1440) % 1440, mm = m0 < 360 ? m0 + 1440 : m0;
   if (S && !o.noPlans && !o.noScene && S.scene && S.scene.open && S.scene.kind === 'scene' && !S.lab && day === S.clock.day && m0 === S.clock.min && (S.scene.here || []).includes(id)) return { place: S.scene.place, desc: 'with Yash', state: 'busy', scene: true }; /* r2.13.0: the scene's cast is where the scene is, right now (roster rule); her own day resumes after it */
   if (S && !o.noPlans) { const pw = planWhere(S, id, day, mm); if (pw) return pw; }
-  if (G.lifeUntil[id] && day >= G.lifeUntil[id] && !G.romance.includes(id)) return { desc: '', place: null };
+  if (G.lifeUntil[id] && day >= G.lifeUntil[id] && !G.romance.includes(id) && !datedAt(S, id, day, mm)) return { desc: '', place: null }; /* r3.0.1: a dated day still places him (Tora-san in hospital) */
   const r = lifeAt(S, id, day, mm); if (!r) return { desc: G.romance.includes(id) ? 'busy' : '', place: null, state: G.romance.includes(id) ? 'busy' : 'free' };
   if (r.place && r.start != null && r.start > 360 && mm < r.start + 60) { const prev = lifeAt(S, id, day, r.start - 1); if (prev && prev.place && prev.place !== r.place && mm < r.start + travelMins(prev.place, r.place)) return { place: null, desc: 'on the way to ' + shortOf(r.place), travel: true, state: 'travel', to: r.place, from: prev.place }; }
   return { place: r.place, desc: r.desc, state: lifeState(r.desc), ...(r.with ? { with: r.with } : {}), ...(r.free ? { free: true } : {}) }; }
@@ -2967,7 +3015,7 @@ function socialPairs(S) { const out = []; const W = G.romance; const rate = (n, 
   return out.filter((p) => p.n > 0 && p.places.length); }
 function socialWeek(S) { /* plan the rest of this week once; the same seed always gives the same week */
   if (!S || S.lab) return; const wk = weekOf(S.clock.day); if (S.social && S.social.wk === wk) return; const items = [];
-  const d0 = Math.max(S.clock.day, wk * 7 - 1), d1 = Math.min(wk * 7 + 5, G.cal.playableTo || 999); const shim = { seed: S.seed };
+  const d0 = Math.max(S.clock.day, wk * 7 - 1), d1 = Math.min(wk * 7 + 5, lastDay(S) || 999); const shim = { seed: S.seed };
   const taken = (id, day, a, b) => items.some((it) => it.day === day && it.who.includes(id) && a < it.to + 60 && it.from - 60 < b);
   const storyDay = (who, day) => (G.events || []).some((e) => e.from === day && e.to === day && (e.who || []).some((w) => who.includes(w)));
   for (const pr of socialPairs(S)) { let n = pr.n; const days = []; for (let d = d0; d <= d1; d++) days.push(d); days.sort((x, y) => hash(S.seed + pr.key + x) - hash(S.seed + pr.key + y));
@@ -3276,6 +3324,7 @@ function deedOK(S, d) { const sc = S.scene; if (!d || S.lab || sc.kind !== 'scen
   if (d.wake) { const qo = G.questOutcomes['Q-AIRI-1']; if ((S.quests['Q-AIRI-1'] || 0) < qo.step || qo.words.indexOf(wakeOutcome(S)) <= qo.words.indexOf(S.flags['qout:Q-AIRI-1'])) return false; }
   if (d.eff && d.eff.yen && S.yash.purse < -d.eff.yen) return false;
   if (d.flag && S.flags[d.flag]) return false; /* r3.0.0: a deed that records a fact is done once */
+  if (d.before && S.clock.day * 1440 + S.clock.min >= d.before[0] * 1440 + d.before[1]) return false; /* r3.0.1: too late to count (the rota after 18:00 on the 23rd) */
   return true; }
 function deedCost(d) { const e = d.eff || {}; return [...Object.entries(e.rap || {}).map(([id, n]) => firstName(id) + ' ' + (n > 0 ? '+' : '−') + Math.abs(n)), ...(e.yen ? ['¥' + Math.abs(e.yen).toLocaleString('en')] : [])].join(' · '); }
 function deedsNow(S) { const out = [], rank = (d) => Array.isArray(d.at) ? 0 : d.night || d.step ? 1 : 2; for (const d of (G.deeds || []).slice().sort((a, b) => rank(a) - rank(b))) { /* the scene's own route first, then a rare moment, then a standing lead */ if (out.length >= 2) break; if (!deedOK(S, d)) continue; const ws = deedWho(S, d); const cost = deedCost(d); out.push({ k: 'D', deed: d.id, text: d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + (cost ? ' (' + cost + ')' : '') }); } return out; }
@@ -3986,6 +4035,17 @@ const OPENERS = {
   fire(S) { return { k: S.flags.fireWatch ? 'watch' : (S.flags.fireWarned || S.flags.fireExt) ? 'warned' : 'none' }; }
 };
 const OUTCOME_WORDS = () => ({ inspection: G.inspect, fire: G.fire });
+/* r3.0.1 (the fire's handoff): computed once, before the new scene replaces the last one. Company = the event's people who were in Yash's scene when the minute came (it was open, or closed at or after the minute). At the arcade nobody calls; otherwise the first caller not with him. */
+function startCompany(S, ev, prev) { const d = S.clock.day, together = prev && prev.kind === 'scene' && !prev.event && (prev.open || ((prev.closedDay ?? d) === d && (prev.closedAt ?? -1) >= ev.at - 5));
+  const comp = together ? ev.who.filter((id) => (prev.here || []).includes(id)) : []; const there = together && (ev.near || []).includes(prev.place);
+  const caller = there ? 'none' : (ev.callers || []).find((id) => !comp.includes(id)) || 'none';
+  S.flags['with:' + ev.id] = comp.join(',') || '-'; S.flags['call:' + ev.id] = caller; S.flags['from:' + ev.id] = together ? prev.place : '-'; S.flags['late:' + ev.id] = Math.max(0, S.clock.min - ev.at); }
+function startNote(S, ev) { const w = S.flags['with:' + ev.id]; if (!w) return ''; const comp = w === '-' ? [] : w.split(','), call = S.flags['call:' + ev.id], late = S.flags['late:' + ev.id] || 0, from = S.flags['from:' + ev.id];
+  const names = comp.map(firstName), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  const parts = [call === 'none' ? `Yash was already at the arcade (${shortOf(from)}) when the smoke came; nobody needs to call him.` : `${firstName(call)} calls Yash at ${hm24(ev.at)}${from && from !== '-' ? ' (he is at ' + shortOf(from) + ')' : ''}; he gets there.`];
+  if (comp.length) parts.push(`${list} ${comp.length > 1 ? 'were' : 'was'} with Yash, so ${comp.length > 1 ? 'they hear' : (G.male || []).includes(comp[0]) ? 'he hears' : 'she hears'} it with him and ${comp.length > 1 ? 'come' : 'comes'} with him, not from upstairs or behind a counter.`);
+  if (late > 10) parts.push(`It is ${hm24(S.clock.min)}: the call came at ${hm24(ev.at)} while he was busy; he sees it now and goes.`);
+  parts.push('Everyone else in the scene is already there when he arrives.'); return 'WHEN IT STARTED (fixed by the page): ' + parts.join(' '); }
 function fixedOutcome(S, ev) { const k = ev && ev.onOpen && S.flags['fx:' + ev.id]; return k ? (OUTCOME_WORDS()[ev.onOpen] || {})[k] || '' : ''; }
 /* r3.0.0 Volume end (docs/STORY-V1-EXPANSION.md §2): what each person is to Yash now, in words, from the save (Bond, friction, the ledger). Never numbers, never the spine. */
 function endState(S, id) { const r = S.rel[id]; if (!r || !r.met) return null; if ((r.fric || 0) >= G.bond.closedAt) return 'hurt';
@@ -4028,19 +4088,23 @@ function placeEvents(S, code = S.scene.place) { /* r2.10.1 (owner: "encounters a
   if (S.lab || !code || S.clock.day > G.cal.playableTo || !placeOpen(code, S.clock.day, S.clock.min)) return []; const sl = slotOf(S.clock.min); const area = placeArea(code); const near = (c) => !!c && placeArea(c) === area;
   return dueEvents(S, sl).filter((e) => !e.force && !e.hub && !e.mapHook && e.place === code && (e.who || []).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
 function storyEvents(S) { return [...mapEvents(S), ...placeEvents(S)]; } /* every story scene the free map can start now: travel hooks and scenes due where he stands */
-function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot)); }
+function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot) && !(e.interrupt && e.at && S.clock.min < e.at)); } /* r3.0.1: an interrupting fixed point (the fire) waits for its minute; the evening before it is free */
+/* r3.0.1 free roam (owner 2026-12-02): after the Volume 1 epilogue the world runs on to G.cal.roamTo with no new story; the story fields stay as the epilogue left them (Volume 2 starts from this save) */
+function lastDay(S) { return S && S.flags && S.flags.freeRoam ? (G.cal.roamTo || G.cal.playableTo) : G.cal.playableTo; }
+function startRoam(S) { if (S.lab || !S.flags.volume1 || S.flags.freeRoam) return false; S.flags.freeRoam = true; S.flags.roamFrom = S.clock.day; S.today.hubWritten = true; S.flow = 'closed'; return true; }
+function interruptDue(S) { if (S.lab || !S.scene.open || S.scene.kind !== 'scene') return null; return G.events.find((e) => e.interrupt && e.force && e.from === S.clock.day && e.at && S.clock.min >= e.at && !S.eventsDone.includes(e.id) && S.scene.event !== e.id) || null; } /* r3.0.1: an open scene that reaches the minute ends there (the fire is never mid-scene) */
 function nextSlot(S) {
   if (forcedEvent(S)) return 'forced'; /* r2.2.5 (Codex D-N4): a scene that ends just past a slot boundary (A-03 at 12:10) still opens that slot's due forced event (A-04) before moving on */
   const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1;
   if (!S.today.played.includes(cur) && !S.today.hubWritten && S.clock.min === slotStart(cur)) i--; /* r2.1.7 (R-07, EN-02): a new day opens its own first slot (weekend and holiday mornings are open) */
   while (i < order.length) { const k = order[i]; S.clock.min = Math.max(S.clock.min, slotStart(k));
-    if (k === 'M' && isWeekday(S.clock.day) && S.clock.day >= G.cal.classFrom && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
+    if (k === 'M' && classDay(S.clock.day) && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
     if (S.today.played.length >= G.cal.maxPlayedSlots && !forcedEvent(S) && !planDue(S)) { i++; continue; }
     break; }
   if (i >= order.length) {
-    const handoff = requiredHandoff(S);
+    const handoff = requiredHandoff(S) || forcedAhead(S); /* r3.0.1: a fixed point still waiting for its minute (the fire) is never skipped */
     if (!handoff) return 'dayEnd';
-    S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));
+    S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot), handoff.interrupt ? handoff.at : 0);
     return 'forced';
   }
   const f = forcedEvent(S);
@@ -4096,7 +4160,7 @@ function agenda(S, day) { /* everything Yash could know is on a day, as typed it
   if (dateOf(day).getUTCDate() === 1) push('money', '¥' + G.cal.income.toLocaleString('en') + ' allowance arrives');
   if (G.cal.holidays[day]) push('holiday', G.cal.holidays[day]);
   for (const h of happeningsOn(S, day)) if (day === h.from || day === S.clock.day) push('public', h.label[0].toUpperCase() + h.label.slice(1) + ' (' + ((G.places[h.place] || {}).short || (G.places[h.place] || {}).name || h.place) + ')', { id: 'h-' + h.id, where: h.place }); /* r3.0.0: a happening shows on its first day and on today */
-  if (isWeekday(day) && day >= G.cal.classFrom) push('class', 'Classes in the morning');
+  if (classDay(day)) push('class', 'Classes in the morning');
   { const seen = new Set(); for (const [key, pin] of Object.entries(WD().pins)) { if (!pin.show || !pinShown(S, key)) continue; const codes = (pin.places || [key]).filter((c) => !isDoor(c)); if (codes.length && codes.every((c) => (G.places[c] || {}).closedDow === dw) && !seen.has(pin.name)) { seen.add(pin.name); push('closure', pin.name + ' closed (' + DOWF[dw][0].toUpperCase() + DOWF[dw].slice(1) + ')', { where: codes[0] }); } } }
   if (dw === (G.cal.familyDow ?? 0)) push('family', 'Family call day');
   return out; }
@@ -4167,6 +4231,7 @@ function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) r
   S.scene.moved.placeSince = S.clock.min; S.scene.moved.at = S.scene.turn + 1; homeLearn(S, code, S.scene.here); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
 function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
+  if (ev && ev.interrupt && !S.flags['with:' + ev.id]) startCompany(S, ev, prev); /* r3.0.1: who was with Yash when it started, and who calls */
   S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab || o.kind === 'hub' ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, card: null, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* r3.0.0 (SC-13): a violent event closes intimacy for the rest of the day (the existing lock) */
@@ -4237,7 +4302,7 @@ function planKept(S, plan) {
   return arrived < end && S.clock.min >= start;
 }
 function closeScene(S) {
-  const sc = S.scene; const out = { status: null, notes: [] };
+  const sc = S.scene; const out = { status: null, notes: [] }; sc.closedAt = S.clock.min; sc.closedDay = S.clock.day; /* r3.0.1: when it ended (the fire's handoff reads it) */
   const ev = sc.event ? evById(sc.event) : null;
   if (ev?.associationInvite && (!S.association?.result || !sc.open || S.eventsDone.includes(ev.id))) return out;
   { const dl = decisionsOf(S, ev); if (dl && !dl.some(([id]) => id === S.flags[decideFlag(ev)])) return out; }
@@ -4309,7 +4374,7 @@ function isOpenDay(S, day) {
 }
 function weekChoices(S, day) {
   const out = []; const mon = mondayOf(day); const probe = Object.assign({}, S, { week: null });
-  for (let d = Math.max(day, mon); d <= mon + 4; d++) { if (d > G.cal.playableTo || isOpenDay(probe, d)) continue; const w = dow(d); const why = [];
+  for (let d = Math.max(day, mon); d <= mon + 4; d++) { if (d > lastDay(S) || isOpenDay(probe, d)) continue; const w = dow(d); const why = [];
     if (w === 4 && S.rel.akari.met && (S.flags['AKARI-SECRET'] || S.clues.includes('AKARI-SECRET'))) why.push('Thursday nights at Tamayura');
     if (w === 2 && S.rel.mio.met && S.rel.mio.T >= 1) why.push("Mio's day off");
     if ((w === 1 || w === 4) && S.rel.akari.met) why.push('seminar');
@@ -4324,7 +4389,7 @@ function needWeekPick(S, day) { return S.pace === 'week' && !(S.week && S.week.m
 function setWeekPick(S, day, pickDow) { S.week = { mon: mondayOf(day), pick: pickDow == null ? null : +pickDow }; }
 function montagePlan(S) {
   if (S.pace !== 'week') return null; const days = []; let d = S.clock.day + 1;
-  while (d <= G.cal.playableTo && !isOpenDay(S, d) && days.length < 6) { days.push(d); d++; }
+  while (d <= lastDay(S) && !isOpenDay(S, d) && days.length < 6) { days.push(d); d++; }
   return days.length ? { days, focus: Math.min(2, Math.floor(days.length / 3)) } : null;
 }
 function focusLead(S) { if ((S.flags['C08-ARC-B-OPEN']) && !S.clues.includes('C08') && !S.flags['lead-registry']) return 'lead-registry'; return null; }
@@ -4359,7 +4424,7 @@ function shiftPay(S, k) { /* r2.8.0: one pay rule for a map shift and a week's f
   if (!S.flags['focusRap:' + S.arc] && (WD().pay.warms || []).length) { S.flags['focusRap:' + S.arc] = true; const up = WD().pay.warms.filter((a) => rapport(S, a, 1)); if (up.length) note += ' · ' + up.map(firstName).join(', ') + ' ▲'; } return note; } /* r2.9.1: who warms to his first shift each arc is data (G.world.pay.warms) */
 /* r2.8.0 "Every number counts": coursework, hunger and the review are page arithmetic, shown before a tap */
 function courseOf(S) { const y = S.yash; if (!y.course || typeof y.course !== 'object') y.course = { n: 0, last: null, slip: null, review: null }; return y.course; }
-function courseCheck(S, notes) { if (S.lab) return; const c = courseOf(S), d = S.clock.day, W = WD().study; if (d < G.cal.classFrom) return; if (c.last == null) c.last = d; /* older saves: a week's grace */
+function courseCheck(S, notes) { if (S.lab) return; const c = courseOf(S), d = S.clock.day, W = WD().study; if (d < G.cal.classFrom) return; if (G.cal.summerBreak && d >= G.cal.summerBreak.from) { c.last = d; return; } /* r3.0.1: no coursework in the summer break; the week restarts after it */ if (c.last == null) c.last = d; /* older saves: a week's grace */
   if (S.yash.standing > 0 && d - Math.max(c.last, c.slip == null ? -99 : c.slip, G.cal.classFrom) >= W.slipDays) { setStanding(S, S.yash.standing - 1); c.slip = d; notes.push('Standing ▼ (a week without study)'); }
   if (S.yash.standing <= 0 && c.review !== 'due') { c.review = 'due'; notes.push('The scholarship office wants to see you'); } else if (S.yash.standing >= 2 && c.review === 'due') c.review = null; }
 function reviewDue(S) { return !S.lab && courseOf(S).review === 'due'; }
@@ -4413,7 +4478,7 @@ function isDoor(code) { const p = G.places[code] || {}; return !!(p.host || p.st
 function entryOf(S, key, min) { const p = WD().pins[key]; if (!p) return null; if (!p.places) return key; const m = min ?? S.clock.min, ok = (c) => !isDoor(c) && placeOpen(c, S.clock.day, m);
   if (p.entry && ok(p.entry)) return p.entry; return p.places.find(ok) || p.entry || p.places[0]; } /* Tamayura: the café by day, the bar by night */
 function pinOpen(S, key, min) { const p = WD().pins[key]; if (!p) return false; return (p.places || [key]).some((c) => !isDoor(c) && placeOpen(c, S.clock.day, min ?? S.clock.min)); }
-function opensText(code, day) { const p = G.places[code] || {}; if (p.closedFrom != null && day >= p.closedFrom) return 'Closed for good'; if (p.closedDow != null && dow(day) === p.closedDow) return 'Closed today'; if (p.weekdaysOnly && !isWeekday(day)) return 'Closed at weekends'; if (p.onDays && !p.onDays.includes(day)) return 'Not today'; return p.hours ? 'Closed · ' + hm24(p.hours[0]) + '–' + hm24(closeAt(code, day) % 1440) : 'Closed'; }
+function opensText(code, day) { const p = G.places[code] || {}; if (p.closedFrom != null && day >= p.closedFrom) return 'Closed for good'; if (p.closedDow != null && dow(day) === p.closedDow) return 'Closed today'; if (p.closedOn && p.closedOn.includes(day)) return 'Closed today (after the fire)'; if (p.weekdaysOnly && !isWeekday(day)) return 'Closed at weekends'; if (p.onDays && !p.onDays.includes(day)) return 'Not today'; return p.hours ? 'Closed · ' + hm24(p.hours[0]) + '–' + hm24(closeAt(code, day) % 1440) : 'Closed'; }
 function spotDoor(S, code, o = {}) { /* {ok, why, hidden, knock}: may Yash walk into this spot now (o.min: at arrival). Data on the spot decides: onDays, homes, hours, host, staff, key */
   const p = G.places[code]; if (!p) return { ok: false, hidden: true, why: 'Unknown place.' }; const day = S.clock.day, min = o.min ?? S.clock.min; const pin = pinOf(code); const inPin = !!pin && (pin.places || [pin.key]).includes(S.scene.place);
   if (p.onDays && !p.onDays.includes(day)) return { ok: false, hidden: true, why: 'Not today.' };
@@ -4483,7 +4548,7 @@ function talkOK(S, id, code) { const p = Object.assign({}, WD().pins[(pinOf(code
   if (!scenesLeft(S) && !plan) return { ok: false, why: 'A full day already: the rest of it passes quietly.' };
   return { ok: true }; }
 /* r3.0.0 Happenings (data G.happenings): the city's seasonal events. One reader for the map, the place's live notes, the calendar and the writer's place line. */
-function happeningsOn(S, day, code) { if (S.lab) return []; return (G.happenings || []).filter((h) => day >= h.from && day <= h.to && (!code || h.place === code)); }
+function happeningsOn(S, day, code) { if (S.lab) return []; return (G.happenings || []).filter((h) => day >= h.from && day <= h.to && (!code || h.place === code) && (!h.needs || evalNeeds(S, h.needs))); } /* r3.0.1: a happening may need a story fact (the fire's aftermath) */
 function allActs(S) { return [...WD().acts, ...happeningsOn(S, S.clock.day).filter((h) => h.act).map((h) => Object.assign({ once: true }, h.act, { id: 'h-' + h.id, at: [h.place], hours: h.act.hours ? { [h.place]: h.act.hours } : null }))]; }
 function actsAt(S, code) {
   const e = energyOf(S), m = S.clock.min % 1440, mm = m < 360 ? m + 1440 : m; const t = S.today; const out = [];
@@ -4508,10 +4573,10 @@ function actView(S, a) { /* r2.8.0: what a solo activity does right now, shown o
   if (fx === 'study') { const v = studyView(S); parts.push(v.top ? { t: 'Standing stays 5/5', k: 'up' } : v.up ? { t: 'Standing ▲ ' + (S.yash.standing + 1) + '/5', k: 'lvl' } : { t: 'Coursework ' + v.n + '/' + v.per + (v.wait ? ' · ▲ in ' + v.wait + 'd' : ''), k: 'up' }); }
   const apt = actApt(a); if (apt) { const n = a.favour ? 1 : G.strength.train, v = practiceView(S, apt, true); if (v && !v.max) parts.push(v.today || v.tired ? { t: capS(apt) + ' +0', why: v.today ? 'practised today' : 'too tired to learn', k: 'zero' } : v.t + n >= v.need ? { t: capS(apt) + ' ▲ ' + (v.lv + 1) + '/' + G.strength.max, k: 'lvl' } : { t: capS(apt) + ' practice ' + (v.t + n) + '/' + v.need, k: 'up' }); }
   if (a.favour) { const rid = G.chars[a.favour].of || a.favour; if (rid in S.rap && S.rap[rid] < W.favourCap) parts.push({ t: (a.rapName || firstName(rid)) + ' +1', k: 'up' }); }
-  { const end = S.clock.min + (a.mins || 0), nd = S.clock.day + 1; if (S.clock.min < 1440 && end >= 1440 && isWeekday(nd) && nd >= G.cal.classFrom && !S.today.late) parts.push({ t: 'past midnight: Late', k: 'warn' }); if (S.clock.min < W.energy.nightAt && end >= W.energy.nightAt && !S.today.tired) parts.push({ t: 'into the night: −1 energy', k: 'warn' }); }
+  { const end = S.clock.min + (a.mins || 0), nd = S.clock.day + 1; if (S.clock.min < 1440 && end >= 1440 && classDay(nd) && !S.today.late) parts.push({ t: 'past midnight: Late', k: 'warn' }); if (S.clock.min < W.energy.nightAt && end >= W.energy.nightAt && !S.today.tired) parts.push({ t: 'into the night: −1 energy', k: 'warn' }); }
   return { why, parts }; }
 function favourDue(S, who) { const rid = (G.chars[who] && G.chars[who].of) || who; const last = S.flags['fav:' + rid]; return typeof last === 'number' ? last + WD().favourEvery : 0; } /* r2.1.5 */
-function nightClose(S) { if (S.clock.min >= 1440 && (S.clock.min % 1440) < 360 && isWeekday(S.clock.day + 1) && S.clock.day + 1 >= G.cal.classFrom) S.today.late = true; } /* EN-05: past midnight before a class day = Late (one rule for Sleep and the automatic bedtime) */
+function nightClose(S) { if (S.clock.min >= 1440 && (S.clock.min % 1440) < 360 && classDay(S.clock.day + 1)) S.today.late = true; } /* EN-05: past midnight before a class day = Late (one rule for Sleep and the automatic bedtime) */
 function timePasses(S, from, out, o = {}) { /* r2.9.1 Clock (ARCHITECTURE-WORLD): what passing time does, the same on the map and in scenes: the late-evening energy cost once a day, hunger, past midnight before a class day = Late (EN-05), and the slot tick */
   const night = WD().energy.nightAt; if (!S.lab && from < night && S.clock.min >= night && !S.today.tired) { S.today.tired = true; setEnergy(S, -1); out.notes.push('Late evening: energy ▼'); }
   if (!S.lab) hungerCheck(S, out.notes); if (!S.lab && from < G.planMove.at && S.clock.min >= G.planMove.at) planMoves(S); if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* r2.11: the morning's messages come when the clock gets there */ if (o.late) nightClose(S); if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
@@ -4742,6 +4807,7 @@ function directorSection(S, kind) {
     if (brief) out.push('ASSOCIATION · established: ' + brief);
   }
   { const fx = fixedOutcome(S, ev); if (fx && (kind === 'scene' || kind === 'heatpass')) out.push('FIXED BY THE PAGE (write toward it; never contradict it): ' + fx); } /* r3.0.0 */
+  if (ev && ev.interrupt && kind === 'scene') { const sn = startNote(S, ev); if (sn) out.push(sn); } /* r3.0.1 */
   if (ev && ev.recall && kind === 'scene') { const fx = fixedOutcome(S, evById(ev.recall)); if (fx) out.push('LAST NIGHT (fixed by the page): ' + fx); }
   if (ev && ev.epilogue && kind === 'scene') out.push('EPILOGUE facts (draw only on these; show them, never list them):\n- ' + epilogueFacts(S).join('\n- ') + '\nWrite the whole epilogue in this one turn, end it with @END scene, and write no options.');
   if (decisionsOf(S, ev) && !S.flags[decideFlag(ev)] && kind === 'scene') out.push('Show the decision facing Yash. The game provides the choices. Do not choose for him or end the scene yet.');
@@ -4813,7 +4879,7 @@ function buildPrompt(S, kind, action = {}) {
     if (women.length) sec.push('WOMEN PRESENT (TODAY is her own state: shown, never announced' + (women.length >= 2 && !S.lab ? '; each woman knows only what her own card says: never what is in another\'s' : '') + '):\n' + women.slice(0, LAB_MAX).map((w) => card(S, w, intimate, context.intent.text) + (intimate && (S.lab || sc.heat >= 2) && G.lab.voice[w] ? ' HER VOICE IN BED (canon): ' + G.lab.voice[w] + (() => { const u = voiceUsed(S, w); return u.length ? ' Said last turn (reach for others now): ' + u.join(', ') + '.' : ''; })() : '')).join('\n')); /* r2.3.8: the lab adds each woman's canon lexicon; r2.3.18 (owner: the lab's upgrades are for the story too): the story adds it once a scene is charged */
     if (women.length >= 2) { const pairs = []; for (let i = 0; i < women.length; i++) for (let j = i + 1; j < women.length; j++) { const a2 = women[i], b2 = women[j]; const k = S.bond[a2 + '|' + b2] != null ? a2 + '|' + b2 : b2 + '|' + a2; const tag = (S.lab ? G.lab.web[k] : (G.pairs[k] || [])[1]) || ''; /* r2.3.8: the lab's relationships web */ pairs.push(`${G.chars[a2].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} & ${G.chars[b2].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}: bond ${['unmet', 'acquainted', 'friendly or respectful rivals', 'close confidants', 'intimate allies', 'chosen family'][S.bond[k] || 0]}${tag ? ' (' + tag + ')' : ''}, pair tension ${S.pairX[k] || 0}/5`); } sec.push(`BETWEEN THE WOMEN (they speak to each other, not only to him${groupOpen(S) ? '' : '; no group scenes yet'}):\n` + pairs.join('\n')); }
     const npcs = sc.here.filter((h) => !G.romance.includes(h) && G.chars[h] && G.chars[h].role !== 'minor'); if (npcs.length) sec.push('OTHERS PRESENT:\n' + npcs.map((n) => npcLine(S, n)).join('\n'));
-    if (kind === 'hub') { const reach = reachable(S); const evs = dueEvents(S, slotOf(S.clock.min)).filter((e) => !e.force && !e.hub).sort((a, b) => a.to - b.to).slice(0, 6); /* r3.0.0: at most six live hooks, the soonest to close first (the prompt does not grow with June's extra scenes) */ sec.push('REACHABLE NOW (only these women may be offered in person, and only at the place given; a woman not on the map now is text only):\n' + (reach.map((r) => `- ${G.chars[r.id].name}: ${r.desc}${r.place ? ' @' + r.place : r.next ? ` (not on the map now; findable at ${shortOf(r.next.place)} from ${hm24(r.next.at % 1440)})` : ' (not on the map now: text only)'}`).join('\n') || '- nobody yet') + '\nLIVE HOOKS (use {ev:ID}; a hook is an invitation: nothing in it has happened yet):\n' + (evs.map((e) => `- ${e.id}: ${e.hook || e.title} @${e.place}`).join('\n') || '- none') + (planDue(S) ? `\nPLAN DUE NOW: ${planDue(S).what}` : '') + '\nPlaces: ' + keys(G.places).filter((p) => placeOpen(p, S.clock.day, S.clock.min) && !G.places[p].household).slice(0, 50).join(', ')); }
+    if (kind === 'hub') { const reach = reachable(S); const evs = dueEvents(S, slotOf(S.clock.min)).filter((e) => !e.force && !e.hub).sort((a, b) => (b.pri || 0) - (a.pri || 0) || a.to - b.to).slice(0, 6); /* r3.0.0: at most six live hooks, the soonest to close first (the prompt does not grow with June's extra scenes) */ sec.push('REACHABLE NOW (only these women may be offered in person, and only at the place given; a woman not on the map now is text only):\n' + (reach.map((r) => `- ${G.chars[r.id].name}: ${r.desc}${r.place ? ' @' + r.place : r.next ? ` (not on the map now; findable at ${shortOf(r.next.place)} from ${hm24(r.next.at % 1440)})` : ' (not on the map now: text only)'}`).join('\n') || '- nobody yet') + '\nLIVE HOOKS (use {ev:ID}; a hook is an invitation: nothing in it has happened yet):\n' + (evs.map((e) => `- ${e.id}: ${e.hook || e.title} @${e.place}`).join('\n') || '- none') + (planDue(S) ? `\nPLAN DUE NOW: ${planDue(S).what}` : '') + '\nPlaces: ' + keys(G.places).filter((p) => placeOpen(p, S.clock.day, S.clock.min) && !G.places[p].household).slice(0, 50).join(', ')); }
     const gp = gatePacket(S, context); if (gp && kind !== 'hub') sec.push(gp);
     if (intimate) { const fams = [...new Set(context.people.flatMap((p) => context.paused.length ? [] : p.eligible).map((f) => f.replace('*', '')))]; sec.push('PALETTE (only these; never a checklist): ' + fams.map((f) => G.palette[f]).filter(Boolean).join(' ')); }
   }
@@ -5432,7 +5498,7 @@ function countReal(S, kind, inTok, outTok, status, tier, res) { if (res && (res.
 function countUse(S, kind, inTok, outTok, retry) { const u = S.usage; u.calls++; if (retry) u.retries++; u.inTok += inTok; u.outTok += outTok; u.byKind = u.byKind || {}; const b = u.byKind[kind] = u.byKind[kind] || { c: 0, i: 0, o: 0 }; b.c++; b.i += inTok; b.o += outTok; }
 function rainNow(S, day, min) { if (weatherOf(S, day) !== 'rain') return false; if ((G.cal.weatherFixed || {})[day] === 'storm') return true; /* r3.0.0: a fixed storm rains all day */ const b = Math.floor((((min % 1440) + 1440) % 1440) / 180); return rr(S, 'wxh|' + day + '|' + b) < 0.55; } /* r2.2.3: a rainy day has showers, not rain every minute: the sky, the stage and the writer agree */
 function skyNow(S, day, min) { const w = weatherOf(S, day); return w === 'rain' ? (rainNow(S, day, min) ? 'raining now' : 'a rainy day, dry right now (wet pavements)') : w === 'cloud' ? 'overcast' : 'clear'; }
-function weatherOf(S, day) { const fx = (G.cal.weatherFixed || {})[day]; if (fx) return fx === 'storm' ? 'rain' : fx; /* r3.0.0: story weather is a calendar fact */ const x = rr(S, 'wx|' + day); const p = day >= G.cal.rainFrom ? 0.7 : day > 61 ? 0.4 : day > 30 ? 0.2 : 0.28; return x < p ? 'rain' : x < p + 0.22 ? 'cloud' : 'clear'; }
+function weatherOf(S, day) { const fx = (G.cal.weatherFixed || {})[day]; if (fx) return fx === 'storm' ? 'rain' : fx; /* r3.0.0: story weather is a calendar fact */ const x = rr(S, 'wx|' + day); const p = day > (G.cal.rainTo || 999) ? 0.15 : day >= G.cal.rainFrom ? 0.7 : day > 61 ? 0.4 : day > 30 ? 0.2 : 0.28; return x < p ? 'rain' : x < p + 0.22 ? 'cloud' : 'clear'; }
 
 /* ---------- stage: outfits, poses, moods (r2.0.5; zero-call; the writer names a mood, the page picks the picture) ---------- */
 const MOODS = ['neutral', 'happy', 'laugh', 'shy', 'excited', 'think', 'hurt', 'sad', 'tease', 'tender', 'want', 'leave', 'afterglow', 'upset', 'surprised', 'flustered', 'crying'];
@@ -5620,7 +5686,7 @@ function validateGame() {
   return errs;
 }
 
-return { happeningsOn, allActs, endState, epilogueFacts, decisionsOf, decideFlag, fixedOutcome, placeHold, voiceList, voiceUsed, voiceNow, thisTurn, dialogueStats, normalizePhone, mirrorPhone, keepThread, threadsOf, inbox, worldBeats, spottedOnWay, pingWhy, planWhere, planClash, textPlan, herNext, planSpan, planFrame, placeEvents, storyEvents, knownNow, spotDoor, spotsOf, spotName, entryOf, pinOpen, isDoor, opensText, pay, earn, canPay, timePasses, post, act, intentOf, placeNamed, personNamed, route, agenda, agendaLine, propose, planCheck, birthdaysOn, evLabel, eventPlan, where, occupants, schedOf, dropEcho, memFix, whenOf, scenePlan, forcedAhead, actView, studyView, courseOf, reviewDue, hungry, hungerCheck, mapEndDay, shiftPay, deedsNow, deedNote, deedOK, deedById, applyDeed, wakeOutcome, questMilestones, planWhy, planPlaces, callOff, bondOn, bondInit, optGain, applyGain, gainParts, practiceView, practise, bondExtras, syncRel, arcCap, rosterAt, rosterTrim, moveWho, moveWhy, goPlaces, sceneMove, todayOf, habits, habitGrams, labPast, associationStep, associationChoices, associationRoles, associationPrep, associationProtected, associationInvited, associationBrief, READER_LIMIT, stageTurn, commitTurn, advanceRequested, turnContext, turnProposal, useTexture, quietLine, voiceGate, voiceCue, MARK_RE, unmark, restyle, faceMood, labState, labWhy, labPlaces, labSection, groupOpen, groupSignals, LAB_SLOT, numCand, numMissed, unkeptText, unkeptLine, icGate, icGroup, icShowOK, icPick, icList, icSoon, IC_MAX, artNeeds, delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, needsReader, countReal, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, requiredHandoff, mapEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, socialWeek, placeMood, lifeWeek, lifeCheck, travelMins, nextFindable, dayTrail, lifeAt, socialItems };
+return { interruptDue, startNote, inBreak, classDay, lastDay, startRoam, datedAt, happeningsOn, allActs, endState, epilogueFacts, decisionsOf, decideFlag, fixedOutcome, placeHold, voiceList, voiceUsed, voiceNow, thisTurn, dialogueStats, normalizePhone, mirrorPhone, keepThread, threadsOf, inbox, worldBeats, spottedOnWay, pingWhy, planWhere, planClash, textPlan, herNext, planSpan, planFrame, placeEvents, storyEvents, knownNow, spotDoor, spotsOf, spotName, entryOf, pinOpen, isDoor, opensText, pay, earn, canPay, timePasses, post, act, intentOf, placeNamed, personNamed, route, agenda, agendaLine, propose, planCheck, birthdaysOn, evLabel, eventPlan, where, occupants, schedOf, dropEcho, memFix, whenOf, scenePlan, forcedAhead, actView, studyView, courseOf, reviewDue, hungry, hungerCheck, mapEndDay, shiftPay, deedsNow, deedNote, deedOK, deedById, applyDeed, wakeOutcome, questMilestones, planWhy, planPlaces, callOff, bondOn, bondInit, optGain, applyGain, gainParts, practiceView, practise, bondExtras, syncRel, arcCap, rosterAt, rosterTrim, moveWho, moveWhy, goPlaces, sceneMove, todayOf, habits, habitGrams, labPast, associationStep, associationChoices, associationRoles, associationPrep, associationProtected, associationInvited, associationBrief, READER_LIMIT, stageTurn, commitTurn, advanceRequested, turnContext, turnProposal, useTexture, quietLine, voiceGate, voiceCue, MARK_RE, unmark, restyle, faceMood, labState, labWhy, labPlaces, labSection, groupOpen, groupSignals, LAB_SLOT, numCand, numMissed, unkeptText, unkeptLine, icGate, icGroup, icShowOK, icPick, icList, icSoon, IC_MAX, artNeeds, delta, patchOf, snapView, hasUndo, undoPoints, undoAt, packUndo, unpackUndo, undoForSave, inflateUndo, UNDO_KEEP, firstName, rainNow, skyNow, placeSteps, resolvePlace, homeShut, homeKnown, numberSwap, datedOnRecord, romExists, nickOK, firstMet, factEvidence, learnsCheck, awareOf, learn, romFact, factOK, notebook, bondSummary, circumstances, memKind, pickMem, awareLines, povLeaks, coverNoticed, growthLines, logPlan, romTalkOK, card, readerCheck, revealFails, lastPlaceOut, pickCard, belowTierRequired, closeAt, avoidOK, markTam, packContext, packsOn, packFor, packOpen, packReply, packFails, partOfDay, favourDue, energyOf, setEnergy, pinOf, placeArea, curArea, pinShown, pinPlace, travelTo, mapWhere, whoAt, scenesLeft, talkOK, actsAt, mapAdvance, mapNext, mapMode, mapGo, mapAct, mapTalk, normText, heatScan, scriptLines, actText, consentScan, quoteShown, guardFails, textOK, readerPrompt, needsReader, countReal, gatedHits, secretFails, restMotifs, extraFor, extraSprite, persona, strengthNote, scholarshipMail, hash, rr, dateOf, dow, fmtDate, arcOf, slotOf, hhmm, hm24, parseClock, isWeekday, ageOn, fresh, load, merge, snapshot, restore, placeOpen, reachable, visibleFams, allowedCards, gatePacket, inferHeat, detectFams, checkText, checkSentence, parseReply, repair, applyReply, evalNeeds, dueEvents, requiredHandoff, mapEvents, openHub, hubChosen, forcedEvent, nextSlot, startDay, openScene, closeScene, tick, statusLine, readRoom, journal, audit, finalMenu, checkHubOptions, routeTyped, applyLeverage, buildPrompt, tok, BUDGET, validateBackup, sha, validateGame, evById, ceil, drunk, planDue, ADDED, chatThread, hasContact, chatContacts, chatStatus, chatHeatCap, parseChat, checkChat, applyChat, chatSend, chatPrompt, chatTick, familyPing, weatherOf, ledgerFor, seenOnPage, isHoliday, mondayOf, isOpenDay, weekChoices, needWeekPick, setWeekPick, montagePlan, focusOptions, applyFocus, runMontage, recordA24, permCheck, companionOK, textsFor, leakFails, phoneSection, knowsText, ageClaims, ageFails, turnMinutes, repairSave, famWho, cleanChat, peopleSection, MOODS, stripMoods, minorNear, hasSprites, o5Gate, fitFor, assignFits, outfitOf, moodGate, spriteFor, closeFor, closeBeatOK, guessMood, countUse, bgFor, faceFor, shotFor, artOK, sideSprite, closeAny, regularsNow, aroundLine, lifeOf, socialWeek, placeMood, lifeWeek, lifeCheck, travelMins, nextFindable, dayTrail, lifeAt, socialItems };
 })();
 
 /* HEAT INDEX platform layer: Claude calls (sample), cloud saves (db+user), device copy (localStorage), backups (downloads). */
@@ -5782,11 +5848,34 @@ function keepRead(k, S, dv) {
 function labInfo() { const dv = lsGet(LAB); return dv && dv.st && dv.st.lab ? { women: dv.st.lab.women, stage: dv.st.lab.stage, place: dv.st.lab.place } : null; }
 function labLoad() { const dv = lsGet(LAB); if (!dv || !dv.st || !dv.st.lab || dv.st.slot !== LAB) return null; const S = dv.st; S.log = dv.log || []; attachUndo(S, dv.undo, 0); return S; }
 function labDelete() { lsDel(LAB); }
-async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
+/* ---- r3.0.2 keepsake: the Volume 1 ending, kept once beside the slot (owner 2026-12-02, master design §4.0). Never part of the save itself, so undo points, cloud saves and older releases are untouched.
+   Written at the first save after the epilogue closes while free roam has not begun (S.flags.volume1 && !S.flags.freeRoam); rewritten only if that ending changes (a rewind and a new ending). Packed (lz); device key + cloud parts. */
+const KK = (k) => `hi:r1:v1end:s${k}`, KPART = 60000;
+function keepOf(S) { const st = Object.assign({}, S, { log: undefined, meta: { saveNo: S.meta.saveNo || 0 } }); const base = Math.max(0, S.log.length - DEVICE_LOG);
+  return { v: 1, kind: 'v1end', seed: S.seed, slot: S.slot, day: S.clock.day, min: S.clock.min, logLen: S.log.length, logBase: base, at: Date.now(), st, log: S.log.slice(base).map(stripSnap) }; }
+function keepSig(S) { return [S.seed, S.log.length, S.clock.day, S.clock.min].join(':'); }
+function keepHead(k) { try { const s = local.getItem(KK(k)); if (!s) return null; const i = s.indexOf('\n'); return JSON.parse(s.slice(0, i)); } catch (e) { return null; } }
+function keepDue(S) { return !!(S && !S.lab && S.slot !== LAB && S.flags && S.flags.volume1 && !S.flags.freeRoam && S.log && S.log.length); }
+async function keepV1(S) { /* {ok, wrote, device, cloud} */
+  if (!keepDue(S)) return { ok: false, wrote: false }; const k = S.slot, sig = keepSig(S); const h = keepHead(k); let device = !!(h && h.sig === sig), cloud = false;
+  if (device && (h.cloud || !cloudOK())) return { ok: true, wrote: false, device: true, cloud: !!h.cloud };
+  let packed = null; try { packed = lz(JSON.stringify(keepOf(S))); } catch (e) { return { ok: false, wrote: false }; }
+  const head = { v: 1, kind: 'v1end', sig, seed: S.seed, day: S.clock.day, logLen: S.log.length, n: packed.length, hash: E.sha(packed), cloud: false };
+  if (!device) { const put = () => { try { local.setItem(KK(k), JSON.stringify(head) + '\n' + packed); return true; } catch (e) { return false; } }; device = put() || (packIdle(k) > 0 && put()); }
+  if (cloudOK()) { try { const parts = Math.ceil(packed.length / KPART) || 1; for (let i = 0; i < parts; i++) await db.doc(path(k, 'v1end-' + i)).set({ d: packed.slice(i * KPART, (i + 1) * KPART) }); await db.doc(path(k, 'v1end')).set(Object.assign({}, head, { parts, cloud: true, at: Date.now() })); cloud = true; } catch (e) { cloud = false; } }
+  if (device && cloud) { try { local.setItem(KK(k), JSON.stringify(Object.assign({}, head, { cloud: true })) + '\n' + packed); } catch (e) {} }
+  return { ok: device || cloud, wrote: true, device, cloud };
+}
+async function keepLoad(k) { /* the kept Volume 1 ending as {head, keep}, from this phone or the cloud; null if none or damaged. A restore must save with force (it is another branch of the game) */
+  const read = (head, packed) => { if (!head || !packed || E.sha(packed) !== head.hash) return null; try { const keep = JSON.parse(unlz(packed)); return keep && keep.kind === 'v1end' && keep.seed === head.seed ? { head, keep } : null; } catch (e) { return null; } };
+  try { const s = local.getItem(KK(k)); if (s) { const i = s.indexOf('\n'); const r = read(JSON.parse(s.slice(0, i)), s.slice(i + 1)); if (r) return r; } } catch (e) {}
+  if (!cloudOK()) return null; try { const hd = await db.doc(path(k, 'v1end')).get(); if (!hd.exists) return null; const head = dat(hd); let packed = ''; for (let i = 0; i < head.parts; i++) { const p = await db.doc(path(k, 'v1end-' + i)).get(); if (!p.exists) return null; packed += dat(p).d; } return read(head, packed); } catch (e) { return null; } }
+async function keepDelete(k) { try { local.removeItem(KK(k)); } catch (e) {} if (cloudOK()) await db.doc(path(k, 'v1end')).delete().catch(() => {}); }
+async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); await keepDelete(k); }
 
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v;  return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { get loadErr() { return loadErr; }, local, preview, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { get loadErr() { return loadErr; }, local, preview, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, keepV1, keepLoad, keepHead, keepDelete, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
 })();
 
 /* HEAT INDEX ART (r1.2): stylised SVG portraits and place scenes, drawn in code (no image files). Specs live in GAME.ui.portrait. */
@@ -6162,8 +6251,10 @@ function parseOpt(text) { const m = /^\[(\w+)\]\s*([^]*?)(?:\s*\(([^()]{1,24})\)
 let trimWarned = false; let cloudSkips = 0; let devFailShown = false;
 function devFailCard() { card('Not saved on this device', IO.cloudOK() ? 'This device refused to store your last choice (its storage is full or blocked). Your cloud save keeps going. Make a backup so nothing is lost if the cloud is unreachable later.' : 'This device refused to store your last choice (its storage is full or blocked), and cloud saves are unavailable here. Make a backup now, or progress since your last save may be lost.', [['Make a backup', () => { closeCard(); backupSheet(); }], ['Not now', closeCard]], 'warn'); }
 try { document.addEventListener('visibilitychange', () => { if (document.hidden && cloudSkips && S) persist(true); }); window.addEventListener('pagehide', () => { if (cloudSkips && S) persist(true); }); } catch (e) {}
+let keepToasted = false; /* r3.0.2: the Volume 1 ending keepsake (IO.keepV1); its packing and device write happen before keepV1 first waits, so the copy is the state at this call */
+function keepNow() { if (!S || !S.flags || !S.flags.volume1 || S.flags.freeRoam || S.lab) return Promise.resolve(null); return IO.keepV1(S).then((r) => { if (r && r.wrote && !keepToasted) { keepToasted = true; toast(r.ok ? 'Volume 1 ending kept' + (r.device && r.cloud ? ' on this phone and in your account.' : r.cloud ? ' in your account.' : ' on this phone.') : 'Couldn\u2019t keep a copy of the Volume 1 ending (storage full). Your save itself is fine.'); } return r; }).catch(() => null); }
 async function persist(force) { /* r2.0.16 (A-24): the device copy every choice; the cloud every third choice, at every scene or day end, and when the page is hidden */
-  if (!S) return; try { if (!S.lab) IO.local.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); REC.cp(S); /* r2.3.4 (F7): a fingerprint at every save */ if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast(IO.cloudOK() ? 'Device storage is full, so older pages and undo points stay only in your cloud save. Make a backup from the menu.' : 'Device storage is full, so this device keeps fewer pages and no undo points. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
+  if (!S) return; try { if (!S.lab) IO.local.setItem('hi:last', String(S.slot)); } catch (e) {} const dv = IO.deviceSave(S); keepNow(); REC.cp(S); /* r2.3.4 (F7): a fingerprint at every save */ if (!dv.ok) { if (!devFailShown) { devFailShown = true; devFailCard(); } } else devFailShown = false; /* r2.1.7 (ST-6): a failed device write is never silent */ if (dv.trimmed && !trimWarned) { trimWarned = true; toast(IO.cloudOK() ? 'Device storage is full, so older pages and undo points stay only in your cloud save. Make a backup from the menu.' : 'Device storage is full, so this device keeps fewer pages and no undo points. Make a backup from the menu.'); } else if (dv.bytes > 4.2e6) toast('Device storage is nearly full. Your cloud save is safe; make a backup from the menu.');
   const due = force || cloudSkips >= 2 || !S.scene.open || S.flow !== 'menu' || S.scene.kind === 'hub';
   if (IO.cloudOK() && !due) cloudSkips++; else if (IO.cloudOK()) { cloudSkips = 0; try { const r = await IO.cloudSave(S); if (r && r.reason === 'conflict') conflictCard(r.head); if (r && r.reason === 'partial' && S.meta.logGap && await IO.fillGap(S).catch(() => false)) { const r2 = await IO.cloudSave(S); if (r2 && r2.ok) toast('Older pages recovered from your cloud save.'); } else if (r && r.reason === 'partial' && !partialAsked) { partialAsked = true; partialCard(r.head); } } catch (e) { cloudSkips = 2; toast('Cloud save failed this time; your device copy is kept. It retries on your next choice.'); } }
   drawTabs();
@@ -6249,7 +6340,7 @@ async function cont(slot) { if (opening) return; opening = true; newEpoch(); con
   try { const s = await IO.loadSlot(slot); if (epoch !== my) return;
     if (!s) return card('Couldn\'t load', 'This save couldn\'t be read' + (IO.loadErr ? ' (' + errText(IO.loadErr) + ')' : '') + '. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn');
     step = 'opening the game'; wmUndo = []; S = E.load(s); REC.attach(S);
-    step = 'drawing the screen'; closeCard(); render(); resume();
+    step = 'drawing the screen'; closeCard(); render(); resume(); keepNow(); /* r3.0.2: a save already at the Volume 1 ending keeps its copy now */
   } catch (e) { if (epoch === my) card('Couldn\'t open this game', 'Something went wrong while ' + step + ': ' + errText(e) + '. Your save has not been changed. Please send Claude a screenshot of this message.', [['OK', () => { closeCard(); title(); }]], 'warn'); }
   finally { clearTimeout(slow); opening = false; } }
 /* ---------- r2.3.8 "Scene Lab" ---------- */
@@ -6372,8 +6463,8 @@ function showFlow() {
   if (S.flow === 'closed') return setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
   if (S.flow === 'dayEnd') return setMenu([h('button', { class: 'primary wide', onclick: nextDay }, ic('rise'), 'Next day')]);
   if (S.flow === 'arcEnd') return setMenu([h('div', { class: 'note' }, 'Arc A, Fine Print, is complete. Next: Arc B, Closing Time (May and June).'), h('p', { class: 'muted small' }, 'From May the story can move a week at a time: weekends, holidays, fixed dates, plans and one weekday you pick are played; the other days pass in a short summary where you choose what Yash focuses on. You can change this any time in Menu.'), h('button', { class: 'primary wide', onclick: () => arcContinue('week') }, ic('cal'), 'Weekly (recommended)'), h('button', { class: 'wide', onclick: () => arcContinue('day') }, ic('rise'), 'Day by day')]);
-  if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release. This game is saved and will carry on from here. The Scene Lab is open from the title screen.'), h('button', { class: 'primary wide', onclick: title }, 'Title screen')]); /* r3.0.0 */
-  if (S.flow === 'releaseEnd') { if (S.clock.day + 1 <= (GAME.cal.playableTo || 1e9)) { S.flow = 'dayEnd'; return showFlow(); } return setMenu([h('div', { class: 'note' }, 'That is as far as this release goes. The rest arrives in the next release. Your game is saved and will carry on from here.'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); }
+  if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release and carries on from this save. Until then you can keep living in the world to the end of July: the map, texts, free scenes and the summer, with no new main story.'), h('button', { class: 'primary wide', onclick: () => { keepNow(); if (E.startRoam(S)) { addEntry({ kind: 'note', text: 'Free roam: the world carries on to 31 July.' }); persist(); next(); } } }, 'Keep living (to 31 July)'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* r3.0.0; r3.0.1 free roam */
+  if (S.flow === 'releaseEnd') { if (S.clock.day + 1 <= (E.lastDay(S) || 1e9)) { S.flow = 'dayEnd'; return showFlow(); } return setMenu([h('div', { class: 'note' }, S.flags.freeRoam ? 'That is the end of free roam: the summer of Volume 1 ends on 31 July. Volume 2 carries on from this save in a later release.' : 'That is as far as this release goes. The rest arrives in the next release. Your game is saved and will carry on from here.'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); }
   if (last) drawMenu(last.menu); else setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
 }
 const XICON = { R: 'eye', T: 'type', L: 'wave', F: 'star', S: 'stop', W: 'hour', Z: 'bed', G: 'pin', M: 'heart', P: 'shield', K: 'spark', Y: 'people', N: 'cal', D: 'eye' };
@@ -6490,6 +6581,7 @@ async function runTurn(kind, action, retry) {
     entry.tm = r.clockMarks.map(([line, min], i) => [i ? line + lead : line, min]);
   }
   if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
+  { const iv = E.interruptDue(S); if (iv) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · Something is wrong: the night breaks off here.` }); turnBase = E.snapshot(S); endScene('scene'); if (S.flow === 'closed') next(); return; } } /* r3.0.1: an interrupting fixed point (the fire) ends the open scene at its minute; who was with Yash comes with him */
   S.flow = 'menu'; draftTyped = null; entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* r2.2.4 (A-24): older undo points become differences; twelve kept at any length of game. r2.2.6 (Codex D-N1): the flow is set before the undo point is taken, so a rewind lands on the choices */
   phoneCard(lenBefore, P.prose);
   drawMenu(fm); drawBar(); persist();
@@ -6773,7 +6865,7 @@ async function nextDay_() {
     return runTurn('scene', { choice: 'begin the scene' });
   }
   const nd = S.clock.day + 1;
-  if (nd > (GAME.cal.playableTo || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
+  if (nd > (E.lastDay(S) || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
   if (S.pace === 'week') { if (E.needWeekPick(S, nd)) return weekPickCard(nd); if (!E.isOpenDay(S, nd)) { const plan = E.montagePlan(S); if (plan) return plan.focus ? focusPick(plan, []) : montageGo(plan, []); } }
   return nextDayGo();
 }

@@ -1,0 +1,30 @@
+r3.0.2 release gate, 2026-12-02 (Node v24.22.3); previous release r3.0.1
+== check
+dist/index.html r3.0.2 1222272 bytes sha256 4097ace6261d027f1f29c76c83366f345cfe0fc4812b82cb08a2a22babf13100
+dist/index.html → dist/page-script.js 1082828 chars; dist/engine.cjs 752482 chars
+== test
+t-r302: 31/31 passed
+t-r301: 67/67
+t-r300: 150/150
+t-r2131: 107/107
+t-r2130: 41/41
+t-r2121: 37/37
+t-r2120: 52/52
+t-r2120-o1: 26/26
+t-r2110: 68/68
+{"days":9,"moves":90,"metHer":88,"goneByArrival":2,"futureMessages":0,"weeksPlanned":[1,2],"errors":[]}
+compat 7/7
+== ui-keep
+ui-keep: 5/5
+== ui-smoke
+ERRORS 0 []
+== measure
+story_solo: 17605 chars ≈ 4401 tokens (+0 vs base) · ceiling 18000
+story_duo: 20605 chars ≈ 5151 tokens (+0 vs base) · ceiling 21000
+lab_solo: 20042 chars ≈ 5011 tokens (-3 vs base) · ceiling 20500
+lab_group: 25326 chars ≈ 6332 tokens (+0 vs base) · ceiling 26500
+phone_reply: 6686 chars ≈ 1672 tokens (+0 vs base) · ceiling 7000
+== art
+art index matches
+== audit (run once above, same build): AUDIT all green, a-g PASS, 122 days
+== publish: live version 1796204795-251f, index.html read back sha256 4097ace6261d027f1f29c76c83366f345cfe0fc4812b82cb08a2a22babf13100 (match)
