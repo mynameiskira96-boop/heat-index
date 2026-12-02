@@ -2,6 +2,7 @@
 
 - `DEV-NOTES.md`: status, how to build and release, what is verified (current, v99 for r3.0.1).
 - `STORY-V1-EXPANSION.md`: the r3.0.0–r3.0.1 story pass (June, the fire, the epilogue, happenings, the world after the fire, free roam) and every logic call over canon.
+- `STORY-MASTER-C-TO-F.md`: the master design for Arcs C–F (Volumes 2–4): spine and clue graph, cast matrix, week-by-week heatmap, per-volume systems and safety, canon calls Q25–Q42, owner decisions. AUTHOR-ONLY (names the spine).
 - `CAMPAIGN-V1.md`: the Volume 1 campaign map (milestones, spine locks, each woman's arc, acceptance).
 - `ARCHITECTURE-OVERVIEW.md`: the whole architecture and data flow.
 - `ARCHITECTURE-WORLD.md`: the world modules (one owner per fact, one door per change), dated days, happenings, free roam.
