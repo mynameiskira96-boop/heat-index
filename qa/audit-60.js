@@ -74,7 +74,7 @@ E.mirrorPhone(S); const dev = JSON.stringify(Object.assign({}, S, { log: S.log.s
 
 const show = (k, name) => console.log(`${k}) ${name}: ${R[k].length ? 'FAIL ' + R[k].length + ' ' + JSON.stringify(R[k].slice(0, 4)) : 'PASS'}`);
 console.log('world run (to day ' + (G.cal.roamTo || G.cal.playableTo) + '):', JSON.stringify(stat)); show('a', 'nobody in two places'); show('b', 'no impossible travel chain'); show('c', 'no witness / knowledge leak'); show('d', 'no minor on the map; no intimacy in a household with children'); show('e', 'every art reference resolves');
-console.log('f) prompt size vs r2.11.3 (r2.11.2 page):'); for (const l of tok || ['(no baseline given)']) console.log('   ' + l);
-console.log(`g) 60-day device save: ${Math.round(dev.length / 1024)} K chars raw, ${Math.round(packed / 1024)} KB packed = ${(100 * packed / budget).toFixed(1)}% of a 5 MB budget (${S.log.length} log pages in the whole save; the device keeps the last 150)`);
+console.log('f) prompt size vs the base page:'); for (const l of tok || ['(no baseline given)']) console.log('   ' + l);
+console.log(`g) device save at the end of the run: ${Math.round(dev.length / 1024)} K chars raw, ${Math.round(packed / 1024)} KB packed = ${(100 * packed / budget).toFixed(1)}% of a 5 MB budget (${S.log.length} log pages in the whole save; the device keeps the last 150)`);
 console.log('   known art gap (not a broken reference):', knownGap.join('; ') || 'none');
 const fails = ['a', 'b', 'c', 'd', 'e'].filter((k) => R[k].length).length; console.log(fails ? `AUDIT: ${fails} area(s) failing` : 'AUDIT: all green'); process.exitCode = fails ? 1 : 0;

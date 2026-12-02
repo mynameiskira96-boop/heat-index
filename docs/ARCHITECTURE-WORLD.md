@@ -30,7 +30,7 @@ Who is where was decided in six places (`whereIs`, `mapWhere`, `reachable`, `ros
 | Movement | `route`, `travelMins`, `areaLeg`; places and spots: `pinOf`, `pinShown` (a pin can wait for a flag: the hospital after the fire), `entryOf`, `pinOpen`, `spotsOf`, `spotName`, **`spotDoor`**; `placeOpen` (hours, `closedDow`, `closedFrom`, **`closedOn`**) | `G.world.pins`, `G.places`, `G.world.areas` | scene moves with company use `planCheck`/@KEY, not `spotDoor` |
 | Actions | `act` with `go`, `do`, `talk`, `endDay`, `plan`, `cancel` | `ACTIONS` | `text` is handled in the UI |
 | Typed intents | `intentOf`, `placeNamed`, `personNamed`; UI `typedIntent` | patterns | more verbs as play asks |
-| Phone | one store `S.phone {v, threads, seq, lh}`; `post`, `threadsOf`, `inbox`; `mirrorPhone` keeps the old stores for rollback; dated messages from `G.pings` at their minute (r3.0.0) | `G.chat`, `G.pings` | — |
+| Phone | one store `S.phone {v, threads, seq, lh}`; `post`, `threadsOf`, `inbox`; `mirrorPhone` saves the old stores empty with `lh` over them (r3.1.1; r3.0.2 then keeps the phone; `normalizePhone` still reads saves that have only the old stores); dated messages from `G.pings` at their minute (r3.0.0) | `G.chat`, `G.pings` | — |
 | Activities | `actsAt`, `mapAct`, `allActs` (the acts plus today's happenings) | `G.world.acts`, `G.happenings` | — |
 | Clock | `timePasses`: late-evening energy, hunger, Late, the slot tick, the morning's texts; scene turns take the writer's `@TIME` (2–45 min, default 10); weather from `weatherOf` (fixed days first) | `G.cal.turnMin` | sleep and `mapEndDay` still set the clock directly |
 | Money, Standing, Rapport | `pay`/`earn`/`canPay`, `setStanding`, `rapport`; no coursework week in the summer break | `G.cal.income` | — |

@@ -124,7 +124,7 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 | `doors`, `bounds`, `keys`, `ledger`, `last3` | intimacy doors opened, boundaries, place keys, intimacy ledger |
 | `mem[]`, `knows`, `aware`, `chronicle`, `arcSummary` | append-only memory with **who knows it**; per-character knowledge |
 | `clues`, `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden) |
-| `phone` (+ `msgs`, `chats` mirrored for rollback) | phone: one store since r2.13.0 |
+| `phone` (+ `msgs`, `chats`: saved empty since r3.1.1, with `lh` over them so r3.0.2 keeps the phone) | phone: one store since r2.13.0 |
 | `social` | this week's women's outings |
 | `log[]` | turns (choice, prose, options, tags, snapshot for the last ~12) |
 | `usage`, `set`, `meta` | counters, settings (voice 2p/3p, dial, Burn, writer tier, motion…), save metadata |

@@ -1,10 +1,10 @@
 # Heat Index — source of the live game
 
-Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** plus its own art. Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. **This repository is the source of truth for code** (since r2.11.2, 2026-12-01): `node build.mjs` rebuilds the live page byte for byte. See `BUILD-IDENTITY.md`.
+Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** plus its own art. Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. **This repository is the source of truth for code** (since r2.11.2, 2026-12-01): `node build.mjs` rebuilds the live page byte for byte (since r3.1.1 it strips comments from the shipped page only; `src/` keeps them). See `BUILD-IDENTITY.md`.
 
 ## Layout
 ```
-build.mjs            zero-dependency bundler: src/ → dist/index.html (--check: must equal releases/LIVE.sha256); runs the asset budget first
+build.mjs            zero-dependency bundler: src/ → dist/index.html, comments stripped (--check: must equal releases/LIVE.sha256); runs the asset budget first
 src/
   shell.html         the page shell (/*CSS*/ and /*JS*/ slots)
   ui.css             all styles
@@ -18,18 +18,18 @@ src/
   (a part is one file or a folder; build.mjs joins a folder's files in name order with nothing between them)
   VERSION            APPV (must match the release)
 releases/            live release + one rollback, SHA256SUMS, LIVE.sha256, LIVE-FILES.txt (the live artifact's 510 files)
-qa/                  extract.mjs (page → page-script.js + engine.cjs), module tests (t-r2110), replay tests
-                     (t-r2111, t-r2112 need the owner's trail fixtures), compat.js (saves both ways), sim-week.js,
-                     ui-smoke.js / ui-retry.js / ui-audit.js (Playwright, stubbed writer; ui-audit measures taps, contrast,
-                     thumb zone and the iOS keyboard at 393×739 and 393×852), audit-60.js (60-day zero-call world audit),
-                     tests-<release>.txt (release logs)
-tools/               asset-guard.mjs (no new files in the live artifact; new sheets ≤ 2048² in the asset store), measure-sections.js (prompt size per section, 5 archetypes, ceilings), art-index.js,
-                     prepare-art.js (placeholder art from art-manifest.json), split-page.js (page → src, reverse of build),
+qa/                  extract.mjs (page → page-script.js + engine.cjs; adds validate-game.js, the data check that is not shipped),
+                     module and replay tests t-r2110 … t-r311 (real-text cases from owner trails), compat.js (saves both ways),
+                     sim-week.js, ui-smoke.js (incl. the retry flow) / ui-keep.js / ui-invite.js / ui-audit.js (Playwright,
+                     stubbed writer; ui-audit measures taps, contrast, thumb zone and the iOS keyboard at 393×739 and 393×852),
+                     audit-60.js (zero-call world audit over all 122 days), tests-<release>.txt (live and rollback release logs)
+tools/               asset-guard.mjs (no new files in the live artifact; new sheets ≤ 2048² in the asset store), measure-sections.js (prompt size per section, 9 archetypes, ceilings), strip-verify.mjs (the shipped
+                     page's tokens equal the source's), css-lean.mjs (the r3.1.1 CSS clean), art-index.js, prepare-art.js (placeholder art from art-manifest.json),
                      art_pack.py / art_cells.py / face_find.py / ui_art.py (art pipeline), voice_cut.py, asset-grandfather.json
 voice/               the women's voice clips (one MP3 each) and voices.json
 art-manifest.json    every published art file with size and sha256; art-pics.json: packed sheets (some in the asset store)
 art-maps/, art-src/  real map/UI images and atlas sources
-docs/                DEV-NOTES, ARCHITECTURE-OVERVIEW, REVIEW-RESPONSE-r2.11.2 (current plan), CANON-GUIDE, history/ (see docs/README.md)
+docs/                DEV-NOTES, ARCHITECTURE-OVERVIEW, LEAN-AUDIT-r3.1.0, STORY-MASTER-C-TO-F, REVIEW-RESPONSE-r2.11.2, CANON-GUIDE (see docs/README.md)
 ```
 
 ## Build and test (Node 22+; no npm install needed)
