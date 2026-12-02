@@ -133,8 +133,8 @@ function readerPrompt(S, prose, participants = [], before = S) {
   const selected = participants.map((ids) => ids.map((id) => people.find((p) => p.id === id)?.name || 'unverified person').join(', '));
   const rd = G.txt.reader;
   const taking = S.lab ? ['yash', ...S.lab.women] : groupOpen(S) ? ['yash', ...groupWomen(S)] : [...new Set(participants.flat())]; /* r3.1.0: a free-roam shared night counts its women the same way */ /* r2.13.1 (owner trail day 204): the reader counted the agreed group's watchers as bystanders */
-  return rd.replace('{WHO}', () => who + facts + '\nTaking part: ' + (taking.map((id) => people.find((p) => p.id === id)?.name || firstName(id)).join(', ') || 'see the actions') + '\nProposed participants by action: ' +
-    (selected.join(' | ') || 'none identified by the engine; check the prose') +
+  const tp = taking.map((id) => people.find((p) => p.id === id)?.name || firstName(id)).join(', ') || 'see the actions'; const pp = selected.join(' | ') || 'none identified by the engine; check the prose';
+  return rd.replace('{WHO}', () => who + facts + '\nTaking part: ' + tp + (pp === tp ? '' : '\nProposed participants by action: ' + pp) + /* r3.1.1 (lean audit B8): the second line only when it says something the first does not */
     (paused.length ? '. Lanes paused or closed: ' + paused.map(firstName).join(', ') : '') +
     (opening && opening.cast.join() !== people.map((p) => p.id).join() ? '. Before the draft, physically present: ' + opening.people.map((p) => p.name).join(', ') + '. Check any entrance or departure in order.' : '') +
     '').replace('{TURN}', () => String(prose || ''));

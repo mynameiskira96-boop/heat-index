@@ -38,7 +38,8 @@ function finalMenu(S, P) {
   const off = (S.scene.refused || []).map((r) => ({ k: 'X', text: r.text, why: r.why, who: r.who })); const bare = (t) => norm(String(t).replace(/^\[\w+\]\s*/, '').replace(/\([^)]*\)\s*$/, ''));
   const list = opts.filter((o) => !off.some((x) => bare(x.text) === bare(o.text))); /* D-4: after three new directions the options stay (the gate allows only staying, returning or finishing); a refused option stays greyed out for the scene */
   const extra = []; if (S.scene.here.some((h) => G.romance.includes(h) && S.rel[h].met) && P.menu.kind !== 'hub') extra.push({ k: 'R', text: 'Read the room', zero: true });
-  if (intimate) { extra.push({ k: 'L', text: 'Linger' }); extra.push({ k: 'F', text: 'Finish' }); extra.push({ k: 'S', text: 'Slow down / stop' }); }
+  const held = P.menu.fallback && (Object.keys(S.scene.closed || {}).length || S.scene.violence || S.today.violence); /* r3.1.1 (B10): the fallback menu never offers to go on with intimacy past a stop or after violence */
+  if (intimate) { if (!held) extra.push({ k: 'L', text: 'Linger' }); extra.push({ k: 'F', text: 'Finish' }); extra.push({ k: 'S', text: 'Slow down / stop' }); }
   if (P.menu.kind === 'hub') { extra.push({ k: 'W', text: slotOf(S.clock.min) === 'N' ? 'Sleep' : 'Let this time pass', zero: true }); if (slotOf(S.clock.min) === 'M' && S.today.late) extra.push({ k: 'Z', text: 'Sleep in', zero: true }); }
   if (!S.lab && P.menu.kind !== 'hub' && S.scene.kind === 'scene' && !S.scene.event && S.scene.heat < 2) { const ws = S.scene.here.filter((h) => G.romance.includes(h)); if (ws.length && goPlaces(S, ws).length) extra.push({ k: 'G', text: 'Go somewhere with ' + (ws.length === 1 ? firstName(ws[0]) : 'them') }); } /* r2.4.4 (owner, roster rule): moving is the player's choice */
   if (P.menu.kind !== 'hub') extra.push(...bondExtras(S), ...deedsNow(S)); /* r2.5.0; r2.6.0 deeds */
@@ -130,8 +131,15 @@ function labContract(S, t) { /* r2.3.19 (owner, lab rejections): the lab writer 
   return t.split('\n').filter((l) => !/^- Phone text:/.test(l)).map((l) => {
     if (/^- Speech:/.test(l)) return l.replace(/ Ids: [^.]*\./, ' Ids: ' + ids + ' (npc for anyone else).').replace(/ Ids: [^\n]*?family on a call[^.]*\./, '');
     if (/^@/.test(l)) return l.split(/  +/).filter((x) => !LAB_DROP.test(x)).join('  ');
-    return l.replace(/,? or "MENU hub" \(4–6\)/, '').replace(/ \[Text\] \(he texts someone\)\./, '.').replace(/ In hubs append \{go:PLACE-CODE\} or \{ev:EVENT-ID\} to each option\./, '').replace(/,? not in hubs/, '').replace(/ Under each fork or beat option[^;]*; the next turn continues from them\./, ''); /* r2.4.2: no "harmless next line" previews in the lab: they pulled every option toward small talk */
+    return l.replace(/; \[Text\] texting someone\./, '.').replace(PREVIEW, ''); /* r2.4.2: no "harmless next line" previews in the lab: they pulled every option toward small talk */
   }).filter((l) => l.trim()).join('\n'); }
+const PREVIEW = / Under each fork or beat option[^;]*; the next turn continues from them\./;
+function turnContract(t, kind, intimate, lab) { /* r3.1.1 (lean audit A2/A3/B1): each turn gets only the contract lines that can apply to it. Hubs: the preview rule says "not in hubs". Scenes (story and Lab): no hub-only text, and @CLOCK is never applied in a scene. Intimate turns: the preview rule says "not in intimate turns". Story: @TIME is explained in NOW. */
+  if (kind === 'hub') return t.replace(PREVIEW, '');
+  t = t.replace('  @CLOCK HH:MM skip (hubs only, for a jump shown in the prose)', '').replace(/,? or "MENU hub" \(4–6\)/, '').replace(' In hubs append {go:PLACE-CODE} or {ev:EVENT-ID} to each option; in a scene, an option', ' An option').replace(/,? not in hubs/, '');
+  if (intimate) t = t.replace(PREVIEW, '');
+  if (!lab) t = t.replace('@TIME n (scenes: minutes this turn took)', '@TIME n');
+  return t; }
 function contractFor(S, kind) {
   if (kind === 'scene' && S.scene.event === G.association.supper) {
     const speakers = ['yash', ...S.scene.here].join(', ');
@@ -253,7 +261,7 @@ function buildPrompt(S, kind, action = {}) {
   const k = kind === 'scene' || kind === 'heatpass' ? (intimate ? 'intimate' : 'scene') : kind;
   const heat = !S.lab && kind === 'scene' && intimate && !minorNear(S) && !(sc.violence || S.today.violence); /* r3.1.0 heat profile: any charged story turn (private, semi-public or shared), never with a child near or after violence */
   const sec = [];
-  sec.push(G.txt.role); sec.push(kind === 'interlude' && action.world ? G.txt.safetyShort : G.txt.safety); sec.push(kind === 'interlude' ? (action.world ? G.txt.world : G.txt.interlude) : (kind === 'hub' ? G.txt.hub + '\n' + contractFor(S, kind) : S.lab ? labContract(S, contractFor(S, kind)) : contractFor(S, kind))); if (kind !== 'interlude') sec.push(S.lab ? G.txt.law : G.txt.law + ' ' + G.txt.lawStory); /* r2.4.3: story-only rules stay out of the lab */
+  sec.push(G.txt.role); sec.push(kind === 'interlude' && action.world ? G.txt.safetyShort : G.txt.safety); sec.push(kind === 'interlude' ? (action.world ? G.txt.world : G.txt.interlude) : (kind === 'hub' ? G.txt.hub + '\n' + turnContract(contractFor(S, kind), kind) : S.lab ? labContract(S, turnContract(contractFor(S, kind), kind, intimate, true)) : turnContract(contractFor(S, kind), kind, intimate, false))); if (kind !== 'interlude') sec.push(S.lab ? G.txt.law : G.txt.law + ' ' + G.txt.lawStory); /* r2.4.3: story-only rules stay out of the lab */
   if (kind !== 'interlude' && kind !== 'heatpass') {
     sec.push('PLAYER ' + (context.intent.kind === 'typed' ? `typed: "${context.intent.text}" (only Yash speaks or acts for himself)` :
       'chose: ' + (context.intent.text || 'begin the scene')) + (action.note ? '\n' + action.note : ''));

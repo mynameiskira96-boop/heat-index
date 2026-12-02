@@ -15,17 +15,18 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
 { const S = world(); const m = E.post(S, 'mio', 'Library at six?'); const th = E.threadsOf(S).mio;
   ok(m && m.inbox === 1 && m.seq === 1 && th.m.includes(m), 'P1 post goes into her thread as an inbox entry', m);
   E.post(S, 'airi', 'Did you eat?'); ok(E.inbox(S).map((x) => x.text).join('|') === 'Library at six?|Did you eat?', 'P1 inbox() oldest first', E.inbox(S));
-  E.mirrorPhone(S); ok(Array.isArray(S.msgs) && S.msgs.length === 2 && S.msgs[0].from === 'mio' && S.msgs[0].text === 'Library at six?' && !('inbox' in S.msgs[0]) && !('seq' in S.msgs[0]), 'P1 mirror: S.msgs in the r2.12.1 shape', S.msgs);
-  const o = world(O); O.E.post(o, 'mio', 'Library at six?'); if (O.E.mirrorPhone) O.E.mirrorPhone(o); ok(JSON.stringify(Object.keys(o.msgs[0]).sort()) === JSON.stringify(Object.keys(S.msgs[0]).sort()), 'P1 mirror matches what r2.12.1 itself writes', [o.msgs[0], S.msgs[0]]);
-  ok(!(S.chats.mio && S.chats.mio.m.some((x) => x.inbox)), 'P1 mirror: inbox entries are not copied into the old chat thread'); }
+  E.mirrorPhone(S); ok(Array.isArray(S.msgs) && S.msgs.length === 0 && JSON.stringify(S.chats) === '{}' && S.phone.lh === E.hash(JSON.stringify([{}, []])), 'P1 mirror (r3.1.1 B11): the old stores are saved empty, lh over them', [S.msgs, S.chats, S.phone.lh]);
+  ok(E.inbox(S).length === 2 && E.threadsOf(S).mio.m.length === 1, 'P1 mirror leaves the phone as it is');
+  const o = O.E.load(JSON.parse(JSON.stringify(S))); ok(O.E.inbox(o).map((x) => x.text).join('|') === 'Library at six?|Did you eat?', 'P1 the rollback (' + O.GAME.id + ' engine) keeps the phone from a lean save', O.E.inbox(o)); }
 
 /* P2 saves both ways: r2.13.0 → r2.12.1 → r2.13.0 (with and without a change by the older release) */
 { const S = world(); E.post(S, 'mio', 'Library at six?'); E.chatThread(S, 'airi').m.push({ d: 8, min: 610, f: 'yash', t: 'Morning!' }); E.threadsOf(S).airi.note = 'kept';
-  const s1 = save(N, S); const o = O.E.load(s1); ok(o.msgs.length === 1 && o.msgs[0].text === 'Library at six?' && o.chats.airi.m[0].t === 'Morning!', 'P2 r2.12.1 opens an r2.13.0 save with its messages', [o.msgs, o.chats.airi]);
+  const s1 = save(N, S); const o = O.E.load(s1); ok(O.E.inbox(o).length === 1 && O.E.inbox(o)[0].text === 'Library at six?' && O.E.threadsOf(o).airi.m[0].t === 'Morning!' && O.E.threadsOf(o).airi.note === 'kept', 'P2 the rollback opens a lean save with its messages and thread state', O.E.threadsOf(o).airi);
   const back = E.load(s1); ok(back.phone.threads.airi.note === 'kept' && E.inbox(back).length === 1, 'P2 untouched by an older release: the phone is kept as written (lh matches)', back.phone.threads.airi);
   O.E.post(o, 'saki', 'Studio is freezing'); const s2 = JSON.parse(JSON.stringify(o)); const re = E.load(s2);
   ok(E.inbox(re).map((x) => x.text).join('|') === 'Library at six?|Studio is freezing', 'P2 changed by r2.12.1: the phone is rebuilt and holds the new message', E.inbox(re));
   ok(E.inbox(re).filter((x) => x.text === 'Library at six?').length === 1, 'P2 no double after the rebuild');
+  { const t = JSON.parse(JSON.stringify(o)); if (O.E.mirrorPhone) O.E.mirrorPhone(t); const s3 = JSON.parse(JSON.stringify(t)); const back3 = E.load(s3); ok(E.inbox(back3).map((x) => x.text).join('|') === 'Library at six?|Studio is freezing' && back3.phone.threads.airi.note === 'kept', 'P2 saved by the rollback itself (its full old stores) and opened again here: nothing lost, nothing doubled', E.inbox(back3)); E.mirrorPhone(back3); ok(back3.msgs.length === 0 && JSON.stringify(back3.chats) === '{}', 'P2 the next save here is lean again'); }
   const old = O.E.fresh(1); O.E.bondInit(old); old.msgs.push({ d: 3, min: 500, from: 'haruka', text: 'Welcome to the building.' }); const fromOld = E.load(JSON.parse(JSON.stringify(old)));
   ok(E.inbox(fromOld).length === 1 && E.threadsOf(fromOld).haruka.m[0].text === 'Welcome to the building.', 'P2 an r2.12.0-era save (no phone) is rebuilt on load', E.threadsOf(fromOld).haruka); }
 

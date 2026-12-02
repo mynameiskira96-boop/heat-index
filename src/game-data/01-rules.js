@@ -6,6 +6,7 @@ const G = { id: 'heat-index' };
 /* ---------- calendar (CA-01..05, EN-02) ---------- */
 G.cal = {
   turnMin: 10,
+  planStay: 150, /* r3.1.1 (lean audit B14, owner 2026-12-02): minutes a timed plan holds her (an accepted invite, a meet-up agreed by text); planSpan reads it */
   start: [2026, 3, 1],           // Day 1 = Wed 1 Apr 2026 (UTC month index)
   slots: { M: [360, 720], A: [720, 1020], E: [1020, 1260], N: [1260, 1800] },
   slotOrder: ['M', 'A', 'E', 'N'],

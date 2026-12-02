@@ -281,10 +281,8 @@ function threadsOf(S) { return phoneOf(S).threads; }
 function chatThread(S, id) { const T = threadsOf(S); return T[id] = T[id] || { m: [], wait: false, ping: null }; }
 function inbox(S) { const out = []; for (const th of Object.values(threadsOf(S))) for (const x of th.m || []) if (x.inbox) out.push(x); return out.sort((a, b) => (a.seq || 0) - (b.seq || 0) || a.d * 1440 + (a.min || 0) - (b.d * 1440 + (b.min || 0))); } /* the page-made messages, oldest first (what S.msgs used to be), as the live entries */
 function keepThread(th) { const chat = th.m.filter((x) => !x.inbox); if (chat.length <= CHAT_KEEP) return; const drop = new Set(chat.slice(0, chat.length - CHAT_KEEP)); th.m = th.m.filter((x) => !drop.has(x)); } /* the last CHAT_KEEP chat messages; page-made messages are kept, as S.msgs kept them */
-function mirrorPhone(S) { /* before every save: the old stores rebuilt from the phone, so r2.12.x can roll back; lh marks them so a later load can tell whether an older release changed them */
-  const P = phoneOf(S); const chats = {}, msgs = [];
-  for (const [id, th] of Object.entries(P.threads)) { const c = {}; for (const [k, v] of Object.entries(th)) if (k !== 'm') c[k] = clone(v); c.m = []; for (const x of th.m || []) { if (x.inbox) { const m = clone(x); delete m.f; delete m.t; delete m.inbox; delete m.seq; msgs.push([x.seq || 0, m]); } else c.m.push(clone(x)); } if (c.m.length || Object.keys(c).length > 1) chats[id] = c; }
-  S.chats = chats; S.msgs = msgs.sort((a, b) => a[0] - b[0]).map((x) => x[1]); P.lh = legacyHash(S); return P; }
+function mirrorPhone(S) { /* before every save. r2.13.0–r3.1.0 rebuilt the old stores (chats, msgs) from the phone so r2.12.x could roll back. r3.1.1 (lean audit B11): the rollback is r3.0.2, which reads the phone itself and keeps it whenever lh matches the old stores; so the old stores are saved empty with lh over that empty pair (≈30 K chars less per save at 122 days, in every backup undo point and the Volume 1 keepsake). normalizePhone still reads old saves that have only the old stores. */
+  const P = phoneOf(S); S.chats = {}; S.msgs = []; P.lh = legacyHash(S); return P; }
 function legacyHash(S) { return hash(JSON.stringify([S.chats || {}, S.msgs || []])); }
 function seenOnPage(S, id) { const tag = '{' + id + '}'; return S.log.some((e) => e.kind !== 'interlude' && e.prose && e.prose.includes(tag)); }
 function hasContact(S, id) {
@@ -382,7 +380,7 @@ function chatPrompt(S, id, kind, note) {
   if (cap >= 2) who += ` DESIRE NOTES: ${c.desire}${G.lab.voice[id] ? ' Her bed voice: ' + G.lab.voice[id] : ''}`; /* r2.4.2: her words moved out of the desire notes into one place */
   if (!fam && G.male.includes(id)) who += ' He is a man: wherever these instructions say she or her, read he or him.'; /* r2.8.4 */
   sec.push('YOU ARE TEXTING AS: ' + who + '\nTEXTING STYLE: ' + (G.chat.style[id] || 'natural, short'));
-  sec.push('YASH (the player, texting): ' + G.chars.yash.card.slice(0, 600) + ' His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.');
+  sec.push('YASH (the player, texting): ' + G.chat.yashFacts + ' His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.');
   sec.push(`NOW: Day ${S.clock.day}, ${fmtDate(S.clock.day)} 2026, ${hm24(S.clock.min)}. ${fam ? 'In Jaipur it is ' + hm24(S.clock.min - 210) + '.' : 'She is: ' + st.desc + '.'} ${G.cal.weather[dateOf(S.clock.day).getUTCMonth() + 1] || ''} Tokyo sky right now: ${skyNow(S, S.clock.day, S.clock.min)}${fam ? ' (Yash\'s weather in Tokyo; Jaipur\'s weather is not given)' : ''}.${dow(S.clock.day) === 0 && fam ? ' ' + G.chat.sundayCall : ''}`);
   sec.push(G.chat.heatRule[cap] + (cap >= 2 ? ' Done together on the page: ' + [...new Set(ledgerFor(S, id).map((l) => G.chatIntimateFams[l.fam] || l.fam))].join(', ') + '.' : '') + (r && (r.D >= 2) && cap < 2 ? ' (She may want more; the page has not got there yet. Keep it charged, not explicit.)' : ''));
   if (th.lev) { sec.push('He just used leverage (pressure, a favour owed, her position). She reacts like a person: goes cold, or stops replying. Nothing romantic follows.'); } /* r2.3.20 (GIGO R05): building the prompt changes nothing; an accepted reply clears it (applyChat) */

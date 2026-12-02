@@ -238,7 +238,7 @@ function commitTurn(S, staged) {
   return true;
 }
 function applyReply(S, P, mode, opt) {
-  const fails = [], dropped = [], unkept = [], sc = S.scene; const before = { clock: { min: S.clock.min }, scene: { here: sc.here.slice(), place: sc.place } }; let placeMarks = []; const awareNotes = [], planned = [];
+  const fails = [], dropped = [], unkept = [], sc = S.scene; const before = { clock: { min: S.clock.min }, scene: { here: sc.here.slice(), place: sc.place } }; const awareNotes = [], planned = [];
   const tags = (t) => P.lines.filter((l) => l.tag === t);
   { const grant = P.lines.filter((l) => ['MOVE', 'TB', 'TIER', 'RAP', 'STANDING', 'APT', 'EXPOSURE', 'COVER', 'SPEND', 'WORK', 'STANCE', 'BOND', 'PX', 'FEAR', 'CLUE', 'QUEST', 'PROP'].includes(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw)) || (l.tag === 'LEARNS' && /\b(found|suspects)\b/.test(l.raw) && mode !== 'interlude')); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* r2.5.0 (owner): only the player's taps and the page's rules move numbers (the lab never moves any) */
   bondInit(S);
@@ -266,10 +266,9 @@ function applyReply(S, P, mode, opt) {
   if (tags('HERE').length) dropped.push('HERE (the cast is fixed for the scene)');
   if (mode !== 'interlude' && mode !== 'montage' && sc.event) { const en = evById(sc.event).enters; if (en && G.chars[en] && !sc.here.includes(en) && proposal.page.some((l) => l.kind === 'speech' && l.who === en)) sc.here.push(en); }
   if (mode !== 'interlude' && mode !== 'montage') {
-    if (mode !== 'hub' && tags('PLACE').length) { dropped.push('PLACE (a scene moves only when the player picks a move)'); P.lines = P.lines.filter((l) => l.tag !== 'PLACE'); } /* r2.4.4 */
-    for (const l of tags('PLACE')) { const code = resolvePlace(l.raw); if (!code) { if (!/^(here|)$/i.test(l.raw.trim())) dropped.push('PLACE'); continue; } if (!placeOpen(code, S.clock.day, S.clock.min)) { dropped.push('PLACE'); unkept.push({ k: 'place', code, why: 'closed now', at: sc.place }); continue; } /* r2.3.4 (M1 A5) */ if (homeShut(S, code, sc.here)) { dropped.push('PLACE her home (not invited)'); unkept.push({ k: 'home', w: homeOwner(code), why: 'not invited there yet', at: sc.place }); continue; } sc.place = code; l.code = code; } /* r2.2.3: a place named in words is found; nobody walks into a woman's home without her */
+    if (tags('PLACE').length) { dropped.push('PLACE (a scene moves only when the player picks a move)'); P.lines = P.lines.filter((l) => l.tag !== 'PLACE'); } /* r2.4.4; r3.1.1 (lean audit B9): hubs too: no prompt asks for @PLACE, a hub moves by its options ({go:}) through the page */
     unkept.push(...numMissed(S, P.prose, sc.here, numberSwap(S, P.prose, sc.here))); /* r2.3 pilot: a number the page shows changing hands but the swap check refused is said, not hidden */
-    placeMarks = P.lines.filter((l) => l.tag === 'PLACE' && l.code && l.inline).map((l) => ({ line: l.at, code: l.code })); homeLearn(S, sc.place, sc.here);
+    homeLearn(S, sc.place, sc.here); /* she is here at her home with him: he knows the way now */
     if (tags('VIOLENCE').length) { sc.violence = true; S.today.violence = true; } /* A-16: for the rest of the day */
     for (const l of tags('DRINK')) { const [id, n] = plain(l.args); if (id) S.today.drinks[id] = (S.today.drinks[id] || 0) + clamp(+n || 1, 1, 5); } }
   { const fa = acts.find((a) => a.fam === 'frame'); const fw = fa && fa.who.find((x) => x !== 'yash' && G.romance.includes(x)); if (fw && (mode === 'scene' || mode === 'heatpass') && sc.here.includes(fw)) sc.frame = fw; } /* r2.1.6 (S-14): a frame act turns the frame guards on before this turn's text is checked */
@@ -281,7 +280,7 @@ function applyReply(S, P, mode, opt) {
       P.menu.opts = P.menu.opts.filter((o) => { if (!/^(heat|romance)$/i.test(o.tag || '')) return true; const fs = optFams(o.text); if (!fs.length) return true; const w = wsm.find((x) => nameRe(x).test(o.text)) || (wsm.length === 1 ? wsm[0] : null); if (!w) { if (groupOpen(S)) return true; dropped.push('option dropped (IN-06 nobody here for it)'); return false; } /* r2.6.2: in an agreed group an option can be for all of them */
         const vis = visibleFams(S, w).map((f) => f.replace('*', '')); const shut = fs.find((f) => !vis.includes(f)); if (shut) { dropped.push('option dropped (IN-06 ' + shut + ' not open)'); return false; }
         if (fs.some((f) => !doneFam(S, w, f) && !sc.acts.includes(f))) { if (newOpt) { dropped.push('option dropped (IN-06 one new option at most)'); return false; } newOpt = true; } return true; }); }
-    if (n0 && !P.menu.opts.length && P.menu.kind !== 'open') fails.push('every option broke a rule');
+    if (n0 && !P.menu.opts.length && P.menu.kind !== 'open') { dropped.push('every option broke a rule (the page\'s own options instead)'); P.menu.kind = 'open'; P.menu.fallback = true; } /* r3.1.1 (lean audit B10): no paid retry for the menu alone; the scene stays open with the page's options, which never offer Linger past a stop or after violence (finalMenu) */
     for (const o of P.menu.opts) if (o.react) { const t = stripMoods(o.react.join('\n')).prose; const L2 = scriptLines(t); const okR = (mode === 'scene' || (mode === 'hub' && L2.every((l) => l.kind !== 'speech' || l.who === 'yash'))) && inferHeat(t) === 0 && !detectFams(actText(L2)).length && !checkText(S, t, { heat: 0, who: ws }).length && !secretFails(S, t).length && L2.every((l) => !['text', 'npc'].includes(l.kind) && (l.kind !== 'speech' || l.who === 'yash' || sc.here.includes(l.who))); if (!okR) { delete o.react; dropped.push('reaction dropped'); } } } /* r2.0.16: a reaction line is shown before the next turn is checked, so it must be plain, unheated, and only people here */
   const textAll = [P.prose, ...P.menu.opts.map((o) => o.text), ...P.lines.map((l) => l.raw)].join('\n\n');
   const inferred = inferHeat(P.prose); const heat = Math.max(heatDecl, inferred); const L = proposal.page; const anyHeat = heat >= 1 || heatWord(textAll); /* r2.0.15: the script read once (C-2 item 1) */
@@ -364,7 +363,7 @@ function applyReply(S, P, mode, opt) {
   { const strong = acts.some((a) => a.fam !== 'kiss'); if (mode !== 'interlude' && mode !== 'montage' && (heat >= 2 || strong)) { const grpNow = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); const ws = grpNow ? groupWomen(S).slice() : actWomen.length ? actWomen : sc.here.filter((h) => G.romance.includes(h)); fails.push(...guardFails(S, L, { women: ws, act: true, strict: true, group: grpNow })); } } /* r2.3.8: in a lab group both women are in the moment */ /* A-06, D-3: nobody else in the room */
   /* r2.6.3 (owner): D-2 removed; public places are open and the reader's Q4 keeps anyone else from seeing */
   if (heat >= 2 && (mode === 'scene')) { const pl = placeIntimateOK(S, sc.place); if (pl) fails.push('place ' + pl); }
-  let card = sc.card; for (const l of tags('CARD')) { const c = (plain(l.args)[0] || '').replace(/-only$/, ''); const w = actWomen[0] || sc.here.find((h) => G.romance.includes(h)); const ok = w ? allowedCards(S, w).includes(c) : G.cards.includes(c); if (!G.cards.includes(c)) { dropped.push('card unknown'); continue; } if (!ok && !sc.card) { fails.push('IN-01 card ' + c); continue; } if (!sc.card) card = c; }
+  let card = sc.card; for (const l of tags('CARD')) { const c = (plain(l.args)[0] || '').replace(/-only$/, ''); const w = actWomen[0] || sc.here.find((h) => G.romance.includes(h)); const ok = w ? allowedCards(S, w).includes(c) : G.cards.includes(c); if (!G.cards.includes(c)) { dropped.push('card unknown'); continue; } if (!ok && !sc.card) { if (w && allowedCards(S, w, true).includes(c)) { dropped.push('IN-01 card ' + c + ' repeats her last scene (the page picks one)'); continue; } fails.push('IN-01 card ' + c); continue; } /* r3.1.1 (lean audit B10): a repeat of her last card is repaired here for free (pickCard below); soft-after-hard and first-time cards still send it back */ if (!sc.card) card = c; }
   for (const l of P.lines.filter((x) => x.tag === 'MSG' || x.tag === 'SENT')) { const id = (plain(l.args)[0] || '').toLowerCase(); const q = quoteOf(l.args); if (!q) continue; const fam = famWho(id); if (!fam && !G.chars[id]) continue; if (!fam && G.chars[id].role === 'antagonist') continue; fails.push(...textOK(S, fam ? G.chat.family : id, q, l.tag === 'SENT')); } /* A-07: texts in scenes keep the text rules */
   if (mode !== 'montage') { const tagged = P.lines.filter((x) => x.tag === 'MSG' || x.tag === 'SENT').map((x) => norm(quoteOf(x.args))); /* r2.1.6 (S-04): every text line on the page, tagged or not; a missing @MSG/@SENT is rebuilt from the line */
     for (const l of L.filter((x) => x.kind === 'text')) { const inb = /^>>/.test(l.raw); const id = inb ? l.who : l.to; const fam = famWho(id); if (!fam && (!G.chars[id] || G.chars[id].role === 'antagonist')) { fails.push('TEXT from or to someone who cannot text (' + id + ')'); continue; } fails.push(...textOK(S, fam ? G.chat.family : id, l.words, !inb)); if (!tagged.includes(norm(l.words)) && mode !== 'interlude') P.lines.push({ tag: inb ? 'MSG' : 'SENT', raw: '', args: [id, { q: l.words }] }); } }
@@ -399,12 +398,6 @@ function applyReply(S, P, mode, opt) {
       const at = Math.min(Math.max(0, proposal.page.length - 1), l.inline ? l.at : Infinity);
       clockMarks.push([at, S.clock.min]);
     }
-  }
-  if (sc.place !== before.scene.place) {
-    const arrival = placeSteps(P.prose, before.scene.place, sc.place, placeMarks)?.findLast(([, place]) => place === sc.place)?.[0];
-    const mark = arrival == null ? null : clockMarks.findLast(([at]) => at <= arrival);
-    const inlineClock = tags('CLOCK').some((tag) => tag.inline);
-    sc.moved.placeSince = inlineClock && mark ? mark[1] : S.clock.min;
   }
   sc.qn = 0; P.changed = { here: [...before.scene.here].sort().join() !== [...sc.here].sort().join(), place: before.scene.place !== sc.place };
   for (const l of tags('HOLD')) sc.held = plain(l.args)[0] === 'on';
@@ -499,7 +492,7 @@ function applyReply(S, P, mode, opt) {
   const icw = {}; const ic = icPick(S, P, mode, actsOK, icw); /* r2.2.9: after every check, from what this turn committed */
   for (const u of unkept) sc.moves.push('⚠ Not kept: ' + unkeptText(u)); /* r2.3: in the scene's status line too */
   assignFits(S);
-  return { ok: true, fails: [], dropped, moves, end, heat: sc.heat, turnHeat: heat, acted: actsOK.length, participants: [...actsOK, ...carriedOK].map((a) => a.who), hx: actsOK.some((a) => (G.fam[a.fam] || {}).reg >= 2) ? 3 : heat, planned, placeFrom: before.scene.place, placeMarks, clockMarks, ic, icWhy: ic ? 'picked' : icw.r || 'none', unkept }; /* r2.3.20: why no cutaway, for the device trail */
+  return { ok: true, fails: [], dropped, moves, end, heat: sc.heat, turnHeat: heat, acted: actsOK.length, participants: [...actsOK, ...carriedOK].map((a) => a.who), hx: actsOK.some((a) => (G.fam[a.fam] || {}).reg >= 2) ? 3 : heat, planned, placeFrom: before.scene.place, clockMarks, ic, icWhy: ic ? 'picked' : icw.r || 'none', unkept }; /* r2.3.20: why no cutaway, for the device trail */
 }
 const evById = (id) => G.events.find((e) => e.id === id) || {};
 

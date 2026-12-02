@@ -47,12 +47,12 @@ function visibleFams(S, id) {
   }
   return out;
 }
-function allowedCards(S, id) { const last = S.last3.find((l) => l.who.includes(id)); let cards = G.cards.slice(); if (last) { cards = cards.filter((c) => c !== last.card); if (G.cardHard.includes(last.card)) cards = cards.filter((c) => G.cardSoft.includes(c)); } const r = S.rel[id]; if (r && r.tier === 0) cards = cards.filter((c) => G.chars[id].firstCards.includes(c)); return cards; }
+function allowedCards(S, id, repeatOK) { const last = S.last3.find((l) => l.who.includes(id)); let cards = G.cards.slice(); if (last) { if (!repeatOK) cards = cards.filter((c) => c !== last.card); /* r3.1.1: repeatOK asks only the other rules (soft after hard, first-time cards) */ if (G.cardHard.includes(last.card)) cards = cards.filter((c) => G.cardSoft.includes(c)); } const r = S.rel[id]; if (r && r.tier === 0) cards = cards.filter((c) => G.chars[id].firstCards.includes(c)); return cards; }
 function lastPlaceOut(S, id) { const last = S.last3.find((l) => l.who.includes(id)); return !!last && last.place === S.scene.place && (S.scene.risk || {})[id] !== S.scene.place; }
 function pickCard(S, id) { const al = allowedCards(S, id); return al.length ? al[Math.floor(rr(S, 'card|' + S.scene.n + '|' + id) * al.length)] : null; } /* r2.1.6 (S-12): the page picks a valid, non-repeating card when the writer gives none */
 function belowTierRequired(S, id) { /* IN-04 cooldown, enforced from tier 2 (owner ruling 2026-11-16): canon IN-04 names no tier; at tier 1 nothing sits below the pair's register, so the rule has nothing to require there. Documented exception, not an omission. */ const mine = S.ledger.filter((l) => l.who.includes(id) && l.scene !== S.scene.n); /* r2.1.6: the scene in progress never counts against itself */ const scenes = [...new Set(mine.map((l) => l.scene))].slice(-2); if (scenes.length < 2) return false; const r = S.rel[id]; return scenes.every((sc) => mine.filter((l) => l.scene === sc).some((l) => (G.fam[l.fam] || {}).reg >= r.tier)); }
 function guardNotes(S, women) {
-  const sc = S.scene; const p = G.places[sc.place] || {}; const out = []; const others = sc.here.filter((h) => !women.includes(h));
+  const sc = S.scene; const p = G.places[sc.place] || {}; const out = []; const others = sc.here.filter((h) => h !== 'yash' && !women.includes(h)); /* r3.1.1 (lean audit A1): Yash is in every scene he plays; he is never his own bystander */
   if (others.length) out.push(` Others here: ${others.map(firstName).join(', ')}. They are not part of it. Anything beyond a kiss stays hidden from them: they never see or notice (under the table, a coat, a corner, a lowered voice); when one looks over, it stops for that moment, then carries on. The risk is part of the heat.`);
   if (p.privacy !== 'P1' && p.privacy !== 'P2') out.push(' Public or semi-public place: everything open between them can happen here, and the risk is part of the heat (footsteps, staff rounds, voices close by, a door). Nobody who is not taking part ever sees or notices: they keep it hidden (a corner, a coat, a stall, the dark), freeze and hold it in when someone comes near, and carry on once it passes (VOICE NOW says how much the place holds her voice back).');
   if (p.key && !women.includes(p.key) && !(S.keys || {})[sc.place]) out.push(` This place needs ${firstName(p.key)}'s say-so before anything beyond a kiss (@KEY).`);
@@ -105,6 +105,7 @@ function visibleBrief(context) {
     (context.sublocation ? ' Sublocation: ' + context.sublocation + '.' : '') +
     ' Undressing is fine and shown; do not invent new outfits.';
 }
+const WANTS = 'wants, and may do now (she does not refuse or stall on these): ';
 function gatePacket(S, context = turnContext(S, 'display')) {
   const lines = []; const women = S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h].met);
   if (!women.length) return '';
@@ -115,10 +116,12 @@ function gatePacket(S, context = turnContext(S, 'display')) {
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
     if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
     if (!r.interlude && r.D >= 2) why.push('her interlude has not happened yet: nothing beyond kissing today');
-    lines.push(`- ${G.chars[id].name}: \u0001wants, and may do now (she does not refuse or stall on these): ${vis.length ? vis.map((f) => f.endsWith('*') ? f.slice(0, -1) + ' (only after an on-page protection moment)' : f).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.join(', ') || 'nothing'}. Protection: ${r.prot}.${sameCards ? '' : ' Cards allowed: ' + allowedCards(S, id).join(', ') + '.'}${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
+    lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? f.slice(0, -1) + ' (only after an on-page protection moment)' : f).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.join(', ') || 'nothing'}. Protection: ${r.prot}.${sameCards ? '' : ' Cards allowed: ' + allowedCards(S, id).join(', ') + '.'}${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
   { const body = lines.map((l) => l.slice(l.indexOf('\u0001') + 1)); /* r2.12.0: identical lines for every woman (common in the Lab) are written once, with all names */
-    if (lines.length > 1 && body.every((b) => b === body[0])) lines.splice(0, lines.length, `- ${women.map((id) => G.chars[id].name).join(', ')} (each): ${body[0]}`); else for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace('\u0001', ''); }
+    if (lines.length > 1 && body.every((b) => b === body[0])) lines.splice(0, lines.length, `- ${women.map((id) => G.chars[id].name).join(', ')} (each): ${body[0]}`);
+    else if (lines.length > 1) { for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace('\u0001' + WANTS, ''); lines.unshift('Each woman\'s line lists what she wants, and may do now (she does not refuse or stall on these).'); } /* r3.1.1 (lean audit B4): the shared phrase once for a group; each woman's own list is unchanged */
+    else for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace('\u0001', ''); }
   const ft = S.scene.firsts.length;
   if (context.paused.length) {
     const reason = context.paused.map((w) => firstName(w) + (S.scene.closed[w] === 'stop' ? ' said stop' : S.scene.closed[w] ? ' opted out or cannot choose' : ' hesitated')).join(', ');

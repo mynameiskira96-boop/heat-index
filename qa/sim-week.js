@@ -10,7 +10,7 @@ for (let day=0; day<9; day++) { try { E.startDay(S); } catch(e) { errs.push('sta
     if (!res || !res.ok) { S.clock.min += 60; }
     try { E.timePasses(S, S.clock.min-60, {notes:[]}, {}); } catch(e) { errs.push('time '+e.message); }
     S.clock.min += 45; }
-  for (const th of Object.values(S.chats||{})) for (const m of (th.m||[])) if (m.d===S.clock.day && m.min > S.clock.min+1) future++;
+  for (const th of Object.values(E.threadsOf(S)||{})) for (const m of (th.m||[])) if (m.d===S.clock.day && m.min > S.clock.min+1) future++; /* r3.1.1: the phone is the store (the old chats store is saved empty) */
   try { E.act(S,{type:'endDay'},'tap'); } catch(e) { errs.push('endDay '+e.message); } }
 console.log(JSON.stringify({ days: 9, moves, metHer: met, goneByArrival: miss, futureMessages: future, weeksPlanned: [...weeks], errors: errs.slice(0,8) }));
 

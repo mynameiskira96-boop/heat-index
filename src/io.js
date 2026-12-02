@@ -62,7 +62,7 @@ const LAB = 'lab'; /* r2.3.8 "Scene Lab": a lab game is written only to its own 
 const labMismatch = (S) => !!(S && S.lab) !== (S && S.slot === LAB);
 function deviceSave(S) {
   if (labMismatch(S)) return { ok: false, bytes: lsUsage(), trimmed: false, packed: false, refused: 'lab' };
-  if (!S.lab) E.mirrorPhone(S); /* r2.13.0 phone step 2: the phone is the store; the old stores are rebuilt from it for rollback */
+  if (!S.lab) E.mirrorPhone(S); /* r2.13.0 phone step 2: the phone is the store; r3.1.1: the old stores are saved empty, lh over them, so r3.0.2 keeps the phone on rollback */
   const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
   const gap = S.meta.logGap || 0; const st = Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }); delete st.meta.logGap; /* r2.3.2 (Codex R231-SV1): logBase is where the copy's first page sits in the whole history, so pages already missing stay missing through any number of device saves and reloads (r2.3.1 wrote 0 for a copy that was itself a tail) */
   const obj = { st, logBase: gap + base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
@@ -168,7 +168,7 @@ function keepDue(S) { return !!(S && !S.lab && S.slot !== LAB && S.flags && S.fl
 async function keepV1(S) { /* {ok, wrote, device, cloud} */
   if (!keepDue(S)) return { ok: false, wrote: false }; const k = S.slot, sig = keepSig(S); const h = keepHead(k); let device = !!(h && h.sig === sig), cloud = false;
   if (device && (h.cloud || !cloudOK())) return { ok: true, wrote: false, device: true, cloud: !!h.cloud };
-  let packed = null; try { packed = lz(JSON.stringify(keepOf(S))); } catch (e) { return { ok: false, wrote: false }; }
+  let packed = null; try { const T = Object.assign({}, S, { phone: S.phone ? JSON.parse(JSON.stringify(S.phone)) : S.phone }); E.mirrorPhone(T); packed = lz(JSON.stringify(keepOf(T))); } /* r3.1.1 (B11): the keepsake carries the phone with the old stores empty and lh over them, the same as a save, without touching the save itself */ catch (e) { return { ok: false, wrote: false }; }
   const head = { v: 1, kind: 'v1end', sig, seed: S.seed, day: S.clock.day, logLen: S.log.length, n: packed.length, hash: E.sha(packed), cloud: false };
   if (!device) { const put = () => { try { local.setItem(KK(k), JSON.stringify(head) + '\n' + packed); return true; } catch (e) { return false; } }; device = put() || (packIdle(k) > 0 && put()); }
   if (cloudOK()) { try { const parts = Math.ceil(packed.length / KPART) || 1; for (let i = 0; i < parts; i++) await db.doc(path(k, 'v1end-' + i)).set({ d: packed.slice(i * KPART, (i + 1) * KPART) }); await db.doc(path(k, 'v1end')).set(Object.assign({}, head, { parts, cloud: true, at: Date.now() })); cloud = true; } catch (e) { cloud = false; } }
