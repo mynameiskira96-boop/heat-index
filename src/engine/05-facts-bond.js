@@ -317,11 +317,13 @@ function applyReply(S, P, mode, opt) {
   if (mode === 'hub' && heat >= 2) fails.push('hub cannot be sexual');
   const willNow = Object.assign({}, sc.will); const willAt = clone(sc.willAt || {}); const reopened = [];
   const consent = {}; for (const id of sc.here.filter((h) => G.romance.includes(h))) { const c = consentScan(S, L, id); if (c.stop || c.incap) consent[id] = c; }
-  for (const l of tags('WILL')) { const [id, v] = plain(l.args); if (['yes', 'diff'].includes(v) && sc.closed[id] && !consent[id] && reopenable(S, id) && sc.turn > ((sc.shutAt || {})[id] ?? Infinity) && !advanceRequested(opt)) { delete sc.closed[id]; delete sc.shutAt[id]; reopened.push(id); } } /* after a real stop, only she brings it back, in a later turn, not on his push */
+  for (const l of tags('WILL')) { const [id, v] = plain(l.args); if (!['yes', 'diff'].includes(v) || !sc.closed[id]) continue; const q = quoteOf(l.args);
+    if (!q || !quoteShown(S, L, id, q)) { dropped.push('WILL needs her own words on the page'); continue; }
+    if (!consent[id] && reopenable(S, id) && sc.turn > ((sc.shutAt || {})[id] ?? Infinity) && !advanceRequested(opt) && !drunk(S, id) && !drunk(S, 'yash') && !sc.violence && !S.today.violence) { delete sc.closed[id]; delete sc.shutAt[id]; reopened.push(id); } else dropped.push('WILL (this lane cannot be reopened now)'); } /* after a real stop, only she brings it back, in her own words, in a later turn, not on his push; never after his Stop, her stop word, incapacity, drink or violence (r3.1.2) */
   const grpPre = (mode === 'scene' || mode === 'heatpass') && groupSignals(S); /* r2.11.1 (lab trail day 204): the group as it stood before this draft's stops */
   const stops = [...tags('STOP').map((l) => plain(l.args)[0]), ...tags('WILL').filter((l) => ['notnow', 'no'].includes(plain(l.args)[1])).map((l) => plain(l.args)[0]), ...keys(consent).filter((id) => consent[id].stop)];
   for (const id of [...new Set(stops)]) { if (!sc.here.includes(id) || !S.rel[id]) continue;
-    if (sc.closed[id] !== 'incap') { sc.closed[id] = 'stop'; (sc.shutAt = sc.shutAt || {})[id] = sc.turn; } willNow[id] = 'no'; delete willAt[id];
+    if (!['incap', 'pstop', 'safeword'].includes(sc.closed[id])) { sc.closed[id] = consent[id] && consent[id].safeword ? 'safeword' : 'stop'; (sc.shutAt = sc.shutAt || {})[id] = sc.turn; } /* r3.1.2: a hard close (his Stop, her stop word, incapacity) is never softened into one she could reopen */ willNow[id] = 'no'; delete willAt[id];
     if (acts.some((a) => a.who.includes(id))) fails.push('SC-07 a stop from ' + firstName(id) + ' in the same turn as an act with her' + (consent[id] && consent[id].why ? ' ("' + consent[id].why + '")' : '')); }
   const newDoors = [];
   for (const l of tags('DOOR')) { const [id, kind, fam] = plain(l.args); const q = quoteOf(l.args); if (!S.rel[id] || !G.fam[fam]) { dropped.push('DOOR bad'); continue; }

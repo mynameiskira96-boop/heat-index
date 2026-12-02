@@ -9,7 +9,7 @@ function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e
 function stopTurn() { return REC.act('stop', [], () => stopTurn_()); }
 function stopTurn_() { if (!busy) return;
   if (S?.scene.kind === 'scene' && (S.scene.heat >= 1 || E.advanceRequested(S.pending?.action) || Object.values(S.scene.will).some((v) => ['yes', 'diff'].includes(v)))) {
-    const stops = Object.fromEntries(S.scene.here.filter((id) => GAME.romance.includes(id)).map((id) => [id, 'stop']));
+    const stops = Object.fromEntries(S.scene.here.filter((id) => GAME.romance.includes(id)).map((id) => [id, 'pstop'])); /* r3.1.2: the player stopped it: not reopenable in this scene */
     retainBoundaries(stops);
   }
   newEpoch(); if (S) showFlow(); toast('Stopped.'); } /* the reply may still arrive; its ticket is stale */

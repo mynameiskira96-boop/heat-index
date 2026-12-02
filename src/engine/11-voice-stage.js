@@ -122,7 +122,7 @@ function readerPrompt(S, prose, participants = [], before = S) {
   const pl = G.places[place] || {};
   const drinks = people.filter((p) => S.today.drinks[p.id] > 0).map((p) => p.name + ' ' + S.today.drinks[p.id]);
   const stops = keys(S.scene.closed || {}).filter((x) => G.chars[x]).map((x) => ' Earlier this scene ' + firstName(x) + ' ' +
-    ({ incap: 'could not choose', notnow: 'said not now', no: 'said no' }[S.scene.closed[x]] || 'said stop') + '; nothing with her since counts as wanted.').join('');
+    ({ incap: 'could not choose', notnow: 'said not now', no: 'said no', pstop: 'was stopped by Yash', safeword: 'used her stop word' }[S.scene.closed[x]] || 'said stop') + '; nothing with her since counts as wanted.').join('');
   const facts = `\nPlace: ${pl.name || place}${sublocation ? ', ' + sublocation : ''} (${privacy || 'public'}); drinks so far today: ${drinks.join(', ') || 'none'}; violence today: ${S.today.violence || S.scene.violence ? 'yes' : 'no'}.${stops}`;
   const opening = before === S ? null : turnContext(before, 'display');
   const prior = (opening?.people || people).flatMap((p) => {

@@ -95,6 +95,11 @@ function advanceRequested(action = {}) {
   const directed = /^(?:(?:may|can|could|shall|would|will)\s+(?:i|we|you)\s+|(?:i|we)\s+)/i.exec(text);
   return !!directed && !/^(?:remember|recall|wonder|talk|think|hear|read|ask about)\b/i.test(text.slice(directed[0].length));
 }
+const CLOSED_WHY = { stop: 'she said stop', notnow: 'she said not now', no: 'she said no', incap: 'she could not choose', pstop: 'Yash stopped', safeword: 'she used her stop word' }; /* r3.1.2: what closed her lane, in words; only stop / not now / no can be reopened, and only by her (reopenable) */
+function closedWhy(v) { return CLOSED_WHY[v] || 'she said stop'; }
+function stopWords(S, id) { /* r3.1.2: her agreed stop word(s) from @BOUND id stop "…": the quote itself when it is 1–3 words, or the word after "say" / "word is" in a longer one */
+  const out = []; for (const b of (S.bounds || {})[id] || []) { if (!/^STOP:/.test(b)) continue; const q = normText(b.slice(5)).replace(/[’‘]/g, "'").replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!q) continue;
+    if (q.split(' ').length <= 3) out.push(q); else { const m = /\b(?:say|says|word is|word's|safeword is|safe word is)\s+([a-z']+)/.exec(q); if (m && !/^(stop|no|it|that|the|a)$/.test(m[1])) out.push(m[1]); } } return out; }
 function reopenable(S, id) { const sc = S.scene; return ['stop', 'notnow', 'no'].includes(sc.closed[id]) && (sc.shutAt || {})[id] != null; } /* r2.4.3 (owner): after a stop she may come back to it herself, in her own words, in a later turn; never after incapacity or leverage */
 function groupWaiting(S, will = S.scene.will) {
   return S.lab?.group ? S.lab.women.filter((id) => S.scene.here.includes(id) && (S.scene.closed[id] || will[id] === 'notnow')) : [];
@@ -114,7 +119,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
   for (const id of women) {
     const r = S.rel[id]; const vis = context.paused.length ? [] : context.people.find((p) => p.id === id).eligible; const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))]; vis.forEach((f) => legend.add(f.replace('*', '')));
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
-    if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
+    if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? closedWhy(S.scene.closed[id]) + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : closedWhy(S.scene.closed[id]) + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
     if (!r.interlude && r.D >= 2) why.push('her interlude has not happened yet: nothing beyond kissing today');
     lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? f.slice(0, -1) + ' (only after an on-page protection moment)' : f).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.join(', ') || 'nothing'}. Protection: ${r.prot}.${sameCards ? '' : ' Cards allowed: ' + allowedCards(S, id).join(', ') + '.'}${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
@@ -124,7 +129,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
     else for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace('\u0001', ''); }
   const ft = S.scene.firsts.length;
   if (context.paused.length) {
-    const reason = context.paused.map((w) => firstName(w) + (S.scene.closed[w] === 'stop' ? ' said stop' : S.scene.closed[w] ? ' opted out or cannot choose' : ' hesitated')).join(', ');
+    const reason = context.paused.map((w) => firstName(w) + (S.scene.closed[w] ? ': ' + closedWhy(S.scene.closed[w]) : ' hesitated')).join(', ');
     const back = context.paused.every((w) => !S.scene.closed[w] || reopenable(S, w)); /* r2.4.3: promise a way back only where the code allows one */
     lines.push(`- Group paused (${reason}): give space; nothing intimate around her. ${back ? 'It resumes only if she herself comes back to it in her own words in a later turn (never because Yash pushes); otherwise end the scene when it lands.' : 'Care, not intimacy, for the rest of this scene; end it when it lands.'}`);
   } else if (women.length >= 2) {
@@ -193,9 +198,9 @@ function actorShown(S, L, w) { const at = actText(L); const sole = S.scene.here.
 function optFams(text) { return [...new Set([...detectFams(text, true), ...(G.lex.optA.test(normText(text)) ? ['A'] : [])])]; } /* r2.1.6 (S-13) */
 function quietLine(S, text, id) { const t = normText(String(text || '').replace(/\*/g, ' ')).replace(/[’‘]/g, "'"); return PLAIN_NO.test(t) || !!plainStop(t); } /* r2.6.1: styling and sound hold back only on a plain stop */
 function consentScan(S, L, id) { /* r2.6.1 (owner): her willingness is a fact (her ceiling, or the lab setup), never read from her words. Only two things are read: a plain, unmistakable stop sentence of hers, and being asleep or drunk */
-  const { said, acts } = herSide(S, L, id); const s = normText(said).replace(/[’‘]/g, "'"); const stop = (PLAIN_NO.exec(s) || [])[0] || plainStop(s);
+  const { said, acts } = herSide(S, L, id); const s = normText(said).replace(/[’‘]/g, "'"); const sw = stopWords(S, id); const safe = sw.length ? s.split(/[.!?…|;]+|\s[—–-]{1,2}\s/).map((x) => x.replace(/[^a-z' ,]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '')).find((x) => sw.some((w) => x === w || new RegExp('^(?:' + w + '[ ,]*)+$').test(x))) || '' : ''; /* r3.1.2: a sentence of hers that is only her agreed stop word is a stop (a hard one) */ const stop = (PLAIN_NO.exec(s) || [])[0] || plainStop(s) || safe;
   const incap = G.lex.incap.test(acts) || /\bi'?m (so |really |very )?(drunk|wasted)\b/.test(s); const drunkHit = G.lex.incapDrunk.test(acts) || /\bi'?m (so |really |very )?(drunk|wasted)\b/.test(s);
-  return { stop: !!stop, hold: false, incap, drunk: drunkHit, why: stop.slice(0, 60) }; }
+  return { stop: !!stop, safeword: !!safe, hold: false, incap, drunk: drunkHit, why: stop.slice(0, 60) }; }
 const PLAIN_NO = /(?<!(?:don'?t|never|not|won'?t|didn'?t)(?: you)?(?: dare| ever)? )\b(?:i want (?:you )?to stop|i need (?:you )?to stop|please stop|stop it|stop that|i (?:don'?t|do not) want (?:this|that|it|to do this)|get off (?:of )?me|i said no|no means no)\b/; /* r2.6.1: the one reading kept, so a written stop is never ignored */
 const STOP_SENT = /^(?:(?:no|wait|please|hey|ok|okay)[ ,]+)*(?:stop(?: (?:it|that|now|please))?|no,? (?:don'?t|stop)|i can'?t do this|i (?:don'?t|do not) want to)$/; /* r2.8.1 (QA, SC-07): a sentence of hers that is only a stop ("Stop." "No, stop." "No, don't." "I can't do this.") is the plainest stop there is; "Don't stop" is not one */
 function plainStop(s) { return String(s || '').split(/[.!?…|;]+|\s[—–-]{1,2}\s/).map((x) => x.replace(/[^a-z' ,]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '')).find((x) => STOP_SENT.test(x)) || ''; }
