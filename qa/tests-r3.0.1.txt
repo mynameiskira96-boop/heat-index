@@ -1,0 +1,38 @@
+r3.0.1 checks (2026-12-02)
+dist/index.html r3.0.1 1217671 bytes sha256 47440ca85e33d14cd24eb877969d1ecda4531849e0276af728cd5115da8b3972
+dist/index.html → dist/page-script.js 1078228 chars; dist/engine.cjs 752482 chars
+> node qa/extract.mjs releases/heat-index-r3.0.0.html dist/prev && node qa/t-r301.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r300.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r2131.js dist/engine.cjs dist/page-script.js && node qa/t-r2130.js dist/engine.cjs dist/prev/engine.cjs dist/page-script.js && node qa/t-r2121.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r2120.js dist/engine.cjs dist/prev/engine.cjs && node qa/t-r2120-o1.js dist/engine.cjs && node qa/t-r2110.js dist/engine.cjs && node qa/sim-week.js dist/engine.cjs && node qa/compat.js dist/engine.cjs dist/prev/engine.cjs
+t-r301: 67/67
+t-r300: 150/150
+t-r2131: 107/107
+t-r2130: 41/41
+t-r2121: 37/37
+t-r2120: 52/52
+t-r2120-o1: 26/26
+t-r2110: 68/68
+{"days":9,"moves":90,"metHer":88,"goneByArrival":2,"futureMessages":0,"weeksPlanned":[1,2],"errors":[]}
+compat 7/7
+story_solo: 17605 chars ≈ 4401 tokens (+0 vs base) · ceiling 18000
+story_duo: 20605 chars ≈ 5151 tokens (+0 vs base) · ceiling 21000
+lab_solo: 20045 chars ≈ 5011 tokens (+3 vs base) · ceiling 20500
+lab_group: 25326 chars ≈ 6332 tokens (+6 vs base) · ceiling 26500
+phone_reply: 6686 chars ≈ 1672 tokens (+0 vs base) · ceiling 7000
+art index matches
+validateGame []
+world run (to day 122): {"samples":4758,"textPlans":18,"scenes":122,"mems":244,"chats":122,"posts":122,"moves":305}
+a) nobody in two places: PASS
+b) no impossible travel chain: PASS
+c) no witness / knowledge leak: PASS
+d) no minor on the map; no intimacy in a household with children: PASS
+e) every art reference resolves: PASS
+f) prompt size vs r2.11.3 (r2.11.2 page):
+   story_solo: 17605 chars ≈ 4401 tokens (+0 vs base) · ceiling 18000
+   story_duo: 20605 chars ≈ 5151 tokens (+0 vs base) · ceiling 21000
+   lab_solo: 20045 chars ≈ 5011 tokens (+0 vs base) · ceiling 20500
+   lab_group: 25320 chars ≈ 6330 tokens (+0 vs base) · ceiling 26500
+   phone_reply: 6686 chars ≈ 1672 tokens (+0 vs base) · ceiling 7000
+g) 60-day device save: 281 K chars raw, 77 KB packed = 1.5% of a 5 MB budget (240 log pages in the whole save; the device keeps the last 150)
+AUDIT: all green
+ui-smoke ERRORS 0 []
+page volume screen + roam: buttons [ 'Keep living (to 31 July)', 'Title screen' ]
+page volume screen + roam: errors []
