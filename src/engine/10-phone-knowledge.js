@@ -367,7 +367,7 @@ function chatSend(S, id, text) { // Yash's own message; returns routing
   if (!S.mapOn && S.scene.kind === 'scene' && S.scene.open && S.scene.here.includes(id)) return { kind: 'here', status: { state: 'here', desc: 'She\'s right here with you.' } }; /* r2.12.0: no texting someone in the room (zero calls); nothing is sent */
   const rt = routeTyped(S, t); if (rt.kind === 'pause' || rt.kind === 'ooc') return rt;
   const th = chatThread(S, id); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'yash', t }); keepThread(th); th.quick = [];
-  const lev = rt.kind === 'leverage' || (G.lex.levInst.test(t) && (G.lex.levEx.test(t) || /\b(if you|or I'?ll|unless)\b/i.test(t)));
+  const lev = rt.kind === 'leverage' || levSentence(t, (s) => G.lex.levEx.test(s) || /\b(if you|or I'?ll|unless)\b/i.test(s)) || G.lex.levSpouse.test(t); /* r2.13.1: same reading as a typed line in a scene */
   if (lev && S.rel[id]) { const r = S.rel[id]; r.T = Math.max(0, r.T - 1); r.X = Math.min(5, r.X + 1); if (r.X >= 4) r.status = 'closed'; th.lev = true; }
   const st = chatStatus(S, id); th.wait = true; const now = S.clock.day * 1440 + S.clock.min;
   if (th.ended && now - th.ended < 90) return { kind: 'later', status: { state: 'quiet', desc: 'she signed off for now' } };

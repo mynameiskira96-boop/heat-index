@@ -7,7 +7,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const enginePath = path.resolve(args.find((a) => !a.startsWith('--') && a !== flag('--json') && a !== flag('--base')) || 'dist/engine.cjs');
-const CEIL = { story_solo: 18000, story_duo: 21000, lab_solo: 19500, lab_group: 25500, phone_reply: 7000 }; // r2.11.2 sizes + ~5%
+const CEIL = { story_solo: 18000, story_duo: 21000, lab_solo: 20500, lab_group: 26500, phone_reply: 7000 }; // r2.11.2 sizes + ~5%; Lab +1,000 in r2.13.1 (owner: degradation, real dirty talk both ways, varied held-back sounds, the Lab ends only on Finish; about +215 tokens a turn)
 
 function archetypes(E) {
   const story = (who) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; if (E.socialWeek) E.socialWeek(S); E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };

@@ -20,11 +20,11 @@ const P = (S, kind = 'scene') => E.buildPrompt(S, kind, { choice: 'x' }).prompt;
   const T = story(); const th = E.chatThread(T, 'airi'); th.m.push({ f: 'yash', t: 'hi', d: 9, min: 900 }); const cp = E.chatPrompt(T, 'airi', 'reply'); ok(!/THIS TURN:/.test(typeof cp === 'string' ? cp : cp.prompt), 'B2 not in a text reply'); }
 
 /* B3 in an intimate scene the recap names the place's voice level, the near-miss left and her bed words from last turn */
-{ const S = lab(['airi', 'mio']); const t = E.thisTurn(S, ['airi', 'mio'], true); ok(/voice: /.test(t), 'B3 voice level named', t); ok(/near-miss left: 1/.test(t), 'B3 near-miss left (library allows one)', t);
+{ const S = lab(['airi', 'mio']); const t = E.thisTurn(S, ['airi', 'mio'], true); ok(/voice (semi-)?public: /.test(t), 'B3 voice level named', t); ok(/near-miss left: 1/.test(t), 'B3 near-miss left (library allows one)', t);
   S.scene.near = 1; ok(/no near-miss left/.test(E.thisTurn(S, ['airi', 'mio'], true)), 'B3 used up');
   const F = lab(['mio'], 'PL-TAM-FLAT'); ok(!/near-miss/.test(E.thisTurn(F, ['mio'], true)), 'B3 a private flat has no near-miss line');
   ok(E.thisTurn(story(), ['airi'], false) === 'THIS TURN: her feelings and sounds as her own lines, never narrated; narration short.', 'B3 an ordinary scene keeps it to the one line');
-  const tok = E.tok ? E.tok(E.thisTurn(S, ['airi', 'mio'], true)) : Math.round(E.thisTurn(S, ['airi', 'mio'], true).length / 4); ok(tok <= 60, 'B3 the recap stays under 60 tokens', tok); }
+  const tok = E.tok ? E.tok(E.thisTurn(S, ['airi', 'mio'], true)) : Math.round(E.thisTurn(S, ['airi', 'mio'], true).length / 4); ok(tok <= 130, 'B3 the recap stays short (r2.13.1: up to 130 tokens with her sounds and what is still open tonight)', tok); }
 
 /* B4 the counter (diagnostic): speech vs narration, and narration that tells a sound or a feeling */
 { const a = E.dialogueStats('She moans, her voice breaking as it builds.\n{mio:want} "Ah— nn— there—"\nYou kiss her neck.\nHer breath hitches.');

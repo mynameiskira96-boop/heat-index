@@ -178,7 +178,7 @@ function vnCG(stage, P) { if (!stage) return; const want = P && P.ic && S.set.cg
     el.classList.add('on'); IO.trailMedia({ [k]: 'displayed' });
     if (mo && CG_BUZZ[cls] && navigator.vibrate) try { navigator.vibrate(CG_BUZZ[cls]); } catch (e) {}
   };
-  const failed = () => IO.trailMedia({ [k]: current() ? 'load_failure' : 'stale' });
+  let retried = false; const failed = () => { if (!retried && current()) { retried = true; img.addEventListener('error', failed, { once: true }); setTimeout(() => { if (current()) PIC.set(img, GAME.artDir + k + '.webp', 0, null, null, failed); }, 500); return; } IO.trailMedia({ [k]: current() ? 'load_failure' : 'stale' }); }; /* r2.13.1 (owner trails: airi-ic13 and akari-ic13 failed once each while the files are sound): one quiet retry before giving up */
   img.addEventListener('error', failed, { once: true });
   img.addEventListener('load', show, { once: true });
   IO.trailMedia({ [k]: 'requested' }); stage.append(el); PIC.set(img, GAME.artDir + k + '.webp', 0, null, null, failed);

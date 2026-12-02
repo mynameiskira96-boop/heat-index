@@ -66,7 +66,7 @@ G.palette = {
   Ctoy: 'Toys: vibrator, wand, a toy during oral or sex.',
   D: 'Penetrative sex after the protection moment: positions chosen by who leads (her on top, him on top, from behind, standing, side by side), pace slow to hard, switching, second rounds.',
   E: 'Anal: lube, slow build, fingers first, her pace.',
-  F: 'Pinning, hair-pulling, spanking, orders and praise or play-level degradation she asked for; a hand may rest at a throat, never pressing.',
+  F: 'Pinning, hair-pulling, spanking, orders and praise, degradation she loves (slut, whore, his, with her name; taunts; her husband if she has one), given back; a hand may rest at a throat, never pressing.',
   G1: 'Cum on skin, swallowing, sweat, spit, the mess as part of the scene.',
   H: 'Worship tied to her own desire notes (her breasts, legs, hands, stockings, voice).',
   I1: 'A scarf at the wrists, a blindfold; easy to undo.',

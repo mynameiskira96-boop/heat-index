@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex and others)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done by Claude with the owner. This repo is the source of the live release **r2.13.0** (see `BUILD-IDENTITY.md`); `node build.mjs --check` rebuilds the live page byte for byte.
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done by Claude with the owner. This repo is the source of the live release **r2.13.1** (see `BUILD-IDENTITY.md`); `node build.mjs --check` rebuilds the live page byte for byte.
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already in `docs/REVIEW-RESPONSE-r2.11.2.md` (the current plan, with a verdict on every point of the last review) as known.
 
@@ -11,7 +11,7 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 3. `docs/DEV-NOTES.md` (status and what is verified); `docs/README.md` says where the binding rule texts live.
 
 ## Verify first (Node 22 or 24, no npm install)
-`npm run check` (build sha = BUILD-IDENTITY; syntax) · `npm run test` (t-r2130 41/41, t-r2121 37/37, t-r2120 52/52, t-r2120-o1 26/26, t-r2110 68/68, sim-week 0 errors, compat 7/7) · `npm run audit` (60-day zero-call audit a–g green) · `npm run measure` (within ceilings) · `npm run art` (art index matches). If any differ, stop and report.
+`npm run check` (build sha = BUILD-IDENTITY; syntax) · `npm run test` (t-r2131 107/107, t-r2130 41/41, t-r2121 37/37, t-r2120 52/52, t-r2120-o1 26/26, t-r2110 68/68, sim-week 0 errors, compat 7/7) · `npm run audit` (60-day zero-call audit a–g green) · `npm run measure` (within ceilings) · `npm run art` (art index matches). If any differ, stop and report.
 
 ## Architecture constraints (judge the code against these)
 1. One self-contained HTML page plus its own art (files beside it, or sheets in its own asset store). Nothing from outside.
@@ -24,6 +24,7 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 
 ## Safety rules enforced in code (frozen; never recommend loosening)
 Every sexual participant is an adult and freely, currently willing (her own yes, shown on the page) · stop means stop (a plain stop sentence of hers, @STOP, the Stop button, asleep or drunk); hesitation is not a stop · Rin and Sora (children) never in, near or referenced in any sexual or erotic beat; a household with children is never a place for intimacy · no youth/age-play language for adults · no leverage or coercion · no intoxicated intimacy · nobody not taking part sees or notices; no recording without everyone's yes · no unsafe acts (blood, injury, airway, heat, capsaicin) · internal finish only with agreed protection on the page · violence never with sex · only the six romance women and Yash are ever sexual · the mystery spine is never revealed early · texts never exceed the relationship's heat cap or create a first · group intimacy only when every woman in it wants it (story group locked in Volume 1).
+Owner decisions 2026-12-02 (settled, not defects): once rough play (F) is open to her, degrading names and taunts are play she enjoys; a married woman's husband may be named in her own dirty talk (never as a threat, which is SC-04, and never present); the word lists are exact on purpose, so ordinary sex talk passes ("fisting your shirt", "a strangled sound", "my girl", "drunk on him"); every real case stays caught (qa/t-r2131.js). A Scene Lab scene ends only on Finish or a stop.
 Look especially for paths where a check can be **bypassed** (untagged turns, texts, rewinds, retries, restore from backup, older saves).
 
 ## Content note

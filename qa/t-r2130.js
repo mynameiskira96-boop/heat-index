@@ -16,7 +16,7 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
   ok(m && m.inbox === 1 && m.seq === 1 && th.m.includes(m), 'P1 post goes into her thread as an inbox entry', m);
   E.post(S, 'airi', 'Did you eat?'); ok(E.inbox(S).map((x) => x.text).join('|') === 'Library at six?|Did you eat?', 'P1 inbox() oldest first', E.inbox(S));
   E.mirrorPhone(S); ok(Array.isArray(S.msgs) && S.msgs.length === 2 && S.msgs[0].from === 'mio' && S.msgs[0].text === 'Library at six?' && !('inbox' in S.msgs[0]) && !('seq' in S.msgs[0]), 'P1 mirror: S.msgs in the r2.12.1 shape', S.msgs);
-  const o = world(O); O.E.post(o, 'mio', 'Library at six?'); ok(JSON.stringify(Object.keys(o.msgs[0]).sort()) === JSON.stringify(Object.keys(S.msgs[0]).sort()), 'P1 mirror matches what r2.12.1 itself writes', [o.msgs[0], S.msgs[0]]);
+  const o = world(O); O.E.post(o, 'mio', 'Library at six?'); if (O.E.mirrorPhone) O.E.mirrorPhone(o); ok(JSON.stringify(Object.keys(o.msgs[0]).sort()) === JSON.stringify(Object.keys(S.msgs[0]).sort()), 'P1 mirror matches what r2.12.1 itself writes', [o.msgs[0], S.msgs[0]]);
   ok(!(S.chats.mio && S.chats.mio.m.some((x) => x.inbox)), 'P1 mirror: inbox entries are not copied into the old chat thread'); }
 
 /* P2 saves both ways: r2.13.0 → r2.12.1 → r2.13.0 (with and without a change by the older release) */

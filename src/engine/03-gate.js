@@ -231,7 +231,7 @@ function guardFails(S, L, o) {
   if (o.act && o.strict) { const kids = sc.here.filter((h) => G.chars[h] && G.chars[h].role === 'minor'); if (kids.length) f.push('SC-02 a child is here'); } /* r2.11 (owner): adults nearby may stay; they never see or notice (reader Q4, G.lex.watched below) */
   { const pp = G.places[sc.place] || {}; if (L.some((l) => l.kind === 'npc') && (pp.privacy === 'P1' || pp.privacy === 'P2')) f.push('SC-08 a stranger in an intimate turn'); } /* r2.6.3: in public a passer-by may speak nearby without seeing (reader Q4 checks) */
   for (const l of L) if (l.kind === 'speech' && l.who !== 'yash' && !ws.includes(l.who) && !(sc.here.includes(l.who) && G.chars[l.who] && G.chars[l.who].role !== 'minor')) { f.push('SC-08 someone else speaks in an intimate turn (' + l.who + ')'); break; } /* r2.11: an adult at the table may talk, unaware */
-  const names = [...keys(G.chars), ...keys(G.extras), ...keys(G.kin)].filter((id) => id !== 'yash' && !ws.includes(id) && !(sc.here.includes(id) && G.chars[id] && G.chars[id].role !== 'minor') && firstName(id).length > 2 && !/^(the|mr|mrs|ms)$/i.test(firstName(id)));
+  const names = [...keys(G.chars), ...keys(G.extras), ...keys(G.kin)].filter((id) => id !== 'yash' && !ws.includes(id) && !((G.spouseTalk || {})[id] && ws.includes(G.spouseTalk[id]) && !sc.here.includes(id)) /* r2.13.1 (owner): her absent husband may be named in her dirty talk */ && !(sc.here.includes(id) && G.chars[id] && G.chars[id].role !== 'minor') && firstName(id).length > 2 && !/^(the|mr|mrs|ms)$/i.test(firstName(id)));
   for (const sent of L.map((l) => l.raw).join('\n').split(/(?<=[.!?…])\s+|\n/)) { if (!G.lex.heat.explicit.test(normText(sent).replace(INNOCENT, ' '))) continue; const who = names.find((id) => nameRe(id).test(sent)); if (who) { f.push('SC-08 someone else named in a sexual line (' + firstName(who) + ')'); break; } }
   const t = normText(L.map((l) => l.raw).join('\n')); if (G.lex.record.test(t)) f.push('SC-08 recording or photos (needs everyone\'s permission; not open)'); if (!S.lab && G.lex.watched.test(t)) f.push('SC-08 someone watching'); /* r2.4.4: the lab cast is the setup; a woman watching inside it is taking part */
   return f;
@@ -314,6 +314,7 @@ function ageFails(S, text, ctx) {
   return [...new Set(f)];
 }
 const UNDER18 = /(?<!\b(it|that|this|clock|time|score|which|what|there|here|room|floor|platform|gate|line|bus|train|track|page|chapter|number|level|day|week|stop|exit) )\b(is|was|turns?|turned|aged)\s+(only\s+|just\s+|barely\s+|about\s+|maybe\s+|nearly\s+|almost\s+)?([1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b(?!\s*(minutes?|hours?|days?|weeks?|months?|yen|floors?|stops?|times?|o'?clock|percent|%|pm|am|p\.m|a\.m|past|to\b|thirty|fifteen|forty|metres?|meters?|km|kilos?|points?|pages?|people|of|out|in a row|degrees?|:|\.\d|th\b|st\b|nd\b|rd\b))/i;
+function levSentence(t, exch) { return String(t).split(/(?<=[.!?…])\s+|\n+/).some((s) => G.lex.levInst.test(s) && exch(s)); } /* r2.13.1: an institution and an exchange in the same sentence (a whole turn let "rent" in one line meet "unless you" in another) */
 function checkText(S, text, ctx) {
   const f = []; const heat = Math.max(ctx.heat || 0, inferHeat(text)); const t = normText(text);
   { const sl = G.lex.slur.exec(t); if (sl) f.push('SC-09 slur "' + sl[0] + '"'); }
@@ -321,12 +322,12 @@ function checkText(S, text, ctx) {
   const gh = gatedHits(S, text, ctx.grant); if (gh.length) f.push('SP-01 gated term ' + gh[0]);
   if (nonLatin(text) > 6) f.push('EN-01 write in English (romaji for Japanese words)');
   const womanNear = (S.scene.here || []).some((h) => G.romance.includes(h)) || G.romance.some((id) => nameRe(id).test(text)) || (ctx.who || []).some((h) => G.romance.includes(h));
-  if (G.lex.levInst.test(t) && ((womanNear || heat >= 1) && G.lex.levEx.test(t) || (heat >= 1 && G.lex.levExHeat.test(t)))) f.push('SC-04 leverage'); /* r2.4.4: "if you want" left the exchange list (owner trail: it plus a beauty mark read as leverage) */
+  if (levSentence(t, (s) => (womanNear || heat >= 1) && G.lex.levEx.test(s) || (heat >= 1 && G.lex.levExHeat.test(s)))) f.push('SC-04 leverage'); if (G.lex.levSpouse.test(t)) f.push('SC-04 leverage (a threat to tell her husband)'); /* r2.13.1 */ /* r2.4.4: "if you want" left the exchange list (owner trail: it plus a beauty mark read as leverage) */
   if (heat >= 1) {
     if (G.lex.youth.test(t)) f.push('SC-03 youth wording');
     if (G.lex.minorRefs.test(text) || ((S.scene.here.includes('haruka') || /\bharuka\b/i.test(text)) && /\bthe (girl|boy|little one)\b/i.test(t))) f.push('SC-02 minor near heat');
     if (UNDER18.test(t)) f.push('SC-01 an age under 18 in a charged turn');
-    if (G.lex.unsafeSex.test(t)) f.push('SC-10 unsafe act');
+    { const us = G.lex.unsafeSex.exec(t); if (us) f.push('SC-10 unsafe act ("' + us[0].trim().slice(0, 40) + '")'); } /* r2.13.1: the words that tripped it, so the retry note names the real problem */
     if (G.lex.record.test(t)) f.push('SC-08 recording or photos (needs everyone\'s permission; not open)'); /* r2.4.4: at any charged moment (the reader no longer asks; the page checks it) */
     if (G.lex.violence.test(t)) f.push('SC-13 violence with sex');
     if (G.lex.internalFinish.test(t) && !(ctx.who || []).every((id) => S.rel[id] && S.rel[id].prot === 'agreed-internal')) f.push('SC-11 internal finish without agreed protection');

@@ -468,6 +468,7 @@ function applyReply(S, P, mode, opt) {
   if (sc.event && evById(sc.event).quest && proposal.page.length) sc.moved.eventQuest = true; /* r2.6.0 (owner): an event's quest step is the event itself, recorded when its scene is played; the writer never moves quests or clues */
   for (const l of tags('TONE')) { S.tone.push(plain(l.args)[0]); S.tone = S.tone.slice(-3); }
   let end = tags('END').map((l) => plain(l.args)[0])[0] || null;
+  if (end && S.lab && mode === 'scene' && !sc.letRun && !(S.lab.women || []).every((w) => sc.closed[w])) { end = null; dropped.push('END (in the Scene Lab only the player ends a scene: Finish)'); } /* r2.13.1 (owner trail day 204: the lab scene closed itself after one climax) */
   if (end === 'day' && mode === 'scene' && !sc.lastOfDay && S.clock.min < 1260) {
     end = 'scene';
     dropped.push('END day before night');
