@@ -1,4 +1,4 @@
-// Prompt size per section for five archetypes, with ceilings. Zero model calls.
+// Prompt size per section for every archetype, with ceilings. Zero model calls. r3.1.1: + story_group4 and phone_invite (lean audit); the Lab cases use a fixed seed (the sky depended on a random seed, ±6 chars).
 // node tools/measure-sections.js [engine.cjs] [--json out.json] [--base old-engine.cjs]
 // Sections are the prompt's blank-line-separated blocks, named by their opening capitals (e.g. "WOMEN PRESENT").
 // Tokens are estimated as chars/4 (the same rule the page's own budget uses).
@@ -7,11 +7,11 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const enginePath = path.resolve(args.find((a) => !a.startsWith('--') && a !== flag('--json') && a !== flag('--base')) || 'dist/engine.cjs');
-const CEIL = { story_solo: 18000, story_duo: 21000, lab_solo: 20500, lab_group: 26500, phone_reply: 7000, story_heat: 22500, story_group3: 26500 }; // r3.1.0: a charged story turn (heat profile; was 23.4k with no case of its own) and a free-roam shared night of three // r2.11.2 sizes + ~5%; Lab +1,000 in r2.13.1 (owner: degradation, real dirty talk both ways, varied held-back sounds, the Lab ends only on Finish; about +215 tokens a turn)
+const CEIL = { story_solo: 18000, story_duo: 21000, lab_solo: 20500, lab_group: 26500, phone_reply: 7000, story_heat: 22500, story_group3: 26500, story_group4: 26500, phone_invite: 7000 }; // r3.1.1: a shared night of four (the Harem Ladder's tightest case) and an invite reply; // r3.1.0: a charged story turn (heat profile; was 23.4k with no case of its own) and a free-roam shared night of three // r2.11.2 sizes + ~5%; Lab +1,000 in r2.13.1 (owner: degradation, real dirty talk both ways, varied held-back sounds, the Lab ends only on Finish; about +215 tokens a turn)
 
 function archetypes(E) {
   const story = (who) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; if (E.socialWeek) E.socialWeek(S); E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };
-  const lab = (women) => E.labState({ women, stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {});
+  const lab = (women) => { const L = E.labState({ women, stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.seed = 'measure'; return L; }; /* r3.1.1: a fixed seed, so the sky (and the size) is the same every run */
   const text = (p) => (typeof p === 'string' ? p : (p.system || '') + (p.user || p.prompt || ''));
   const out = {};
   out.story_solo = text(E.buildPrompt(story(['airi']), 'scene', { choice: 'Sit next to her' }));
@@ -24,6 +24,10 @@ function archetypes(E) {
   out.story_heat = text(E.buildPrompt(heat(['airi']), 'scene', { choice: 'Pull her closer' }));
   out.story_group3 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede'], true), 'scene', { choice: 'Pull them both closer' }));
   { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Free after class?', d: S.clock.day, min: S.clock.min }); out.phone_reply = text(E.chatPrompt(S, 'airi', 'reply')); }
+  out.story_group4 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede', 'saki'], true), 'scene', { choice: 'Pull them all closer' }));
+  { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Come over? Room 304.', d: S.clock.day, min: S.clock.min }); /* the note the invite sheet sends (src/ui/04-map.js), a two-woman night: its longest form */
+    const note = 'THE PAGE (decided, not yours to change): Yash just invited her together with Mio Suzuki to The Residence Hongo-Tachibana, Room 304 now; she said yes and will be there about 21:30; it is a night for all of them, and she wants that. Reply in her own voice, short: yes, the when and where. Nothing physical happens by text; stay inside the heat cap.';
+    out.phone_invite = text(E.chatPrompt(S, 'airi', 'reply', note)); }
   return out;
 }
 function sections(p) {
