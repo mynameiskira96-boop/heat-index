@@ -65,14 +65,7 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
   const D = world(); D.clock.day = 9; D.clock.min = 1200; E.openScene(D, { place: 'PL-TAM-BAR' }); D.scene.here = ['yash', 'mio']; D.scene.open = true; D.scene.kind = 'scene'; ok(!/GETTING HOME/.test(E.buildPrompt(D, 'scene', { choice: 'x' }).prompt), 'G1 not before 22:30');
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-TAM-BAR', season: 'spring', time: 'N', opening: 'already' }, {}); L.clock.min = 1380; ok(!/GETTING HOME/.test(E.buildPrompt(L, 'scene', { choice: 'x' }).prompt), 'G1 never in the Lab'); }
 
-/* I1 IN-01 in code: a first meeting only takes her first cards; after a hard card only a soft one */
-{ const S = world(); S.rel.mio.tier = 0; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; S.scene.kind = 'scene'; S.scene.card = null;
-  ok(JSON.stringify(E.allowedCards(S, 'mio')) === JSON.stringify(G.chars.mio.firstCards), 'I1 tier 0: only her first cards', E.allowedCards(S, 'mio'));
-  const body = '{mio:happy} "You came back. Sit, the window seat is free."\nShe sets a cup down in front of you.\n{mio:smirk} "On the house. Don\'t tell Mama."\n===\n@TIME 5\n@STATE "At the window seat in Tamayura, Mio pouring coffee."\n';
-  const bad = stage(S, body + '@CARD Rough\n' + MENU); ok(!bad.result.ok && bad.result.fails.includes('IN-01 card Rough'), 'I1 a card she may not take is refused (one retry follows)', bad.result.fails);
-  const S2 = world(); S2.rel.mio.tier = 0; S2.clock.day = 9; S2.clock.min = 900; E.openScene(S2, { place: 'PL-TAM-CAFE' }); S2.scene.here = ['yash', 'mio']; S2.scene.open = true; S2.scene.kind = 'scene'; S2.scene.card = null;
-  const good = stage(S2, body + '@CARD Comic\n' + MENU); ok(!good.result.fails.some((x) => /IN-01/.test(x)), 'I1 an allowed card passes', good.result.fails);
-  const S3 = world(); S3.rel.mio.tier = 2; S3.last3 = [{ who: ['mio'], card: 'Rough', d: 8 }]; const a = E.allowedCards(S3, 'mio'); ok(a.every((c) => G.cardSoft.includes(c)) && !a.includes('Rough'), 'I1 after Rough: only a soft card', a); }
+/* I1 retired in r3.3.0: scene tone cards (IN-01) deleted by the owner. */
 
 /* U1 the reading-mode typed box: the real textarea goes into the panel (r2.12.1 only cloned Cancel and Send) */
 { const src = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, 'utf8') : ''; ok(/classList\.add\('typing'\)/.test(src) && /getElementById\('typed'\)[^]{0,120}ch\.append\(ta\)/.test(src), 'U1 the page moves the typed box into the reading panel (the browser check is qa/ui-audit.js)');

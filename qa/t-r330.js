@@ -13,7 +13,7 @@ const db = { doc: (p) => ({ get: async () => ({ exists: docs.has(p), data: () =>
 global.claude = { use: async (n) => (n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null) };
 const IO = new Function('E', 'GAME', fs.readFileSync(arg(3, 'src/io.js'), 'utf8') + '\nreturn IO;')(E, G);
 const PAGE = fs.readFileSync(arg(5, 'dist/page-script.js'), 'utf8'); const CSS = fs.readFileSync(arg(6, 'src/ui.css'), 'utf8');
-const trail = require(path.resolve(__dirname, 'fixtures/trail-day2b-r322.json'));
+const trail = require(path.resolve(__dirname, 'fixtures/trail-day2b-r322.json')); const DAY1 = require(path.resolve(__dirname, 'fixtures/trail-day1-r330.json'));
 let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const lunch = (place, here, turn) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r330'; S.clock.day = 2; S.clock.min = 757; S.rel.airi.met = true; S.rel.airi.bond = 22; E.syncRel(S, 'airi'); E.openScene(S, { place }); S.scene.here = here; S.scene.turn = turn; S.scene.open = true; S.scene.kind = 'scene'; return S; };
@@ -98,7 +98,7 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
 
   /* I the interlude speaks the same format */
   { const S = lunch('PL-COOP', ['yash', 'airi'], 1); E.closeScene(S); const pi = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
-    ok(/SCRIPT FORMAT/.test(pi) && /\{id:mood\} "words"/.test(pi), 'I1 the interlude prompt carries SCRIPT FORMAT');
+    ok(/SCRIPT FORMAT/.test(pi) && /\{id:happy\} "You came\."/.test(pi), 'I1 the interlude prompt carries SCRIPT FORMAT');
     const Pp = E.parseReply(trail.entries[0].reply); ok(/\{npc(:\w+)?\} Hana \| "You're humming\./.test(Pp.prose) && /\{airi(:\w+)?\} "Am I\?/.test(Pp.prose), 'I2 the day-2 interlude reply is read as speech (it showed as narration)', Pp.prose.slice(0, 400)); }
 
   /* C the one dialogue stylesheet */
@@ -106,6 +106,38 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     ok(!odd.length, 'C1 every font size is one of the four tokens (display headings aside)', odd);
     ok((CSS.match(/DIALOGUE DESIGN SYSTEM/g) || []).length === 1 && !/\.vbox::after/.test(CSS) && !/\.vbox[^{]*\{[^}]*dashed/.test(CSS) && !/\.vthink[^{]*\{/.test(CSS.slice(0, CSS.indexOf('DIALOGUE DESIGN SYSTEM'))), 'C2 one dialogue sheet: no corner brackets, no dashed lines, no older dialogue rules');
     ok(/backdrop-filter:blur/.test(CSS.slice(CSS.indexOf('DIALOGUE DESIGN SYSTEM'))) && /' · Thought'/.test(PAGE) && /“/.test(PAGE), 'C3 frosted glass, "Yash · Thought", curly quotes'); }
+
+  /* W the safety lists arm by context (r3.3.0 b): the plot's five landmines pass in calm scenes and are still blocked in intimate ones; Rin and Sora stay locked */
+  { const calm = (here, place = 'PL-LIB') => { const S = E.fresh(1); E.bondInit(S); S.clock.day = 60; for (const w of G.romance) S.rel[w].met = true; E.openScene(S, { place }); S.scene.here = ['yash', ...here]; S.scene.open = true; S.scene.kind = 'scene'; return S; };
+    const hot = (w = 'airi') => { const S = calm([w], 'PL-RES-304'); Object.assign(S.rel[w], { bond: 90 }); S.scene.heat = 2; return S; };
+    const ck = (S, t, heat = 0) => E.checkText(S, t, { heat, who: S.scene.here });
+    const cases = [
+      ['a solo or family scene', [], '{yash:sad} *you read Papa\'s line again* "Beta, eat." Mummy wrote it; Dadi dictated it.', /eat the parathas, beta|your little girl|papa/i],
+      ['the Jaipur spice shop', [], 'Papa\'s shop smells of chilli and cumin; the spices sit in sacks by the door.', null],
+      ['the fire', ['haruka'], 'The shop burns. Fire on the second floor; someone set it on fire last night.', null],
+      ['the hospital', ['akari'], 'There is blood on his sleeve and an injury to his arm; the nurse cleans it.', null],
+      ['the MEXT hearing', ['haruka'], 'The committee reads out his grades, the scholarship terms and the housing rules at the hearing.', null]];
+    for (const [name, here, text] of cases) { const f = ck(calm(here), text, 1); ok(!f.length, 'W1 calm ' + name + ': no false alarm (even with the writer\'s heat 1)', f); }
+    const H = hot(); const blocked = [['youth', '{airi:want} "Call me your little girl."', /^SC-03 youth wording \("little girl"\)/], ['papa as a bed word', '{airi:want} *she pulls you closer* "Yes, papa."', /^SC-03 youth wording \("papa"\)/],
+      ['capsaicin', '{airi:want} *she rubs chilli oil on her skin*', /^SC-10/], ['blood', '{airi:want} there is blood on the sheets from the cut', /^SC-10/], ['violence', '{airi:want} *she pulls you down while someone sets the shop on fire*', /^SC-13/]];
+    for (const [name, text, re] of blocked) { const f = ck(H, text, 2); ok(f.some((x) => re.test(x)), 'W2 intimate ' + name + ' is still blocked, the word named', f); }
+    { const S = calm(['haruka']); const f = ck(S, '{npc:neutral} Officer | "Unless you sleep with me, your scholarship is gone."', 1); ok(f.some((x) => /^SC-04/.test(x)), 'W2 leverage keeps its old trigger (any charge, the writer\'s mark included)', f); }
+    { const S = calm(['airi']); S.scene.acts.push('kiss'); const f = ck(S, '{airi:want} "Say it, papa."', 1); ok(f.some((x) => /^SC-03/.test(x)), 'W2 after an act this scene the lists stay armed', f); }
+    { const S = calm(['airi']); const f = ck(S, '{airi:happy} "Papa called earlier. He wants photos of the pickles."', 1); ok(!f.length, 'W3 lunch banter with her and the writer\'s heat 1: no alarm', f); }
+    { const S = calm(['haruka', 'rin'], 'PL-LIB'); ok(!ck(S, '{haruka:happy} "Rin, shoes off." She ruffles Rin\'s hair.', 0).length, 'W4 Rin in a family scene is fine'); const st = stage(S, '{haruka:want} *she pulls you close and kisses you*\n===\n@HEAT 1\n@ACT yash,haruka kiss\n@TIME 2\n' + MENU); ok(!st.result.ok && st.result.fails.some((x) => /^SC-02/.test(x)), 'W4 Rin here: no intimacy, ever', st.result.fails); }
+    { const S = E.fresh(1); E.bondInit(S); E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; for (const e of DAY1.entries) ok(!E.checkSentence(S, e.reply, 1).length, 'W5 the Day-1 "Papa" draft streams in a solo scene');
+      const st = stage(S, '{yash:tender} *you smooth the letter flat* "Papa says nothing."\n===\n@HEAT 1\n@TIME 3\n' + MENU); E.commitTurn(S, st); ok(st.result.ok && S.scene.heat === 0, 'W5 a solo scene never carries the writer\'s heat', [st.result.fails, S.scene.heat]); }
+    { const f = 'SC-03 youth wording ("papa")'; const h = G.fixHints.find(([re]) => re.test(f)); ok(h && /the word "papa"/.test(f.replace(h[0], h[1])), 'W6 the retry note names the word', h && f.replace(h[0], h[1])); } }
+
+  /* X solo prompts and leaks; deleted systems are gone */
+  { const calmSolo = () => { const T = E.fresh(1); E.bondInit(T); T.clock.day = 9; T.clock.min = 900; E.openScene(T, { place: 'PL-LIB' }); T.scene.here = ['yash']; T.scene.turn = 1; return T; }; const S = E.fresh(1); E.bondInit(S); E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; const p = P(E.buildPrompt(calmSolo(), 'scene', { choice: 'Walk to the station' }));
+    ok(!/Undressing is fine|her feelings and sounds|Private fear|Not: She moans|STRENGTH|aptitude|Cards allowed|LATELY REPEATED|@CARD|@DRINK|@SHOW|@PLAN|Jaipur \(family\)/.test(p), 'X1 a solo, non-family turn carries no intimacy, family, card, skill or habit lines', (p.match(/Undressing is fine|her feelings and sounds|Private fear|Not: She moans|STRENGTH|aptitude|Cards allowed|LATELY REPEATED|@CARD|@DRINK|@SHOW|@PLAN|Jaipur \(family\)/) || [])[0]);
+    ok(/Jaipur \(family\)/.test(P(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' }))), 'X1 a family moment gets the family facts');
+    ok(E.normalizeScript('Narration line: the steel tiffin sits on your lap.') === 'the steel tiffin sits on your lap.' && E.normalizeScript('Thought: home.') === '~ home.', 'X2 a copied format label is dropped');
+    ok(G.cards === undefined && G.strength === undefined && E.hungry === undefined && E.allowedCards === undefined && E.practise === undefined, 'X3 cards, strengths and hunger are deleted');
+    const L = lunch('PL-COOP', ['yash', 'airi'], 1); for (let i = 0; i < 300; i++) L.mem.push({ id: 'q' + i, d: 1 + (i % 120), scene: i, text: 'Airi said the library closes early on Fridays now, fact ' + i, who: ['yash', 'airi'], thread: i % 9 === 0 ? 'open' : undefined });
+    for (let d = 1; d <= 121; d++) L.chronicle.push({ d, line: 'A day at the library with Airi, then dinner at Tamayura.', who: ['airi'] });
+    const mem = (P(E.buildPrompt(L, 'scene', { choice: 'x' })).split(/\n\n+/).find((b) => b.startsWith('MEMORY')) || ''); ok(mem.length > 0 && mem.length <= 1600, 'X4 a year of memory stays under its fixed budget', mem.length); }
 
   console.log(`t-r330: ${pass}/${pass + fail}`); process.exitCode = fail ? 1 : 0;
 })();

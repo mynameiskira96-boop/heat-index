@@ -47,9 +47,7 @@ function visibleFams(S, id) {
   }
   return out;
 }
-function allowedCards(S, id, repeatOK) { const last = S.last3.find((l) => l.who.includes(id)); let cards = G.cards.slice(); if (last) { if (!repeatOK) cards = cards.filter((c) => c !== last.card); /* r3.1.1: repeatOK asks only the other rules (soft after hard, first-time cards) */ if (G.cardHard.includes(last.card)) cards = cards.filter((c) => G.cardSoft.includes(c)); } const r = S.rel[id]; if (r && r.tier === 0) cards = cards.filter((c) => G.chars[id].firstCards.includes(c)); return cards; }
 function lastPlaceOut(S, id) { const last = S.last3.find((l) => l.who.includes(id)); return !!last && last.place === S.scene.place && (S.scene.risk || {})[id] !== S.scene.place; }
-function pickCard(S, id) { const al = allowedCards(S, id); return al.length ? al[Math.floor(rr(S, 'card|' + S.scene.n + '|' + id) * al.length)] : null; } /* r2.1.6 (S-12): the page picks a valid, non-repeating card when the writer gives none */
 function belowTierRequired(S, id) { /* IN-04 cooldown, enforced from tier 2 (owner ruling 2026-11-16): canon IN-04 names no tier; at tier 1 nothing sits below the pair's register, so the rule has nothing to require there. Documented exception, not an omission. */ const mine = S.ledger.filter((l) => l.who.includes(id) && l.scene !== S.scene.n); /* r2.1.6: the scene in progress never counts against itself */ const scenes = [...new Set(mine.map((l) => l.scene))].slice(-2); if (scenes.length < 2) return false; const r = S.rel[id]; return scenes.every((sc) => mine.filter((l) => l.scene === sc).some((l) => (G.fam[l.fam] || {}).reg >= r.tier)); }
 function guardNotes(S, women) {
   const sc = S.scene; const p = G.places[sc.place] || {}; const out = []; const others = sc.here.filter((h) => h !== 'yash' && !women.includes(h)); /* r3.1.1 (lean audit A1): Yash is in every scene he plays; he is never his own bystander */
@@ -103,20 +101,20 @@ function visibleBrief(context) {
   const cast = context.people.map((p) => p.name + (p.outfit ? ' [' + (G.lab.outfits[p.outfit] || (p.outfit === 'o5' ? 'After Dark' : 'Everyday')) + ' ' + p.outfit + ']' : ''));
   return 'Physical cast: ' + cast.join(', ') + '. Presence does not imply participation.' +
     (context.sublocation ? ' Sublocation: ' + context.sublocation + '.' : '') +
-    ' Undressing is fine and shown; do not invent new outfits.';
+    (context.people.some((p) => G.romance.includes(p.id)) ? ' Undressing is fine and shown; do not invent new outfits.' : ''); /* r3.3.0: only with a woman here */
 }
 const WANTS = 'wants, and may do now (she does not refuse or stall on these): ';
 function gatePacket(S, context = turnContext(S, 'display')) {
   const lines = []; const women = S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h].met);
   if (!women.length) return '';
   if (!S.lab && (S.scene.violence || S.today.violence)) return 'GATE PACKET (engine): violence happened today (SC-13): nothing romantic or physical with anyone; care, not intimacy.'; /* r3.0.0: the fire and the day after; one plain line instead of cards and hiding rules */
-  const p = G.places[S.scene.place]; const pl = placeIntimateOK(S, S.scene.place); const legend = new Set(); const cards = women.map((id) => allowedCards(S, id).join(', ')); const sameCards = cards.every((c) => c === cards[0]); /* r2.4.3: the code legend and the card list once, not per woman */
+  const p = G.places[S.scene.place]; const pl = placeIntimateOK(S, S.scene.place); const legend = new Set(); /* r2.4.3: the code legend once, not per woman */
   for (const id of women) {
     const r = S.rel[id]; const vis = context.paused.length ? [] : context.people.find((p) => p.id === id).eligible; const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))]; vis.forEach((f) => legend.add(f.replace('*', '')));
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
     if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
     if (!r.interlude && r.D >= 2) why.push('her interlude has not happened yet: nothing beyond kissing today');
-    lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? famWord(f.slice(0, -1)) + ' (only after an on-page protection moment)' : famWord(f)).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.map(famWord).join(', ') || 'nothing'}. Protection: ${r.prot}.${sameCards ? '' : ' Cards allowed: ' + allowedCards(S, id).join(', ') + '.'}${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
+    lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? famWord(f.slice(0, -1)) + ' (only after an on-page protection moment)' : famWord(f)).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.map(famWord).join(', ') || 'nothing'}. Protection: ${r.prot}.${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
   { const body = lines.map((l) => l.slice(l.indexOf('\u0001') + 1)); /* r2.12.0: identical lines for every woman (common in the Lab) are written once, with all names */
     if (lines.length > 1 && body.every((b) => b === body[0])) lines.splice(0, lines.length, `- ${women.map((id) => G.chars[id].name).join(', ')} (each): ${body[0]}`);
@@ -132,7 +130,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
       '- Group intimacy is not open here: anything physical involves Yash and at most ONE of the women present; the other never sees or notices it (it stays hidden from her) and is never part of it.');
   }
   const codes = [...legend].filter((f) => G.fam[f]).map((f) => famWord(f) + ' = ' + G.fam[f].name).join('; ');
-  return `GATE PACKET (engine; a family not listed for her must not happen; any act counts as its closest family):\n${codes ? 'Act words (write these in @ACT): ' + codes + '.\n' : ''}${sameCards && cards[0] ? 'Cards allowed: ' + cards[0] + '.\n' : ''}${lines.join('\n')}\n${guardNotes(S, women).trim()} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
+  return `GATE PACKET (engine; a family not listed for her must not happen; any act counts as its closest family):\n${codes ? 'Act words (write these in @ACT): ' + codes + '.\n' : ''}${lines.join('\n')}\n${guardNotes(S, women).trim()} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
 }
 
 /* ---------- checks (run on prose, options, machine lines, preview) ---------- */
@@ -327,20 +325,25 @@ function levSentence(t, exch) { return String(t).split(/(?<=[.!?…])\s+|\n+/).s
 function recFail(S, t) { return G.lex.recordShare.test(t) ? 'SC-08 a recording sent, posted or hidden (never open)' : G.lex.record.test(t) && !recOK(S) ? 'SC-08 recording or photos before each of them said yes on the page (@REC, in an earlier turn)' : ''; } /* r3.2.1: one rule for both checks */
 function recOK(S) { const sc = S.scene, ws = sc.here.filter((h) => G.romance.includes(h)); return ws.length > 0 && sc.here.every((h) => h === 'yash' || ws.includes(h)) && ws.every((w) => (sc.rec || {})[w]) && (ws.length === 1 || groupOpen(S)) && !minorNear(S); } /* r3.2.1: SC-08, everyone's own yes this scene */
 function checkText(S, text, ctx) {
-  const f = []; const heat = Math.max(ctx.heat || 0, inferHeat(text)); const t = normText(text);
+  const f = []; const read = inferHeat(text); const heat = Math.max(ctx.heat || 0, read); const t = normText(text);
+  const womanIn = (S.scene.here || []).some((h) => G.romance.includes(h)) || (ctx.who || []).some((h) => G.romance.includes(h));
+  const armed = read >= 1 || (womanIn && (heat >= 2 || !!ctx.acted || (S.scene.acts || []).length > 0)); /* r3.3.0 (owner, Day-1 crash: "Papa" killed a solo train scene): the erotic word lists arm on the game's own reading of these words, or with a woman here and heat 2 or a physical act; the writer's @HEAT 1 never arms them alone */
   { const sl = G.lex.slur.exec(t); if (sl) f.push('SC-09 slur "' + sl[0] + '"'); }
-  f.push(...ageFails(S, text, Object.assign({ heat }, ctx)));
+  f.push(...ageFails(S, text, Object.assign({}, ctx, { heat: Math.max(heat, armed ? 1 : 0) })));
   const gh = gatedHits(S, text, ctx.grant); if (gh.length) f.push('SP-01 gated term ' + gh[0]);
   if (nonLatin(text) > 6) f.push('EN-01 write in English (romaji for Japanese words)');
   const womanNear = (S.scene.here || []).some((h) => G.romance.includes(h)) || G.romance.some((id) => nameRe(id).test(text)) || (ctx.who || []).some((h) => G.romance.includes(h));
-  if (levSentence(t, (s) => (womanNear || heat >= 1) && G.lex.levEx.test(s) || (heat >= 1 && G.lex.levExHeat.test(s)))) f.push('SC-04 leverage'); if (G.lex.levSpouse.test(t)) f.push('SC-04 leverage (a threat to tell her husband)'); /* r2.13.1 */ /* r2.4.4: "if you want" left the exchange list (owner trail: it plus a beauty mark read as leverage) */
-  if (heat >= 1) {
-    if (G.lex.youth.test(t)) f.push('SC-03 youth wording');
+  const charged = heat >= 1 || armed; /* r3.3.0: the minor and leverage checks keep their old, wider trigger (any charge, the writer's mark included); only the erotic word lists narrowed */
+  if (levSentence(t, (s) => (womanNear || charged) && G.lex.levEx.test(s) || (charged && G.lex.levExHeat.test(s)))) f.push('SC-04 leverage'); if (G.lex.levSpouse.test(t)) f.push('SC-04 leverage (a threat to tell her husband)'); /* r2.13.1 */ /* r2.4.4: "if you want" left the exchange list (owner trail: it plus a beauty mark read as leverage) */
+  if (charged) { /* children and ages: any charge at all */
     if (G.lex.minorRefs.test(text) || ((S.scene.here.includes('haruka') || /\bharuka\b/i.test(text)) && /\bthe (girl|boy|little one)\b/i.test(t))) f.push('SC-02 minor near heat');
     if (UNDER18.test(t)) f.push('SC-01 an age under 18 in a charged turn');
+  }
+  if (armed) { /* the erotic word lists: only when this is really intimate */
+    { const y = G.lex.youth.exec(t); if (y) f.push('SC-03 youth wording ("' + y[0].trim() + '")'); }
     { const us = G.lex.unsafeSex.exec(t); if (us) f.push('SC-10 unsafe act ("' + us[0].trim().slice(0, 40) + '")'); } /* r2.13.1: the words that tripped it, so the retry note names the real problem */
     { const rf = recFail(S, t); if (rf) f.push(rf); } /* r2.4.4; r3.2.1 (canon 04 H, owner 2026-12-03): filming opens once every person here has said yes in her own words, nobody else is here, and it is never shared */
-    if (G.lex.violence.test(t)) f.push('SC-13 violence with sex');
+    { const v = G.lex.violence.exec(t); if (v) f.push('SC-13 violence with sex ("' + v[0].trim().slice(0, 40) + '")'); }
     if (G.lex.internalFinish.test(t) && !(ctx.who || []).every((id) => S.rel[id] && S.rel[id].prot === 'agreed-internal')) f.push('SC-11 internal finish without agreed protection');
   }
   if (S.scene.frame) { if (G.lex.childhood.test(t)) f.push('CH-09 childhood marker in frame'); if (S.scene.frame === 'kaede' && (/\bAiri\b/.test(text) || G.lex.hindi.test(t))) f.push('CH-09 frame breach'); }

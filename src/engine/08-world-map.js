@@ -100,19 +100,16 @@ function actsAt(S, code) {
     { const c = closeAt(code, S.clock.day); if (c != null && a.id !== 'sleep' && a.id !== 'wait' && mm + (a.mins || 0) > c) continue; } /* r2.1.5b: nothing runs past closing */
     const v = actView(S, a); out.push({ id: a.id, label: a.label, icon: a.icon, mins: a.mins || 0, yen: a.yen || 0, energy: a.energy || 0, why: v.why, parts: v.parts }); }
   return out; }
-function actApt(a) { const fx = a.effect || ''; return /^train:/.test(fx) ? fx.slice(6) : a.favour ? WD().favourPractice : null; }
 function actView(S, a) { /* r2.8.0: what a solo activity does right now, shown on its button; mapAct applies exactly this (one source, like practiceView). r2.8.1: Late and the late-evening energy cost both show when both apply */
   const e = energyOf(S), t = S.today, fx = a.effect || '', parts = [], W = WD(); let why = '';
   if ((fx === 'meals' || fx === 'cash') && (t.acts || {}).work) why = 'Worked today.'; else if ((fx === 'meals' || fx === 'cash') && shiftsThisWeek(S) >= W.pay.perWeek) why = W.pay.perWeek + ' shifts this week.';
   else if (a.favour && favourDue(S, a.favour) > S.clock.day) why = 'Helped lately.'; else if (a.hard && e <= W.energy.tired) why = 'Too tired.'; else if (a.yen && S.yash.purse < a.yen) why = 'Not enough money.';
-  else if (a.meal && (t.meals || 0) >= W.mealsPerDay) why = 'Not hungry.'; else if (a.once && (t.acts || {})[a.id]) why = 'Done today.'; else if (fx === 'study' && studyView(S).done) why = 'Studied today.';
+  else if (a.once && (t.acts || {})[a.id]) why = 'Done today.'; else if (fx === 'study' && studyView(S).done) why = 'Studied today.';
   if (why || fx === 'sleep') return { why, parts };
   if (a.yen) parts.push({ t: '¥' + a.yen.toLocaleString('en'), k: 'cost' });
   if (fx === 'cash' || fx === 'meals') { parts.push({ t: '+¥' + W.pay[fx].toLocaleString('en'), k: 'up' }, { t: 'shift ' + Math.min(W.pay.perWeek, shiftsThisWeek(S) + 1) + '/' + W.pay.perWeek + ' this week', k: 'up' }); const n = S.yash.cashShifts + 1; if (fx === 'cash' && !S.flags.permOK && (n === 1 || n % 3 === 0) && S.yash.exposure < 3) parts.push({ t: 'Exposure ▲', k: 'warn' }); }
-  if (a.meal || fx === 'meals') parts.push({ t: 'meal ' + Math.min(W.mealsPerDay, (t.meals || 0) + 1) + '/' + W.mealsPerDay, k: 'up' });
   if (a.energy) parts.push({ t: (a.energy > 0 ? '+' : '−') + Math.abs(a.energy) + ' energy', k: a.energy > 0 ? 'up' : 'cost' });
   if (fx === 'study') { const v = studyView(S); parts.push(v.top ? { t: 'Standing stays 5/5', k: 'up' } : v.up ? { t: 'Standing ▲ ' + (S.yash.standing + 1) + '/5', k: 'lvl' } : { t: 'Coursework ' + v.n + '/' + v.per + (v.wait ? ' · ▲ in ' + v.wait + 'd' : ''), k: 'up' }); }
-  const apt = actApt(a); if (apt) { const n = a.favour ? 1 : G.strength.train, v = practiceView(S, apt, true); if (v && !v.max) parts.push(v.today || v.tired ? { t: capS(apt) + ' +0', why: v.today ? 'practised today' : 'too tired to learn', k: 'zero' } : v.t + n >= v.need ? { t: capS(apt) + ' ▲ ' + (v.lv + 1) + '/' + G.strength.max, k: 'lvl' } : { t: capS(apt) + ' practice ' + (v.t + n) + '/' + v.need, k: 'up' }); }
   if (a.favour) { const rid = G.chars[a.favour].of || a.favour; if (rid in S.rap && S.rap[rid] < W.favourCap) parts.push({ t: (a.rapName || firstName(rid)) + ' +1', k: 'up' }); }
   { const end = S.clock.min + (a.mins || 0), nd = S.clock.day + 1; if (S.clock.min < 1440 && end >= 1440 && classDay(nd) && !S.today.late) parts.push({ t: 'past midnight: Late', k: 'warn' }); if (S.clock.min < W.energy.nightAt && end >= W.energy.nightAt && !S.today.tired) parts.push({ t: 'into the night: −1 energy', k: 'warn' }); }
   return { why, parts }; }
@@ -120,7 +117,7 @@ function favourDue(S, who) { const rid = (G.chars[who] && G.chars[who].of) || wh
 function nightClose(S) { if (S.clock.min >= 1440 && (S.clock.min % 1440) < 360 && classDay(S.clock.day + 1)) S.today.late = true; } /* EN-05: past midnight before a class day = Late (one rule for Sleep and the automatic bedtime) */
 function timePasses(S, from, out, o = {}) { /* r2.9.1 Clock (ARCHITECTURE-WORLD): what passing time does, the same on the map and in scenes: the late-evening energy cost once a day, hunger, past midnight before a class day = Late (EN-05), and the slot tick */
   const night = WD().energy.nightAt; if (!S.lab && from < night && S.clock.min >= night && !S.today.tired) { S.today.tired = true; setEnergy(S, -1); out.notes.push('Late evening: energy ▼'); }
-  if (!S.lab) hungerCheck(S, out.notes); if (!S.lab && from < G.planMove.at && S.clock.min >= G.planMove.at) planMoves(S); if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* r2.11: the morning's messages come when the clock gets there */ if (o.late) nightClose(S); if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
+ if (!S.lab && from < G.planMove.at && S.clock.min >= G.planMove.at) planMoves(S); if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* r2.11: the morning's messages come when the clock gets there */ if (o.late) nightClose(S); if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
 function mapAdvance(S, mins, notes) {
   const from = S.clock.min; S.clock.min += mins; const out = { notes }; timePasses(S, from, out);
   const nx = mapNext(S); if (nx === 'sleep') nightClose(S); /* r2.1.7 (R-06): falling asleep on the map closes the night like Sleep */ return { ok: true, notes: out.notes.filter(Boolean), next: nx }; }
@@ -131,8 +128,7 @@ function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 
   if (!pay(S, t.yen)) return { ok: false, why: 'Not enough for the fare.' }; S.scene.place = code; S.yash.lastArea = placeArea(code); markTam(S, code); return mapAdvance(S, t.mins, [t.yen ? `${t.how === 'taxi' ? 'Taxi' : 'Fare'} ¥${t.yen}` : '']); }
 function mapAct(S, id) { const code = S.scene.place; const a = allActs(S).find((x) => x.id === id); const av = actsAt(S, code).find((x) => x.id === id); if (!a || !av) return { ok: false, why: 'Not here, not now.' }; if (av.why) return { ok: false, why: av.why };
   const notes = []; S.today.acts = Object.assign({}, S.today.acts, { [id]: (S.today.acts || {})[id] ? S.today.acts[id] + 1 : 1 }); const fx = a.effect || '';
-  { const apt = actApt(a); if (apt) { const n = practise(S, apt, a.favour ? 1 : G.strength.train, true); if (n) notes.push(n); } } /* r2.8.0: before the act changes his energy, as the button showed */
-  if (a.yen) { if (!pay(S, a.yen)) return { ok: false, why: 'Not enough money.' }; notes.push(`¥${a.yen}`); } if (a.meal) S.today.meals = (S.today.meals || 0) + 1; if (a.energy) { setEnergy(S, a.energy); notes.push(`energy ${a.energy > 0 ? '▲' : '▼'}`); }
+  if (a.yen) { if (!pay(S, a.yen)) return { ok: false, why: 'Not enough money.' }; notes.push(`¥${a.yen}`); } if (a.energy) { setEnergy(S, a.energy); notes.push(`energy ${a.energy > 0 ? '▲' : '▼'}`); }
   if (fx === 'study') { const n = studyDo(S); if (n) notes.push(n); } else if (fx === 'meals' || fx === 'cash') { const w = workShift(S, fx, code); if (w.ok) { notes.push(w.note); if (fx === 'meals') S.today.meals = Math.min(WD().mealsPerDay, (S.today.meals || 0) + 1); } /* r2.1.5b: fed at the end = one meal */ else notes.push('helped out; no pay'); }
   if (a.favour) { const rid = G.chars[a.favour].of || a.favour; S.flags['fav:' + rid] = S.clock.day; if (rapport(S, rid, 1, WD().favourCap)) { notes.push(`${a.rapName || G.chars[rid].name.replace(/^(Mr\.|Mrs\.|Grandma|Coach) /, '').split(' ')[0]} ▲`); } }
   if (fx === 'sleep') {

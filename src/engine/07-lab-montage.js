@@ -15,19 +15,18 @@ function labWhy(o) { /* null, or why this setup cannot be played (the screen gre
 function labState(o, set) {
   const why = labWhy(o); if (why) throw new Error('lab setup: ' + why);
   const L = G.lab, st = L.stages[o.stage], ws = o.women.slice(); const S = fresh(LAB_SLOT, set);
-  S.lab = { v: 1, women: ws, stage: o.stage, place: o.place, season: L.seasons[o.season] ? o.season : 'spring', time: L.times[o.time] ? o.time : 'E', opening: L.openings[o.opening] ? o.opening : 'already', card: G.cards.includes(o.card) ? o.card : null, outfit: L.outfits[o.outfit] || o.outfit === 'o5' ? o.outfit : null, group: ws.length > 1, run: Number.isInteger(o.run) && o.run >= 0 ? o.run : 0, past: Array.isArray(o.past) ? o.past.filter((p) => p && p.t && typeof p.t === 'object').slice(-6) : [] }; /* r2.4.2: which lab scene this is on the device (her "today") and what earlier lab scenes said (habits) */
+  S.lab = { v: 1, women: ws, stage: o.stage, place: o.place, season: L.seasons[o.season] ? o.season : 'spring', time: L.times[o.time] ? o.time : 'E', opening: L.openings[o.opening] ? o.opening : 'already', outfit: L.outfits[o.outfit] || o.outfit === 'o5' ? o.outfit : null, group: ws.length > 1, run: Number.isInteger(o.run) && o.run >= 0 ? o.run : 0, past: Array.isArray(o.past) ? o.past.filter((p) => p && p.t && typeof p.t === 'object').slice(-6) : [] }; /* r2.4.2: which lab scene this is on the device (her "today") and what earlier lab scenes said (habits) */
   S.arc = 'F'; S.clock = { day: L.seasons[S.lab.season][0], min: L.times[S.lab.time][0] }; S.today = Object.assign(S.today, { day: S.clock.day });
   S.knows = { 'nick:chai-boy': ws.includes('mio') ? ws.slice() : [] }; S.props = {};
   for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', T: st.T, D: st.D, R: st.R, X: st.X, tier: st.tier, prot: st.prot /* r2.8.1 (owner): protection is never assumed in the lab either; the stage says what they already use */, interlude: true, lastSeen: S.clock.day, stance: S.lab.group ? 'S3' : 'S0' });
     S.knows['num:' + w] = ['yash']; const home = keys(G.homes || {}).find((c) => G.homes[c] === w); if (home) S.knows['home:' + w] = ['yash'];
-    for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, card: null, tier: st.tier, prot: st.prot, lab: true }); /* no place: never makes this place "new" (S-10) */
+    for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, tier: st.tier, prot: st.prot, lab: true }); /* no place: never makes this place "new" (S-10) */
     for (const f of st.talk) { S.doors[w] = S.doors[w] || {}; S.doors[w][f] = { kind: 'talk', scene: 0, turn: 0, quote: 'talked about before (lab setup)' }; S.doors[w][f + '~talk'] = S.doors[w][f]; } }
   for (const [x, f] of L.knowsWhen || []) if (x.every((w) => ws.includes(w))) S.flags[f] = true;
   if (S.lab.group) { for (const k of labPairs(ws)) { S.bond[k] = o.stage === 'deep' ? 4 : 3; S.pairX[k] = 1; }
     for (const x of ws) for (const y of ws) if (x !== y) (S.aware['rom:' + x] = S.aware['rom:' + x] || {})[y] = { s: 'knows', how: 'seeded', by: 'lab', d: S.clock.day, scene: 0, hit: true, seen: true }; }
   const pl = G.places[o.place]; if (pl.key) S.keys[o.place] = { by: pl.key, d: S.clock.day, q: 'lab setup' }; /* the setup gives them the place */
   openScene(S, { kind: 'scene', place: o.place, here: ws.slice(), title: 'Scene Lab' }); S.scene.lastOfDay = false; S.today.played = []; S.today.slotScenes = {};
-  if (S.lab.card && allowedCards(S, ws[0]).includes(S.lab.card)) S.scene.card = S.lab.card;
   { const fit = S.lab.outfit || (L.openingFit || {})[S.lab.opening]; if (fit) for (const w of ws) S.scene.fit[w] = fit; } /* the outfit is a fact; art falls back where her pictures don't exist */
   for (const w of ws) S.scene.will[w] = 'yes'; /* r2.6.1 (owner): in the lab they want this by setup */
   S.flow = 'menu'; return S; }
@@ -56,7 +55,7 @@ function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can kn
   if (S.scene.violence || S.today.violence || drunk(S, 'yash')) return false;
   return lb.women.every((w) => !drunk(S, w) && !sc.closed[w]); } /* r2.6.1 (owner): the setup is their agreement; the room checks (nobody else, no child near, sober, no violence, nobody stopped) still hold; r2.6.3: any place */
 function groupSignals(S) { return groupOpen(S); } /* r2.3.19 (owner, lab rejections): the lab setup is the group's agreement (history they lived, like every other setup fact), so nobody re-proves it with a tag each scene; current willingness is still each woman's own yes for what she does (SC-12), her stop closes the group (groupOpen: sc.closed), and the reader checks for anyone unwilling */
-function openHub(S) { const prev = S.scene; S.scene = Object.assign(clone(prev), { kind: 'hub', here: [], heat: 0, held: false, card: null, firsts: [], closed: {}, will: {}, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, event: null, frame: null, startMin: S.clock.min, turn: 0, forks: 0, decisions: 0, letRun: false, violence: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {}, state: '', near: 0 });
+function openHub(S) { const prev = S.scene; S.scene = Object.assign(clone(prev), { kind: 'hub', here: [], heat: 0, held: false, firsts: [], closed: {}, will: {}, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, event: null, frame: null, startMin: S.clock.min, turn: 0, forks: 0, decisions: 0, letRun: false, violence: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {}, state: '', near: 0 });
   const hubEv = dueEvents(S, slotOf(S.clock.min)).find((e) => e.hub); S.scene.hubEvent = hubEv ? hubEv.id : null; S.today.hubWritten = true; S.mapOn = false; return S.scene; }
 function hubChosen(S) { const id = S.scene.hubEvent; if (!id || S.eventsDone.includes(id)) return; const ev = evById(id); S.eventsDone.push(id); if (ev.plan) eventPlan(S, ev); }
 function eventPlan(S, ev) { if (S.plans.length >= ((G.planPolicy.event || {}).cap || 3) || S.plans.some((p) => p.id === 'p-' + ev.id)) return null; const p = Object.assign({ id: 'p-' + ev.id, notice: false }, ev.plan); S.plans.push(p); return p; } /* r2.9: a story event's plan is canon (trusted), but goes through one door with the same cap */
@@ -83,15 +82,14 @@ function closeScene(S) {
     logPlan(S, plan, 'kept');
     out.notes.push(`Plan kept with ${firstName(plan.who)}`); out.notes.push(...questMilestones(S, plan.who)); rapport(S, plan.who, 1); /* r2.6.0: a kept plan is a fact; allies warm to it too */ { const n = bump(S, plan.who, G.bond.planKept, 'plan kept'); if (n) out.notes.push(n); } /* r2.5.0 */
   }
-  if (sc.acts.length) { const ws = [...new Set(S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who))]; S.last3.unshift({ place: sc.place, card: sc.card || pickCard(S, ws[0]) || 'Tender', who: ws, fams: [...new Set(sc.acts)], d: S.clock.day }); S.last3 = S.last3.slice(0, 3); }
+  if (sc.acts.length) { const ws = [...new Set(S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who))]; S.last3.unshift({ place: sc.place, who: ws, fams: [...new Set(sc.acts)], d: S.clock.day }); S.last3 = S.last3.slice(0, 3); }
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { const ws = sc.here.filter((h) => bondOn(S, h)); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = S.bond[ws[i] + '|' + ws[j]] != null ? ws[i] + '|' + ws[j] : S.bond[ws[j] + '|' + ws[i]] != null ? ws[j] + '|' + ws[i] : [ws[i], ws[j]].sort().join('|'); if (S.flags['pairDay:' + k] === S.clock.day || (S.bond[k] || 0) >= ceil(S).bond) continue; S.flags['pairDay:' + k] = S.clock.day; S.bond[k] = (S.bond[k] || 0) + 1; out.notes.push(firstName(ws[i]) + ' & ' + firstName(ws[j]) + ' closer'); } } /* r2.5.1: the women grow closer by time spent together, not by a tag */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) for (const id of sc.here.filter((h) => bondOn(S, h))) { const n = bump(S, id, bondPace(S).scene, 'time together'); if (n) out.notes.push(n); } /* r2.5.0: a scene seen through together */
   if (!S.lab) for (const id of G.romance.filter((w) => G.chars[w].cover && S.rel[w])) { const pl = G.places[sc.place] || {}; if (S.ledger.some((l) => l.scene === sc.n && l.who.includes(id)) && pl.privacy !== 'P1' && S.rel[id].cover < 3) { S.rel[id].cover++; out.notes.push(firstName(id) + ': cover ' + S.rel[id].cover + '/3'); } } /* r2.5.0 (RL-22 from data): intimacy anywhere less than private raises her risk */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) out.notes.push(...questMilestones(S)); /* r2.6.0 */
 
   if (sc.kind === 'scene' && (sc.forks > 1 || sc.held)) S.today.slotFull = Object.assign({}, S.today.slotFull, { [slotOf(sc.startMin)]: true }); /* r2.1.7 (R-10, EN-03): a full scene uses the whole slot */
-  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { if ((WD().food || []).includes(sc.place) && (S.today.meals || 0) < WD().mealsPerDay) { S.today.meals = (S.today.meals || 0) + 1; out.notes.push('Ate at ' + ((G.places[sc.place] || {}).name || 'the table')); } /* r2.8.0: a scene at a table is a meal */
-    if (reviewDue(S) && sc.here.includes(G.warnings.from) && sc.place === G.warnings.place) { /* r2.9.1: the review happens at the office, not in any scene with him */ const c = courseOf(S); c.review = S.clock.day; c.last = S.clock.day; setStanding(S, Math.max(1, S.yash.standing)); out.notes.push('Scholarship review done: Standing 1/5, on notice'); } }
+  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { if (reviewDue(S) && sc.here.includes(G.warnings.from) && sc.place === G.warnings.place) { /* r2.9.1: the review happens at the office, not in any scene with him */ const c = courseOf(S); c.review = S.clock.day; c.last = S.clock.day; setStanding(S, Math.max(1, S.yash.standing)); out.notes.push('Scholarship review done: Standing 1/5, on notice'); } }
   timePasses(S, sc.startMin, out, { late: true, tick: true }); /* r2.9.1: one clock rule (was: hunger and tick here, the late rule copied, no late-evening cost in scenes) */
   out.status = statusLine(S); return out;
 }
@@ -169,7 +167,6 @@ function focusOptions(S, day) {
     { k: 'study', ok: day - S.yash.studyDay >= 7 && S.yash.standing < 5 },
     { k: 'meals', ok: weekly('meals') && shiftsThisWeek(S) < WD().pay.perWeek }, { k: 'cash', ok: weekly('cash') && shiftsThisWeek(S) < WD().pay.perWeek },
     { k: 'companion', ok: G.romance.some((id) => companionOK(S, id, day)), who: G.romance.filter((id) => companionOK(S, id, day)) },
-    { k: 'train', ok: weekly('train') && keys(S.yash.apt).some((a) => S.yash.apt[a] < G.strength.max) },
     { k: 'investigate', ok: weekly('investigate') && !!focusLead(S) && S.yash.purse >= 600 },
     { k: 'rest', ok: weekly('rest') }, { k: 'family', ok: weekly('family') }
   ];
@@ -180,10 +177,9 @@ function applyFocus(S, f) { // the engine re-checks every limit; the page's butt
   if (f.k === 'study') { setStanding(S, S.yash.standing + 1); S.yash.studyDay = day; courseOf(S).last = day; note = 'Standing ▲ (study)'; }
   else if (f.k === 'meals' || f.k === 'cash') note = shiftPay(S, f.k);
   else if (f.k === 'companion') { const id = f.who; const st = f.stat; const c = ceil(S); if (!companionOK(S, id, day) || !['T', 'R', 'D'].includes(st)) return null; const r = S.rel[id]; if (bondOn(S, id)) { const n = bump(S, id, 3, 'time together'); if (!n) return null; r.focusDay = day; note = n; } else { const capv = st === 'T' ? c.T : st === 'D' ? c.D : 5; if (r[st] >= capv) return null; r[st]++; r.focusDay = day; note = `${nm(id)} ${st}▲ (time together)`; } }
-  else if (f.k === 'train') { const a = f.apt; if (!(a in S.yash.apt)) return null; note = practise(S, a, G.strength.train, false); if (!note) return null; note += ' (training)'; }
   else if (f.k === 'investigate') { const lead = focusLead(S); if (!lead || !pay(S, 600)) return null; S.flags[lead] = true; note = 'A lead to follow up: the land registry'; }
   else if (f.k === 'rest') { S.today.late = false; S.yash.lateStreak = 0; earn(S, 1000); note = 'Rest: late nights cleared'; }
-  else if (f.k === 'family') { S.flags.famFocus = day; const pn = practise(S, 'heart', G.strength.train, false); note = 'A long call home' + (pn ? ' · ' + pn : ''); } /* r2.8.1 (owner, QA D-5): Heart practice, like the map's Call home */
+  else if (f.k === 'family') { S.flags.famFocus = day; note = 'A long call home'; } /* r2.8.1 (owner, QA D-5): Heart practice, like the map's Call home */
   if (!note) return null; S.focusLog[f.k] = day; return note;
 }
 function shiftsThisWeek(S) { const d = S.clock.day; return (S.yash.shiftDays || []).filter((x) => d - x < 7).length; } /* r2.8.1 (owner, QA D-3): shifts in the last 7 days, map and focus alike */
@@ -200,9 +196,6 @@ function reviewDue(S) { return !S.lab && courseOf(S).review === 'due'; }
 function studyView(S) { const c = courseOf(S), W = WD().study, per = W.per; if (c.last === S.clock.day) return { done: true }; if (S.yash.standing >= 5) return { top: true };
   const n = Math.min(per, c.n + 1), wait = n >= per ? Math.max(0, S.yash.studyDay + (W.upEvery || 7) - S.clock.day) : 0; return { n, per, up: n >= per && !wait, wait }; } /* r2.8.1 (owner, QA D-4): the rise comes at most once a week (canon Q5, shared with the Study focus); points past it wait */
 function studyDo(S) { const v = studyView(S), c = courseOf(S); if (v.done) return null; c.last = S.clock.day; if (v.top) return 'coursework kept up'; if (v.up) { c.n = 0; S.yash.studyDay = S.clock.day; setStanding(S, S.yash.standing + 1); return 'Standing ▲ ' + S.yash.standing + '/5'; } c.n = v.n; return 'Coursework ' + c.n + '/' + v.per + (v.wait ? ' · Standing ▲ in ' + v.wait + (v.wait === 1 ? ' day' : ' days') : ''); }
-function hungerCheck(S, notes) { if (S.lab || !S.today.hubWritten) return; /* a day that is all story gives no chance to eat: no penalty */ const t = S.today, H = WD().hunger || []; let k = t.hunger || 0; const m = S.clock.min;
-  while (k < H.length && m >= H[k][0]) { if ((t.meals || 0) < H[k][1]) { setEnergy(S, -1); notes.push('Hungry: energy ▼'); } k++; } t.hunger = k; }
-function hungry(S) { if (S.lab || !S.today.hubWritten) return false; const m = S.clock.min; return (S.today.meals || 0) < (WD().hunger || []).filter(([at]) => m >= at - 60).reduce((x, [, n]) => Math.max(x, n), 0); } /* behind on meals, from an hour before each check */
 function runMontage(S, plan, picks) {
   const current = montagePlan(S);
   if (!current || current.focus !== plan?.focus || current.days.length !== plan?.days?.length ||
@@ -210,7 +203,7 @@ function runMontage(S, plan, picks) {
   plan = current;
   const notes = [], msgs0 = inbox(S).length; let applied = [];
   for (let i = 0; i < plan.days.length; i++) {
-    notes.push(...startDay(S)); S.today.played = ['M', 'A', 'E', 'N']; S.today.meals = WD().mealsPerDay; /* r2.8.0: summarised days are fed days */
+    notes.push(...startDay(S)); S.today.played = ['M', 'A', 'E', 'N'];
     if (i === 0) for (const f of (picks || []).slice(0, plan.focus)) { const n = applyFocus(S, f); if (n) { notes.push(n); applied.push(f); } }
     familyPing(S); S.clock.min = 1320; tick(S, { notes });
   }

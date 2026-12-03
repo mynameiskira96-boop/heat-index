@@ -50,7 +50,7 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
   { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'SCRIPT FORMAT'); const vo = section(sc, 'VOICE');
     ok((sc.match(/blurts, never composes/gi) || []).length <= 1, 'A4 "he blurts, never composes" never twice (r3.2.2: his card is three rails now)');
     ok((of.match(/mummy/g) || []).length === 1, 'B2 family ids once in OUTPUT FORMAT');
-    ok(/Narration: a plain line, short/.test(of) && /Narration only says what happens or what Yash sees/.test(vo), 'B6 what narration says lives in VOICE');
+    ok(/a plain line is narration/.test(of) && /Narration is short and grounded: what happens or what Yash sees/.test(vo), 'B6 what narration says lives in VOICE');
     ok(!/ Tags: \[Story\] \[Romance\]/.test(of) && /\[Story\] the plot; \[Text\] texting someone\./.test(of), 'B7 option tags listed once, [Text] kept');
     const lab = section(P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/\[Text\]/.test(lab) && /\[Story\] the plot\./.test(lab), 'B7 Lab: no [Text] tag'); }
@@ -90,14 +90,7 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     const hm = E.finalMenu(hr.draft, hr.P); ok(hr.result.ok && hr.P.menu.fallback && !hm.extra.some((x) => x.k === 'L') && hm.extra.some((x) => x.k === 'S'), 'B10 after her stop the fallback never offers Linger; Slow down / stop stays', [hr.result.fails, hm.extra.map((x) => x.k)]);
     const V = heat(['airi']); V.rel.airi.bond = 5; V.today.violence = true; V.scene.violence = true; const vr = stage(V, '{airi:sad} "I can\'t stop shaking."\nYou sit with her.\n===\n@HEAT 0\n@TIME 5\n===\nMENU fork\n1. [Heat] Undress her (bold)\n2. [Heat] Strip her top off (bold)');
     const vm = E.finalMenu(vr.draft, vr.P); ok(vr.result.ok && vr.P.menu.fallback && !vm.extra.some((x) => x.k === 'L') && !vm.opts.length, 'B10 after violence the fallback offers nothing intimate', [vr.result.fails, vm.extra.map((x) => x.k)]);
-    const I = heat(['airi']); I.scene.card = null; I.rel.airi.tier = 2; I.last3 = [{ who: ['yash', 'airi'], card: 'Comic', place: 'PL-LIB', d: 50 }];
-    const ir = stage(I, '{airi:laugh} "You\'re ridiculous."\nShe pulls you down by the collar.\n===\n@HEAT 1\n@TIME 5\n@CARD Comic\n===\nMENU beat\n1. [Romance] Kiss her (warm)\n2. [Wit] Tease her back (tease)');
-    ok(ir.result.ok && ir.result.dropped.some((d) => /IN-01 card Comic repeats/.test(d)), 'B10 a repeat of her last card is repaired (no retry)', [ir.result.fails, ir.result.dropped]);
-    const J = heat(['airi']); J.scene.card = null; J.rel.airi.tier = 2; J.last3 = [{ who: ['yash', 'airi'], card: G.cardHard[0], place: 'PL-LIB', d: 50 }]; const hard2 = G.cardHard.find((c) => c !== G.cardHard[0]) || G.cardHard[0];
-    const jr = stage(J, '{airi:want} "Again."\n===\n@HEAT 1\n@TIME 5\n@CARD ' + hard2 + '\n===\nMENU beat\n1. [Romance] Kiss her (warm)\n2. [Wit] Tease her back (tease)');
-    ok(!jr.result.ok && jr.result.fails.includes('IN-01 card ' + hard2), 'B10 soft after hard still sends it back', [hard2, jr.result.fails]);
-    const T = story(['mio']); T.rel.mio.tier = 0; T.scene.card = null; const tr = stage(T, '{mio:happy} "Sit."\n===\n@HEAT 0\n@TIME 5\n@CARD Rough\n===\nMENU beat\n1. [Heart] Sit (warm)\n2. [Wit] Joke (tease)');
-    ok(!tr.result.ok && tr.result.fails.includes('IN-01 card Rough'), 'B10 a first meeting\'s card rule still sends it back', tr.result.fails); }
+    /* B10 card checks retired in r3.3.0: scene tone cards deleted (owner) */ }
   /* B11 the phone save (r3.3.0: one store only, S.phone.threads; the old msgs/chats copies are gone) */
   { const S = E.fresh(1); E.bondInit(S); S.seed = 'b11'; for (const id of G.romance) { S.rel[id].met = true; S.knows['num:' + id] = ['yash']; } S.clock.day = 40;
     for (let i = 0; i < 120; i++) { const w = G.romance[i % 6]; E.chatThread(S, w).m.push({ d: 30 + (i % 10), min: 600 + i, f: i % 2 ? w : 'yash', t: 'message number ' + i + ' about the evening and the rain' }); if (i % 5 === 0) E.post(S, w, 'page message ' + i); }

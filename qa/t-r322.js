@@ -89,7 +89,7 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 /* P1 the modes no longer contradict each other; the anti-AI rule and the pacing */
 { const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
   ok(/his ~ thoughts are first person/.test(section(p, 'NOW')) && /6–12 script lines of quick back-and-forth/.test(section(p, 'NOW')), 'P1 thoughts first person (NOW said "you"); 6–12 lines');
-  ok(/Subtext over explanation; film dialogue, not novel prose; one concrete detail beats three adjectives/.test(p), 'P1 the anti-AI rule');
+  ok(/1\) Film dialogue/.test(p) && /2\) Subtext over explanation/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (r3.3.0: VOICE is five rules)');
   ok(!/@CHRONICLE/.test(p) && /@MEM who=id,id \[kind=promise\|concern\|moment\] "a dry fact, ≤12 words/.test(p), 'P1 no diary line for the writer; memory is a fact');
   const H = welcome(); E.closeScene(H); H.clock.min = 1020; E.openHub(H); const ph = P(E.buildPrompt(H, 'hub', { choice: 'open the hub' }));
   ok(/VOICE \(a hub is a quick look around/.test(ph) && !/Mostly dialogue/.test(ph), 'P1 the hub has its own voice');

@@ -8,33 +8,6 @@ function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(
 function todayOf(S, id) { /* her state for this day (story) or this lab scene: a different one each time (17 states, step 7: no repeat for 17 days or lab runs) */
   const L = (G.days || []).length; if (!L || !G.romance.includes(id) || S.lab) return ''; /* r2.6.1: in the lab the opening sets the mood */
   const t = S.lab ? (S.lab.run || 0) : S.clock.day; return G.days[(hash((S.lab ? 'lab' : S.seed) + '|' + id + '|day') + t * 7) % L]; }
-const HB_STOP = new Set(('a an the and or but so if of to in on at by for from with as is am are was were be been being it its im ive id youre i me my mine you your yours he him his she her hers we us our they them their ' +
-  'this that these those there here what which who whom when where why how not no do does did done have has had will would can could should may might must just very too also than then now ' +
-  'oh ah um uh mm hmm okay ok yes yeah sure well like really still even only ever all any some one into onto over about up down out off again more most much many such own same other each both ' +
-  'dont didnt doesnt isnt arent wasnt cant couldnt wont wouldnt shouldnt lets let get gets got go goes going went come comes came say says said tell tells told know knows knew think thinks thought ' +
-  'want wants see sees saw look looks looking make makes made take takes took thing things something nothing anything everything way bit little back thats whats its theres heres').split(' '));
-const HB_COMMON = new Set(('yash yashkun kun san chan sensei mister verma hand hands face eyes eye head voice mouth lips breath room door side away smile smiles laugh laughs moment time good right okay sorry please thank thanks ' +
-  'today tonight never always first last long need feel feels kind mean maybe much stop wait slow slower yes harder faster deeper inside cock dick pussy tits breasts nipples clit cunt wet fuck fucking come cum kiss kisses kissing ' +
-  'touch touches body skin neck shoulder shoulders hips thighs waist hair fingers finger again love sweet nice really yours mine tell keep stay turn turns watch watches ' +
-  'against through forward forwards backward behind toward towards across around under between beside once twice better worse warm cold close closer closes hold holds holding held stand stands standing sit sits sitting lean leans leaning ' +
-  'move moves moving pull pulls pulling push pushes pushing press presses pressing slide slides sliding circle circles brush brushes brushing whisper whispers whispering murmur murmurs chest knee knees toe toes collarbone leg legs arm arms belly ' +
-  'stomach throat jaw cheek cheeks ear ears nose forehead wrist wrists palm palms thumb thumbs herself himself yourself myself asked asks answer answers specific quiet quietly soft softly slowly little small big long short ' +
-  'breathe breathes breathing smiling grin grins grinning nods nod shakes shake glance glances eyes gaze stares stare looking reaches reach steps step walks walk sound sounds noise kissed kissing tongue lap bed floor wall window table ' +
-  'heat pillow sheets blanket futon light dark night evening morning minute minutes second seconds hour hours start starts started stops finally almost already together alone other another every everyone someone anyone enough fine').split(' '));
-const HB_PART = new Set(['up', 'out', 'off', 'down']);
-const HB_SEX = new Set(('cock cocks dick pussy tits breasts breast nipples nipple clit cunt fuck fucking fucks cum inside harder faster deeper oppai manko chinko ' +
-  'iku motto kimochii kimochi daisuki kuso baka yabai onegai shimasu dame desu tsuyoku goran watashi').split(' ')); /* her own bed words are her register (canon), never a habit to rest */
-const HB_SAFE = new Set(['stop', 'stops', 'stopped', 'stopping', 'wait', 'waits', 'enough', 'slow', 'slower', 'slowly', 'careful', 'pause', 'paused', 'leave', 'hurts', 'hurt', 'scared', 'afraid']);
-function habitGrams(text, names) { /* content phrases of one line: {key: shown words}; filler, names and words everyone needs (stop/wait included, never rested) left out */
-  const raw = String(text || '').toLowerCase().replace(/[’'`]/g, '').match(/[a-zāēīōū]+/g) || []; const out = {}; const cs = [];
-  raw.forEach((w, i) => { if (w.length >= 3 && !HB_STOP.has(w) && !names.has(w)) cs.push(i); });
-  const stem = (w) => w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w;
-  for (let a = 0; a < cs.length; a++) for (let n = 1; n <= 3 && a + n <= cs.length; n++) {
-    const idx = cs.slice(a, a + n); if (idx[idx.length - 1] - idx[0] > n + 2) break; const ws = idx.map((i) => raw[i]);
-    if (ws.some((w) => HB_SAFE.has(w))) continue; /* a stop or a slowing word is never something to avoid */ const has = (set, w) => set.has(w) || set.has(stem(w)) || set.has(w.replace(/es$/, '')); if (ws.some((w) => has(HB_SEX, w))) continue; /* plain naming is the rule in intimate scenes, never a habit */ if (n === 1 && (has(HB_COMMON, ws[0]) || ws[0].length < 4)) continue; /* a gesture habit is common words together ("hand to her mouth") */
-    const end = idx[idx.length - 1]; const pt = HB_PART.has(raw[end + 1]) ? raw[end + 1] : ''; const shown = raw.slice(idx[0], end + 1 + (pt ? 1 : 0)).join(' ');
-    out[ws.map(stem).join(' ') + (pt && n === 1 ? ' ' + pt : '')] = shown; } return out; } /* "shut up" is a phrase, not the word "shut" */
-function habitNames() { const s = new Set(['yash', 'kun']); for (const [id, c] of Object.entries(G.chars)) { s.add(id); for (const w of String(c.name || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/)) if (w.length >= 3) s.add(w); } return s; }
 function habitBlock(entries) { /* one scene: who said or did what ({id|narr: [lines]}), and the faces she showed */
   const b = { t: {}, md: {} }; const named = (x) => G.romance.find((id) => new RegExp('\\b' + firstName(id) + '\\b', 'i').test(x));
   for (const e of entries) { for (const l of scriptLines(e.prose)) { const all = ((l.words || '') + ' ' + (l.action || '')).trim(); if (!all) continue;
@@ -56,18 +29,8 @@ function sceneRepeats(now) { const turns = (now || []).slice(-6).map((e) => norm
   const seen = {}, fill = {}; for (const t of turns) { const w = t.split(' ').filter(Boolean); const g = new Set(), f = new Set(); for (let n = 2; n <= 4; n++) for (let i = 0; i + n <= w.length; i++) { const p = w.slice(i, i + n); if (p.every((x) => RSTOP.has(x)) || p.filter((x) => !RSTOP.has(x) && x.length >= 4).length < 1) continue; g.add(p.join(' ')); } for (const x of w) if (RFILL.test(x)) f.add(x); g.forEach((k) => (seen[k] = (seen[k] || 0) + 1)); f.forEach((k) => (fill[k] = (fill[k] || 0) + 1)); }
   const rep = Object.keys(seen).filter((k) => seen[k] >= 2).sort((a, b) => b.split(' ').length - a.split(' ').length || seen[b] - seen[a]); const out = []; for (const k of rep) if (!out.some((o) => o.includes(k))) out.push(k);
   return [...out.slice(0, 8), ...Object.keys(fill).filter((k) => fill[k] >= 3)].slice(0, 10); }
-function habits(S, ids) { /* what has turned into a habit: a phrase in two or more earlier scenes, a single word in three (continuity inside one scene is not a habit), or her face one mood most of the time; never the writer's raw phrases (G7) */
-  const names = habitNames(); const { past, current, now } = habitScenes(S); const out = [];
-  { const rep = sceneRepeats(now); if (rep.length) out.push('USED THIS SCENE (say it another way or leave it out; never repeat these): ' + rep.map((x) => '"' + x + '"').join('; ') + '.'); } /* r3.3.0 (owner, day-2 trail: "Ask me something harder" ×8, "straight-faced" ×10): a nudge, never a reject */
-  for (const who of [...ids, 'yash', 'narr']) { const seen = {}, shown = {};
-    for (const b of past) { const g = {}; for (const t of b.t[who] || []) Object.assign(g, habitGrams(t, names)); for (const k of Object.keys(g)) { seen[k] = (seen[k] || 0) + 1; shown[k] = shown[k] || g[k]; } }
-    const pick = []; const used = new Set();
-    for (const k of Object.keys(seen).filter((k) => seen[k] >= (k.includes(' ') ? 2 : 3)) /* a phrase in two scenes, a single word in three */.sort((a, b) => seen[b] - seen[a] || b.split(' ').length - a.split(' ').length || a.localeCompare(b))) {
-      const ws = k.split(' '); if (ws.some((w) => used.has(w))) continue; ws.forEach((w) => used.add(w)); pick.push(shown[k]); if (pick.length >= (who === 'narr' || who === 'yash' ? 4 : 5)) break; }
-    let face = ''; if (G.romance.includes(who)) { const md = {}; for (const b of past.slice(-3).concat(current ? [current] : [])) for (const [m, n] of Object.entries(b.md[who] || {})) md[m] = (md[m] || 0) + n;
-      const tot = Object.values(md).reduce((a, n) => a + n, 0); const top = Object.keys(md).sort((a, b) => md[b] - md[a])[0]; if (tot >= 6 && md[top] / tot >= 0.45 && !['want', 'afterglow', 'neutral'].includes(top)) /* wanting faces in an intimate scene are the scene, not a habit */ face = `her face mostly "${top}" lately: let other sides show`; }
-    if (pick.length || face) out.push(`${who === 'narr' ? 'Narration' : who === 'yash' ? 'Yash' : firstName(who)}: ${pick.join('; ')}${pick.length && face ? '; ' : ''}${face}`); }
-  return out.length ? 'LATELY REPEATED (leave these out and find another way, unless the player brings them up): ' + out.join('. ') + '.' : ''; }
+function habits(S) { /* r3.3.0 (owner): one repeat guard: phrases repeated inside this scene; the cross-scene word and face bans (LATELY REPEATED) were deleted */
+  const rep = sceneRepeats(habitScenes(S).now); return rep.length ? 'USED THIS SCENE (say it another way or leave it out; never repeat these): ' + rep.map((x) => '"' + x + '"').join('; ') + '.' : ''; }
 function labPast(S) { /* this lab scene's lines for the device's memory of earlier lab scenes (kept by the page, never in a story save) */
   if (!S || !S.lab) return null; const b = habitBlock(S.log.filter((e) => e.kind === 'scene' && e.prose)); const t = {}; for (const [k, v] of Object.entries(b.t)) t[k] = v.slice(-20).map((x) => x.slice(0, 120));
   return Object.keys(t).length ? { s: S.seed, t, md: b.md } : null; }
@@ -99,10 +62,10 @@ function soundBank(S, women, said) { /* r3.2.1 (owner: "a library of sexual soun
   { const last = ([...S.log].reverse().find((x) => x.kind === 'scene' && x.prose) || {}).prose || ''; if (keysOn.has('suck') && (G.soundsDeep.test(said || '') || /\bgl[ck]|\bthroat\b/i.test(last))) keysOn.add('gag'); if (keysOn.has('licked') && !/\b(lick|eat|face|tongue|mouth on her|sit on)/i.test(said || '') && (S.scene.acts || []).includes('B') && /\bsuck|cock|blow/i.test(said || '')) keysOn.delete('licked'); }
   if (placeHold(S).lvl >= 2) keysOn.add('muffled'); keysOn.add('peak'); keysOn.add('him'); if (keysOn.size < 4) keysOn.add('wet');
   const order = Object.keys(G.sounds).filter((k) => keysOn.has(k)); return order.length ? '\nSOUNDS (shapes for what is being done now, inside her quotes; mix and vary, never the same few, never a list): ' + order.map((k) => G.sounds[k]).join('; ') + '.' : ''; }
-function thisTurn(S, women, intimate, heat) { const bits = ['her feelings and sounds as her own lines, never narrated; narration short']; if (heat) bits.push(G.txt.rawLine);
+function thisTurn(S, women, intimate, heat) { const bits = women.length ? ['her feelings and sounds as her own lines, never narrated; narration short'] : []; /* r3.3.0: no woman here, no line about her */ if (heat) bits.push(G.txt.rawLine);
   if (intimate) { const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; bits.push('voice ' + (vh.short || vh.name)); bits.push('"don\'t stop" is one phrase, never "Don\'t. Stop."'); /* r3.2.1 (day-20 trail): read last, where it holds */ if (ph.near) bits.push(ph.used >= ph.near ? 'no near-miss left' : 'near-miss left: ' + (ph.near - ph.used)); for (const w of women) { const u = voiceUsed(S, w); if (u.length) bits.push(firstName(w) + ' said last turn: ' + u.join(', ') + ' (use others)'); const sd = soundsUsed(S, w); if (sd.length) bits.push(firstName(w) + "'s sounds last turn: " + sd.join(', ') + ' (new shapes now)'); }
     const left = labLeft(S, women, heat); if (left.length) bits.push('not yet tonight: ' + left.join('; ') + ' (one option may lead there)'); }
-  return 'THIS TURN: ' + bits.join('; ') + '.'; }
+  return bits.length ? 'THIS TURN: ' + bits.join('; ') + '.' : ''; }
 /* r3.2.2 (owner: card-echo tracking as telemetry only): runs of 4+ words from a person's card (who she is, how she talks, her fear, her samples)
    that turn up in this turn's lines. Debug trail only: never a reject, never a retry, never sent to the writer. */
 function cardEcho(S, prose, ids) { const out = []; const grams = (t, n = 4) => { const w = norm(String(t || '')).split(' ').filter(Boolean); const g = new Set(); for (let i = 0; i + n <= w.length; i++) g.add(w.slice(i, i + n).join(' ')); return g; };
@@ -123,8 +86,6 @@ function persona(S) { // how Yash comes across, from the player's last 40 choice
   const ch = S.log.filter((e) => e.choice && !/^(begin the scene|open the hub|heat pass)$/.test(e.choice)).slice(-40).map((e) => e.choice); if (ch.length < 6) return [];
   const out = []; for (const [pos, neg, r] of G.persona) { let v = 0; for (const c of ch) { const tg = ((/^\[(\w+)\]/.exec(c) || [])[1] || '').toLowerCase(); v += (r.tags[tg] || 0); if (r.plus.test(c)) v += 1; if (r.minus.test(c)) v -= 1; }
     const lim = Math.max(3, Math.round(ch.length / 5)); if (v >= lim) out.push(pos); else if (v <= -lim) out.push(neg); } return out; }
-function strengthNote(S, choice) { const k = ((/^\[(\w+)\]/.exec(choice || '') || [])[1] || '').toLowerCase(); const lv = S.yash.apt[k]; if (!lv) return '';
-  return `STRENGTH: this is a ${k} choice and Yash's ${k} is ${lv}/3: ${lv >= 3 ? 'he is good at this; it goes smoothly' : lv === 2 ? 'a solid, competent attempt' : 'a real try that comes out a little clumsy (warm or funny, never costly)'}. The outcome still belongs to the others.`; }
 function scholarshipMail(S) {
   const day = S.clock.day; const W = G.warnings; if (!W || !G.chars[W.from]) return null; let kind = null;
   if (S.yash.standing <= 1 && day - (S.flags.warnStanding || -99) >= 7) { kind = 'standing'; S.flags.warnStanding = day; }

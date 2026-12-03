@@ -195,15 +195,14 @@ function avoidOK(S, who, where, slot) { const r = (G.avoids || {})[who]; if (!r 
 function markTam(S, code) { if (!/^PL-TAM/.test(code || '')) return; S.flags.tamVisited = true; if (!S.today.tam) { S.today.tam = true; S.flags.tamDays = (S.flags.tamDays || 0) + 1; } } /* r2.1.5b: was he at Tamayura today; on how many days so far */
 function planDue(S) { const slot = slotOf(S.clock.min); return S.plans.find((p) => p.day === S.clock.day && p.slot === slot); }
 function startDay(S) {
-  const prevLate = S.today.late; const underfed = (S.today.meals || 0) < WD().fedFor && S.today.day === S.clock.day && !!S.today.hubWritten; /* only a day with free time to eat */ const pd = S.clock.day, pl = S.scene.place; const slept = (G.cal.sleepOver || []).includes(pl) && S.last3[0] && S.last3[0].d === pd && S.last3[0].place === pl; if (G.cal.home && !slept) S.scene.place = G.cal.home; S.clock.day++; S.clock.min = 360; S.arc = arcOf(S.clock.day);
+  const prevLate = S.today.late; const pd = S.clock.day, pl = S.scene.place; const slept = (G.cal.sleepOver || []).includes(pl) && S.last3[0] && S.last3[0].d === pd && S.last3[0].place === pl; if (G.cal.home && !slept) S.scene.place = G.cal.home; S.clock.day++; S.clock.min = 360; S.arc = arcOf(S.clock.day);
   S.yash.lateStreak = prevLate ? S.yash.lateStreak + 1 : 0; const notes = [];
   if (S.yash.lateStreak >= 2) { setStanding(S, S.yash.standing - 1); S.yash.lateStreak = 0; notes.push('Standing ▼ (two late nights)'); }
   { const w = scholarshipMail(S); if (w) notes.push(w === 'standing' ? 'A letter from the scholarship office' : 'A reminder from the scholarship office'); }
   if (dateOf(S.clock.day).getUTCDate() === 1) { earn(S, G.cal.income); notes.push('Purse +¥' + G.cal.income.toLocaleString('en') + ' (the 1st)'); }
-  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, mode: null, late: false, notes: S.today.notes.slice(-2), meals: 0, acts: {}, tired: false, hubWritten: false, slotScenes: {}, slotFull: {} };
+  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, mode: null, late: false, notes: S.today.notes.slice(-2), acts: {}, tired: false, hubWritten: false, slotScenes: {}, slotFull: {} };
   socialWeek(S); /* r2.11: the women's and their friends' outings for the rest of the week */
-  S.yash.energy = (prevLate ? WD().energy.afterLate : WD().energy.start) - (underfed ? 1 : 0); S.mapOn = false; /* r2.1: a night's sleep; a late night leaves him at 3; r2.8.0: too little food yesterday, one less */
-  if (underfed) notes.push('Ate too little yesterday: energy ▼');
+  S.yash.energy = (prevLate ? WD().energy.afterLate : WD().energy.start); S.mapOn = false; /* r2.1: a night's sleep; a late night leaves him at 3; r2.8.0: too little food yesterday, one less */
   for (const d of [S.clock.day, S.clock.day + 1]) for (const it of agenda(S, d).filter((x) => x.kind === 'plan' || (x.kind === 'event' && x.binding))) notes.push(`📅 ${d === S.clock.day ? 'Today' : 'Tomorrow'} ${agendaLine(it)}`); /* r2.9: the morning reads the agenda */
   courseCheck(S, notes);
   if (S.clock.day >= 20 && !S.clues.includes('C13')) S.flags.overhearStaged = true;
@@ -258,7 +257,7 @@ function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.
 function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
   if (ev && ev.interrupt && !S.flags['with:' + ev.id]) startCompany(S, ev, prev); /* r3.0.1: who was with Yash when it started, and who calls */
-  S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab || o.kind === 'hub' ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, card: null, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
+  S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab || o.kind === 'hub' ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* r3.0.0 (SC-13): a violent event closes intimacy for the rest of the day (the existing lock) */
   if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* r3.0.0: a page-fixed outcome, computed once from the save */

@@ -6,3 +6,8 @@ compat.js retired: saves reset (owner, r3.3.0 rule 1); t-r330 S1–S4 prove an o
 world audit (base r3.2.2): a–g all green; prompt sizes turn 0: story_solo 16,965 (−485) · story_duo 20,081 (−700) · story_heat 22,576 (−39) · lab_solo 23,346 (+79) · lab_group 30,348 (−453) · phone 6,330 (0)
 page: ui-lines 16/16 · ui-smoke 0 errors · ui-keep 5/5 · ui-invite 9/9 · ui-stage ok · ui-cinema ok · tools/style-sheet.js 42 boxes, no page errors
 retired assertions (feature deleted on purpose): legacy phone mirror/normalize (t-r2121 L5, t-r311 B11 old stores, t-r2130 P1/P2 rollback shapes), dropEcho (t-r321 R4), option previews (t-r311 A3, t-r321 R6), card samples and card-echo check (t-r322 K1), cross-version loads (t-r2120 A10, t-r300 S1, t-r301 S1, t-r310 S1)
+
+r3.3.0 beta 2 (context-gated safety + de-bloat), 2026-12-03 — beta only
+build sha256 b6/dist: see git; beta copy sha256 21c8796a61669fd31175e45d2d4e99a5c587d3d6856f9be79be139a8b77d78aa (beta version 1796312699-8d8c, read back: match)
+t-r330 76/76 (landmines calm vs intimate, Day-1 "Papa" drafts, leaks, deleted systems, memory budget) · t-r322 63/63 · t-r321 83/83 · t-r311 42/42 · t-r2131 140/140 · t-r2110 68/68 · t-r2120 52/52 · t-r2120-o1 25/25 · t-r310 65/65 · t-r302 31/31 · t-r301 67/67 · t-r300 150/150 · t-r2130 31/31 · t-r2121 30/30 · sim-week 0 errors · validate-game [] · ui-lines 17/17 · ui-smoke 0 errors · node --check ok
+retired: t-r311 B10 and t-r2130 I1 (tone cards deleted)

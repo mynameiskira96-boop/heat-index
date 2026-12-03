@@ -33,10 +33,10 @@ function fresh(slot, set) {
   const bond = {}, pairX = {}; keys(G.pairs).forEach((k) => { bond[k] = G.pairs[k][0]; pairX[k] = G.pairs[k][2]; });
   return { v: SCHEMA, appv: APPV, game: G.id, slot: slot || 1, seed: String(Date.now() % 1e9) + Math.floor(Math.random() * 1e6),
     clock: { day: 1, min: 420 }, arc: 'A', pace: 'day',
-    scene: { n: 0, turn: 0, kind: 'hub', place: 'PL-TRAIN', here: [], heat: 0, held: false, card: null, startMin: 420, forks: 0, decisions: 0, letRun: false, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, lastSlot: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '' },
+    scene: { n: 0, turn: 0, kind: 'hub', place: 'PL-TRAIN', here: [], heat: 0, held: false, startMin: 420, forks: 0, decisions: 0, letRun: false, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, lastSlot: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '' },
     today: { day: 1, played: [], gain: {}, drinks: {}, mystery: false, mode: null, late: false, notes: [] },
     rel, rap, bond, pairX, earned: [],
-    yash: { energy: 5, lastArea: null, standing: 3, purse: G.cal.income, exposure: 0, apt: { heart: 1, wit: 1, hands: 1, nerve: 1 }, knack: null, ticks: {}, practiced: {}, lateStreak: 0, studyDay: -99, cashShifts: 0, shiftDays: [], course: { n: 0, last: null, slip: null, review: null } },
+    yash: { energy: 5, lastArea: null, standing: 3, purse: G.cal.income, exposure: 0, lateStreak: 0, studyDay: -99, cashShifts: 0, shiftDays: [], course: { n: 0, last: null, slip: null, review: null } },
     plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], arcSummary: {}, knows: { 'survival-folder': ['raghav'] }, aware: {}, growth: {}, planLog: [], clues: [],
     props: { dabba: G.dabba, folder: 'Raghav\'s survival folder (phone): orientation help' }, flags: {}, quests: {},
     fixed: { done: [] }, eventsDone: [], interludeQueue: [], tone: [], fresh: [], textureUsed: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },

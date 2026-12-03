@@ -46,8 +46,6 @@ G.fam = {
   frame: { word: 'frame', name: 'a chosen frame (title play, her frame)', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
   J:     { word: 'group', name: 'group', group: true, floor: { T: 3, D: 3 }, xmax: 2, door: 'signal', reg: 3 }
 };
-G.cards = ['Comic', 'Tender', 'Hungry', 'Dare', 'Quiet-risk', 'Reunion', 'Exploratory', 'Rough', 'Lazy', 'Ritual', 'Competition', 'Aftercare'];
-G.cardSoft = ['Lazy', 'Tender', 'Comic', 'Aftercare'];
 /* r2.2.9 "Close": intimate cutaways IC1–IC18 (the beats of the asset keys). Every one shows her in her After Dark set, so each needs the
    After Dark gates (engine o5Gate). cls = which turn may show it: kiss (a kiss inside an intimate scene), open (undressing, first touch),
    heat (an act of register 2 or more), peak (the turn she peaks), after (once she has peaked this scene). moods = her writer moods that suit
@@ -61,7 +59,6 @@ G.icBed = ['PL-RES-304', 'PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK'
 G.voiceWords = /\b(moan\w*|gasp\w*|whimper\w*|pant(s|ed|ing)?|cr(y|ies|ied) out|groan\w*|breath\w*|sigh\w*|laugh\w*|giggl\w*|kiss\w*|mewl\w*|hum(s|med|ming)? against)/i; /* r2.3.14: a narration page sounds only when it names a sound */
 G.voiceOral = /\b(she|her)\b[^.!?]{0,60}\b(mouth|lips|tongue)\b[^.!?]{0,40}\b(cock|shaft|length|him|you)\b|\b(she|her)\b[^.!?]{0,30}\b(sucks?|sucking|licks?|licking)\b[^.!?]{0,20}\b(your|his) (cock|shaft|length)|\bblow ?job/i; /* her mouth on him: the wet sounds, not her moans */
 G.icPeak = /\b(climax\w*|orgasm\w*|(comes?|came|coming) (apart|undone|hard)|(falls?|fell|falling) apart|over the edge|shatter(s|ed|ing)?|unravel(s|led|ed|ing)?|(her|his|their) release|peak(s|ed|ing)?|(she|he) (comes|came)(?=\s*(hard|again|apart|undone|on (your|his|her)|around|with|[,.!\u2026]))|(her|his) (whole )?body (locks|locked|seizes|seized|goes rigid|went rigid)|(clench\w*|puls\w*|spasm\w*|flutter\w*) (and \w+ )?(around|on) (your|his) (fingers|cock|tongue|mouth)|iku(iku)*)\b/; /* r2.6.5: also the writer's own words */
-G.cardHard = ['Rough', 'Hungry', 'Dare'];
 
 /* Palette lines per family: canon 04 (INTIMACY-PALETTE v1.0) in full, r3.2.1 (owner 2026-12-03: "make sure all of these acts are there"). Prompt only when the family is open to her.
    Left out only where a frozen rule says no (SC-10 and the safety core): marks that last (bites, scratches, hickeys, handprints), wax of any temperature, suspension ties, rope with Kaede (locked, SC-17).

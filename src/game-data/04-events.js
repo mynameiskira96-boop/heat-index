@@ -2,7 +2,7 @@
 const EV = (o) => Object.assign({ slot: null, force: false, hidden: false, who: [], needs: 'true', never: '', sets: [], quest: null, enters: null }, o); /* r3.2.1: optional arrives (ids who come in later, as the brief says: they join once they speak) and leaves (ids who go during the opening turn) */
 G.events = [
   EV({ id: 'A-00', from: 1, to: 1, slot: 'M', force: true, place: 'PL-TRAIN', who: [], title: 'Hold Baggage',
-    brief: 'Prologue on the Skyliner from the airport: the dabba on Yash\'s lap, Raghav\'s "survival folder" open on his phone, Mummy\'s messages stacking, Tokyo flowing by. The player chooses a Knack. Close as the train slows: the city bigger than the map.',
+    brief: 'Prologue on the Skyliner from the airport: the dabba on Yash\'s lap, Raghav\'s "survival folder" open on his phone, Mummy\'s messages stacking, Tokyo flowing by. Close as the train slows: the city bigger than the map.',
     fixedMenu: [['heart', '[Heart] Reread the letter Dadi dictated and Mummy folded into the dabba.'], ['wit', '[Wit] Rehearse your self-introduction in Japanese. With jokes, which is the mistake.'], ['hands', '[Hands] Check each of the dabba\'s seven compartments against Mummy\'s labels.'], ['nerve', '[Nerve] Close the folder, look out the window, and decide not to apologise before noon.']],
     never: 'a stat dump' }),
   EV({ id: 'A-01', from: 1, to: 1, slot: 'A', force: true, place: 'PL-RES-LOBBY', who: ['genda', 'ihara', 'kanzaki'], arrives: ['raghav'], leaves: ['kanzaki'], title: 'Rules Are Rules', /* r3.2.1 (day-1 trail): the brief's own entrance and exit are data, so the roster agrees with it */

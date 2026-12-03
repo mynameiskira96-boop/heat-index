@@ -57,7 +57,6 @@ async function startAssociationTest(slot) {
   S.today.day = S.clock.day;
   S.arc = 'B';
   S.pace = 'week';
-  S.yash.knack = 'wit';
   S.eventsDone = ['A-24', 'B-01'];
   S.flags.a24 = 'mio';
   Object.assign(S.rel.mio, GAME.chars.mio.start, { met: true, status: 'active', T: 2 });
@@ -79,7 +78,7 @@ async function cont(slot) { if (opening) return; opening = true; newEpoch(); con
   } catch (e) { if (epoch === my) card('Couldn\'t open this game', 'Something went wrong while ' + step + ': ' + errText(e) + '. Your save has not been changed. Please send Claude a screenshot of this message.', [['OK', () => { closeCard(); title(); }]], 'warn'); }
   finally { clearTimeout(slow); opening = false; } }
 /* ---------- r2.3.8 "Scene Lab" ---------- */
-function labDefaults() { let o = null; try { o = JSON.parse(IO.local.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'deep', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', card: null, outfit: null }, o || {}); }
+function labDefaults() { let o = null; try { o = JSON.parse(IO.local.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'deep', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', outfit: null }, o || {}); }
 function labSetup(o0) {
   screen('setup'); const app = $('#app'); const L = GAME.lab; const o = o0 || labDefaults();
   const draw = () => { app.innerHTML = ''; const places = E.labPlaces(o.women); if (!places.includes(o.place)) o.place = places[0]; const why = E.labWhy(o);
@@ -92,13 +91,12 @@ function labSetup(o0) {
       seg('When', 'time', Object.entries(L.times).map(([k, v]) => [k, v[1]])),
       seg('Season', 'season', Object.entries(L.seasons).map(([k, v]) => [k, v[1]])),
       seg('Opening', 'opening', Object.entries(L.openings).map(([k, v]) => [k, v.replace(/,.*$/, '')])),
-      seg('Tone', 'card', [[null, 'Let it find its own'], ...GAME.cards.map((c) => [c, c])], 'A wish, not an order: her mood and the rules still decide.'),
       seg('Outfit', 'outfit', [[null, 'As it fits'], ...Object.entries(L.outfits)], 'Only where her pictures exist.'),
       why ? h('p', { class: 'note warn' }, why) : null,
       h('div', { class: 'row' }, h('button', { onclick: title }, 'Back'), h('button', { onclick: () => { labRandom(o); draw(); } }, ic('spark'), 'Surprise me'), h('button', { class: 'primary', style: 'flex:1', disabled: why ? true : null, onclick: () => labStart(o) }, ic('play'), 'Start the scene')))); };
   draw(); }
 function labRandom(o) { const L = GAME.lab, pick = (a) => a[Math.floor(Math.random() * a.length)]; const n = Math.random() < 0.55 ? 1 : Math.random() < 0.7 ? 2 : 3; o.women = GAME.romance.slice().sort(() => Math.random() - 0.5).slice(0, n);
-  o.stage = o.women.length > 1 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.card = null; o.outfit = null; }
+  o.stage = o.women.length > 1 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.outfit = null; }
 async function trailExport() { const t = IO.trailGet(); if (!t.length) return { ok: false }; const lastLab = /SCENE LAB \(a standalone scene/.test((t[t.length - 1] || {}).prompt || ''); /* r3.0.0: named from the trail itself (it was named from the open save, so a lab trail exported from a story save said "day…") */ return IO.download('heat-index-trail-' + (lastLab || (S && S.lab) ? 'lab' : 'day' + (S ? S.clock.day : '')) + '.json', JSON.stringify({ format: 'HEATINDEX-TRAIL', game: GAME.id, build: APPV, at: new Date().toISOString(), entries: t }, null, 1)); }
 function labMem(o) { /* r2.4.2: the lab remembers its earlier scenes on this device (what was said, for habits) and counts them (her "today"); never in a story save */
   let past = [], run = 0; try { past = JSON.parse(IO.local.getItem('hi:lab:past') || '[]'); if (!Array.isArray(past)) past = []; run = parseInt(IO.local.getItem('hi:lab:run') || '0', 10) || 0; } catch (e) { past = []; }
@@ -207,11 +205,10 @@ function drawMenu(m) {
   menu = m; const nodes = [];
   if (m.kind === 'open' && !m.opts.length) nodes.push(h('p', { class: 'ask' }, 'Answer in your own words, or let the moment move.'));
   if (!m.multi) picks = null;
-  if (m.knackPick && S && !S.yash.knack) nodes.push(h('div', { class: 'knackhead' }, h('b', {}, 'Choose Yash\'s knack'), h('span', {}, 'The one thing he is already good at. It starts at ' + GAME.strength.knackStart + ' of ' + GAME.strength.max + '; the other three start at 1. This choice is for good.'))); /* r2.7.0 */
-  m.opts.forEach((o) => { const p = parseOpt(o.text); const t = (o.knack || p.tag || '').toLowerCase(); const mine = S && S.yash.knack && t === S.yash.knack; const sel = picks && picks.includes(o);
-    const gains = o.knack ? [{ t: 'Knack: ' + p.tag + ' starts at ' + GAME.strength.knackStart + '/' + GAME.strength.max, up: true, lvl: true }] : S && S.set.deltas !== false && !S.lab ? E.gainParts(S, o) : []; /* r2.5.0 (owner): what each option is worth, from the page's own table; r2.7.0 as separate pills */
+  m.opts.forEach((o) => { const p = parseOpt(o.text); const t = (p.tag || '').toLowerCase(); const sel = picks && picks.includes(o);
+    const gains = !o.fixed && S && S.set.deltas !== false && !S.lab ? E.gainParts(S, o) : []; /* r2.5.0 (owner): what each option is worth, from the page's own table; r2.7.0 as separate pills */
     nodes.push(h('button', { class: 'opt' + (sel ? ' sel' : '') + (picks && !sel && (!multiOK(o) && picks.length || picks.some((x) => !multiOK(x))) ? ' dim' : ''), 'data-t': t, 'aria-pressed': picks ? String(!!sel) : null, onclick: (e) => (picks ? togglePick(o, e.currentTarget) : choose(o)) }, picks ? h('span', { class: 'pickn' }, sel ? String(picks.indexOf(o) + 1) : '') : null, h('span', { class: 'ic' }, ic(TAGICON[t] || (o.go ? 'pin' : o.ev ? 'star' : 'spark'))),
-      h('span', { class: 'body' }, p.tag || p.tone ? h('span', { class: 'tag' }, p.tag, p.tone ? h('span', { class: 'tone' }, p.tone) : null, mine ? h('span', { class: 'knack' }, 'knack') : null) : null, h('span', { class: 'otext' }, p.text), gains.length ? h('span', { class: 'gain' }, gains.map((g) => h('i', { class: 'gp' + (g.up ? ' up' : ' zero') + (g.lvl ? ' lvl' : '') }, g.t + (g.why ? ' · ' + g.why : '')))) : null))); });
+      h('span', { class: 'body' }, p.tag || p.tone ? h('span', { class: 'tag' }, p.tag, p.tone ? h('span', { class: 'tone' }, p.tone) : null) : null, h('span', { class: 'otext' }, p.text), gains.length ? h('span', { class: 'gain' }, gains.map((g) => h('i', { class: 'gp' + (g.up ? ' up' : ' zero') + (g.lvl ? ' lvl' : '') }, g.t + (g.why ? ' · ' + g.why : '')))) : null))); });
   (m.off || []).forEach((o) => { const p = parseOpt(o.text); nodes.push(h('button', { class: 'opt off', disabled: true, 'aria-disabled': 'true' }, h('span', { class: 'ic' }, ic('stop')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (GAME.chars[o.who] ? GAME.chars[o.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : 'She') + ' said no'), h('span', {}, p.text), h('span', { class: 'why' }, '“' + o.why + '”')))); }); /* D-4: refused for this scene */
   if (m.multi) { if (picks) nodes.push(h('div', { class: 'row' }, h('button', { onclick: () => { picks = null; drawMenu(m); } }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', disabled: picks.length ? null : true, onclick: choosePicks }, ic('play'), picks.length > 1 ? `Do these (${picks.length})` : picks.length ? 'Do this' : 'Pick up to three'))); }
   const ex = h('div', { class: 'extras' }); if (m.multi && !picks) ex.append(h('button', { class: 'x xs x-multi', onclick: () => { picks = []; drawMenu(m); try { if (!IO.local.getItem('hi:tip:multi')) { IO.local.setItem('hi:tip:multi', '1'); toast('Tap up to three, in the order Yash does them.'); } } catch (e) {} } }, ic('spark'), 'Several'));
