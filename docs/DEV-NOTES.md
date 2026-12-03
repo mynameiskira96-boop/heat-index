@@ -8,8 +8,8 @@ Read this first. Then OWNER-DIRECTIVES (binding), ARCHITECTURE-WORLD, the latest
   - index.html sha256 `a38a6f723f44b20f96ce7a03db4a970555c0824de7ca2d5cf695ca3785da0bd0` (1,157,258 bytes). **Read back: match.**
 - **Rollback: r3.2.2**, sha256 `38327b5e989db479eaa48037db409769d894b125d32d055094462d3401982b96` (opens r3.3.0 saves).
 - **Beta link** (for the next milestone): https://claude.ai/artifact/SwXYtyYyBCPMSoZJmqtWFR, slug `d2117507-737a-483d-8ae0-61396f2f6310`, version `1796312699-8d8c` (r3.3.0 beta 2, older than live). Publishing a beta needs the asset URLs remapped to the beta's own store (same 127 assets, matched by sha256 order; recipe was `/home/claude/beta/map.py`).
-- **Archive (private):** https://claude.ai/artifact/PtiiiMcTzCS9k8Mzckpigm (r3.3.0 live, r3.2.2 rollback, test log, build script).
-- **GitHub:** `main` = r3.3.0 (merged from `r3.3.0-beta`). `node build.mjs --check` → matches the live release.
+- **Archive (private):** https://claude.ai/artifact/PtiiiMcTzCS9k8Mzckpigm, version `1796322436-28b0` (r3.3.0 live, r3.2.2 rollback, test log, build script).
+- **GitHub:** `main` = `bdd83fd` (r3.3.0, fast-forwarded from `r3.3.0-beta`). `node build.mjs --check` → matches the live release.
 
 ## 1. What r3.3.0 is (the foundation)
 - **Four roles.** Engine owns facts, clock, places, scene boundaries, gates, effort, reader routing, diary, milestones, memory budget, safety. Writer writes the script and 3–4 choices. Bridge: one SCRIPT FORMAT (shown as example lines) and `normalizeScript` for scene, interlude, hub and Lab. Design system: one dialogue sheet, four type tokens (`--fs-xs/sm/md/lg` from the text-size setting).
