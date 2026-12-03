@@ -30,21 +30,21 @@ G.ceilings = { A: { T: 3, D: 4, tier: 2, bond: 3 }, B: { T: 4, D: 5, tier: 3, bo
 
 /* ---------- families (02 §5.1 verbatim floors) ---------- */
 G.fam = {
-  kiss:  { name: 'kissing / touch over clothes', floor: { D: 2, T: 1 }, xmax: 2, door: 'build', reg: 1 },
-  A:     { name: 'core, foreplay, undressing, touch under clothes', floor: { D: 2, T: 1 }, xmax: 3, door: 'build', reg: 1 },
-  B:     { name: 'oral', floor: { T: 2, D: 3 }, xmax: 2, door: 'build', reg: 2 },
-  C:     { name: 'hands, fingering, handjobs, non-penetrative', floor: { T: 2, D: 3 }, xmax: 2, door: 'build', reg: 2 },
-  Ctoy:  { name: 'toys', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
-  D:     { name: 'vaginal sex', floor: { T: 3, D: 3 }, xmax: 2, door: 'build', prot: true, reg: 2 },
-  E:     { name: 'anal', floor: { T: 4, D: 3 }, xmax: 2, door: 'signal', neverFirstMenu: true, reg: 3 },
-  F:     { name: 'rough / power', floor: { T: 3 }, xmax: 5, door: 'signal', tierPlus: 1, reg: 3 },
-  G1:    { name: 'cum on skin, sweat, spit', floor: { T: 3, D: 3 }, xmax: 5, door: 'build', reg: 2 },
-  G2:    { name: 'deeper mess (watersports, cum rituals, scent, body hair)', floor: { T: 4 }, tierMin: 3, xmax: 5, door: 'signal', reg: 4 },
-  H:     { name: 'worship, fetish (her desire notes)', floor: { D: 3 }, xmax: 5, door: 'signal', reg: 2 },
-  I1:    { name: 'light ties (scarf), blindfold', floor: { T: 3 }, xmax: 5, door: 'talk', reg: 2 },
-  I2:    { name: 'bondage, gags, edging, denial, control', floor: { T: 4 }, xmax: 5, door: 'talk', stopWord: true, reg: 3 },
-  frame: { name: 'a chosen frame (title play, her frame)', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
-  J:     { name: 'group', group: true, floor: { T: 3, D: 3 }, xmax: 2, door: 'signal', reg: 3 }
+  kiss:  { word: 'kiss', name: 'kissing (mouth, neck, jaw) and touch over clothes', floor: { D: 2, T: 1 }, xmax: 2, door: 'build', reg: 1 },
+  A:     { word: 'undress', name: 'core, foreplay, undressing, touch under clothes', floor: { D: 2, T: 1 }, xmax: 3, door: 'build', reg: 1 },
+  B:     { word: 'oral', name: 'oral', floor: { T: 2, D: 3 }, xmax: 2, door: 'build', reg: 2 },
+  C:     { word: 'hands', name: 'hands, fingering, handjobs, non-penetrative', floor: { T: 2, D: 3 }, xmax: 2, door: 'build', reg: 2 },
+  Ctoy:  { word: 'toys', name: 'toys', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
+  D:     { word: 'sex', name: 'vaginal sex', floor: { T: 3, D: 3 }, xmax: 2, door: 'build', prot: true, reg: 2 },
+  E:     { word: 'anal', name: 'anal', floor: { T: 4, D: 3 }, xmax: 2, door: 'signal', neverFirstMenu: true, reg: 3 },
+  F:     { word: 'rough', name: 'rough / power', floor: { T: 3 }, xmax: 5, door: 'signal', tierPlus: 1, reg: 3 },
+  G1:    { word: 'mess', name: 'cum on skin, sweat, spit', floor: { T: 3, D: 3 }, xmax: 5, door: 'build', reg: 2 },
+  G2:    { word: 'filth', name: 'deeper mess (watersports, cum rituals, scent, body hair)', floor: { T: 4 }, tierMin: 3, xmax: 5, door: 'signal', reg: 4 },
+  H:     { word: 'worship', name: 'worship, fetish (her desire notes)', floor: { D: 3 }, xmax: 5, door: 'signal', reg: 2 },
+  I1:    { word: 'ties', name: 'light ties (scarf), blindfold', floor: { T: 3 }, xmax: 5, door: 'talk', reg: 2 },
+  I2:    { word: 'bondage', name: 'bondage, gags, edging, denial, control', floor: { T: 4 }, xmax: 5, door: 'talk', stopWord: true, reg: 3 },
+  frame: { word: 'frame', name: 'a chosen frame (title play, her frame)', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
+  J:     { word: 'group', name: 'group', group: true, floor: { T: 3, D: 3 }, xmax: 2, door: 'signal', reg: 3 }
 };
 G.cards = ['Comic', 'Tender', 'Hungry', 'Dare', 'Quiet-risk', 'Reunion', 'Exploratory', 'Rough', 'Lazy', 'Ritual', 'Competition', 'Aftercare'];
 G.cardSoft = ['Lazy', 'Tender', 'Comic', 'Aftercare'];

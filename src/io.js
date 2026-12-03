@@ -53,7 +53,7 @@ function unlz(s) { let p = 0, cur = 0, left = 0; const get = (bits) => { let v =
   return parts.join('');
 }
 function lsRaw(k) { try { return local.getItem(LK(k)); } catch (e) { return null; } }
-function lsGet(k) { try { const s = local.getItem(LK(k)); return s ? JSON.parse(s.startsWith(ZK) ? unlz(s.slice(ZK.length)) : s) : null; } catch (e) { return null; } }
+function lsGet(k) { try { const s = local.getItem(LK(k)); const o = s ? JSON.parse(s.startsWith(ZK) ? unlz(s.slice(ZK.length)) : s) : null; if (o && (!o.st || o.st.v !== E.SCHEMA)) { lsDel(k); return null; } return o; } catch (e) { return null; } } /* r3.3.0: a copy from before the reset is cleared, never loaded */
 function lsSet(k, obj, z) { try { const s = JSON.stringify(obj); local.setItem(LK(k), z ? ZK + lz(s) : s); return true; } catch (e) { return false; } }
 function lsDel(k) { try { local.removeItem(LK(k)); } catch (e) {} }
 function lsUsage() { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); n += key.length + (localStorage.getItem(key) || '').length; } return n * 2; } catch (e) { return 0; } }
@@ -63,7 +63,6 @@ const LAB = 'lab'; /* r2.3.8 "Scene Lab": a lab game is written only to its own 
 const labMismatch = (S) => !!(S && S.lab) !== (S && S.slot === LAB);
 function deviceSave(S) {
   if (labMismatch(S)) return { ok: false, bytes: lsUsage(), trimmed: false, packed: false, refused: 'lab' };
-  if (!S.lab) E.mirrorPhone(S); /* r2.13.0 phone step 2: the phone is the store; r3.1.1: the old stores are saved empty, lh over them, so r3.0.2 keeps the phone on rollback */
   const base = Math.max(0, S.log.length - DEVICE_LOG); const undo = E.undoForSave(S).filter((u) => u[0] >= base).map((u) => [u[0] - base, u[1], u[2]]);
   const gap = S.meta.logGap || 0; const st = Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }); delete st.meta.logGap; /* r2.3.2 (Codex R231-SV1): logBase is where the copy's first page sits in the whole history, so pages already missing stay missing through any number of device saves and reloads (r2.3.1 wrote 0 for a copy that was itself a tail) */
   const obj = { st, logBase: gap + base, log: S.log.slice(base).map(stripSnap), undo, saveNo: S.meta.saveNo, at: Date.now() };
@@ -86,8 +85,8 @@ const dat = (snap) => JSON.parse(JSON.stringify(snap.data())); /* r2.8.2b: the p
 let queue = Promise.resolve(); const dirty = {}, marks = {};
 function markDirty(slot, from) { dirty[slot] = Math.min(dirty[slot] == null ? Infinity : dirty[slot], from); marks[slot] = (marks[slot] || 0) + 1; }
 function cloudOK() { return !!(db && uid); }
-async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); return snap.exists ? dat(snap) : null; }
-function cloudSave(S, force) { if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' }); /* r2.3.8: the lab never reaches the cloud */ E.mirrorPhone(S); /* r2.13.0 phone step 2 */ /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
+async function readHead(k) { if (!cloudOK()) return null; const snap = await db.doc(path(k, 'head')).get(); const h = snap.exists ? dat(snap) : null; return h && h.sv === E.SCHEMA ? h : null; } /* r3.3.0: a cloud game from before the reset is treated as empty (the next save replaces it) */
+function cloudSave(S, force) { if (S && (S.lab || S.slot === LAB)) return Promise.resolve({ ok: false, reason: 'lab' }); /* r2.3.8: the lab never reaches the cloud */ /* r2.1.7 (ST-3): the job works on one frozen copy (state + log + undo points) taken now; only the save number is read live (the job before it may have moved it) */
   const undo = JSON.parse(JSON.stringify(E.undoForSave(S))); while (undo.length > 1 && JSON.stringify(undo).length > PART) undo.shift(); /* r2.2.4: the undo points travel too, oldest dropped first if they would not fit one document */
   const d0 = dirty[S.slot]; const fz = force || d0 == null ? 0 : Math.floor(Math.max(0, d0) / CHUNK) * CHUNK; /* r2.2.5 (Codex SV-02): the pages this job writes are copied now, so a page changed while it waits is not saved half-changed */
   const F = { mk: marks[S.slot] || 0, slot: S.slot, st: Object.assign({}, S, { log: undefined, meta: Object.assign({}, S.meta) }), log: S.log.map((e, i) => (i >= fz ? JSON.parse(JSON.stringify(stripSnap(e))) : stripSnap(e))), undo, meta: S.meta, day: S.clock.day, place: S.scene.place }; if (force) { delete F.st.meta.logCut; delete F.st.meta.logGap; } /* r2.3.1 (Codex R23-SV2): the history the player chose is whole as written */ delete F.st.meta.ack; F.stJson = JSON.stringify(F.st); F.ack = ackPage + '.' + (++ackN); ackUp[F.ack] = S.meta.ack || null; S.meta.ack = F.ack; /* r2.3.7: the open game (and every phone copy written from it from now on) carries this job's token; the cloud copy never does */
@@ -98,7 +97,7 @@ async function doCloudSave(F, force) {
   const k = F.slot; const head = db.doc(path(k, 'head'));
   const lease = await head.acquire({ holder: device, ttlMs: 20000 }).catch(() => ({ acquired: true }));
   if (lease && lease.acquired === false) return { ok: false, reason: 'busy' };
-  const cur = await head.get(); const h = cur.exists ? dat(cur) : null;
+  const cur = await head.get(); const h0 = cur.exists ? dat(cur) : null; const h = h0 && h0.sv === E.SCHEMA ? h0 : null;
   if (h && !force && (h.saveNo !== F.meta.saveNo || !h.w || !F.meta.hw || h.w !== F.meta.hw)) return { ok: false, reason: 'conflict', head: h }; /* r2.3 (owner 2026-11-18: fresh game, clean save break): a cloud save joins only the very history it came from. A head or a game without a write id is unproven and goes to the player's choice, never joined by its save number (r2.2.8 still allowed that for older saves) */
   if (h && !force && (F.st.meta.logCut || F.st.meta.logGap)) return { ok: false, reason: 'partial', head: h }; /* r2.2.7 (Codex SV-01b): missing history stays missing however long the copy grows; only recovery (fillGap) or the player's explicit choice clears it */ /* r2.2.5 (Codex SV-01): a copy missing pages never replaces a longer cloud save without the player's say-so */
   const dv = force ? lsGet(k) : null; /* r2.1.7 (ST-4): "Keep this one" takes a number above the cloud head, this game and the device copy */
@@ -114,7 +113,7 @@ async function doCloudSave(F, force) {
   for (let c = c0; c < nChunks; c++) { const was = h && !force && Array.isArray(h.cw) && h.cw[c] != null && Math.min(h.logLen, (c + 1) * CHUNK) <= (d0 == null ? 0 : d0) ? h.cw[c] : null; /* r2.2.4 (A-25, ST-2): each page chunk names the saves whose pages it holds (this one, and the last one when only new pages were added); the head lists them, so pages from an interrupted save after a rewind are never read as the last save's */
     if (!was && h && Array.isArray(h.cw) && h.cw[c] != null && c < h.chunks) { const cur = await db.doc(path(k, 'log-' + c)).get().catch(() => null); const x = cur && cur.exists ? dat(cur) : null; if (x && holds(x, h.cw[c])) await db.doc(path(k, 'logp-' + c)).set(x); }
     await db.doc(path(k, 'log-' + c)).set({ e: L.slice(c * CHUNK, (c + 1) * CHUNK), w: wid, v: was ? [wid, was] : [wid] }); cw.push(wid); }
-  const next = { saveNo: no, w: wid, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
+  const next = { sv: E.SCHEMA, saveNo: no, w: wid, gen, parts, chunks: nChunks, logLen: L.length, at: Date.now(), device, day: F.day, place: F.place, hash: E.sha(st), cw }; if (F.undo.length) next.uw = wid;
   await head.set(next); F.meta.saveNo = next.saveNo; F.meta.hw = wid; devJoin(k, F.st.seed, next.saveNo, wid, F); if (force) { delete F.meta.logCut; delete F.meta.logGap; } dirty[k] = (marks[k] || 0) === F.mk ? L.length : Math.min(dirty[k] == null ? L.length : dirty[k], L.length); /* a rewind or a read mark made after this job froze its copy stays marked (r2.2.8, Codex D-N3b: even at the same page) */ return { ok: true, saveNo: next.saveNo };
 }
 const holds = (x, id) => !!x && (x.w === id || (Array.isArray(x.v) && x.v.includes(id)));
@@ -169,15 +168,15 @@ function keepDue(S) { return !!(S && !S.lab && S.slot !== LAB && S.flags && S.fl
 async function keepV1(S) { /* {ok, wrote, device, cloud} */
   if (!keepDue(S)) return { ok: false, wrote: false }; const k = S.slot, sig = keepSig(S); const h = keepHead(k); let device = !!(h && h.sig === sig), cloud = false;
   if (device && (h.cloud || !cloudOK())) return { ok: true, wrote: false, device: true, cloud: !!h.cloud };
-  let packed = null; try { const T = Object.assign({}, S, { phone: S.phone ? JSON.parse(JSON.stringify(S.phone)) : S.phone }); E.mirrorPhone(T); packed = lz(JSON.stringify(keepOf(T))); } /* r3.1.1 (B11): the keepsake carries the phone with the old stores empty and lh over them, the same as a save, without touching the save itself */ catch (e) { return { ok: false, wrote: false }; }
-  const head = { v: 1, kind: 'v1end', sig, seed: S.seed, day: S.clock.day, logLen: S.log.length, n: packed.length, hash: E.sha(packed), cloud: false };
+  let packed = null; try { packed = lz(JSON.stringify(keepOf(S))); } catch (e) { return { ok: false, wrote: false }; }
+  const head = { v: E.SCHEMA, kind: 'v1end', sig, seed: S.seed, day: S.clock.day, logLen: S.log.length, n: packed.length, hash: E.sha(packed), cloud: false };
   if (!device) { const put = () => { try { local.setItem(KK(k), JSON.stringify(head) + '\n' + packed); return true; } catch (e) { return false; } }; device = put() || (packIdle(k) > 0 && put()); }
   if (cloudOK()) { try { const parts = Math.ceil(packed.length / KPART) || 1; for (let i = 0; i < parts; i++) await db.doc(path(k, 'v1end-' + i)).set({ d: packed.slice(i * KPART, (i + 1) * KPART) }); await db.doc(path(k, 'v1end')).set(Object.assign({}, head, { parts, cloud: true, at: Date.now() })); cloud = true; } catch (e) { cloud = false; } }
   if (device && cloud) { try { local.setItem(KK(k), JSON.stringify(Object.assign({}, head, { cloud: true })) + '\n' + packed); } catch (e) {} }
   return { ok: device || cloud, wrote: true, device, cloud };
 }
 async function keepLoad(k) { /* the kept Volume 1 ending as {head, keep}, from this phone or the cloud; null if none or damaged. A restore must save with force (it is another branch of the game) */
-  const read = (head, packed) => { if (!head || !packed || E.sha(packed) !== head.hash) return null; try { const keep = JSON.parse(unlz(packed)); return keep && keep.kind === 'v1end' && keep.seed === head.seed ? { head, keep } : null; } catch (e) { return null; } };
+  const read = (head, packed) => { if (!head || head.v !== E.SCHEMA || !packed || E.sha(packed) !== head.hash) return null; try { const keep = JSON.parse(unlz(packed)); return keep && keep.kind === 'v1end' && keep.seed === head.seed ? { head, keep } : null; } catch (e) { return null; } };
   try { const s = local.getItem(KK(k)); if (s) { const i = s.indexOf('\n'); const r = read(JSON.parse(s.slice(0, i)), s.slice(i + 1)); if (r) return r; } } catch (e) {}
   if (!cloudOK()) return null; try { const hd = await db.doc(path(k, 'v1end')).get(); if (!hd.exists) return null; const head = dat(hd); let packed = ''; for (let i = 0; i < head.parts; i++) { const p = await db.doc(path(k, 'v1end-' + i)).get(); if (!p.exists) return null; packed += dat(p).d; } return read(head, packed); } catch (e) { return null; } }
 async function keepDelete(k) { try { local.removeItem(KK(k)); } catch (e) {} if (cloudOK()) await db.doc(path(k, 'v1end')).delete().catch(() => {}); }

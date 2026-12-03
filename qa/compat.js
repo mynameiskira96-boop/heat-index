@@ -1,9 +1,0 @@
-/* r2.11.2 vs r2.11.1: saves both ways (new field scene.near), presence unchanged. node qa/compat-2112.js <new engine> <old engine> */
-global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const N = require(require('path').resolve(process.argv[2])), O = require(require('path').resolve(process.argv[3])); let ok = 0, bad = 0; const t = (c, n, x) => { if (c) ok++; else { bad++; console.log('  FAIL', n, x || ''); } };
-{ const S = N.E.labState({ women: ['airi', 'mio'], stage: 'deep', place: 'PL-LIB', season: 'autumn', time: 'E', opening: 'tease' }); S.scene.near = 1; const j = JSON.parse(JSON.stringify(S)); let L; try { L = O.E.load(j); } catch (e) { console.log(e.message); }
-  t(L && L.scene.n === S.scene.n, 'r2.11.2 lab save loads in r2.11.1'); try { O.E.buildPrompt(L, 'scene', { choice: 'x' }); t(true, 'r2.11.1 writes a turn on it'); } catch (e) { t(false, 'r2.11.1 prompt', e.message); } }
-{ const S = O.E.fresh(1); O.E.bondInit(S); S.clock.day = 9; S.clock.min = 700; const j = JSON.parse(JSON.stringify(S)); let L; try { L = N.E.load(j); } catch (e) { console.log(e.message); }
-  t(L && L.clock.day === 9, 'r2.11.1 save loads in r2.11.2'); t(N.E.placeHold(L).used === 0, 'no near field reads as none'); try { N.E.buildPrompt(L, 'hub', {}); t(true, 'r2.11.2 writes a hub on it'); } catch (e) { t(false, 'hub', e.message); } t(!!N.E.snapshot(L), 'snapshot'); }
-{ const a = N.E.fresh(1), b = O.E.fresh(1); a.seed = b.seed = 'qa'; let d = 0; for (const id of [...Object.keys(O.GAME.routine), ...O.GAME.romance]) for (let day = 6; day <= 19; day++) for (let m = 360; m < 1800; m += 30) if ((N.E.where(id, day, m, a).place || null) !== (O.E.where(id, day, m, b).place || null)) d++; t(d === 0, 'presence identical', d); }
-console.log(`compat ${ok}/${ok + bad}`);

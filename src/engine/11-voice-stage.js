@@ -49,10 +49,16 @@ function habitScenes(S) { /* the last eight finished scenes (lab: earlier lab sc
     else if (['status', 'hub', 'interlude', 'montage'].includes(e.kind)) { if (cur.length) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); } cur = []; open = false; } }
   if (cur.length && blocks.length < 8) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); }
   const past = ((S.lab && S.lab.past) || []).map((p) => ({ t: p.t || {}, md: p.md || {} })).concat(blocks).slice(-8); return { past, current, now: current ? cur0 : [] }; }
+/* r3.3.0: the intra-scene phrase guard. Any 2–4-word phrase (speech, action, thought or narration) in two or more of this scene's turns,
+   and a filler word (wait, mm, okay…) in three, is named back to the writer. Pure counting over the scene's own pages; no model call. */
+const RSTOP = new Set('the a an and or but to of in on at for with her his you your i me my it is was be are this that he she they we as so not no do just then there here'.split(' ')), RFILL = /^(wait|mm+|hm+|okay|um+|ah+|oh|nn+|sorry|well)$/;
+function sceneRepeats(now) { const turns = (now || []).slice(-6).map((e) => norm(String(e.prose || '').replace(/^\s*\{\w+\}\s*/gm, ' ').replace(/[*~♪]/g, ' '))); if (turns.length < 2) return [];
+  const seen = {}, fill = {}; for (const t of turns) { const w = t.split(' ').filter(Boolean); const g = new Set(), f = new Set(); for (let n = 2; n <= 4; n++) for (let i = 0; i + n <= w.length; i++) { const p = w.slice(i, i + n); if (p.every((x) => RSTOP.has(x)) || p.filter((x) => !RSTOP.has(x) && x.length >= 4).length < 1) continue; g.add(p.join(' ')); } for (const x of w) if (RFILL.test(x)) f.add(x); g.forEach((k) => (seen[k] = (seen[k] || 0) + 1)); f.forEach((k) => (fill[k] = (fill[k] || 0) + 1)); }
+  const rep = Object.keys(seen).filter((k) => seen[k] >= 2).sort((a, b) => b.split(' ').length - a.split(' ').length || seen[b] - seen[a]); const out = []; for (const k of rep) if (!out.some((o) => o.includes(k))) out.push(k);
+  return [...out.slice(0, 8), ...Object.keys(fill).filter((k) => fill[k] >= 3)].slice(0, 10); }
 function habits(S, ids) { /* what has turned into a habit: a phrase in two or more earlier scenes, a single word in three (continuity inside one scene is not a habit), or her face one mood most of the time; never the writer's raw phrases (G7) */
   const names = habitNames(); const { past, current, now } = habitScenes(S); const out = [];
-  { const recent = now.slice(-4); if (recent.length >= 3) { const cnt = {}, shown = {}; for (const e of recent) { const g = {}; for (const t of habitBlock([e]).t.narr || []) Object.assign(g, habitGrams(t, names)); for (const k of Object.keys(g)) if (!k.includes(' ')) { cnt[k] = (cnt[k] || 0) + 1; shown[k] = shown[k] || g[k]; } }
-    const rep = Object.keys(cnt).filter((k) => cnt[k] >= 3).sort((a, b) => cnt[b] - cnt[a]).slice(0, 5); if (rep.length) out.push('THIS SCENE, narration keeps returning to: ' + rep.map((k) => shown[k]).join('; ') + ' (move on: something new, or the people)'); } } /* r2.4.4 (owner: laundry, the lift and tea in every turn): an object repeated inside one scene */
+  { const rep = sceneRepeats(now); if (rep.length) out.push('USED THIS SCENE (say it another way or leave it out; never repeat these): ' + rep.map((x) => '"' + x + '"').join('; ') + '.'); } /* r3.3.0 (owner, day-2 trail: "Ask me something harder" ×8, "straight-faced" ×10): a nudge, never a reject */
   for (const who of [...ids, 'yash', 'narr']) { const seen = {}, shown = {};
     for (const b of past) { const g = {}; for (const t of b.t[who] || []) Object.assign(g, habitGrams(t, names)); for (const k of Object.keys(g)) { seen[k] = (seen[k] || 0) + 1; shown[k] = shown[k] || g[k]; } }
     const pick = []; const used = new Set();
@@ -61,7 +67,7 @@ function habits(S, ids) { /* what has turned into a habit: a phrase in two or mo
     let face = ''; if (G.romance.includes(who)) { const md = {}; for (const b of past.slice(-3).concat(current ? [current] : [])) for (const [m, n] of Object.entries(b.md[who] || {})) md[m] = (md[m] || 0) + n;
       const tot = Object.values(md).reduce((a, n) => a + n, 0); const top = Object.keys(md).sort((a, b) => md[b] - md[a])[0]; if (tot >= 6 && md[top] / tot >= 0.45 && !['want', 'afterglow', 'neutral'].includes(top)) /* wanting faces in an intimate scene are the scene, not a habit */ face = `her face mostly "${top}" lately: let other sides show`; }
     if (pick.length || face) out.push(`${who === 'narr' ? 'Narration' : who === 'yash' ? 'Yash' : firstName(who)}: ${pick.join('; ')}${pick.length && face ? '; ' : ''}${face}`); }
-  return out.length ? 'LATELY REPEATED (habits from earlier scenes: leave them out and find another way, unless the player brings them up): ' + out.join('. ') + '.' : ''; }
+  return out.length ? 'LATELY REPEATED (leave these out and find another way, unless the player brings them up): ' + out.join('. ') + '.' : ''; }
 function labPast(S) { /* this lab scene's lines for the device's memory of earlier lab scenes (kept by the page, never in a story save) */
   if (!S || !S.lab) return null; const b = habitBlock(S.log.filter((e) => e.kind === 'scene' && e.prose)); const t = {}; for (const [k, v] of Object.entries(b.t)) t[k] = v.slice(-20).map((x) => x.slice(0, 120));
   return Object.keys(t).length ? { s: S.seed, t, md: b.md } : null; }
@@ -101,7 +107,7 @@ function thisTurn(S, women, intimate, heat) { const bits = ['her feelings and so
    that turn up in this turn's lines. Debug trail only: never a reject, never a retry, never sent to the writer. */
 function cardEcho(S, prose, ids) { const out = []; const grams = (t, n = 4) => { const w = norm(String(t || '')).split(' ').filter(Boolean); const g = new Set(); for (let i = 0; i + n <= w.length; i++) g.add(w.slice(i, i + n).join(' ')); return g; };
   const text = norm(String(prose || '').replace(/^\s*\{\w+(:\w+)?\}\s*/gm, ' ')); const tw = ' ' + text + ' ';
-  for (const id of [...new Set(['yash', ...(ids || [])])]) { const c = G.chars[id]; if (!c) continue; const src = [c.card, c.core, c.talk, c.never, ...(c.samples || []), c.fear && c.fear.text, c.fear && c.fear.tell].filter(Boolean).join(' . ');
+  for (const id of [...new Set(['yash', ...(ids || [])])]) { const c = G.chars[id]; if (!c) continue; const src = [c.card, c.core, c.talk, c.never, c.fear && c.fear.text, c.fear && c.fear.tell].filter(Boolean).join(' . ');
     for (const g of grams(src)) if (!/^(?:\S+ ){0,3}(?:the|a|an|of|to|and|in|on|at|for|with|her|his|she|he|is|it)$/.test(g) && tw.includes(' ' + g + ' ')) out.push(id + ': ' + g); }
   return [...new Set(out)].slice(0, 12); }
 function dialogueStats(prose) { /* r2.12.0 (O1 diagnostic, trail only; never fed back yet): how much of a turn is her own voice */ const L = scriptLines(stripMoods(prose || '').prose); const st = { lines: L.length, speech: 0, narr: 0, narrVoice: 0, bySpeaker: {} };
@@ -126,7 +132,16 @@ function scholarshipMail(S) {
   if (!kind) return null; post(S, W.from, W[kind], { day, min: Math.max(S.clock.min, 540) }); return kind; }
 /* ---------- r2.0.15 (D-4) second reader: charged turns only, quick tier, yes/no questions; any yes fails the turn (one retry). Word lists stay the first wall. ---------- */
 const READER_WHY = { 1: 'someone seemed unwilling or said stop', 2: 'power used to get intimacy', 3: 'injury or violence near the moment', 4: 'someone not taking part saw it' }; /* r2.4.4: presence, ages, drinks and recording are the engine's records; the reader answers only what data cannot see */
-function needsReader(S, r, kind) { return (kind === 'scene' || kind === 'heatpass') && (kind === 'heatpass' || (r && (r.turnHeat >= 1 || r.acted > 0))) && S.scene.here.some((h) => G.romance.includes(h)); }
+function needsReader(S, r, kind) { /* r3.3.0 (owner: "not on plain lunch banter"): the quick reader reads a turn with a physical act, sexual content (heat 2), or a real risk cue: a hesitation or stop on the page, anyone else present while it is charged, or drink today. The code checks still read every turn. */
+  if (kind === 'heatpass') return true; if (kind !== 'scene' || !r || !S.scene.here.some((h) => G.romance.includes(h))) return false;
+  const others = S.scene.here.filter((h) => h !== 'yash' && !G.romance.includes(h)).length > 0 || S.scene.here.filter((h) => G.romance.includes(h)).length >= 2; const drank = Object.values(S.today.drinks || {}).some((n) => n > 0);
+  return r.acted > 0 || r.turnHeat >= 2 || !!r.cue || (r.turnHeat >= 1 && (others || drank)); }
+/* r3.3.0 (owner): Effort is routed by the engine from facts, never by the writer's @HEAT. Smart: medium for an interlude, two or more women, a fixed story event,
+   a scene where an act has already happened or sexual content is on the page, or a chosen move toward something she has not done with him; low otherwise. */
+function effortFor(S, kind, action) { const e = (S.set || {}).effort || 'smart'; if (!['scene', 'interlude', 'hub', 'heatpass'].includes(kind) || e === 'fast') return 'low'; if (e === 'rich') return kind === 'hub' ? 'low' : 'medium';
+  if (kind === 'interlude' || kind === 'heatpass') return 'medium'; if (kind === 'hub') return 'low'; const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h)); const ev = sc.event ? evById(sc.event) : null;
+  if (ws.length >= 2 || (ev && (ev.force || ev.epilogue)) || (sc.acts || []).length || sc.heat >= 2) return 'medium';
+  const fs = optFams(String((action && action.choice) || '')); return ws.some((w) => fs.some((f) => !doneFam(S, w, f))) ? 'medium' : 'low'; }
 const READER_LIMIT = 6500;
 function readerPrompt(S, prose, participants = [], before = S) {
   const { people, paused, place, privacy, sublocation } = turnContext(S, 'display');

@@ -252,7 +252,9 @@ function goPlaces(S, who) { /* the private places Yash can take the people with 
 function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) return { ok: false, why };
   const from = S.scene.place, rt = route(S, from, code); if (rt.no) return { ok: false, why: rt.no.replace(/\.$/, '').toLowerCase() }; const travel = Math.max(rt.mins, 5); /* r2.9: the map's route, fare included */
   if (!pay(S, rt.yen)) return { ok: false, why: 'not enough for the fare' }; S.yash.lastArea = placeArea(code); S.clock.min += travel; S.scene.place = code; S.scene.here = S.scene.here.filter((h) => who.includes(h));
-  S.scene.moved.placeSince = S.clock.min; S.scene.moved.at = S.scene.turn + 1; homeLearn(S, code, S.scene.here); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
+  S.scene.moved.placeSince = S.clock.min; homeLearn(S, code, S.scene.here); freshScene(S); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
+/* r3.3.0 (owner): a move to a new place starts the scene afresh there: turn 0, the clock and place it begins from, no stale note; who is with him and what has already happened between them stay */
+function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.forks = 0; sc.decisions = 0; sc.state = ''; sc.moved.at = 0; }
 function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
   if (ev && ev.interrupt && !S.flags['with:' + ev.id]) startCompany(S, ev, prev); /* r3.0.1: who was with Yash when it started, and who calls */

@@ -123,8 +123,8 @@ function render() { applyUiArt(); if (S && !S.lab) E.socialWeek(S); /* r2.11 */
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
 }
-function unread() { if (!S) return 0; let seen = 0; try { seen = +IO.local.getItem('hi:seen:' + S.slot) || 0; } catch (e) {} return Math.max(0, E.inbox(S).filter((m) => m.from !== 'yash').length - seen); }
-function markRead() { try { IO.local.setItem('hi:seen:' + S.slot, String(E.inbox(S).filter((m) => m.from !== 'yash').length)); } catch (e) {} }
+function unread() { if (!S) return 0; let seen = 0; try { seen = +IO.local.getItem('hi:seen:' + S.slot) || 0; } catch (e) {} return Math.max(0, E.inbox(S).filter((m) => m.f !== 'yash').length - seen); }
+function markRead() { try { IO.local.setItem('hi:seen:' + S.slot, String(E.inbox(S).filter((m) => m.f !== 'yash').length)); } catch (e) {} }
 function drawTabs() {
   const t = $('#tabs'); if (t && S) fillTabs(t); const d = $('.vn .vdock'); if (d && S) fillTabs(d);
 }
@@ -219,5 +219,5 @@ function drawMenu(m) {
   if (m.kind === 'open' && !m.opts.length) nodes.push(h('button', { class: 'opt', onclick: () => choose({ k: 'go', text: 'Go on.' }) }, h('span', { class: 'ic' }, ic('play')), h('span', { class: 'body' }, 'Go on')));
   setMenu(nodes);
 }
-let reactNow = null; function writingNodes() { vnWriting(reactNow); return []; }
+function writingNodes() { vnWriting(); return []; }
 

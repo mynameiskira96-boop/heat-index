@@ -247,7 +247,7 @@ async function montageGo_(plan, picks) {
     return showFlow();
   }
   addEntry({ kind: 'note', text: `Skipping ahead: ${E.fmtDate(m.from)} to ${E.fmtDate(m.to)}.` }); m.notes.forEach((n) => addEntry({ kind: 'note', text: n }));
-  for (const x of E.inbox(S).filter((y) => !y.shown)) { x.shown = true; addEntry({ kind: 'msg', from: x.from, text: x.text }); }
+  for (const x of E.inbox(S).filter((y) => !y.shown)) { x.shown = true; addEntry({ kind: 'msg', from: x.f, text: x.t }); }
   drawBar(); drawTabs();
   if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
   S.flow = 'dayEnd'; showFlow(); persist();
@@ -282,12 +282,12 @@ function choose_(o) {
   if (o.k === 'Y' && o.who && o.about) { sc.turn++; return runTurn('scene', { choice: o.text, tell: o.about, who: o.who, note: 'TELLING HER (the player\'s choice): Yash tells ' + nameOf(o.who) + ' plainly about him and ' + nameOf(o.about) + '. She reacts as herself; nothing is decided for her.' }); } /* r2.5.1 */
   if (['M', 'P', 'K'].includes(o.k) && o.who) { sc.turn++; const nm = nameOf(o.who); return runTurn('scene', o.k === 'M' ? { choice: o.text, mend: true, who: o.who, note: 'MAKE IT RIGHT (the player\'s choice): Yash owns what went wrong with ' + nm + ' and offers a changed action, plainly. She answers as herself: she may soften, or not yet.' } : o.k === 'P' ? { choice: o.text, prot: true, who: o.who, note: 'PROTECTION (the player\'s choice): Yash raises it, briefly and naturally; condoms. One short exchange, then back to the moment, at her pace.' } : { choice: o.text, talk: true, who: o.who, note: 'ASK (the player\'s choice): Yash asks ' + nm + ' what she would like to try with him. She answers honestly as herself: something, nothing, or not yet. Talk only this turn; nothing new is done until a later turn.' }); } /* r2.5.0 */
   if (o.go && sc.kind === 'scene' && !S.lab) return goTo(o.go, E.moveWho(S, o.text), o.text); /* r2.4.4: a move the writer offered happens when the player picks it */
-  if (o.k === 'X') return; const gainNow = E.optGain(S, o); if (vn && o.react) vnWriting(o.react); sc.turn++; if (menu && menu.kind === 'fork') sc.forks++; /* r2.0.15 (D-4): the engine counts new directions */
+  if (o.k === 'X') return; const gainNow = E.optGain(S, o); sc.turn++; if (menu && menu.kind === 'fork') sc.forks++; /* r2.0.15 (D-4): the engine counts new directions */
   if (o.knack) { S.yash.knack = o.knack; S.yash.apt[o.knack] = Math.max(S.yash.apt[o.knack] || 1, GAME.strength.knackStart); return runTurn('scene', { choice: o.text }); }
   if (o.k === 'L') return runTurn('scene', { choice: 'Linger', note: 'LINGER: stay with what is already happening and wanted, or go back to something you both liked this scene; closer, slower, held; story time barely moves. No new direction.' }); /* D-4: free, as often as he likes */
   if (o.k === 'F') { sc.letRun = true; return runTurn('scene', { choice: 'Finish', note: 'FINISH: bring this moment to its peak and its landing in this turn, following her lead; no new acts; then @END scene.' }); }
   if (o.k === 'S') { VO.stop(); cgClear(); const vb = document.querySelector('.vn'); if (vb) { vb.classList.remove('jolt'); vb.removeAttribute('data-h'); } /* r2.3.18 (brief §4): a Stop pre-empts every cosmetic cue at once: sound, cutaway, heat glow */ sc.here.filter((x) => GAME.romance.includes(x)).forEach((w) => { for (const z of [sc, turnBase && turnBase.scene].filter(Boolean)) { z.closed[w] = 'stop'; (z.shutAt = z.shutAt || {})[w] = sc.turn; } }); /* r2.3.20 (GIGO R01): the player's stop is kept by every rollback (two failed drafts, a reader flag, Choose differently) */ return runTurn('scene', { choice: 'Slow down / stop', note: 'Yash slows right down and stops, at once and without complaint. Write the next beat as care, space or humour, her choice. No sexual acts. No stat cost.' }); }
-  return runTurn('scene', Object.assign({ choice: o.text, gain: gainNow, ...(o.decision ? { decision: o.decision } : {}) }, o.react ? { react: o.react, note: 'ALREADY ON SCREEN after his choice (continue straight on from these lines; do not repeat them): ' + o.react.join(' / ') } : {}));
+  return runTurn('scene', { choice: o.text, gain: gainNow, ...(o.decision ? { decision: o.decision } : {}) });
 }
 function planSheet(who, inScene) { /* r2.5.1 (owner): a plan is the player's tap and the page's rules (her day, the place, the hour); she agrees when her day allows it */
   const days = Array.from({ length: 7 }, (_, i) => S.clock.day + i); const nm = nameOf(who); const back = () => { closeCard(); inScene ? showFlow() : threadView(who); };
@@ -324,7 +324,7 @@ function goSheet() { /* r2.4.4 (owner, roster rule): the player takes the people
 function goTo(code, who, text) { return REC.act('goTo', [code, who, text], () => goTo_(code, who, text)); }
 function goTo_(code, who, text) { if (busy || chatBusy) return; turnBase = turnBase || E.snapshot(S); const r = E.sceneMove(S, code, who);
   if (!r.ok) { toast('Not now: ' + r.why + '.'); return showFlow(); }
-  const names = r.who.map(nameOf); S.scene.turn++;
+  const names = r.who.map(nameOf);
   return runTurn('scene', { choice: text || ('Go to ' + GAME.places[code].name + (names.length ? ' with ' + names.join(' and ') : '')), note: `THE SCENE HAS MOVED (the player's choice): Yash${names.length ? ' and ' + names.join(' and ') : ''} went from ${GAME.places[r.from]?.name || r.from} to ${GAME.places[code].name} (about ${r.travel} minutes). Everyone else stayed behind. Open on arrival in one short line, no recap.` }); }
 let picks = null; // r2.0.3 (C3): "choose several" selection on the current menu
 function multiOK(o) { const t = (parseOpt(o.text).tag || '').toLowerCase(); return !['romance', 'heat'].includes(t); }

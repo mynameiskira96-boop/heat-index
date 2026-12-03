@@ -5,7 +5,7 @@ const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let epoch = 0; /* r2.3.4 (F6, M1 A2): every model request carries a ticket for the game and generation it was asked for; loading, a new game, the title, a rewind, a restore, a conflict choice or Stop starts a new generation, so an older reply changes nothing */
 const ticket = () => ({ S, e: epoch }); const live = (t) => !!t && t.S === S && t.e === epoch;
-function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; chatBusy = null; turnBase = null; curBase = null; reactNow = null; }
+function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; chatBusy = null; turnBase = null; curBase = null; }
 function stopTurn() { return REC.act('stop', [], () => stopTurn_()); }
 function stopTurn_() { if (!busy) return;
   if (S?.scene.kind === 'scene' && (S.scene.heat >= 1 || E.advanceRequested(S.pending?.action) || Object.values(S.scene.will).some((v) => ['yes', 'diff'].includes(v)))) {
@@ -33,8 +33,7 @@ const REC = (() => { const ZP = '\u0002hz1', CAP = 1.6e6; let on = false, r = nu
   const PAGEF = ['kind', 'choice', 'prose', 'text', 'menu', 'heat', 'items', 'unk', 'unx', 'from', 'to'];
   const page = (e) => PAGEF.map((k) => e[k] === undefined ? null : e[k]); /* what a page shows and offers; read marks and undo points are not story */
   const canon = (x) => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((j) => [j, v[j]])) : v); /* key order is not part of the game (a flag set at load or later is the same flag) */
-  let legacy = false; /* a replay of an r2.3.4 recording (no page evidence) compares the old fingerprint */
-  const marks = (G) => { const L = E.load(clone(G)); if (legacy) return { h: E.sha(JSON.stringify(E.snapshot(L))) + ':' + L.log.length }; return { h: E.sha(canon(E.snapshot(L))) + ':' + L.log.length, s: E.sha(canon([L.set, L.log.map(page)])) }; }; /* the game as it would load from storage. r2.3.5 (Codex R234-RE1/RE2): h = the rewind state + page count; s = every page's words, choice and menu, and the settings */
+  const marks = (G) => { const L = E.load(clone(G)); return { h: E.sha(canon(E.snapshot(L))) + ':' + L.log.length, s: E.sha(canon([L.set, L.log.map(page)])) }; }; /* the game as it would load from storage. r2.3.5 (Codex R234-RE1/RE2): h = the rewind state + page count; s = every page's words, choice and menu, and the settings */
   const fp = (G) => marks(G).h;
   function read(k) { try { const t = IO.local.getItem(key(k)); return t ? JSON.parse(t.startsWith(ZP) ? IO.unlz(t.slice(ZP.length)) : t) : null; } catch (e) { return null; } }
   function save() { if (!r || !dirty) return; dirty = false; try { const t = ZP + IO.lz(JSON.stringify(r)); if (t.length * 2 > CAP || IO.lsUsage() + t.length * 2 > 4.4e6) { on = false; why = 'full'; try { IO.local.setItem('hi:rec:on', '0'); } catch (e) {} toast('The recording is full and has stopped. Export it from Menu.'); return; } IO.local.setItem(key(r.slot), t); } catch (e) { on = false; why = 'not stored'; toast('The recording could not be stored and has stopped. Export it from Menu.'); } } /* never at the cost of the save itself */
@@ -44,7 +43,7 @@ const REC = (() => { const ZP = '\u0002hz1', CAP = 1.6e6; let on = false, r = nu
   function act(name, args, fn) { if (!on || !r || depth) return fn(); push({ a: name, x: args || [] }); depth++; try { return fn(); } finally { depth--; } } /* a nested call made by an action is part of that action */
   function call(kind, p, T) { if (!on || !r) return p; const st = { m: kind }; r.steps.push(st); dirty = true; return p.then((res) => { st.t = res.text; if (res.truncated) st.tr = 1; if (!live(T)) st.late = 1; dirty = true; return res; }, (e) => { st.err = (e && e.code) || 'error'; if (e && e.text) st.t = String(e.text); dirty = true; throw e; }); }
   function cp(G) { if (!on || !r || !G || G.slot !== r.slot || G.seed !== r.seed) return; const k = marks(G); const last = [...r.steps].reverse().find((x) => x.h); if (!last || last.h !== k.h || last.s !== k.s) push(k); save(); }
-  return { get on() { return on; }, get why() { return why; }, get rec() { return r; }, setOn(v) { on = !!v; why = ''; try { IO.local.setItem('hi:rec:on', on ? '1' : '0'); } catch (e) {} if (on && S) begin(S, 'turned on'); }, begin, attach, push, act, call, cp, read, fp, marks, set legacy(v) { legacy = !!v; }, clear(k) { try { IO.local.removeItem(key(k)); } catch (e) {} if (r && r.slot === k) r = null; } };
+  return { get on() { return on; }, get why() { return why; }, get rec() { return r; }, setOn(v) { on = !!v; why = ''; try { IO.local.setItem('hi:rec:on', on ? '1' : '0'); } catch (e) {} if (on && S) begin(S, 'turned on'); }, begin, attach, push, act, call, cp, read, fp, marks, clear(k) { try { IO.local.removeItem(key(k)); } catch (e) {} if (r && r.slot === k) r = null; } };
 })();
 const write = (p, o) => REC.call(o.kind, IO.write(p, o), ticket()); /* every model request goes through the recorder */
 let S = null, busy = false, ctl = null, caps = { viewer: false }, menu = null, storyLimit = 120, turnBase = null, curBase = null; // r2.0.14 (A-10): the state before the player's choice, so a failed turn undoes the choice too
@@ -139,7 +138,8 @@ function voiceAuto(html, quiet) { /* r2.3.16: her sounds and her bed words are d
 const SHOUT_RE = /\b[A-Z][A-Z'’]{2,}(?:[ ,!-]+[A-Z][A-Z'’]+)*\b(?![^<]*<\/i>)/g;
 function markHTML(all, pre, k, w) { /* r2.3.13: a voice mark the engine kept (E.restyle); a cry or a drawn-out word moves letter by letter */ const c = '+^~°'.indexOf(k);
   let i = 0; if (c !== 1 && c !== 2) return `${pre}<b class="k k${c}">${w}</b>`; return `${pre}<b aria-hidden="true" class="k k${c}">${w.replace(/(<[^>]*>)|(&[#\w]+;|[^<&])/g, (all, tag, ch) => (tag || (ch === ' ' ? ' ' : `<i style="--i:${i++}">${ch}</i>`)))}</b><span class="sr">${w.replace(/<[^>]*>/g, '')}</span>`; } /* r2.3.18 (brief §5): a screen reader hears the word once, never letter by letter */ /* r2.3.15 (Codex R313-F01): tags already made (an *emphasis*) pass through whole; only letters move */
-function quoteSpans(t) { return t.replace(/(&quot;[^]*?&quot;|“[^”]*”)/g, '<span class="q">$1</span>'); }
+function quoteSpans(t) { /* r3.3.0: spoken words always wear curly quotes; a quote is wrapped only when its tags balance inside it, so an *action* or a voice mark never breaks the markup */
+  return t.replace(/&quot;([^]*?)&quot;/g, '“$1”').replace(/“[^”]*”/g, (m) => ((m.match(/<[a-z]/g) || []).length === (m.match(/<\//g) || []).length ? `<span class="q">${m}</span>` : m)); }
 function fmtProse(t, md) {
   const seen = {}; let cb = false;
   return esc(t || '').split(/\n{1,}/).filter((p) => p.trim()).map((p) => {
