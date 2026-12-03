@@ -145,7 +145,7 @@ function mapAfter(r) {
   if (r.event || r.next === 'forced') {
     mapClose(); S.mapOn = false; wmUndo = []; wmPeek = false;
     const ev = r.event ? E.evById(r.event) : E.forcedEvent(S) || E.requiredHandoff(S);
-    E.openScene(S, { event: ev.id });
+    E.openScene(S, { event: ev.id }); sayBridge();
     return runTurn('scene', { choice: 'begin the scene' });
   }
   if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
@@ -189,9 +189,9 @@ async function next_() {
   if (S.worldQueue && S.worldQueue.length) { const key = S.worldQueue[0]; return runTurn('interlude', { who: key.split('-')[0], world: true, about: key }); }
   if (E.mapMode(S)) return showMap(); /* r2.1: after the day's written opening, free time is the map at the real clock */
   const r = E.nextSlot(S);
-  if (S.today.bridge) { addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* r3.2.2: the jump is said, never silent */
+  sayBridge(); /* r3.2.2: the jump is said, never silent */
   if (r === 'dayEnd') { S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
-  if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
+  if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); sayBridge(); return runTurn('scene', { choice: 'begin the scene' }); }
   if (E.mapMode(S)) return showMap();
   E.openHub(S); return runTurn('hub', { choice: 'open the hub' });
 }
@@ -211,7 +211,7 @@ async function nextDay_() {
     if (S.scene.event === handoff.id && S.scene.open) {
       S.flow = 'menu'; showFlow(); return persist();
     }
-    E.openScene(S, { event: handoff.id });
+    E.openScene(S, { event: handoff.id }); sayBridge();
     return runTurn('scene', { choice: 'begin the scene' });
   }
   const nd = S.clock.day + 1;
@@ -251,6 +251,7 @@ async function montageGo_(plan, picks) {
   if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
   S.flow = 'dayEnd'; showFlow(); persist();
 }
+function sayBridge() { if (!S.today || !S.today.bridge) return; addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* r3.3.0: a clock jump or a plan set aside by a story event is said at once */
 async function nextDayGo() { if (busy || chatBusy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } if (E.associationProtected(S, S.clock.day) && !E.dueEvents(S).some((e) => e.hub && !e.force)) {
     if (E.nextSlot(S) === 'hub') {
       S.today.hubWritten = true;

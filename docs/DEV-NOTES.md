@@ -1,88 +1,37 @@
-# HEAT INDEX HTML GAME: DEV NOTES (v107)
+# HEAT INDEX: DEV NOTES (v108)
 
-Read this first in every build chat. Then read **`claude/OWNER-DIRECTIVES.md`** (binding; **§9 the Core Genre Mandate (2026-12-02): high-heat, fast-burn harem romance first, the mystery as backdrop**; §5 consent is arithmetic, §6 every place is open, §7 includes "story over canon", **§8 build it right, keep it consistent, say so when it isn't**), **`claude/ARCHITECTURE-WORLD.md`** (world modules: one owner per fact, one door per change), **`claude/RCA-DAY2-r3.2.1.md`** (the day-2 root-cause analysis r3.2.2 was built from), **`claude/STORY-V1-EXPANSION.md`**, **`claude/REVIEW-RESPONSE-r2.11.2.md`** and **`claude/ARCHITECTURE-OVERVIEW.md`**. The long entries for r3.0.0–r3.2.1 are summarised in §0b; full text in the repo's git history of `docs/DEV-NOTES.md` (v102 at `695e509`).
+Read this first. Then OWNER-DIRECTIVES (binding), ARCHITECTURE-WORLD, the latest RCA (`claude/RCA-DAY2-r3.2.2.md`), ENGINE-BASELINE. History lives in git (`docs/DEV-NOTES.md`, v107 at `f0b3b80`).
 
-## 0. Status right now
-- **Live game r3.2.2 "Day 2": https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z** (published 2026-12-03 on the owner's word)
-  - Artifact: slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1796299969-9f51`. 510 files (only index.html changed) + 127 assets in the asset store.
-  - index.html: sha256 `38327b5e989db479eaa48037db409769d894b125d32d055094462d3401982b96`, 1,191,444 bytes. **Read back: the sha matches.** Saves additive only; compat 7/7 vs r3.2.1; a new game is byte-identical to r3.2.1's.
-- **Rollback: r3.2.1**, sha256 `ee87b4a5e91f12991752b142023f42a663ff41dc4422264bcaaea982a7a3990d` (ignores the new fields).
-- **Release archive (private): https://claude.ai/artifact/PtiiiMcTzCS9k8Mzckpigm**, slug `b961b172-8ca7-4bd7-b238-5474a3c08aee`, version `1796300050-603e`, 5 files: r3.2.2 (live), r3.2.1 (rollback), `qa/tests-r3.2.2.txt`, `source/build.mjs.txt`, index.html. No patch any more.
-- **GitHub is current: `main` = `483414b`** (pushed 2026-12-03; it carries r3.2.0, r3.2.1, r3.2.2 and these notes). `node build.mjs --check` → "matches the live release".
-- **r3.2.2, from the owner's day-2 trail** (`qa/fixtures/trail-day2-r321.json`, prompts removed; RCA in `claude/RCA-DAY2-r3.2.1.md`). Owner: "a diagnostic sample, not a one-off bug list"; all seven fixes built codebase-wide in two commits.
-  - **Commit 1 `5c1aab5` (engine, state, UI, clock):**
-    - **Prose-scraping audit.** Non-safety facts read from prose: only the phone number swap was left (`numberSwap`/`numClause`/`numOwner`/`numObj`/`numCand`/`numMissed` + 12 regexes): **deleted**. Plans (`@PLAN` + page evidence), moves (`{go}` taps, now `@MOVE`), homes (`homeLearn`: she is here at her home, deterministic), clues and quests (taps, `G.deeds`) were already declared. **Kept on purpose (frozen safety nets, they must catch a forgotten tag): `detectFams` (undeclared act), `consentScan`/`plainStop` (stop), `inferHeat`, `G.lex.watched`, `recFail`, `learnsCheck`/`secretFails` (spine). Display only: `guessMood`, `quietLine`.** Allies' numbers on first meeting (`seenOnPage`) stay (data rule).
-    - **Phone: `@NUMBER id "line"`** opened in pass 1 (`numberTags`) before any text check; a same-turn `@MSG` from a present, met woman is the same proof and lands in his phone. NOW carries her phone state (`phoneNow`, so the heat profile keeps it); the PHONE line lists only absent women. `@STATE` sentences about numbers, contacts or plans are dropped (`stateNote`): the page owns them.
-    - **Retry notes** come from `G.fixHints` (data): what to add, plus "keep every line that was fine; never take out something allowed to make the note go away".
-    - **Typed options** (`typeOptions`): every writer option resolves to go / ev / phone / invite / act / pass before it is shown; `{phone:id}` opens her chat with no model call; no number → no option; an untargeted hub option is "here", explicitly; an unknown place is dropped. Page-built options (map, invite, plan, linger…) were already typed.
-    - **Interludes:** own lean present-tense prompt and voice (`G.txt.interlude`, `G.txt.voiceInterlude`, world interludes too); her place from her own day (`povPlace`; entry `loc`, stage background); `TODAY WITH YASH` (his texts and calls today); `povFirewall` cuts any line of an incoming text, call or buzz from him unless the phone holds one sent today; no `WHERE THINGS STAND` (that was Yash's scene note).
-    - **Five line types on the page** (`06-vn.js`, `ui.css`): speech (face + name), action-only `{id} *…*` (full size, speaker colour bar), thought (`~` or a whole-line `(…)`, no face, "You think" / "Airi thinks"), narration (centred caption, never anyone's box, interludes included), sound (`♪` pill; wordless lines in quotes styled as sound). Permissive: `Airi: "…"` reads as her speech. Zero retries for format.
-    - **Events move by data:** `moves: [codes]` + `@MOVE CODE` inline (stage changes on that line); A-04 → PL-ECON1. Day 2 has fixed rain (the brief's shower). `validateGame` now fails a brief that moves without `moves`, a brief that claims rain without `rain` in needs or fixed weather, a woman without a home place.
-    - **Clock bridge:** a scene ending with ≥ 90 min left in its slot opens the day's hub now (`G.cal.bridgeMin`; not before morning classes, a plan, a fixed point or a forced event later today); any jump of an hour or more is said in one line (`bridgeNote` → toast + log note + the hub's "fold in one line").
-  - **Commit 2 `7c64c4b` (cast, memory, prompts, effort):**
-    - **Cards** (six women, Yash, Raghav, Hiro, Sumire, Priya): profile phrases removed; Earns/Costs → concrete "warms when / cools when / sore spots"; `talk` (HOW SHE TALKS), three `samples` ("Her rhythm (never reuse)"), `never`; fears as `tell` + "she never says it aloud". Yash = three rails. **The look goes only on a scene's first turn** (`lookOf`). `cardEcho` (4-word runs from the card in this turn's lines) goes to the debug trail only.
-    - **Prompt modes:** hub, interlude and montage have their own voice blocks (they inherited "mostly dialogue" / "end on Yash's decision"); NOW says his `~` thoughts are first person (it said "you"); scene turns 6–12 lines (16 for a turning point, 24 intimate); one anti-AI rule in VOICE ("subtext over explanation; film dialogue, not novel prose; one concrete detail beats three adjectives; nobody voices their own card or explains their feelings; plain lines between the jokes").
-    - **Memory:** `@MEM` optional, a dry fact ≤ 10 words (18 allowed) (`memFact`): names must be on the page; never a phone number or home the page lacks; a promise close must name what settled; the same rule for text memories. **The diary is the engine's** (`diaryLine` from `today.got`: met, scenes + place + who, numbers, plans, firsts); a scene's `@CHRONICLE` is ignored (montage keeps its own).
-    - **Effort** (Menu → Effort): Fast (low) · **Smart (default; unset)**: medium on interludes, charged/intimate, two or more women, fixed story events; low on routine turns and hubs · Rich (medium on story and interlude turns). Standard writer only; texts, montage, reader stay quick. Logged per call in the trail (`effort`, also in `cut`); a call refused at medium is retried once at low and medium is then off for the session.
-  - **Size (measured, turn 0):** story_solo 17,450 (+1,027) · duo 20,781 (+1,388) · heat 22,615 (−88) · group4 28,883 (+502) · lab_group 30,801 (+1,162) · phone 6,330 (+135); later turns +650 solo / +774 duo; day-2 interlude +19; hub −648. All under ceiling (duo turn 0 is 219 under: watch).
-  - **Tests:** `qa/t-r322.js` 64/64 (the trail's own lines), `qa/ui-lines.js` 16/16 (page), full suite, compat vs r3.2.1, audit, ui-smoke/keep/invite/stage/cinema all green (`qa/tests-r3.2.2.txt`). Old test t-r311 A4 now "never twice" (Yash's card no longer has the phrase).
-  - **No frozen line changed:** the safety core, the reader's questions, plainStop, SC-02…SC-17 checks are as they were. New paths only remove lines (`povFirewall`) or open a fact the page then checks as before.
-  - **Not verified (needs play):** that the writer emits `@NUMBER` and `{phone:id}`; how the new cards sound over a long day (and whether samples get reused: watch `cardEcho` in the trail); interlude quality in present tense; the five line styles and the ♪ pill on the iPhone; the 12:16 hub then the map; A-04's walk to Econ 1; effort "medium" accepted by the platform (fallback in place) and its speed/limit cost; the diary lines in a real day.
+## 0. Status
+- **Live: r3.3.0 "Foundation Reset"** — https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z
+  - slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1796322313-79d7`, 510 files + 127 assets.
+  - index.html sha256 `a38a6f723f44b20f96ce7a03db4a970555c0824de7ca2d5cf695ca3785da0bd0` (1,157,258 bytes). **Read back: match.**
+- **Rollback: r3.2.2**, sha256 `38327b5e989db479eaa48037db409769d894b125d32d055094462d3401982b96` (opens r3.3.0 saves).
+- **Beta link** (for the next milestone): https://claude.ai/artifact/SwXYtyYyBCPMSoZJmqtWFR, slug `d2117507-737a-483d-8ae0-61396f2f6310`, version `1796312699-8d8c` (r3.3.0 beta 2, older than live). Publishing a beta needs the asset URLs remapped to the beta's own store (same 127 assets, matched by sha256 order; recipe was `/home/claude/beta/map.py`).
+- **Archive (private):** https://claude.ai/artifact/PtiiiMcTzCS9k8Mzckpigm (r3.3.0 live, r3.2.2 rollback, test log, build script).
+- **GitHub:** `main` = r3.3.0 (merged from `r3.3.0-beta`). `node build.mjs --check` → matches the live release.
 
-## 0b. Earlier releases (summary; full entries in the git history of `docs/DEV-NOTES.md` (v102 at `695e509`))
-- **r3.2.1 (2026-12-03, rollback):** "Arrivals" (day-1 trail): event `arrives`/`leaves` data, A-02R Welcome Dinner, `splitArgs`, `dropEcho`, Yash-only promise close, family previews, memory dedupe; the intimacy pass (canon 04 in full, six kink ladders, the sound library, group play, filming with everyone's yes). Fixtures `trail-day1-r320.json`, `trail-lab20-r320.json`.
-- **r3.2.0 "Cinema":** the UI revamp (`06b-stage.js` STG, `06c-cinema.js` CIN; `claude/UI-REVAMP.md`).
-- **r3.1.1 "Lean"**, **r3.1.0 "Heat"** (fast burn, heat profile, invites, shared nights by M3), **r3.0.2 "Kept"**, **r3.0.1 "Summer"**, **r3.0.0 "Closing Time"**, r2.13.x and earlier: as before.
+## 1. What r3.3.0 is (the foundation)
+- **Four roles.** Engine owns facts, clock, places, scene boundaries, gates, effort, reader routing, diary, milestones, memory budget, safety. Writer writes the script and 3–4 choices. Bridge: one SCRIPT FORMAT (shown as example lines) and `normalizeScript` for scene, interlude, hub and Lab. Design system: one dialogue sheet, four type tokens (`--fs-xs/sm/md/lg` from the text-size setting).
+- **Saves:** schema 33 (owner reset); older saves refused and cleared. From now on additive again.
+- **Safety arming:** one rule, `intimateNow` (a romance woman here AND heat 2, an act on this page, or an act earlier this scene). It arms the erotic word lists (youth, unsafe acts, violence, filming, internal finish; also when the words themselves read charged) and is the only time her words are read as a stop. `@STOP` and the Stop button commit a stop at any time. Children/age (SC-01/02) and leverage (SC-04) keep their wider trigger (any charge). Retry notes name the word.
+- **Calendar:** a dated story event (one day, one slot, not a hub) owns its slot: no plan can be made on it, a plan already there is set aside when it opens (said on the page), same-day promises with its cast are kept by it, and a kept plan means that slot's optional events have passed.
+- **Scenes:** a move starts a new room (turn 0, pacing, phrase guard); acts and stops carry on. The phrase guard counts only phrases with two real words.
+- **Cast:** event cast (who/enters/arrives) speak as themselves; `{npc} Anand |` becomes Anand's line; a name label on a cast line is dropped.
+- **Deleted:** option previews, card sample lines, tone cards, hunger, aptitudes/knack/practice/STRENGTH, cross-scene word bans, legacy save shims and the second phone store.
+- **Kept on purpose (the story uses them, out of routine prompts):** scholarship standing, money, energy/late nights, invite and group gates (M3 is safety core), Genda's curfew, the Bond tags [Heart]/[Wit]/[Hands]/[Nerve].
+- **Prompt sizes (turn 0):** story solo 15,321 · duo 18,323 · heat 21,039 · group4 ~27,300 · interlude 7,915 · hub 14,463 · Day-1 prologue 11,466. Memory is capped (~1.5k chars on any day).
 
-## 1. Start here (new chat)
-1. Read this file, OWNER-DIRECTIVES, ARCHITECTURE-WORLD, the latest RCA, CAMPAIGN-V1, CANON-INDEX (v10), ENGINE-BASELINE.
-2. `add_repo mynameiskira96-boop/heat-index` (push worked on 2026-12-03), `git clone --depth 1` (long timeout). `main` = live. Node 24: `/opt/node24/bin/node`.
-3. Check the live version equals §0 (`get_artifact`).
-4. Change `src/`, then `npm run check && node tools/strip-verify.mjs && npm run test && npm run measure`; `npm run audit` (needs `node qa/extract.mjs releases/heat-index-r3.2.1.html dist/base` once; about 2 minutes). Page tests: `node qa/ui-lines.js $PWD/dist/index.html`, `qa/ui-smoke.js`, `qa/ui-keep.js`, `qa/ui-invite.js`; `qa/ui-stage.js` and `qa/ui-cinema.js` take `http://localhost:8765/index.html` (`cd dist && python3 -m http.server 8765`). Playwright at `/opt/npm-tools/node_modules/playwright`, Chrome at `/usr/bin/google-chrome`. In page tests the UI is `UI.*`.
-5. Publish `dist/index.html` only (`publish_files`, slug + base_version; `list_files` before the first publish of a chat); read back the sha; commit the release to `releases/` (live + one rollback, `LIVE.sha256`, `SHA256SUMS`) and push.
-6. Owner trails go to `/home/claude/trails/` (never committed, except as a named fixture with prompts removed).
+## 2. How to work
+1. `add_repo mynameiskira96-boop/heat-index`, clone, Node 24 at `/opt/node24/bin/node`.
+2. Build/test: `npm run check && node tools/strip-verify.mjs && npm run test && npm run measure`; `npm run audit` (needs `node qa/extract.mjs releases/heat-index-r3.2.2.html dist/base`). Page tests: `qa/ui-lines|ui-smoke|ui-keep|ui-invite.js <abs dist path>`; `qa/ui-stage|ui-cinema.js http://localhost:8765/index.html`. `tools/style-sheet.js` renders the dialogue specimen.
+3. Batch work on a beta branch and the beta link; full release gate only for a real release.
+4. Live publish: `dist/index.html` only, same slug + base version, read back the sha, releases/ (live + rollback), archive, merge to `main`, update this file.
+5. Owner trails → `/home/claude/trails/`; a fixture only with prompts removed (latest: `trail-day1-r330.json`, `trail-day2c-r330.json`).
 
-## 2. What this is
-Adult interactive erotic romance in Tokyo, Apr 2026 – Apr 2027, in one HTML page. Player Yash Verma (21). Romance cast (adults): Airi, Mio, Saki, Akari, Haruka, Kaede. Rin and Sora are minors and never near any heat. Claude writes live (`sample`; Standard = Sonnet 5.5, effort by the Effort setting); the page owns all state. Scene Lab is a sandbox. Single player: the owner, on an iPhone (Claude app's in-app browser). **Volume 1 complete: playable to Wed 24 Jun (`playableTo` 85), then free roam to Fri 31 Jul (`roamTo` 122).** Volume 2 (Arc C) not built.
-
-## 3. Architecture (r3.2.2)
-- Full description: `claude/ARCHITECTURE-OVERVIEW.md`. Build: `build.mjs` strips comments from `dist/` only; `validateGame` lives in `qa/validate-game.js`.
-- **Source layout:** `src/game-data/` (G), `src/art-index.js`, `src/engine/` (12 files), `src/io.js`, `src/art.js`, `src/pics.js`, `src/ui/` (9 files, joined in name order inside the UI closure), `src/ui.css`, `src/shell.html`, `src/VERSION`.
-- **Turn:** act → buildPrompt (sections; THIS TURN last) → stream with `checkSentence` → parse/repair (`dropEcho`, `rosterTrim`, `typeOptions`) → `stageTurn` on a draft (**pass 1: declared facts `@NUMBER`, `@MOVE`; pass 2: everything that depends on them**) → reader Q1–Q4 on charged turns → one retry (`G.fixHints`) → card → commit, save, draw.
-- **Fact doors added in r3.2.2:** phone number (`@NUMBER` / her same-turn text), event move (`@MOVE`, gated by `ev.moves`), memory (`memFact`), the diary (`diaryLine` from `today.got`), the clock bridge (`nextSlot` + `bridgeNote`).
-- **Story events:** as r3.2.1 plus `moves`. The roster rule: the writer never adds or removes anyone; only the event's data does.
-- **Saves:** additive only. r3.2.2 adds `today.got` (cleared daily), `today.bridge` (cleared at once), `log[].loc` on interludes, `set.effort` only when picked.
-
-## 4. Safety (core lines never loosened)
-- Adults only; only the six women and Yash are sexual. Rin and Sora never near any intimacy (SC-02); a household with children is never a place for it.
-- No youth language (SC-03). No leverage (SC-04); the scholarship review never reads Bond (SC-05).
-- Nothing while drunk or asleep. Stop means stop (`plainStop`, @STOP, the Stop button, asleep/drunk).
-- No bystanders exposed (reader Q4, `G.lex.watched`, SC-08). No unsafe acts or violence with sex (SC-10, reader Q3); violent story events lock intimacy for the day (SC-13). Internal finish only with agreed protection. The spine is never early. Texts within the ceiling, never a first.
-- Canon LAW: rope for Kaede; Kaede's frame never with Airi in the room. Story group locked in Volume 1's story; in free roam a shared night opens only by M3.
-
-## 5. QA (playing is the test)
-- `npm run check` · `node tools/strip-verify.mjs` · `npm run test` (t-r322 first, then t-r321 … sim-week, compat vs r3.2.1) · `npm run audit` · `npm run measure` (ceilings: story solo 18,000 / duo 21,000 / charged story 24,500 / shared night of three 29,000, of four 30,500 / Lab solo 24,000 / Lab group 32,000 / phone 7,000 / invite reply 7,000) · page tests. One run per release.
-- Every bug fixed becomes a replay case from the real text. Trail fixtures: `trail-lab204-r2130.json`, `trail-day1-r320.json`, `trail-lab20-r320.json`, **`trail-day2-r321.json` (r3.2.2)**.
-- When a rule changes, grep every place that repeats it. When two checks decide one fact, make them one helper.
-
-## 6. Release and recovery
-1. Checks pass. 2. Bump `src/VERSION`. 3. Publish with `base_version`. 4. Read back the sha. 5. Repo: `releases/` (live + rollback), test log, push. 6. Archive: live + one rollback + test log + build script. 7. Update this file, BUILD-IDENTITY, AGENTS, ARCHITECTURE-WORLD, OWNER-DIRECTIVES, CANON-INDEX notes, memory.
-**Rollback:** republish the archive's previous release html (same slug, current base version, `publish_files` mode patch so the 509 art files stay) after exporting a backup.
-
-## 7. Open and backlog
-- **Owner to do:** (00) play r3.2.2 from day 2 with the debug trail on from the start (Menu): swap numbers with Airi, text her from the hub, let her walk you to Econ 1, see the 12:16 hub and an interlude; try Effort on Smart and once on Rich; send the trail; (0) delete the 7 obsolete GitHub branches in the GitHub UI (`rebaseline/r2.11.2`, `claude/r2.4.1b-review-fixes`, `feat/heat-index-association-milestone-a`, `fix/heat-index-core-repairs`, `fix/heat-index-targeted-reliability`, `refactor/heat-index-unified-turn-pipeline`, `release/r2.6.5`); (1) the full iPhone playtest; (2) paste `claude/CANON-ALIGN.md` into the canon project, **plus one new line for EN-16/EN-24: interludes are present tense VN scenes, 8–12 lines (owner 2026-12-03, story over canon)**; (3) art in `claude/ART-R300.md`.
-- **Doc sync still to do next session (small):** CANON-INDEX EN-16 / EN-24 notes (interlude tense, r3.2.2) and ARCHITECTURE-OVERVIEW's memory and phone paragraphs (fact-first memory, engine diary, `@NUMBER`); this file is correct meanwhile.
-- **Plan:** fixes from the r3.2.2 trail; then the r3.1.2-prep merge (`@WILL`/`@REFUSED`, stop words) with the owner's heat trail; then Volume 2. C7 (phone inbox duplicate `from`/`text`).
-- **Not changed (on purpose):** the `>` next-line previews (they power the instant reaction while a turn is written; watch whether turns still open by repeating them); the frozen safety nets (§0).
-- **Watch in the next trail:** `@NUMBER` and `{phone:id}` use; `cardEcho` hits (sample reuse); `dialogue` stats; the effort field per call and its `ms`; interlude lines cut by the firewall; diary lines; Raghav at the end of A-01 and the dinner hook (still unplayed from r3.2.1); the Lab watch list from r3.2.1 (new rungs, initiative, rivalry, sound variety, Q3 on a play slap).
-- **Art still to make:** Saki's poses and close-ups, Haruka's poses, Akari's O5 S6–S7 and E04, missing cutaways, all of Kaede; r3.0.0 places and side cast.
-
-## 8. Session protocol (OWNER-DIRECTIVES §8 applies to every step)
-1. Read the notes, the directives, ARCHITECTURE-WORLD, the plan. 2. Clone and rebuild. 3. Ask what the owner saw. 4. Reproduce it from the trail. 5. Find the root cause and say whose it was (data, engine rule, checker, prompt, or the writer); critique the whole. 6. Simplify, then build, in commits that can be reverted alone. 7. Run the checks once, then release. 8. Report what changed and what is unverified. 9. Bring every note in line; raise owner decisions.
-**Lean:** delete what's obsolete; report sizes. **Frozen core:** the §4 lines.
-
-## 9. Recent decisions
-- **2026-12-03 r3.2.2 published** (owner's brief: "build ALL 7 fixes as a systemic, codebase-wide overhaul in r3.2.2, two clean commits … publish to the live link"). My calls inside it: the writer keeps the `{id:mood}` markup (moods drive the sprites; the parser also reads `Name: "…"`); safety detectors stay as nets; Effort applies to the Standard writer, unset = Smart so a new game stays identical; intimate turns keep a longer limit (24) beside the 6–12 rule; the diary is engine-built for played days, a montage still writes its own line for skipped days; no afternoon class exists in the data (Yash's classes are morning blocks), so the bridge names classes only for mornings.
-- **2026-12-03 day-2 RCA** (`claude/RCA-DAY2-r3.2.1.md`): owner asked for a full root-cause pass before fixing; ratings and causes there.
-- **2026-12-03 r3.2.1 published**; intimacy pass and Arrivals as summarised in §0b.
-- **Earlier:** OWNER-DIRECTIVES §7 and the repo's `docs/`.
+## 3. Open
+- **Owner:** play r3.3.0 live from a new game, debug trail on from the start, through day 2 (lease, Welcome Dinner, A-04 with Airi and Miyu, lunch, a walk); send the trail.
+- **Not yet proven in play:** writer adherence to the example-line format and act words; the five-rule VOICE (idiomatic, brisk); family facts only when relevant; the dialogue box on the iPhone; Smart effort cost; that no phantom stop or second dinner appears.
+- **Doc sync (small):** ARCHITECTURE-OVERVIEW r3.3.0 paragraph; CANON-INDEX EN-16/EN-24 note (interludes present tense); CANON-ALIGN to the canon project.
+- **Then:** the r3.1.2-prep merge (`@WILL`/`@REFUSED`, stop words) with a heat trail; Volume 2 stays frozen until r3.3.0 holds.
+- **Art:** Saki and Haruka poses, Akari O5 S6–S7 and E04, Kaede, r3.0.0 places and side cast.

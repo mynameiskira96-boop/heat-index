@@ -11,3 +11,10 @@ r3.3.0 beta 2 (context-gated safety + de-bloat), 2026-12-03 — beta only
 build sha256 b6/dist: see git; beta copy sha256 21c8796a61669fd31175e45d2d4e99a5c587d3d6856f9be79be139a8b77d78aa (beta version 1796312699-8d8c, read back: match)
 t-r330 76/76 (landmines calm vs intimate, Day-1 "Papa" drafts, leaks, deleted systems, memory budget) · t-r322 63/63 · t-r321 83/83 · t-r311 42/42 · t-r2131 140/140 · t-r2110 68/68 · t-r2120 52/52 · t-r2120-o1 25/25 · t-r310 65/65 · t-r302 31/31 · t-r301 67/67 · t-r300 150/150 · t-r2130 31/31 · t-r2121 30/30 · sim-week 0 errors · validate-game [] · ui-lines 17/17 · ui-smoke 0 errors · node --check ok
 retired: t-r311 B10 and t-r2130 I1 (tone cards deleted)
+
+r3.3.0 LIVE (2026-12-03): live version 1796322313-79d7, index.html sha256 a38a6f723f44b20f96ce7a03db4a970555c0824de7ca2d5cf695ca3785da0bd0, 1,157,258 bytes — read back: match
+final fixes from the day-2c trail (qa/fixtures/trail-day2c-r330.json): one intimateNow rule (stop words read only in an intimate moment; @STOP and the Stop button always), dated story events own their slot (plans refused / superseded / promises kept by the event; a kept plan passes the slot's optional events), a move restarts the phrase guard, filler phrases never count, cast names on no-id lines, Miyu cast in A-04, VOICE idiom + brisk errands
+t-r330 92/92 · t-r322 63/63 · t-r321 83/83 · t-r310 65/65 · t-r311 42/42 · t-r302 31/31 · t-r301 67/67 · t-r300 150/150 · t-r2131 140/140 · t-r2130 31/31 · t-r2121 30/30 · t-r2120 52/52 · t-r2120-o1 25/25 · t-r2110 68/68 · sim-week 0 errors · validate-game ok · strip-verify identical · node --check ok
+world audit (base r3.2.2) a–g green: story_solo 15,321 (−2,129) · duo 18,323 (−2,458) · heat 21,039 (−1,576) · lab_solo 22,729 (−538) · lab_group 29,609 (−1,192) · phone 6,330 · prologue 11,466 · interlude 7,915 (+674, the shared script format) · hub 14,463
+page: ui-lines 17/17 · ui-smoke 0 errors · ui-keep 5/5 · ui-invite 9/9 · ui-stage ok · ui-cinema ok
+rollback r3.2.2 (sha 38327b5e…2b96) opens an r3.3.0 save (t-r330 S4)

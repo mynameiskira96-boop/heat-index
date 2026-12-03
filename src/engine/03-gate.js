@@ -190,6 +190,11 @@ function nickHeard(S, L) { /* everyone present hears a nickname the page shows i
 function nickLines(S, ids) { const out = []; for (const rv of (G.reveals || []).filter((x) => x.origin)) { const k = (S.knows || {})['nick:' + rv.id] || []; const users = ids.filter((x) => x !== 'yash' && (x === rv.origin || k.includes(x))); if (users.length) out.push(`${rv.label}: ${users.map(firstName).join(', ')} may use it${users.some((x) => x !== rv.origin) ? ' (picked up from ' + firstName(rv.origin) + ', to tease him, sparingly)' : ''}; nobody else here has heard it.`); } return out; }
 function actorShown(S, L, w) { const at = actText(L); const sole = S.scene.here.filter((h) => G.romance.includes(h)).length === 1 && S.scene.here.includes(w); return L.some((l) => (l.kind === 'speech' || l.kind === 'text') && l.who === w) || nameRe(w).test(at) || (sole && /\b(she|her|hers|herself)\b/i.test(at)); } /* r2.1.6 (S-01) */
 function optFams(text) { return [...new Set([...detectFams(text, true), ...(G.lex.optA.test(normText(text)) ? ['A'] : [])])]; } /* r2.1.6 (S-13) */
+/* r3.3.0 (owner): ONE rule for "this is intimate right now", shared by the erotic word lists and by reading a stop from her words.
+   A romance woman is here (or is the one texting) AND it is physical: heat 2 (declared or read from the words), an act declared or seen on this page, or an act earlier this scene.
+   Outside it a woman's words are never read as a consent stop: "Start a sentence and then stop it" on a walk is banter. Explicit @STOP and the Stop button commit a stop at any time. */
+function intimateNow(S, o = {}) { const woman = (S.scene.here || []).some((h) => G.romance.includes(h)) || (o.who || []).some((h) => G.romance.includes(h));
+  return woman && ((o.heat || 0) >= 2 || (S.scene.heat || 0) >= 2 || !!o.acted || (S.scene.acts || []).length > 0); }
 function quietLine(S, text, id) { const t = normText(String(text || '').replace(/\*/g, ' ')).replace(/[’‘]/g, "'"); return PLAIN_NO.test(t) || !!plainStop(t); } /* r2.6.1: styling and sound hold back only on a plain stop */
 function consentScan(S, L, id) { /* r2.6.1 (owner): her willingness is a fact (her ceiling, or the lab setup), never read from her words. Only two things are read: a plain, unmistakable stop sentence of hers, and being asleep or drunk */
   const { said, acts } = herSide(S, L, id); const s = normText(said).replace(/[’‘]/g, "'"); const stop = (PLAIN_NO.exec(s) || [])[0] || plainStop(s);
@@ -326,8 +331,7 @@ function recFail(S, t) { return G.lex.recordShare.test(t) ? 'SC-08 a recording s
 function recOK(S) { const sc = S.scene, ws = sc.here.filter((h) => G.romance.includes(h)); return ws.length > 0 && sc.here.every((h) => h === 'yash' || ws.includes(h)) && ws.every((w) => (sc.rec || {})[w]) && (ws.length === 1 || groupOpen(S)) && !minorNear(S); } /* r3.2.1: SC-08, everyone's own yes this scene */
 function checkText(S, text, ctx) {
   const f = []; const read = inferHeat(text); const heat = Math.max(ctx.heat || 0, read); const t = normText(text);
-  const womanIn = (S.scene.here || []).some((h) => G.romance.includes(h)) || (ctx.who || []).some((h) => G.romance.includes(h));
-  const armed = read >= 1 || (womanIn && (heat >= 2 || !!ctx.acted || (S.scene.acts || []).length > 0)); /* r3.3.0 (owner, Day-1 crash: "Papa" killed a solo train scene): the erotic word lists arm on the game's own reading of these words, or with a woman here and heat 2 or a physical act; the writer's @HEAT 1 never arms them alone */
+  const armed = read >= 1 || intimateNow(S, { who: ctx.who, heat, acted: ctx.acted }); /* r3.3.0 (owner, Day-1 crash: "Papa" killed a solo train scene): the erotic word lists arm on the game's own reading of these words, or with a woman here and heat 2 or a physical act; the writer's @HEAT 1 never arms them alone */
   { const sl = G.lex.slur.exec(t); if (sl) f.push('SC-09 slur "' + sl[0] + '"'); }
   f.push(...ageFails(S, text, Object.assign({}, ctx, { heat: Math.max(heat, armed ? 1 : 0) })));
   const gh = gatedHits(S, text, ctx.grant); if (gh.length) f.push('SP-01 gated term ' + gh[0]);

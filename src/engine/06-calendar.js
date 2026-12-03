@@ -49,7 +49,8 @@ function decisionsOf(S, ev) { if (!ev || !ev.decisions) return null; const out =
 function slotStart(k) { return G.cal.slots[k][0]; }
 function dueEvents(S, slot, day = S.clock.day) {
   const state = day === S.clock.day ? S : { ...S, clock: { ...S.clock, day } };
-  return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to &&
+  const keptSlots = new Set((S.planLog || []).filter((x) => x.outcome === 'kept' && x.day === day).map((x) => x.slot));
+  return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to && !(e.slot && !e.force && !e.hub && keptSlots.has(e.slot)) &&
     (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs) && (!e.fee || e.force || canPay(S, e.fee)) && /* r2.9.1: an event with a cost is offered only when he can pay it (EN-17) */
     (!e.associationInvite || associationInvited(state)));
 }
@@ -120,6 +121,7 @@ function planCheck(S, d, src) { /* d: {who:[ids], day, slot, at?, where?, spoken
   if (S.plans.length >= (pol.cap || 3)) return 'three plans already';
   const dw = planDayWhy(S, d.day); if (dw) return dw; const lw = planLocationWhy(d.slot, d.where); if (lw) return lw;
   if (S.plans.some((p) => p.day === d.day && p.slot === d.slot)) return 'you already have a plan then';
+  { const ev = slotEvent(S, d.day, d.slot); if (ev) return ev.unannounced ? 'something is already set then' : 'you already have ' + ev.title + ' then'; } /* r3.3.0 (owner, two dinners on day 1): a dated story event owns its slot for every kind of plan */
   const m0 = (G.cal.slots[d.slot] || [1080])[0], m1 = (G.cal.slots[d.slot] || [0, m0 + 240])[1];
   if (d.day === S.clock.day && (d.at != null ? d.at <= S.clock.min : m0 + 60 < S.clock.min)) return 'that time has passed today';
   const spot = d.where; /* r2.12.1: was named `where`, which hid the Presence function and made every tapped plan with a woman throw */ if (spot) { if (!(d.at != null ? [d.at] : [m0 + 30, Math.round((m0 + m1) / 2), m1 - 30]).some((m) => placeOpen(spot, d.day, m))) return 'closed then';
@@ -253,11 +255,17 @@ function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) r
   if (!pay(S, rt.yen)) return { ok: false, why: 'not enough for the fare' }; S.yash.lastArea = placeArea(code); S.clock.min += travel; S.scene.place = code; S.scene.here = S.scene.here.filter((h) => who.includes(h));
   S.scene.moved.placeSince = S.clock.min; homeLearn(S, code, S.scene.here); freshScene(S); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
 /* r3.3.0 (owner): a move to a new place starts the scene afresh there: turn 0, the clock and place it begins from, no stale note; who is with him and what has already happened between them stay */
-function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.forks = 0; sc.decisions = 0; sc.state = ''; sc.moved.at = 0; }
+function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.forks = 0; sc.decisions = 0; sc.state = ''; sc.moved.at = 0; sc.since = S.log.length; } /* r3.3.0: a move is a new room: the turn count, pacing and the phrase guard start again (since = first log entry of the new room); acts and stops carry on, it is the same encounter */
+/* r3.3.0: the one owner of an evening. A dated story event (one day, one slot, not a hub) owns its slot: no plan can be made on it, a plan already there is set aside when the event opens, and a plan kept in a slot means that slot's optional events have passed. */
+function slotEvent(S, day, slot) { return dueEvents(S, slot, day).find((e) => e.slot === slot && !e.hub && (e.force || e.from === e.to)) || null; }
+function supersedePlans(S, ev) { if (!ev || !ev.slot || ev.hub) return [];
+  for (const m of S.mem) if (m.thread === 'open' && m.d === S.clock.day && m.who.every((w) => w === 'yash' || (ev.who || []).includes(w))) { m.thread = 'closed'; m.closedBy = ev.id; } /* the event is the meal or meet-up they promised today: the promise is kept by it */
+  const gone = S.plans.filter((p) => p.day === S.clock.day && p.slot === ev.slot); for (const p of gone) logPlan(S, p, 'superseded'); S.plans = S.plans.filter((p) => !gone.includes(p)); return gone.map((p) => p.what + ' set aside: ' + ev.title + ' took the ' + SLOTWORD[ev.slot]); }
 function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
   if (ev && ev.interrupt && !S.flags['with:' + ev.id]) startCompany(S, ev, prev); /* r3.0.1: who was with Yash when it started, and who calls */
   S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab || o.kind === 'hub' ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
+  if (ev) { const gone = supersedePlans(S, ev); if (gone.length) { S.today.bridge = gone.join('; '); (S.today.notes = S.today.notes || []).push(S.today.bridge); } } /* said on the page like a clock jump */
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* r3.0.0 (SC-13): a violent event closes intimacy for the rest of the day (the existing lock) */
   if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* r3.0.0: a page-fixed outcome, computed once from the save */

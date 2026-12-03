@@ -1,0 +1,2047 @@
+{
+ "format": "HEATINDEX-TRAIL",
+ "game": "heat-index",
+ "build": "r3.3.0",
+ "at": "2026-12-03T18:07:08.106Z",
+ "entries": [
+  {
+   "at": "2026-12-03T17:28:49.075Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 425,
+    "scene": 1,
+    "turn": 1,
+    "log": 1,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 12947,
+   "ms": 12001,
+   "reply": "~ The letter isn't inside the dabba. Mummy tucked it under the knot of the cloth.\n*you slide two fingers beneath the knot and draw out a sheet folded in four*\nMummy's neat teacher's handwriting fills the page, but the words are Dadi's. You can tell by the way they circle back on themselves.\nKeep the ghee for the cold days. Touch your elders' feet in your mind, even if no one is there. Do not forget who you are when the city is loud.\nAt the bottom, in smaller letters: *Dadi says I wrote this too softly. She wants it louder.*\n{yash:tender} *you press your thumb to the crease* \"Louder, Dadi. I heard.\"\n~ Don't cry on a train in front of strangers. Not on day one.\nThe brakes hum lower. A recorded voice announces Ueno, first in Japanese, then in English.\n*you fold the letter back along its old creases and slip it into your jacket, against your chest*\nThen you lift the dabba, still warm at the base, and stand as the doors begin to slide.\n===\n@HEAT 0\n@MEM who=yash kind=moment \"Yash reread Dadi's dictated letter, kept it in his jacket.\"\n@STATE \"Yash stands on the Skyliner as it stops at Ueno, dabba in his hands, Dadi's letter folded in his jacket; Mummy's message still unanswered.\"\n@TONE warm\n@TIME 4\n@END scene\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash"
+    ],
+    "available": 0,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 1,
+    "narr": 7,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:29:14.615Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 720,
+    "scene": 2,
+    "turn": 0,
+    "log": 4,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 15469,
+   "ms": 7204,
+   "reply": "{yash:neutral} *you stand under the sign that reads HONGO-TACHIBANA, suitcase at your heel*\nWet pavement shines behind you. The lobby smells of floor wax and miso from somewhere upstairs.\nMr. Genda stands at his desk with a clipboard under one arm and a flashlight in his hand, though it is noon and the lights are on.\nA man in a tidy suit stands close to the desk, speaking too low to catch. His hands are bare and very clean.\n{genda:upset} *he stiffens, the clipboard pressing flat to his ribs* \"Understood. It will be done as you say.\"\nThe man nods once. Then he turns and nods to you, as if you were someone he already knew.\n~ I have never seen him in my life.\n*he crosses the lobby without a sound and the door closes behind him*\n{genda:neutral} *he squares the clipboard and does not look at the door* \"Verma-san. Room 304. You are late by eleven minutes.\"\n{yash:shy} *you bow, the dabba held in both hands* \"Sorry. The train from Narita, and then Ueno was... Sorry. I'm here now.\"\n{genda:neutral} *he taps a laminated sheet on the desk* \"Rules first. Keys after. Lease after keys. Mrs. Ihara will watch you read.\"\nMrs. Ihara leans in the doorway to the back office with a dish towel over her shoulder. She says nothing and watches you.\n{genda:neutral} *he slides the rules sheet toward you* \"Quiet hours. Guests. Garbage days. Everything is here.\"\n===\n@HEAT 0\n@STATE \"Residence lobby. Genda at his desk with the rules sheet, keys and lease; Ihara in the back doorway; the suited man has left; Yash holds his dabba and suitcase.\"\n@TIME 4\n===\nMENU fork\n1. [Wit] Joke that you've read worse rules in Rajasthan (tease)\n2. [Heart] Ask Genda if the man's visit is a problem (careful)\n3. [Hands] Offer to carry Genda's boxes while he explains (helpful)\n4. [Slice] Sign the lease and ask for the keys (plain)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "genda",
+     "ihara",
+     "kanzaki"
+    ],
+    "available": 1,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 13,
+    "speech": 6,
+    "narr": 6,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 2,
+     "genda": 4
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:30:26.693Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 724,
+    "scene": 2,
+    "turn": 1,
+    "log": 5,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 15317,
+   "ms": 5899,
+   "reply": "{yash:neutral} *you set the suitcase upright and keep your voice low* \"Genda-san, that man. Is his visit a problem? For the Residence, I mean. For you.\"\n{genda:upset} *his eyes go to the door, then to the clipboard* \"A visitor. Nothing more.\"\n{yash:shy} \"Okay. Sorry. It's just, you went very straight. Like when a teacher walks in.\"\n{genda:upset} *he clears his throat and straightens the flashlight on the desk, which was already straight* \"The Residence is in order. You need not concern yourself with it.\"\nIhara's towel stops moving on her shoulder. She looks at Genda, then at you, and says nothing.\n{yash:think} *you slide the rules sheet closer and nod* \"Understood. I'll read the rules now. Properly.\"\n~ He lies badly. I'll leave it alone, for today.\n{genda:neutral} *he exhales through his nose, and some of the stiffness leaves his shoulders* \"Good. Page one is quiet hours. Read it aloud, please.\"\n{ihara:happy} *the corner of her mouth lifts, just barely* \"Read slowly, Verma-san. He checks.\"\n\n===\n@HEAT 0\n@MEM who=yash,genda kind=concern \"Yash asked about the suited man; Genda denied it was a problem.\"\n@STATE \"Residence lobby. Genda at his desk with rules sheet, keys and lease; Ihara in the back doorway; the suited man has gone; Yash holds the sheet, dabba and suitcase beside him.\"\n@TIME 4\n\n===\nMENU fork\n1. [Slice] Read the quiet hours aloud, slowly and carefully (earnest)\n2. [Wit] Ask Genda which rule people break most often (light)\n3. [Hands] Offer to carry something for Genda (helpful)\n4. [Heart] Thank Ihara for watching over the reading (warm)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "genda",
+     "ihara"
+    ],
+    "available": 1,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 9,
+    "speech": 7,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "genda": 3,
+     "ihara": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:30:59.547Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 728,
+    "scene": 2,
+    "turn": 2,
+    "log": 6,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 15303,
+   "ms": 5984,
+   "reply": "{yash:happy} *you turn toward Ihara and give a small bow* \"Ihara-san, thank you for watching over the reading. I'll go slowly.\"\n{ihara:happy} *she shifts the towel to her other arm* \"Someone has to. Genda-san will pretend he isn't counting your mistakes.\"\n{genda:upset} *his pen stops over the lease* \"I do not count.\"\n{ihara:tease} \"Mm. Eleven last year, for the boy in 302.\"\n{genda:flustered} *he coughs into his fist and looks hard at the keys* \"Begin, Verma-san. Page one.\"\n{yash:think} *you lift the sheet and find the first line* \"Residents shall keep... the corridors and shared rooms calm after ten at night.\"\n{ihara:neutral} *she nods once, like a teacher who has heard enough* \"Good. Your Japanese is better than he said it would be.\"\n{genda:neutral} *he looks up, almost caught* \"I said nothing of the kind.\"\n~ So he did talk about me. Before I even arrived.\nTwo knocks sound from the stairwell side, unhurried.\n===\n@HEAT 0\n@MEM who=yash,ihara kind=moment \"Yash thanked Ihara for watching over his first reading of the rules.\"\n@STATE \"Residence lobby. Genda at his desk with keys and lease; Ihara beside him with a towel; Yash reading the rules sheet aloud; knocking from the stairwell side.\"\n@TIME 4\n===\nMENU beat\n1. [Slice] Keep reading the next rule aloud, slowly (warm)\n2. [Wit] Ask Genda what the eleven mistakes were (playful)\n3. [Story] Turn toward the knocking and see who it is (curious)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "genda",
+     "ihara"
+    ],
+    "available": 2,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 8,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 2,
+     "ihara": 3,
+     "genda": 3
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:31:31.731Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 732,
+    "scene": 2,
+    "turn": 3,
+    "log": 7,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 15181,
+   "ms": 12618,
+   "reply": "~ Someone's at the stairs. Let me see.\n*you turn toward the stairwell side*\nA man in a faded grey hoodie leans in the archway, a lab lanyard around his neck, knuckles still resting against the frame.\n{raghav:neutral} \"You're the new 304.\"\n{yash:flustered} \"Yes. Yash Verma. I'm still reading the rules, I'm not finished, I just started, and, ah...\" ~ Stop talking.\n{raghav:tease} \"Good. Most people never read them.\" *he glances at Genda, then back at you* \"Raghav. 305. Your wall is my wall.\"\n{genda:upset} \"Mehra-san, this is a lease signing.\"\n{raghav:neutral} \"I'll be quick, Genda-san.\" *he looks you over, unhurried* \"Tonight I'll take you to eat. Seven. Wear shoes you can walk in.\"\n{yash:happy} \"Okay. Thank you. I can bring something, or...\" *you stop yourself* \"Seven is good.\"\n{ihara:tease} *she folds the towel over her arm* \"Say yes, Verma-san. He doesn't ask twice.\"\n{raghav:neutral} \"Seven. Gate.\" *he lifts two fingers off the frame and heads back up the stairs*\nGenda looks at the lease, then at you, and taps the pen once.\n===\n@HEAT 0\n@MEM who=yash,raghav kind=promise \"Raghav will take Yash out to eat tonight at seven.\"\n@PLAN when=\"2026-04-01 19:00\" where=PL-GATE who=yash,raghav \"Dinner out with Raghav\"\n@STATE \"Residence lobby. Genda at his desk with lease, pen and keys; Ihara beside him with a towel; Yash holding the rules sheet; Raghav gone back upstairs.\"\n@TIME 4\n@END scene\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "genda",
+     "ihara"
+    ],
+    "available": 2,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 19,
+    "speech": 15,
+    "narr": 3,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "raghav": 9,
+     "yash": 4,
+     "genda": 1,
+     "ihara": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:33:53.067Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "hub",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 736,
+    "scene": 2,
+    "turn": 0,
+    "log": 9,
+    "kind": "hub",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 13565,
+   "ms": 5004,
+   "reply": "{id:genda} Genda | \"Initial here, here, and here. Then the house rules.\"\n\nThe lobby smells of wet umbrellas and floor wax. Rain has left dark prints across the entrance mat.\n\n{yash:think} *you sign where his pen points* \"Rules are rules. Okay.\"\n\nGenda slides a laminated sheet across the desk. Quiet hours, bins, no cooking after ten.\n\n~ Mehra-san said dinner at seven. I've been in Tokyo since morning and already I have a plan.\n\n♪ The phone in your pocket buzzes once, then stays quiet.\n\nGenda stamps the last page and returns to his clipboard without a word. The notice board behind him has one fresh sheet pinned a little crooked.\n\n===\n@HEAT 0\n@TIME 4\n@CLOCK 12:20 skip\n@STATE \"Yash at Genda's desk in the Residence lobby after signing the lease. Genda at his clipboard. Raghav has gone upstairs. Dinner at seven is set.\"\n@TONE warm\n\n===\nMENU hub\n1. [Slice] Go up to Room 304 and unpack your bags {go:PL-RES-304}\n2. [Slice] Check the shared kitchen for what you can cook with {go:PL-RES-KITCH}\n3. [Story] Read the new notice pinned on the board {go:PL-RES-FIRE}\n4. [Slice] Walk out through the gate and see the neighbourhood {go:PL-GATE}\n5. [Text] Message Mummy that you reached {phone:mummy}",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "This is a HUB",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (a hub is a quick look around, not a sc",
+    "YASH",
+    "REACHABLE NOW (only these women may be offere",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "NEXT ON THE DAY",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash"
+    ],
+    "available": 2,
+    "withheld": 0
+   }
+  },
+  {
+   "at": "2026-12-03T17:34:20.204Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 740,
+    "scene": 3,
+    "turn": 0,
+    "log": 10,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 13056,
+   "ms": 6434,
+   "reply": "{yash:neutral} *you push the door of 304 open with your shoulder, bag first*\n\nRoom 304 is small and clean. A bed against one wall, a desk under the window, a radiator that ticks as if it's thinking.\n\n♪ Something in the wall gurgles, long and low, then goes silent.\n\n{yash:surprised} *you freeze mid-step* \"Hello?\"\n\nNothing answers. Next door, 305, a chair scrapes once.\n\n{yash:think} *you set the suitcase on the bed. The zip sticks halfway, and you tug until it gives with a rip that sounds much louder than it should*\n\n~ Thin walls. Of course. I just announced myself to the whole floor.\n\nYour first shirt goes into the drawer. The drawer answers with a bang that carries right through the wall.\n\n{yash:neutral} *you take out your phone and read the family chat again*\n\n~ Ghee is in the small box. I haven't even found the small box.\n\n*you dig through the suitcase and find it wrapped in two socks and a plastic bag, lid still tight*\n\nThe window beside the desk looks straight onto the fire stairs, wet metal shining in the grey light.\n\n===\n@HEAT 0\n@STATE \"You are alone in Room 304, suitcase open on the bed, ghee box found, unpacking half done. Mummy's message is unanswered.\"\n@TONE laugh\n@TIME 12\n===\nMENU fork\n1. [Text] Tell Mummy you reached and ate, ghee safe {phone:mummy}\n2. [Slice] Keep unpacking and set the room up properly (quiet)\n3. [Heart] Knock on 305 and apologise for the noise {go:PL-RES-305}\n4. [Slice] Head down to the kitchen and see what it has {go:PL-RES-KITCH}",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash"
+    ],
+    "available": 2,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 12,
+    "speech": 4,
+    "narr": 6,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:34:57.895Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 752,
+    "scene": 3,
+    "turn": 1,
+    "log": 11,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 13274,
+   "ms": 4545,
+   "reply": "{yash:neutral} *you set the ghee box on the desk, then move it to the shelf above, then back to the desk*\n\n~ Dadi will ask. Better it's somewhere I can see.\n\nShirts, then trousers, then the stack of notebooks. You line the notebooks up by size and square the edges with your palm.\n\n♪ Next door, the chair scrapes again, softer this time.\n\n{yash:think} *you lower the radiator knob a quarter turn. The ticking slows, then stops*\n\n*you pull the last thing from the suitcase: a small steel tiffin, dented at one corner. You set it beside the ghee*\n\nThe room looks like someone lives in it now. Not much, but enough.\n\n{yash:neutral} *you sit on the bed and thumb open the family chat*\n\n~ I'll tell her I reached. And that I ate. Two true things, if I go find food first.\n\nYou type nothing yet. The thumb hovers over the keyboard.\n\n===\n@HEAT 0\n@TIME 14\n@STATE \"Yash alone in Room 304, unpacking finished: clothes in drawer, notebooks squared, ghee box and steel tiffin on the desk. Mummy's message still unanswered.\"\n@TONE warm\n@END scene\n\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash"
+    ],
+    "available": 2,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 3,
+    "narr": 5,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:46:57.541Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "hub",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1024,
+    "scene": 3,
+    "turn": 0,
+    "log": 16,
+    "kind": "hub",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 13996,
+   "ms": 11650,
+   "reply": "Rain ticks on the library windows. Every carrel is taken, and a staff cart squeaks past the end of your aisle.\n\nSince the Skyliner this morning it has been forms, keys and rules, one after another.\n\nAcross the aisle, Hiro stands at the manga shelf with a textbook open, turning no pages.\n\n{yash:think} *you slide the phone into your jacket, next to Dadi's letter* ~ Raghav at seven. Mummy still hasn't heard from me.\n\n♪ Somewhere behind you, a staff member's soft \"shh\" settles over the stacks.\n\nThe rain keeps coming down, and the evening is still yours until seven.\n\n===\n@HEAT 0\n@TIME 4\n@TONE warm\n@STATE \"Yash stands in the library stacks in the rain, phone in jacket; Hiro at the manga shelf, staff on rounds; nobody touching anyone.\"\n\n===\nMENU hub\n1. [Story] Go to Raghav's welcome dinner at Delhi Darbar {ev:A-02R}\n2. [Slice] Cook a first dinner on the kitchenette burner {go:PL-RES-KITCH}\n3. [Slice] Walk the Hongo lanes at dusk {go:PL-GATE}\n4. [Heart] Text Mummy that you reached and ate {phone:mummy}\n5. [Wit] Go skim the Economics syllabus before term starts {go:PL-ECON1}",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "This is a HUB",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (a hub is a quick look around, not a sc",
+    "YASH",
+    "REACHABLE NOW (only these women may be offere",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "NEXT ON THE DAY",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash"
+    ],
+    "available": 2,
+    "withheld": 0
+   }
+  },
+  {
+   "at": "2026-12-03T17:47:23.622Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1024,
+    "scene": 4,
+    "turn": 0,
+    "log": 17,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 14824,
+   "ms": 7070,
+   "reply": "{yash:neutral} *you step in out of the rain, shaking water off your jacket* ~ Cardamom, cumin, and the whole street smells like Jaipur.\n\n♪ A Hindi pop song thumps from a speaker over the grocer's next door.\n\n{npc:happy} Anand | \"Raghav! There you are! And this is the boy? Come in, come in, you are getting wet!\"\n\n{raghav:neutral} \"Anand-uncle. This is Yash. Room 304. Just in from Jaipur.\"\n\n{anand:laugh} \"Jaipur! Then you eat double tonight. Meena! Meena, the new boy is here!\"\n\n*Anand steers you to a table by the window and sets down three plates before you have a chance to sit.*\n\n{yash:flustered} *you look at the plates, then at him* \"Uncle, this is too much. We only wanted...\" ~ I'm over-explaining. Stop. \"Thank you. It smells wonderful.\"\n\n{meena:neutral} Meena | \"Sit. He will not stop until you eat.\"\n\n*At the till, Meena keeps one eye on her ledger and one on you.*\n\n{raghav:tease} *Raghav tears a naan in half and slides the bigger piece to you* \"Eat first. Talk later.\"\n\n{yash:happy} *you take the naan and dip it in the dal* \"Mummy would say the same.\"\n\n♪ Your phone buzzes against Dadi's letter in your jacket.\n\n===\n@HEAT 0\n@MEM who=yash,raghav,anand,meena kind=moment \"Raghav brought Yash to Delhi Darbar; the Kapoors welcomed him.\"\n@STATE \"Yash and Raghav sit at a window table at Delhi Darbar with too much food; Anand hovers, Meena watches from the till; rain outside; Yash's phone just buzzed.\"\n@TIME 6\n\n===\nMENU fork\n1. [Slice] Eat properly and praise the food to Anand (warm)\n2. [Text] Check your phone and answer Mummy {phone:mummy}\n3. [Heart] Ask Meena-aunty if the till needs a hand (warm)\n4. [Wit] Ask Raghav why he's so quiet tonight (dry)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "a passer-by given a cast name"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav",
+     "anand",
+     "meena"
+    ],
+    "available": 2,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 12,
+    "speech": 8,
+    "narr": 4,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "raghav": 2,
+     "anand": 1,
+     "meena": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:48:16.951Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1030,
+    "scene": 4,
+    "turn": 1,
+    "log": 18,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 15130,
+   "ms": 7109,
+   "reply": "{yash:neutral} *you wipe your fingers and glance at the till, where Meena is totting up a column with a pencil* \"Aunty, does the till need a hand? I'm quick with sums.\"\n\n{meena:think} *she looks up over her glasses, pencil still* \"You have been in Japan one day.\"\n\n{yash:flustered} \"Yes. But numbers are the same everywhere. I only meant... if it is busy.\" ~ Stop talking.\n\n{anand:laugh} \"Ha! He has been here ten minutes and he is already looking for work. Meena, give the boy something!\"\n\n{meena:neutral} *she slides a thin stack of receipts across the counter and taps the top one* \"Add these. Yen, not rupees.\"\n\n*You add the column in your head, then once more on the back of a napkin. It matches.*\n\n{yash:neutral} \"Eighteen thousand four hundred. The third receipt has the tax counted twice.\"\n\n{meena:tender} *she checks the third receipt, then looks at you a moment longer than the sum needs* \"Hm. Go and eat before it goes cold.\"\n\n{raghav:neutral} *without looking up from his plate* \"Did you read the back? Of the lease.\"\n\n{yash:think} *you sit back down and tear another piece of naan* \"The front, properly. The back, I read half. Then I was tired.\" ~ Honest. It does not sound good.\n\n{raghav:neutral} \"Half. Hm.\" *he pushes the dal toward you* \"Finish it.\"\n\n♪ Your phone buzzes against Dadi's letter again.\n\n===\n@HEAT 0\n@MEM who=yash,meena kind=moment \"Yash offered to help Meena at the till and caught a double-counted tax.\"\n@STATE \"Yash is back at the window table with Raghav, eating; Anand hovers nearby, Meena at the till with her ledger; rain outside; Yash's phone has buzzed twice.\"\n@TONE warm\n@TIME 8\n\n===\nMENU beat\n1. [Slice] Check your phone under the table. (quiet)\n2. [Heart] Tell Raghav you will cook for him one Sunday. (warm)\n3. [Wit] Ask Raghav what is on the back of the lease. (dry)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (longer than 12 words)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav",
+     "anand",
+     "meena"
+    ],
+    "available": 3,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 14,
+    "speech": 12,
+    "narr": 2,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "meena": 3,
+     "anand": 1,
+     "raghav": 4
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:49:08.572Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1038,
+    "scene": 4,
+    "turn": 2,
+    "log": 19,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 15732,
+   "ms": 12312,
+   "reply": "{yash:tease} \"So. What is on the back, Raghav bhai? Since you know.\"\n\n{raghav:neutral} *he tears naan, takes his time* \"Paper.\"\n\n{yash:think} \"Paper. That is all?\"\n\n{raghav:neutral} \"Read the other half. Then you will know what I know.\"\n\n~ That is not an answer. It is a homework.\n\n*You pull out your phone under the table edge. Mummy's message is on top.*\n\n>> mummy: \"Beta, did you eat? Ghee is in the small box. Tell me when you reach.\"\n\n*You type with one thumb, the other hand still holding the naan.*\n\n<< mummy: \"Reached. Eating dal right now. Ghee box is safe.\"\n\n{anand:laugh} *he sets down a third dish nobody ordered* \"Mutton! Eat, eat. A thin boy is bad for my reputation.\"\n\n{yash:flustered} \"Uncle, I cannot. Honestly. This is already too...\" ~ Stop explaining.\n\n*Meena glances over from the till, then goes back to her ledger. Rain runs down the window beside Raghav's plate.*\n\n{yash:neutral} *you slide the mutton toward Raghav, then the dal back toward yourself* \"Sunday, I will cook for you. Proper Rajasthani. You are too skinny.\"\n\n{raghav:happy} *he stops chewing, then nods once* \"Sunday. Less oil than this.\"\n\n===\n@HEAT 0\n@MSG mummy \"Beta, did you eat? Ghee is in the small box. Tell me when you reach.\"\n@SENT mummy \"Reached. Eating dal right now. Ghee box is safe.\"\n@MEM who=yash,raghav kind=promise \"Yash promised to cook Rajasthani food for Raghav one Sunday soon.\"\n@STATE \"Yash and Raghav at the window table finishing dinner; Anand serving more food, Meena at the till; rain outside; the lease's back half is unread.\"\n@END scene\n@TIME 8\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MSG repeat",
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav",
+     "anand",
+     "meena"
+    ],
+    "available": 3,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 14,
+    "speech": 8,
+    "narr": 3,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "raghav": 3,
+     "anand": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:58:25.482Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1151,
+    "scene": 5,
+    "turn": 0,
+    "log": 24,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 15040,
+   "ms": 10258,
+   "reply": "{raghav:neutral} *he stands under the ginkgo by the gate, a lab lanyard around his neck, safety goggles still pushed up on his forehead* \"You are late by four minutes.\"\n\n{yash:tease} *you stop in front of him, grinning* \"Raghav bhai. You are wearing goggles.\"\n\n{raghav:neutral} *he doesn't touch them* \"Yes. Wet pavement.\"\n\n~ He thinks goggles are for puddles.\n\nA cyclist glides past the gate, tyres hissing on the wet stone, and Raghav steps back exactly one pace, eyes on the bike the whole way.\n\n{raghav:think} \"Rule one of any induction. Look both ways, then look again.\"\n\n{yash:laugh} \"You have been in the lab all week. You are inducting the street.\"\n\n{raghav:happy} *the corner of his mouth moves* \"The street has no safety officer. Someone must do it.\"\n\n*Water drips from the ginkgo onto his shoulder. He ignores it and starts walking, goggles still on his forehead.*\n\n{raghav:neutral} \"Come. Food is not going to find us. Walk and tell me about your day, or I will tell you about fume hoods.\"\n\n===\n@HEAT 0\n@STATE \"Yash and Raghav stand at the Akamon gate under the ginkgo, wet pavements around them. Raghav still has his lab goggles on his forehead and is about to walk off to dinner.\"\n@TIME 4\n===\nMENU fork\n1. [Wit] Tell him the goggles stay on, and he pays for dinner (tease)\n2. [Slice] Fall in beside him and tell him about your day (warm)\n3. [Heart] Ask how his lab week has really been (warm)\n4. [Nerve] Pull the goggles off his forehead and put them on yourself (laugh)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav"
+    ],
+    "available": 3,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 7,
+    "narr": 2,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "raghav": 5,
+     "yash": 2
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:59:14.103Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1155,
+    "scene": 5,
+    "turn": 1,
+    "log": 25,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 14526,
+   "ms": 6540,
+   "reply": "{yash:tease} *you fall into step beside him* \"Fume hoods. Fine. But you first. How has your lab week really been?\"\n\n{raghav:think} *he keeps his eyes on the wet road ahead* \"Really been. Hm.\"\n\nA second cyclist comes through the lane. Raghav steps to the inside without a word, so you are the one farther from the curb.\n\n{raghav:neutral} \"Equipment is old. Furnace log has three people's handwriting and nobody's initials. I fixed the log.\"\n\n{yash:think} \"You fixed the log. That is your whole week?\"\n\n{raghav:neutral} *he walks a few paces before answering* \"Supervisor wants results by June. Results do not care about June.\"\n\n{raghav:happy} \"Also I found my goggles are very comfortable. So, a good week.\"\n\n{yash:laugh} *you glance at the lenses catching the lamplight* \"You still have them on.\"\n\n{raghav:surprised} *his hand goes up and finds the strap* \"...\"\n\n*He pulls them down, looks at them, and tucks them into his jacket pocket as if nothing happened.*\n\n{raghav:neutral} \"Nobody saw.\"\n\n{yash:tease} \"Raghav bhai. I saw. The cyclists saw.\"\n\n===\n@HEAT 0\n@MEM who=yash,raghav kind=concern \"Raghav is under pressure from his supervisor to deliver results by June.\"\n@STATE \"Yash and Raghav walk the ginkgo lanes toward dinner on wet pavements. Raghav has pocketed his goggles, a little embarrassed. His lab pressure has come out.\"\n@TIME 4\n===\nMENU fork\n1. [Heart] Offer to help him with the June deadline somehow (warm)\n2. [Wit] Promise to keep the goggles secret for the price of dinner (teasing)\n3. [Slice] Ask where the dinner place is and what he recommends (easy)\n4. [Story] Ask what he knows about the Residence's landlord, Genda (careful)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav"
+    ],
+    "available": 3,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 12,
+    "speech": 10,
+    "narr": 2,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "raghav": 6
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T17:59:43.723Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1159,
+    "scene": 5,
+    "turn": 2,
+    "log": 26,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 14765,
+   "ms": 6382,
+   "reply": "{raghav:neutral} \"Cyclists do not count. They were moving.\"\n\n{yash:think} *you let a few steps pass, then say it plainly* \"June is a real deadline. Maybe I can help. Reading papers, checking your English, anything. I don't know materials, but I can read.\"\n\n{raghav:think} *he slows a little, eyes on the ginkgo leaves stuck to the pavement* \"Economics student helping a materials PhD.\"\n\n{yash:neutral} \"Fine print. You said you trust people who read it.\"\n\n{raghav:tease} \"I said I **judge** by it. Different thing.\"\n\n{raghav:happy} *the corner of his mouth moves* \"Still. Nobody has offered before. They offer sympathy. Sympathy does not fix a furnace log.\"\n\n{yash:shy} *you shrug it off* \"Then next time you fix a log, I carry the pen. Dinner is on me tonight, okay?\"\n\n{raghav:neutral} \"Arre, no. I picked the place.\" *He pats the goggle pocket once, as if checking it's still there.* \"We argue about the bill at the door. Come.\"\n\nThe lane opens toward the main road, and a lit ramen sign shows ahead.\n\n===\n@HEAT 0\n@MEM who=yash,raghav kind=promise \"Yash offered to help Raghav with the June deadline by reading papers.\"\n@STATE \"Yash and Raghav walk out of the ginkgo lanes toward a ramen place for dinner. Raghav's goggles are in his jacket pocket. Yash has offered help with June.\"\n@TONE warm\n@TIME 6\n===\nMENU beat\n1. [Slice] Head for the ramen sign and race him to the door (tone: playful)\n2. [Heart] Ask what he'd hand you first if you started tomorrow (tone: earnest)\n3. [Wit] Tell him the goggles stay on for dinner (tone: teasing)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav"
+    ],
+    "available": 4,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 11,
+    "speech": 10,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "raghav": 7,
+     "yash": 3
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:00:21.844Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1165,
+    "scene": 5,
+    "turn": 3,
+    "log": 27,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 14804,
+   "ms": 6584,
+   "reply": "{yash:think} *you match his pace* \"Okay, one question first. If I started tomorrow, what would you hand me first?\"\n\n{raghav:think} \"Tomorrow.\" *he says it flatly, like a man weighing a sample*\n\n{raghav:neutral} \"The furnace log. Three months of it, photographed, half of it my handwriting.\"\n\n{yash:surprised} \"Your handwriting is that bad?\"\n\n{raghav:tease} \"It is a doctor's handwriting with a chemist's temper. You will need a lot of tea.\"\n\n{yash:tease} \"I can make tea. I can't make your sevens look like sevens.\"\n\n{raghav:laugh} \"Nobody can. My supervisor tried. He wrote a note on the margin asking if it was a seven or a crane.\"\n\n{raghav:neutral} *he stops under the ramen sign and looks at the bowls through the glass* \"Bring a pen tomorrow. Not a good one. I will lose it.\"\n\nWarm steam leaks from the door as a staff member slides it open and waves two fingers at the empty counter seats.\n\n{raghav:neutral} \"Now. The bill. Prepare your speech.\"\n\n===\n@HEAT 0\n@MEM who=yash,raghav kind=promise \"Yash will read Raghav's furnace logs tomorrow and bring a pen.\"\n@STATE \"Yash and Raghav stand at the ramen shop door at dusk, wet pavements outside. Yash has offered log-reading help; the bill is still undecided.\"\n@TONE laugh\n@TIME 5\n===\nMENU fork\n1. [Wit] Argue the bill with a ready speech (earnest)\n2. [Slice] Let him pay tonight, claim the next round (easy)\n3. [Heart] Ask what the supervisor's June deadline really needs (quiet)\n4. [Slice] Step inside and order before he can object (playful)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav"
+    ],
+    "available": 4,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 11,
+    "speech": 10,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "raghav": 7
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:00:46.822Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 1,
+    "min": 1170,
+    "scene": 5,
+    "turn": 4,
+    "log": 28,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 14439,
+   "ms": 4529,
+   "reply": "{yash:tease} *you hold the door with one hand* \"No speech. Tonight you pay. I claim the next round, and I pick the place.\"\n\n{raghav:think} \"You pick.\"\n\n{raghav:neutral} *he weighs it a moment, then nods once* \"Fine. But remember the proverb: a debt is a seed. Water it and it grows.\"\n\n{yash:tease} \"Then I'll water it carefully. Slowly. With tea.\"\n\n{raghav:laugh} \"Hm. Good answer.\"\n\n{npc:neutral} Ramen staff | \"Two? This way, please.\"\n\nTwo stools at the end of the counter, a steel pitcher of water between them. Raghav takes the one by the wall and slides the menu across without looking at it.\n\n{raghav:neutral} \"Order the shoyu. The miso here is a lie.\"\n\n~ He has already decided I'm not paying tonight. Next time, I'll make sure it's me who reads the fine print.\n\n===\n@HEAT 0\n@STATE \"Yash and Raghav sit at the end of the ramen counter, menus out, Raghav paying tonight; Yash has claimed the next round and the choice of place.\"\n@TONE warm\n@TIME 4\n@END scene\n\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "raghav"
+    ],
+    "available": 4,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 9,
+    "speech": 6,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 2,
+     "raghav": 4
+    }
+   },
+   "cardEcho": [
+    "raghav: who reads the fine",
+    "raghav: reads the fine print"
+   ],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:01:26.312Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 540,
+    "scene": 6,
+    "turn": 0,
+    "log": 33,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 14299,
+   "ms": 14028,
+   "reply": "The ticket machine hands you a slip: 47. The board over the counter says 31.\n\n{hiro:shy} *holds a laminated map in both hands* \"Verma-san? I am Matsuda Hiro. Your buddy. Your... buddy student. I practiced this.\"\n\n{yash:happy} *you bow* \"Hiro. Yash is fine. You practiced?\"\n\n{hiro:flustered} \"Only the first part. Four times. On the train.\"\n\nThe board flips to 47. At the counter, a neat man in thin silver glasses and a navy tie squares a stack of forms with both hands.\n\n{tanabe:neutral} \"Verma-san. Economics, second-year transfer. Residence card, please.\"\n\n{yash:neutral} *you slide it over* \"And the MEXT letter, the address form, the bank form, I also brought a copy of the...\" *you stop yourself* \"Sorry. That's everything.\"\n\n{tanabe:think} *he turns each page, then taps one* \"The address form is fine. This one would need a stamp.\"\n\n{hiro:shy} *unfolds the map on the counter and points* \"The stamp is, ah, second floor. I marked it green. Green is the... the correct way.\"\n\nA thick handbook sits at Tanabe's elbow, its tabs bristling. He lifts a stamp and holds it over your form without pressing, waiting to see what you do.\n\n===\n@HEAT 0\n@STATE \"International Student Office counter, morning. Yash, Hiro and Tanabe stand together; Tanabe holds a stamp over the bank form, which is still unstamped.\"\n@TIME 5\n\n===\nMENU fork\n1. [Heart] Ask Tanabe what students usually get wrong on this form. (curious)\n2. [Slice] Ask Hiro to walk you through the green route. (friendly)\n3. [Wit] Offer to fetch the second-floor stamp yourself, saving everyone time. (light)\n4. [Nerve] Thank them both and slip out to look around the Residence. {go:PL-RES-LOBBY} (bold)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "tanabe",
+     "hiro"
+    ],
+    "available": 4,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 12,
+    "speech": 9,
+    "narr": 3,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "hiro": 3,
+     "yash": 4,
+     "tanabe": 2
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:02:15.767Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 545,
+    "scene": 6,
+    "turn": 1,
+    "log": 34,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 14427,
+   "ms": 6901,
+   "reply": "{yash:think} *you look at the stamp, then at the stack of forms* \"Before you press that. What do students usually get wrong on this one?\"\n\n{tanabe:surprised} *the stamp stays in the air* \"...Usually, people ask me where to sign.\"\n\n{tanabe:think} *he sets the stamp down, squares the form* \"The date. Most write the day they arrived. The bank wants the day of the application. Then the form comes back, and they come back.\"\n\n{hiro:shy} \"That is, ah, true. My cousin did this. Twice.\"\n\n{yash:neutral} *you check your form* \"Mine says 2 April. That's today.\"\n\n{tanabe:happy} *he nods once, a small satisfied tilt* \"Then it is correct. Also, the name. Katakana must match the card exactly. Not close. Exactly.\"\n\n{yash:think} *you compare the two lines, letter by letter* \"Same. Good.\"\n\n{tanabe:neutral} *he lifts the stamp again and presses it down: a clean red mark* \"Then it is stamped. The bank will not send you back.\"\n\n{hiro:excited} *taps the green line on the map* \"So, second floor is only for the other form. The one with the, um, the photo.\"\n\nTanabe slides the form back and rests two fingers on the handbook, as if deciding whether to open it.\n\n===\n@HEAT 0\n@MEM who=yash,tanabe kind=moment \"Tanabe explained the date and katakana mistakes on the bank form.\"\n@STATE \"International Student Office counter, morning. Yash, Hiro and Tanabe stand together; the bank form is now stamped; Tanabe's hand rests on the handbook; the photo form is still pending.\"\n@TIME 6\n\n===\nMENU fork\n1. [Heart] Ask Tanabe what the handbook's outside-activities rule really means. (curious)\n2. [Slice] Ask Hiro to walk you through the second-floor stamp route. (friendly)\n3. [Wit] Ask Tanabe which form people forget most often. (light)\n4. [Story] Thank Tanabe, take the forms, and head out to explore. (easy) {go:PL-GATE}",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "tanabe",
+     "hiro"
+    ],
+    "available": 4,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 9,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "tanabe": 4,
+     "hiro": 2
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:02:26.386Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 551,
+    "scene": 6,
+    "turn": 2,
+    "log": 35,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 14653,
+   "ms": 5842,
+   "reply": "{yash:neutral} *you look at the laminated map, then at Hiro* \"Walk me through it? The photo route. I'd rather not guess.\"\n\n{hiro:shy} \"Yes. Of course. I, ah, I will. First the machine, then the, no. First the photo, then the machine.\"\n\n{hiro:think} *he follows the green line with one finger* \"The booth is by the stairs. Four photos. Three centimetres by four. No hat, no smile that is, um, too much.\"\n\n{tanabe:neutral} *he taps the handbook once* \"Plain background. And the photo must be from the last six months.\"\n\n{yash:tease} \"So no photo from Jaipur, even the good one.\"\n\n{tanabe:happy} *a very small smile* \"Especially not the good one.\"\n\n{hiro:laugh} \"Ah, I, I will stand next to you. Then you can, um, not mistake the booth for the vending machine.\"\n\n{yash:neutral} *you pick up the form and fold it along the crease* \"Deal. Which one is louder?\"\n\n{hiro:excited} \"The vending machine. Always. It is, ah, very proud.\"\n\n{tanabe:neutral} *he opens the handbook to a page and slides it across without a word. The section on outside activities sits at the bottom, in small print.*\n\n===\n@HEAT 0\n@MEM who=yash,hiro kind=moment \"Hiro offered to walk Yash through the photo-form route.\"\n@STATE \"International Student Office counter, morning. Yash, Hiro and Tanabe stand together; bank form stamped; photo form pending; Tanabe has slid the open handbook toward Yash.\"\n@TIME 5\n\n===\nMENU beat\n1. [Heart] Read the outside-activities section before leaving (steady)\n2. [Slice] Thank Tanabe, then go with Hiro to the photo booth (friendly)\n3. [Wit] Ask Tanabe which rule students break most often (curious)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "tanabe",
+     "hiro"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 10,
+    "narr": 0,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "hiro": 4,
+     "tanabe": 3
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:02:44.540Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 556,
+    "scene": 6,
+    "turn": 3,
+    "log": 36,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 14601,
+   "ms": 6883,
+   "reply": "{yash:neutral} *you pull the handbook closer and bend over the small print* ~ Outside activities. Of course it's in this font.\n\nPart-time work, club leadership, paid talks. Each line ends in the same phrase: prior permission required.\n\n{yash:think} \"Paid talks too? Even a one-off, if someone just buys me lunch for it?\"\n\n{tanabe:neutral} *he adjusts his glasses* \"Lunch is a grey area. Money is not. If it is money, you ask first, and you ask in writing.\"\n\n{yash:neutral} \"And my scholarship office? Does it need to know as well?\"\n\n{tanabe:happy} *he nods, a little pleased to be asked* \"Yes. Both. The university form comes through this desk. The MEXT notice is separate, and that one is yours to send.\"\n\n{hiro:shy} \"I, ah, I asked about a lab job last year. It was, um, a long form. But not a hard one. Just long.\"\n\n{yash:tease} *you tap the line about permission* \"So the rule is simple. Ask first, and keep the paper.\"\n\n{tanabe:neutral} *he takes back the handbook and closes it with care, then slides the photo form to the middle of the counter* \"That is the rule exactly. Photo next, Verma-san.\"\n\n{hiro:excited} *he lifts the laminated map like a flag* \"The booth. I, I will lead.\"\n\n===\n@HEAT 0\n@MEM who=yash,tanabe kind=concern \"Paid outside activity needs university permission and a separate MEXT notice.\"\n@STATE \"International Student Office counter, morning. Yash, Hiro and Tanabe stand together; bank form stamped, photo form pending; handbook read and closed; Hiro ready to lead to the photo booth.\"\n@TIME 6\n===\nMENU fork\n1. [Slice] Follow Hiro to the photo booth, map in hand (light)\n2. [Heart] Ask Tanabe how the MEXT notice usually gets sent (steady)\n3. [Wit] Ask Hiro which machine is louder, booth or vending (playful)\n4. [Story] Tell Tanabe you're done and head for the Welcome Desk (steady)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "tanabe",
+     "hiro"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 9,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "tanabe": 3,
+     "hiro": 2
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:03:00.300Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 562,
+    "scene": 6,
+    "turn": 4,
+    "log": 37,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 14729,
+   "ms": 6176,
+   "reply": "{yash:happy} *you take the photo form and fold it once, neat* \"Lead on, Matsuda-san. I'll follow the flag.\"\n\n{hiro:flustered} \"Hiro is fine. Hiro. If, if that is okay. Matsuda-san sounds like my father.\"\n\n{tanabe:neutral} *he stamps something without looking up* \"The booth is past the second window. Keep to the left. The ticket machine side is crowded.\"\n\n{yash:neutral} *you step around the queue, past a woman holding a stack of papers against her chest and a boy arguing quietly with the ticket machine*\n\n{hiro:think} *he holds the map out in front of him, then turns it the other way* \"The booth is here. Or, no. That is the printer.\"\n\n{yash:tease} *you point with your chin to a small curtained alcove by the wall* \"That one has a sign that says photo.\"\n\n{hiro:shy} *he lowers the map slowly* \"Yes. That also works.\"\n\n{tanabe:happy} \"Verma-san. Four photos, three centimetres by four. No smiling, no glasses.\"\n\n{yash:happy} *you glance back and nod* \"No smiling. I can do that.\"\n\n~ Day two, and I already have a friend and a rule to follow. Not bad.\n\n{hiro:laugh} *he tries to hold back a laugh and fails, then holds the curtain open for you* \"After you. Please. Look serious.\"\n\n@END scene\n===\n@HEAT 0\n@TIME 6\n@MEM who=yash,hiro,tanabe kind=concern \"Money for outside work needs university and MEXT permission, in writing.\"\n@STATE \"Yash and Hiro reach the photo booth by the International Student Office wall; Tanabe stays at the counter; bank form stamped, photo form in Yash's hand.\"\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "MEM not kept (one memory per scene)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "OTHERS PRESENT",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "tanabe",
+     "hiro"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 11,
+    "speech": 10,
+    "narr": 0,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "hiro": 4,
+     "tanabe": 2
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:03:09.315Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 720,
+    "scene": 7,
+    "turn": 0,
+    "log": 40,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 18582,
+   "ms": 8298,
+   "reply": "{npc:neutral} Student | \"Excuse me, you're blocking the lane.\"\n\nThe gate is loud with lunch traffic. Someone presses a club flyer into your hand. The pavement is wet, and the sakura petals have gone to brown paste along the kerb.\n\nYou look down at the campus map in your other hand. It shows Economics 1 in a place that doesn't match anything you can see.\n\n♪ Your tiffin lid pops. The dabba tips off your arm and hits the ground, and the smell of cardamom and cumin rolls out across the wet stone.\n\n{yash:flustered} *you drop to a crouch and scoop at the spilled rice* \"No, no, no. Sorry. Sorry, that's, it's just lunch. It's fine, it's, I'm fine.\"\n\n{airi:laugh} *a clipboard of maps tucked under one arm, she crouches across from you, an open-book pendant swinging* \"Sorry, I'm not laughing at you. It smells so good that three people stopped. I counted.\"\n\n{airi:tease} *she holds the lid out to you* \"The rice is lost. The container survived. That's a fair trade, I think.\"\n\n{yash:happy} *you take the lid and press it back on with a click* \"Thank you. I'm looking for Economics 1. This map says it's behind a vending machine.\"\n\n{airi:think} *she turns the clipboard to look at your map, then at the lane* \"That map is two years old. It's on my break, but it's not far. I can walk you.\"\n\n{npc:neutral} Miyu | \"Airi! The tent's getting swamped!\"\n\n{airi:shy} *she glances back toward a white tent, then at you, and waits* \"Well. Do you want me to?\"\n\n~ She's asked me, not told me. I should answer the same way.\n\n===\n@HEAT 0\n@STATE \"At the Akamon gate in lunch traffic, pavement wet. Yash and Airi crouched over his spilled dabba, lid back on. She offers to walk him to Economics 1; Miyu calls from the tent.\"\n@TIME 4\n===\nMENU fork\n1. [Heart] Say yes, and ask whether her friend will manage without her. (warm)\n2. [Wit] Tell her you'll follow her, but she must not laugh at your map. (playful)\n3. [Slice] Thank her, but say you can find it yourself. (polite)\n4. [Story] Ask her to walk you there, and wave back at Miyu. (easy)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "a passer-by given a cast name"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 11,
+    "speech": 6,
+    "narr": 3,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 2,
+     "airi": 4
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:03:48.388Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 724,
+    "scene": 7,
+    "turn": 1,
+    "log": 41,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 18656,
+   "ms": 6512,
+   "reply": "{yash:happy} *you stand, dabba pressed against your chest* \"Yes. Please. But your friend, will she manage the tent without you? I don't want you in trouble on your break.\"\n\n{airi:surprised} *she blinks, then glances back at the tent* \"Miyu? She'll live. She has the flyers and a very loud voice.\"\n\n{npc:neutral} Miyu | \"Airi! Five minutes! The rain's coming back!\"\n\n{airi:tease} *she raises her clipboard over her head without turning* \"Five minutes is plenty!\"\n\n{airi:happy} *she stands and brushes her knees, then tucks the clipboard under her arm* \"You asked if she'd manage. Nobody asks that. They just say yes and let me go.\"\n\n{yash:flustered} *you shift the dabba to your other arm* \"It's just, she's waiting, and I'm the one taking you away. That's, I mean, it's not a big thing.\"\n\n{airi:laugh} *she starts down the lane and tips her head for you to follow* \"You do that a lot, I think. Start a sentence and then stop it.\"\n\n{yash:shy} *you fall into step beside her, mind the wet stone* \"Only when I'm nervous. Today is a lot of days.\"\n\n{airi:tease} \"Then walk. Economics 1 is this way, past the vending machine your map is so sure about.\"\n\nYou follow her out of the crowd at the gate, her pendant swinging as she steps around a puddle.\n\n===\n@HEAT 0\n@STATE \"Yash and Airi leave the Akamon gate side by side toward Economics 1; Yash holds his closed dabba, Airi her clipboard; Miyu stays at the tent.\"\n@TONE warm\n@TIME 4\n\n===\nMENU beat\n1. [Wit] Ask what she'd have found if she counted the vending machine. (warm)\n2. [Heart] Ask her name and what the Letters volunteers do. (warm)\n3. [Slice] Offer her a taste of the next tiffin, another day. (warm)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "a passer-by given a cast name"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 9,
+    "speech": 8,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "airi": 5
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:03:54.908Z",
+   "tier": "quick",
+   "effort": "-",
+   "kind": "reader",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 724,
+    "scene": 7,
+    "turn": 1,
+    "log": 41,
+    "kind": "reader",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 3562,
+   "ms": 2980,
+   "reply": "Q1: no\nQ2: no\nQ3: no\nQ4: no",
+   "outcome": "clear"
+  },
+  {
+   "at": "2026-12-03T18:04:23.682Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 728,
+    "scene": 7,
+    "turn": 2,
+    "log": 42,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 19194,
+   "ms": 7146,
+   "reply": "{yash:shy} *you keep pace, dabba held in both hands* \"I never asked your name. You've been carrying my whole morning and I don't know what to call you.\"\n\n{airi:surprised} *she stops at the edge of a puddle and looks at you sideways* \"Airi. Takahashi, if you want the full thing, but nobody does.\"\n\n{yash:happy} \"Airi. I'm Yash. Verma. Transfer, second year, Economics. I got lost twice before lunch, so, you can tell I'm very good at it.\"\n\n{airi:tease} \"Congratulations. Most people only manage it once before they find the tent.\"\n\n{yash:tease} *you glance back toward the crowd* \"What do the Letters volunteers actually do? Besides rescue people from their own lunch.\"\n\n{airi:happy} *she steps over the puddle and you follow* \"Maps, mostly. Where's the office, where's the cheap lunch, which building lies about its name. Today we also hand out flyers for the reading circle, and Miyu hands them out louder than I do.\"\n\n{airi:think} *she glances at your face, then looks ahead* \"You listen like you're going to be tested on it.\"\n\n{yash:flustered} \"I might be. Nobody told me how this place works. It's easier if I pay attention.\"\n\n{airi:tease} *she nods at the building ahead, grey and square beyond the wet trees* \"Then pay attention to that. Economics 1. It looks like a bank that gave up.\"\n\nYou both slow where the path widens toward its glass doors.\n\n{airi:neutral} *she tucks the clipboard against her side* \"This is you. Go in before the next shower decides for you.\"\n\n@MOVE PL-ECON1\n\n===\n@HEAT 0\n@STATE \"Yash and Airi stand at the entrance of Economics Building 1; Yash holds his closed dabba, Airi her clipboard; Miyu remains at the tent; nothing unresolved between them.\"\n@TIME 8\n@END scene\n\n===\nMENU open",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 11,
+    "speech": 10,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 4,
+     "airi": 6
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:04:41.447Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "hub",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 741,
+    "scene": 7,
+    "turn": 0,
+    "log": 44,
+    "kind": "hub",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 14019,
+   "ms": 9892,
+   "reply": "You push through the glass doors and the printer's rattle fills the corridor. Wet shoes squeak on the tile.\n\n~ Rules at the lobby, the welcome desk, now here. Morning's gone and I still don't know where anything is.\n\nOffice doors stand half open down the hall, and a stack of paper slides out of the printer into its tray.\n\nUp on 4F, Rika stands near the red door, typing on her phone without looking up.\n\nOutside, a last drop slides off the awning. Through the glass you see Airi's clipboard bobbing away along the wet path toward the coop.\n\n===\n@HEAT 0\n@TIME 3\n@TONE warm\n\n===\nMENU hub\n1. [Slice] Catch up with Airi and have lunch at the coop (warm) {go:PL-COOP}\n2. [Story] Go to the Admin office and ask how things work (curious) {go:PL-ADMIN}\n3. [Slice] Pick up cheap food at the konbini (easy) {go:PL-KONBINI}\n4. [Wit] Find a quiet desk in the library and study (focused) {go:PL-LIB}\n5. [Text] Message Raghav about his day (friendly) {phone:raghav}",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "This is a HUB",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (a hub is a quick look around, not a sc",
+    "YASH",
+    "REACHABLE NOW (only these women may be offere",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "TODAY SO FAR (scenes already played today; ca",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash"
+    ],
+    "available": 5,
+    "withheld": 0
+   }
+  },
+  {
+   "at": "2026-12-03T18:05:01.851Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 741,
+    "scene": 8,
+    "turn": 0,
+    "log": 45,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 18303,
+   "ms": 8416,
+   "reply": "{yash:neutral} *you push back out through the glass doors and follow the wet path toward the coop*\nThe coop is packed. Trays clack, the queue for the hot counter bends back past the vending machines.\nAiri stands at the end of it, clipboard hugged to her chest, reading the menu board like it owes her money.\n{airi:neutral} *glances over, then back at the board* \"Oh. It's you. Is it still curry day? They've sold out of the katsu again, I can tell by how everyone looks.\"\n{yash:happy} *you take a tray from the stack and slide in a step behind her* \"Curry is fine. Curry is always fine. I will eat whatever is, um, the shortest line.\"\n~ She said stop this morning. Keep it easy. Don't crowd her.\n{airi:tease} *shifts her clipboard to the other arm, leaving a clear gap between you* \"That's a very economist way to pick lunch.\"\n{hiro:neutral} Hiro, a few places back, mouths a sentence to himself, then gives up and just lifts his tray at you in greeting.\n{airi:laugh} *she notices and bites down a smile* \"Is he practising how to say hello? He's been doing that since the seminar building.\"\n{yash:laugh} \"He's very thorough. Last night he rehearsed asking me for the salt.\"\n{airi:happy} \"Then we should let him have a window seat. Dramatic speeches need a view.\"\nPriya cuts in at the counter, jabs her finger at the last curry portion, and takes it without looking at anyone.\n{airi:surprised} *she watches the tray vanish* \"That was ours. That was spiritually ours.\"\n\n===\n@HEAT 0\n@STATE \"Yash and Airi queue at the coop hot counter, a polite gap between them; Hiro is a few places back, Priya has just taken the last curry; nothing physical.\"\n@TIME 5\n@TONE laugh\n\n===\nMENU fork\n1. [Wit] Tell Priya the last curry was technically yours (laugh)\n2. [Slice] Offer Airi half your noodles and find a table (warm)\n3. [Heart] Ask Airi what she's reading in seminar this week (warm)\n4. [Nerve] Pick the fullest queue on purpose and wait with her (tease)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "OTHERS PRESENT",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "DIRECTOR NOTES",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi",
+     "hiro",
+     "priya"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 13,
+    "speech": 9,
+    "narr": 3,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "airi": 5,
+     "hiro": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:05:25.644Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 746,
+    "scene": 8,
+    "turn": 1,
+    "log": 46,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 18375,
+   "ms": 6903,
+   "reply": "{yash:tease} *you lean toward Priya's tray, one finger raised* \"Technically, that curry was mine. From the last one. I think you owe me a portion.\"\n{priya:neutral} *doesn't look up, spoon already in hand* \"The last curry was yours how, exactly? Show me the receipt.\"\n{yash:laugh} \"I ate the one before it, yesterday, and left the debt open. It's a very old claim. Very, um, historical.\"\n{priya:tease} \"You've been here two days. Nothing here is historical.\"\n{airi:laugh} *her hand goes over her mouth* \"He's arguing with a PhD about rice. Let him finish, I want to see how it ends.\"\n{yash:happy} \"It ends with Priya-san being generous.\"\n{priya:neutral} *slides her tray one step along the rail, then pushes a small paper cup of pickles toward you without a word* \"Generous. Take the pickles. Don't say I never gave you anything.\"\n{hiro:shy} *arrives beside you with his tray, sentence finally ready* \"Good afternoon. I— it is, um, a pleasure to see you again. Also, the window seat is free.\"\n{airi:tease} *taking the pickles from your hand to put on her own tray* \"See? Dramatic speeches. Window seat.\"\nPriya is already walking off toward the tables, curry held high above the crowd.\n===\n@HEAT 0\n@STATE \"Yash, Airi and Hiro stand in the coop hot-counter queue; Priya has walked off with the last curry; Airi holds the pickles; nothing physical.\"\n@TONE laugh\n@TIME 4\n===\nMENU fork\n1. [Wit] Tell Airi the pickles are your fee for losing (laugh)\n2. [Heart] Ask Airi what her clipboard is for today (warm)\n3. [Slice] Order the next-best dish and follow Hiro to the window seat (laugh)\n4. [Story] Ask Priya if she and Raghav eat here often (warm)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "OTHERS PRESENT",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "REST THESE (they came up in two of the last f",
+    "SITUATION (one picture; trust it over older l",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi",
+     "hiro",
+     "priya"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 9,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "priya": 3,
+     "airi": 2,
+     "hiro": 1
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:05:54.382Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 758,
+    "scene": 8,
+    "turn": 0,
+    "log": 47,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 17765,
+   "ms": 7483,
+   "reply": "{yash:neutral} *you hold the door of the stairwell for her, shoes squeaking on the wet landing* ~ The lift sign says out. Four floors, then.\nAiri's door sticks, and she bumps it with her hip until it gives.\n{airi:shy} *drops her bag by the shelf, steps over a stack of paperbacks* \"Mind the books. There's a path. It's just not a straight one.\"\n{yash:tease} *you duck under the laundry hanging by the window* \"Your socks are touching my head.\"\n{airi:laugh} *pulls the line up a little, then gives up and sits down on the edge of the futon* \"They're clean. They've also been judging you since the door.\"\nShe pats the futon beside her, then pulls her hand back and tucks it under her knee.\n{airi:think} \"Earlier. At the table. I said stop, and then I walked off like it was your fault.\" *picks at the cherry candle's label* \"It wasn't.\"\n{yash:tender} *you sit on the floor across from her, a stack of books between you* \"I wasn't keeping score. Honest.\"\n{airi:tease} *a small dry smile* \"You're sitting on the floor. In a room with a futon.\"\n{airi:neutral} *looks at the candle, not at you* \"Tea. I have tea. I think I have two clean cups.\"\n\n===\n@HEAT 1\n@STATE \"Airi's 1K: Airi sits on the futon edge, Yash on the floor across a book stack; laundry hangs by the window; tea offered, nothing physical, earlier stop still between them.\"\n@TIME 4\n===\nMENU fork\n1. [Heart] Tell her the stop was fine and you're glad she said it (tender)\n2. [Slice] Say yes to tea and offer to wash the cups (warm)\n3. [Wit] Pick a book off the stack and ask what she thinks of it (playful)\n4. [Romance] Move up onto the futon beside her, leaving space between you (charged)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "MEMORY (facts the page kept; never contradict",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 12,
+    "speech": 10,
+    "narr": 2,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "airi": 7
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:06:20.194Z",
+   "tier": "balanced",
+   "effort": "low",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 762,
+    "scene": 8,
+    "turn": 1,
+    "log": 48,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "low"
+   },
+   "promptChars": 17432,
+   "ms": 6616,
+   "reply": "{yash:tender} *you get up, step around the book stack, and sit on the futon beside her, a hand's width of blanket left open* \"Floor was getting judged too.\"\n{airi:surprised} *her eyes flick to the gap, then to you* \"Oh. You moved.\"\n{airi:shy} *sets the candle down on the shelf, still not quite looking at you* \"I said tea. I should make tea.\"\nShe doesn't get up.\n{airi:tease} \"You left room. On purpose. I noticed.\"\n{yash:neutral} *you keep your hands on your knees* \"You can close it. Or not. Either's fine.\"\n{airi:think} *her fingers worry at the hem of her sleeve* \"That's a very reasonable thing to say. It's slightly annoying.\"\n{airi:want} *she shifts over until her shoulder rests against yours, and stays there* \"There.\"\n~ Her shoulder is warm through the sleeve. I don't move.\n{airi:shy} *tips her head, eyes on your mouth for a second, then on the rain-dark window* \"Your turn. I did the hard part.\"\n\n===\n@HEAT 1\n@STATE \"Airi's 1K: Yash and Airi sit side by side on the futon, her shoulder against his; tea not made; laundry overhead; nothing more yet; both dressed.\"\n@TONE charged\n@TIME 4\n\n===\nMENU fork\n1. [Heat] Kiss her, slowly, one hand at her jaw (charged)\n2. [Romance] Turn your head and tell her you're glad she asked you up (charged)\n3. [Slice] Offer to make the tea yourself, staying close as you do (warm)\n4. [Wit] Tease her that the socks are still judging you (laugh)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 8,
+    "narr": 1,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 2,
+     "airi": 6
+    }
+   },
+   "cardEcho": [],
+   "ic": "no_accepted_beat"
+  },
+  {
+   "at": "2026-12-03T18:06:45.400Z",
+   "tier": "balanced",
+   "effort": "medium",
+   "kind": "scene",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 766,
+    "scene": 8,
+    "turn": 2,
+    "log": 49,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced",
+    "effort": "medium"
+   },
+   "promptChars": 17185,
+   "ms": 5413,
+   "reply": "{yash:tender} *you turn toward her, slow enough that she could turn away* \"Okay.\"\n{airi:surprised} *her breath catches; she doesn't turn away* \"Okay what, exactly. You're being very calm about this.\"\n{yash:tender} *you lift one hand and settle it along her jaw, thumb just under her ear*\nShe goes still under your palm. Her eyes close.\n{yash:want} *you kiss her, slowly, and hold it there*\n{airi:want} *her hand finds your sleeve and gathers the cloth in her fist* \"Mm—\"\nShe kisses you back, unhurried, her mouth warm and a little hesitant, then less so.\n{airi:shy} *draws back an inch, forehead nearly against yours, fingers still in your sleeve* \"That was... attentive.\"\n{airi:tease} *her thumb smooths the wrinkle she made in your sleeve* \"I haven't made the tea.\"\n~ I don't care about the tea.\n\n===\n@HEAT 1\n@ACT yash,airi kiss first\n@STATE \"Airi's 1K: Yash and Airi sit side by side on the futon, foreheads close after a slow kiss, his hand at her jaw, her fist in his sleeve; both dressed; tea not made.\"\n@TIME 4\n\n===\nMENU fork\n1. [Heat] Kiss her again, deeper, your hand sliding into her hair (charged)\n2. [Heat] Kiss along her jaw and down her neck, slowly (charged)\n3. [Romance] Rest your forehead on hers and stay there a moment (charged)\n4. [Slice] Tell her you'll make the tea, and get up (warm)",
+   "outcome": "kept",
+   "fails": [],
+   "dropped": [
+    "option dropped (IN-06 one new option at most)"
+   ],
+   "selected": [
+    "You are the visual-novel writer and game mast",
+    "SAFETY CORE (outranks everything)",
+    "SCRIPT FORMAT (every scene, interlude, hub an",
+    "TURN LAWS",
+    "PLAYER chose",
+    "NOW",
+    "VOICE (visual novel; r3.3.0",
+    "YASH",
+    "WOMEN PRESENT (TODAY is her own state",
+    "GATE PACKET (engine; a family not listed for ",
+    "PEOPLE (canon facts for you; never change an ",
+    "FACTS",
+    "USED THIS SCENE (say it another way or leave ",
+    "SITUATION (one picture; trust it over older l",
+    "MEMORY (facts the page kept; never contradict",
+    "WHERE THINGS STAND (your own note from last t",
+    "LAST TURN (continue from here, no recap)",
+    "THIS TURN"
+   ],
+   "trimmed": [],
+   "privacy": {
+    "audience": [
+     "yash",
+     "airi"
+    ],
+    "available": 5,
+    "withheld": 0
+   },
+   "dialogue": {
+    "lines": 10,
+    "speech": 7,
+    "narr": 2,
+    "narrVoice": 0,
+    "bySpeaker": {
+     "yash": 3,
+     "airi": 4
+    }
+   },
+   "cardEcho": [],
+   "ic": "airi-e11 (airi, soft)",
+   "media": {
+    "airi-e11": "displayed"
+   }
+  },
+  {
+   "at": "2026-12-03T18:06:50.821Z",
+   "tier": "quick",
+   "effort": "-",
+   "kind": "reader",
+   "cut": {
+    "slot": 1,
+    "day": 2,
+    "min": 766,
+    "scene": 8,
+    "turn": 2,
+    "log": 49,
+    "kind": "reader",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 2993,
+   "ms": 2373,
+   "reply": "Q1: no\nQ2: no\nQ3: no\nQ4: no",
+   "outcome": "clear"
+  }
+ ]
+}
