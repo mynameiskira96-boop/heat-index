@@ -36,5 +36,11 @@ function validateGame() {
   for (const [code, R] of Object.entries(G.regulars || {})) { if (!G.places[code]) errs.push('regulars at an unknown place ' + code); for (const [id] of R) if (!G.props[id] && (!G.chars[id] || G.chars[id].role === 'minor' || G.chars[id].role === 'antagonist')) errs.push('regular who may not be one ' + id); }
   for (const id of Object.keys(G.sideLife || {})) { if (!G.chars[id] || G.romance.includes(id) || G.chars[id].role === 'minor') errs.push('side life for someone outside the side cast ' + id); }
   for (const [k, v] of Object.entries(G.bgs)) { if (!G.places['PL-' + k.toUpperCase()]) errs.push('background for an unknown place ' + k); for (const x of v) if (x !== 'day' && !BG_VARIANTS.includes(x)) errs.push('unknown background variant ' + k + '-' + x); }
+  /* r3.2.2 (day-2 trail, owner: "Volumes 2–4 can never regress"): events move only by their data; weather in a brief is a calendar fact; every woman's interlude has a place */
+  { const MV = /\b(walks? (?:him|her|them|you|yash) (?:to|over to|back to|up to|down to)|takes (?:him|her|them|you|yash) (?:to|up to|down to|back to)|leads (?:him|her|them|you|yash) (?:to|up|down|into)|they (?:go|walk|head|climb) (?:to|up|down|into))\b/i;
+    for (const e of G.events) { for (const c of e.moves || []) if (!G.places[c]) errs.push('event moves to an unknown place ' + e.id + ' ' + c);
+      if (MV.test(e.brief || '') && !(e.moves || []).length) errs.push('brief moves the scene without moves data ' + e.id);
+      if (/\b(spring shower|rains?|raining|downpour|thunderstorm|drizzle|storm)\b/i.test(e.brief || '') && !/\brain\b/.test(e.needs || '')) { const days = []; for (let d = e.from; d <= Math.min(e.to, e.from + 40); d++) days.push(d); if (!days.every((d) => ['rain', 'storm'].includes((G.cal.weatherFixed || {})[d]))) errs.push('brief claims rain the sky may not have ' + e.id); } }
+    for (const id of G.romance) if (!Object.values(G.homes || {}).includes(id)) errs.push('a woman with no home place for her interludes ' + id); }
   return errs;
 }

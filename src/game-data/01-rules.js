@@ -11,11 +11,12 @@ G.cal = {
   slots: { M: [360, 720], A: [720, 1020], E: [1020, 1260], N: [1260, 1800] },
   slotOrder: ['M', 'A', 'E', 'N'],
   maxPlayedSlots: 4,
+  bridgeMin: 90,                 // r3.2.2: a scene ending with this many minutes left in its slot opens the hub now (no silent jump)
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
   holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)', 111: 'Marine Day' },
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
   playableTo: 85,               // r3.0.0: Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)
-  weatherFixed: { 74: 'storm', 84: 'clear', 85: 'cloud' }, /* r3.0.0: story weather is a calendar fact (the storm of B-11; a clear night for the fire) */
+  weatherFixed: { 2: 'rain', 74: 'storm', 84: 'clear', 85: 'cloud' }, /* r3.0.0: story weather is a calendar fact (the storm of B-11; a clear night for the fire) */
   home: 'PL-RES-304',             // where Yash wakes (r2.0.1)
   sleepOver: ['PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ATTIC', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'],
   rainFrom: 75,

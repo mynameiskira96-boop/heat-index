@@ -77,8 +77,9 @@ function startRoam(S) { if (S.lab || !S.flags.volume1 || S.flags.freeRoam) retur
 function interruptDue(S) { if (S.lab || !S.scene.open || S.scene.kind !== 'scene') return null; return G.events.find((e) => e.interrupt && e.force && e.from === S.clock.day && e.at && S.clock.min >= e.at && !S.eventsDone.includes(e.id) && S.scene.event !== e.id) || null; } /* r3.0.1: an open scene that reaches the minute ends there (the fire is never mid-scene) */
 function nextSlot(S) {
   if (forcedEvent(S)) return 'forced'; /* r2.2.5 (Codex D-N4): a scene that ends just past a slot boundary (A-03 at 12:10) still opens that slot's due forced event (A-04) before moving on */
-  const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1;
+  const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1; const m0 = S.clock.min;
   if (!S.today.played.includes(cur) && !S.today.hubWritten && S.clock.min === slotStart(cur)) i--; /* r2.1.7 (R-07, EN-02): a new day opens its own first slot (weekend and holiday mornings are open) */
+  else if (!S.today.hubWritten && G.cal.slots[cur] && G.cal.slots[cur][1] - (S.clock.min % 1800) >= (G.cal.bridgeMin || 90) && !(cur === 'M' && classDay(S.clock.day)) && S.today.played.length < G.cal.maxPlayedSlots && !planDue(S) && !requiredHandoff(S) && !forcedAhead(S)) return 'hub'; /* r3.2.2 (day-2 trail: 12:16 jumped to 17:00): a scene that ends with most of its slot left opens the day's hub right now; the free map follows */
   while (i < order.length) { const k = order[i]; S.clock.min = Math.max(S.clock.min, slotStart(k));
     if (k === 'M' && classDay(S.clock.day) && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
     if (S.today.played.length >= G.cal.maxPlayedSlots && !forcedEvent(S) && !planDue(S)) { i++; continue; }
@@ -89,9 +90,12 @@ function nextSlot(S) {
     S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot), handoff.interrupt ? handoff.at : 0);
     return 'forced';
   }
-  const f = forcedEvent(S);
+  const f = forcedEvent(S); bridgeNote(S, m0, f);
   return f ? 'forced' : 'hub';
 }
+/* r3.2.2 (owner: "never silently erase an afternoon"): a jump of an hour or more says what filled it, in one line the page shows and the next hub folds in */
+function bridgeNote(S, m0, f) { const gap = S.clock.min - m0; if (gap < 60) return; const k = slotOf(m0); const why = k === 'M' && classDay(S.clock.day) ? 'classes' : f ? 'until ' + ((evById(f.id) || {}).title || 'the next thing on the calendar') : SLOTWORD[k] ? 'the rest of the ' + SLOTWORD[k] + ', errands and reading' : 'time passes';
+  S.today.bridge = hm24(m0 % 1440) + '–' + hm24(S.clock.min % 1440) + ' · ' + why; S.today.notes.push(S.today.bridge); }
 function planDayWhy(S, d) { return !(d >= S.clock.day) ? 'that day has passed' : d > S.clock.day + 14 ? 'more than two weeks ahead' : null; } /* r2.3.5 (Codex R234-N1): one day rule for scene and phone plans, with its reason */
 /* r2.5.1 (owner): a plan is made by the player's tap and the page's rules (her day, the place, the hour), never read out of the prose */
 /* ---------- r2.9 Calendar (ARCHITECTURE-WORLD §2.2): one agenda for every view, one validator and one commit for every plan, whoever proposes it. Per-source rules are data (G.planPolicy). ---------- */

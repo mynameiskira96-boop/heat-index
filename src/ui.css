@@ -1488,3 +1488,23 @@ html,body{min-height:100dvh}
 .vcard .cnt{display:inline-block;transform-origin:50% 60%;animation:cntflip .9s .3s cubic-bezier(.3,.7,.2,1) both}
 @keyframes cntflip{0%{transform:perspective(320px) rotateX(90deg);opacity:0}60%{transform:perspective(320px) rotateX(-14deg);opacity:1}100%{transform:none;opacity:1}}
 body.nomotion .vcard .cnt{animation:none}@media (prefers-reduced-motion:reduce){.vcard .cnt{animation:none}}
+
+/* r3.2.2 five line types: speech, sound, thought, action, narration (owner: each unmistakable at a glance) */
+.vact{font-size:.95rem;color:color-mix(in srgb,var(--c) 45%,#f4ecef);opacity:.92;margin:2px 0 5px;line-height:1.35}
+.vtext em{color:color-mix(in srgb,var(--c) 40%,#e9dfe6)}
+.vbox.k-speech .vtext{font-weight:600;color:#fff}
+.vbox.k-speech.vocal .vtext{font-style:italic;letter-spacing:.06em;color:color-mix(in srgb,var(--c) 55%,#fff)}
+.vbox.k-thought{background:rgba(24,18,38,.62);border-style:dashed;border-color:rgba(200,185,255,.22)}
+.vbox.k-thought::before{background:linear-gradient(90deg,transparent,rgba(200,185,255,.5),transparent)}
+.vthink{padding:2px 4px}
+.vtlab{display:block;font-family:var(--sans);font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(212,200,242,.7);margin-bottom:4px}
+.vbox.k-thought .vtext{font-style:italic;font-weight:400;color:#d9cff5}
+.vbox.k-thought .vtext::before,.vbox.k-thought .vtext::after{content:none}
+.vbox.k-action .vaction{border-left:3px solid var(--c);padding:2px 0 2px 12px}
+.vbox.k-action .vname{display:block;margin-bottom:2px;font-size:.68rem}
+.vbox.k-action .vtext{font-style:italic;font-weight:500;font-size:1rem;color:color-mix(in srgb,var(--c) 30%,#f4ecef)}
+.vbox.k-narr .vtext{font-family:var(--sans);font-weight:400;font-size:.98rem;color:rgba(244,236,239,.86);text-align:center;letter-spacing:.01em}
+.vbox.k-narr{background:rgba(10,7,12,.72)}
+.vbox.k-sound .vsound{display:flex;flex-direction:column;align-items:center;gap:2px}
+.vbox.k-sound .vtext{display:inline-block;font-family:var(--sans);font-style:italic;font-weight:700;letter-spacing:.08em;padding:4px 14px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,rgba(255,255,255,.06));color:color-mix(in srgb,var(--c) 50%,#fff)}
+.vbox.k-sound .vtext::before{content:"♪ ";opacity:.7}

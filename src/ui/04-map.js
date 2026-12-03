@@ -189,6 +189,7 @@ async function next_() {
   if (S.worldQueue && S.worldQueue.length) { const key = S.worldQueue[0]; return runTurn('interlude', { who: key.split('-')[0], world: true, about: key }); }
   if (E.mapMode(S)) return showMap(); /* r2.1: after the day's written opening, free time is the map at the real clock */
   const r = E.nextSlot(S);
+  if (S.today.bridge) { addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* r3.2.2: the jump is said, never silent */
   if (r === 'dayEnd') { S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
   if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); return runTurn('scene', { choice: 'begin the scene' }); }
   if (E.mapMode(S)) return showMap();
@@ -270,7 +271,7 @@ function choose_(o) {
       loc: S.scene.place, source: S.association.result.id, prose: result.prose, choice: o.text, heat: 0 });
     return endScene('scene');
   }
-  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (hubWalk(o, sc)) return; if (vn) vnWriting();
+  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (o.type === 'phone' && o.who && !/^[A-Z]$/.test(o.k || '')) { lastPick = null; return threadView(o.who); } if (o.type === 'invite' && o.who) { lastPick = null; return inviteSheet(o.who, 'map'); } /* r3.2.2: a typed option goes straight to its handler: her chat or the invite sheet, no model call */ if (hubWalk(o, sc)) return; if (vn) vnWriting();
   if (o.k === 'R') return readRoomSheet();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
