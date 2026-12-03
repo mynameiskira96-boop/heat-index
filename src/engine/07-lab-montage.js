@@ -72,6 +72,7 @@ function planKept(S, plan) {
 function closeScene(S) {
   const sc = S.scene; const out = { status: null, notes: [] }; sc.closedAt = S.clock.min; sc.closedDay = S.clock.day; /* r3.0.1: when it ended (the fire's handoff reads it) */
   const ev = sc.event ? evById(sc.event) : null;
+  if (!S.lab && sc.kind === 'scene' && sc.open && S.today) (S.today.got = S.today.got || []).push({ k: 'scene', ev: sc.event || null, place: sc.place, who: (sc.here || []).filter((h) => h !== 'yash' && G.chars[h] && G.chars[h].role !== 'minor' && G.chars[h].role !== 'antagonist') }); /* r3.2.2: the diary is built from what the page committed */
   if (ev?.associationInvite && (!S.association?.result || !sc.open || S.eventsDone.includes(ev.id))) return out;
   { const dl = decisionsOf(S, ev); if (dl && !dl.some(([id]) => id === S.flags[decideFlag(ev)])) return out; }
   sc.open = false;

@@ -94,6 +94,16 @@ function nextSlot(S) {
   return f ? 'forced' : 'hub';
 }
 /* r3.2.2 (owner: "never silently erase an afternoon"): a jump of an hour or more says what filled it, in one line the page shows and the next hub folds in */
+/* r3.2.2 (owner: "the daily diary is 100% engine-owned"): one line per day from committed facts only (people met, scenes played and where, numbers swapped,
+   plans made, firsts). Zero model calls; never a stitched quote. */
+function diaryLine(S) { const g = (S.today && S.today.got) || []; const nm = (id) => firstName(id); const out = [];
+  for (const x of g) { if (x.k === 'met') out.push('Met ' + nm(x.w));
+    else if (x.k === 'scene') { const t = x.ev ? (evById(x.ev) || {}).title : ''; const pl = (G.places[x.place] || {}).short || (G.places[x.place] || {}).name || ''; const w = (x.who || []).map(nm); out.push((t ? t + ' (' + pl + ')' : pl || 'Out') + (w.length ? ' with ' + w.join(', ') : '')); }
+    else if (x.k === 'num') out.push('Got ' + nm(x.w) + '\'s number');
+    else if (x.k === 'plan') out.push('Plan: ' + fmtDate(x.day) + (x.slot ? ' ' + (SLOTWORD[x.slot] || '') : '') + ' with ' + (x.who || []).map(nm).join(', '));
+    else if (x.k === 'first') out.push((x.fam === 'kiss' ? 'First kiss' : 'First ' + ((G.fam[x.fam] || {}).name || x.fam).split(',')[0].toLowerCase()) + ' with ' + nm(x.w)); }
+  return [...new Set(out)].join('. ').slice(0, 300) + (out.length ? '.' : ''); }
+function diaryWho(S) { return [...new Set(((S.today && S.today.got) || []).flatMap((x) => x.who || (x.w ? [x.w] : [])))].filter((h) => G.chars[h] && G.chars[h].role !== 'minor'); }
 function bridgeNote(S, m0, f) { const gap = S.clock.min - m0; if (gap < 60) return; const k = slotOf(m0); const why = k === 'M' && classDay(S.clock.day) ? 'classes' : f ? 'until ' + ((evById(f.id) || {}).title || 'the next thing on the calendar') : SLOTWORD[k] ? 'the rest of the ' + SLOTWORD[k] + ', errands and reading' : 'time passes';
   S.today.bridge = hm24(m0 % 1440) + '–' + hm24(S.clock.min % 1440) + ' · ' + why; S.today.notes.push(S.today.bridge); }
 function planDayWhy(S, d) { return !(d >= S.clock.day) ? 'that day has passed' : d > S.clock.day + 14 ? 'more than two weeks ahead' : null; } /* r2.3.5 (Codex R234-N1): one day rule for scene and phone plans, with its reason */
@@ -121,7 +131,7 @@ function planCheck(S, d, src) { /* d: {who:[ids], day, slot, at?, where?, spoken
   return null; }
 function propose(S, d, src) { /* the one way a plan enters the calendar */ const why = planCheck(S, d, src); if (why) return { ok: false, why };
   const who = d.who, where = d.where || ''; const p = { id: d.id || ('p' + (src === 'scene' ? 's' : 'm') + S.log.length + '-' + S.plans.length), day: d.day, slot: d.slot, ...(d.at != null ? { at: d.at } : {}), who: who[0], ...(who.length > 1 ? { also: who.slice(1) } : {}), where, what: d.what || ('meet' + (where ? ' at ' + (G.places[where] || {}).name : '')), notice: false, ...(src !== 'tap' ? { src } : {}) };
-  S.plans.push(p); return { ok: true, plan: p }; }
+  S.plans.push(p); if (S.today) (S.today.got = S.today.got || []).push({ k: 'plan', who: [].concat(p.who || [], p.also || []), day: p.day, slot: p.slot, what: p.what || '' }); return { ok: true, plan: p }; }
 /* ---------- r3.1.0 invites (master design v2.1 §0.3): engine facts first, her words after ---------- */
 function inviteKind(code) { const p = G.places[code] || {}; return p.hotel ? 'hotel' : homeOwner(code) || code === G.home ? 'home' : 'out'; }
 function inviteSpots(S, who) { const out = [...G.invite.spots]; for (const w of who || []) for (const [code, o] of Object.entries(G.homes || {})) if (o === w && !G.places[code].household && !out.includes(code)) out.unshift(code); return out.filter((c) => G.places[c]); }
@@ -250,7 +260,7 @@ function openScene(S, o) {
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* r2.2.3: an event that keeps office hours starts at its own time */
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* r3.0.0 (SC-13): a violent event closes intimacy for the rest of the day (the existing lock) */
   if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* r3.0.0: a page-fixed outcome, computed once from the save */
-  if (ev && ev.enters && !S.rel[ev.enters].met) { const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
+  if (ev && ev.enters && !S.rel[ev.enters].met) { (S.today.got = S.today.got || []).push({ k: 'met', w: ev.enters }); const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
   if (!ev?.associationInvite) for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* r2.9: the same query as rosterAt (hubs too) */
   const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); if (S.today.slotScenes[sl] >= 2) S.scene.short = true; /* r2.1.7 (R-10): the second scene in a slot is a short one */ S.mapOn = false;
   if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true; // A-12: the day's last scene writes its chronicle line; r2.2.3: only a night scene is the last (an evening scene no longer closes the day at 6 p.m.)

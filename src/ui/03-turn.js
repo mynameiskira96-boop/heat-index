@@ -38,7 +38,7 @@ async function runTurn(kind, action, retry) {
     const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; myCtl.abort(); return; } revealed++; } };
   let res;
-  const tier = writerTier(kind); try { res = await write(bp.prompt, { onText, signal: ctl.signal, tier, kind, cut: cutOf(kind, retry) }); }
+  const tier = writerTier(kind); const effort = effortFor(kind, bp); try { res = await write(bp.prompt, { onText, signal: ctl.signal, tier, effort, kind, cut: Object.assign(cutOf(kind, retry), { effort }) }); }
   catch (e) { if (!live(T)) return; busy = false; const code = e && e.code; /* r2.3.20 (GIGO R04): building the prompt used a texture; a reply that never came uses nothing */ if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) { IO.trailNote({ outcome: 'stopped while writing', fails: aborted }, kind); return contentFail(kind, action, aborted, retry, snapBefore); } return platformFail(e, kind, action); }
   if (!live(T)) return; /* a stale reply: the game or its generation changed while it was written */
   E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry);
@@ -50,7 +50,7 @@ async function runTurn(kind, action, retry) {
   const r = staged.result;
   if (kind === 'scene' && staged.draft && S.scene.here.some((w) => GAME.romance.includes(w) && ((staged.draft.scene.closed[w] && !S.scene.closed[w]) || (staged.draft.scene.will[w] === 'notnow' && S.scene.will[w] !== 'notnow')))) { VO.stop(); cgClear(); } /* r2.4.3: a stop in the draft silences her voice and the close-up at once (display only; the draft writes nothing into the game unless it is kept) */
   const trace = (outcome) => IO.trailNote({ outcome, fails: r.fails || [], dropped: r.dropped || [], selected: bp.selected, trimmed: bp.trimmed, privacy: bp.context?.knowledge,
-    ...(kind === 'scene' ? { dialogue: E.dialogueStats(P.prose) } : {}), /* r2.12.0 (O1 diagnostic): speech vs narration, in the debug trail only */
+    ...(kind === 'scene' ? { dialogue: E.dialogueStats(P.prose) } : {}), ...(kind === 'scene' || kind === 'interlude' ? { cardEcho: E.cardEcho(S, P.prose, kind === 'interlude' ? [action.who] : S.scene.here) } : {}), /* r3.2.2: telemetry only */ /* r2.12.0 (O1 diagnostic): speech vs narration, in the debug trail only */
     ...(outcome === 'kept' && kind === 'scene' ? { ic: r.ic ? r.ic.k + ' (' + r.ic.w + ', ' + r.ic.cls + ')' : ({ no_act: 'no_accepted_beat', no_asset: 'no_matching_asset', not_eligible_group: 'not_eligible', minor_near: 'not_eligible' }[r.icWhy] || r.icWhy) } : {}) }, kind);
   if (!r.ok) {
     trace('rejected');
@@ -106,6 +106,11 @@ function phoneCard(lenBefore, prose) {
   for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.text)) continue; const it = items.find((x) => x.id === m.from); if (it) { it.n++; it.t = m.text; } else items.push({ id: m.from, n: 1, who: null, t: m.text }); }
   if (!items.length) return; addEntry({ kind: 'phone', d: S.clock.day, min: S.clock.min, items }); const last = items[items.length - 1]; banner(last.id, last.who, last.t); drawTabs(); }
 function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
+/* r3.2.2 (owner): Effort. Fast = low everywhere. Smart (default) = medium only where nuance pays: a charged or intimate turn, two or more women, an interlude,
+   a fixed story event; low on routine turns and hubs. Rich = medium on every story and interlude turn. Texts, montage and the reader stay on quick. */
+function effortFor(kind, bp) { const e = S.set.effort || 'smart'; if (!['scene', 'interlude', 'hub', 'heatpass'].includes(kind) || e === 'fast') return 'low'; if (e === 'rich') return kind === 'hub' ? 'low' : 'medium';
+  if (kind === 'interlude') return 'medium'; if (kind === 'hub') return 'low'; const sc = S.scene; const women = sc.here.filter((h) => GAME.romance.includes(h)).length; const ev = sc.event ? E.evById(sc.event) : null;
+  return sc.heat >= 1 || (bp && bp.intimate) || kind === 'heatpass' || women >= 2 || (ev && (ev.force || ev.epilogue)) ? 'medium' : 'low'; }
 function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
 const READER_UNCLEAR = 'SECOND READER: the safety check gave no clear answer';
 async function secondRead(prose, T, state = T.S, participants) {

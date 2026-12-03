@@ -75,4 +75,35 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
   ev.moves = keep[0]; ev.brief = 'A thunderstorm. ' + keep[1]; ok(!E.validateGame().some((x) => /claims rain/.test(x)), 'V1 day 2 has fixed rain, so a storm word passes');
   const b = G.events.find((e) => e.id === 'B-12') || G.events.find((e) => !e.needs && e.to > e.from); const kb = b.brief; b.brief = 'A downpour. ' + kb; ok(E.validateGame().some((x) => /claims rain the sky may not have/.test(x)), 'V1 rain the sky may not have is caught', b.id); b.brief = kb; ev.brief = keep[1]; }
 
+
+/* K1 the cast cards (commit 2): behaviour, rhythm and taboo; nothing quotable left from the profile; the look goes only on a scene's first turn */
+{ const bad = /chosen on purpose|quiet and exact|romantic without being naive|never by default/i;
+  for (const id of G.romance) { const c = G.chars[id]; ok(c.talk && c.samples && c.samples.length === 3 && c.never && c.fear && c.fear.tell, 'K1 ' + id + ': how she talks, three samples, what she never does, her tell'); ok(!bad.test([c.card, c.core, c.talk, c.fear.text].join(' ')), 'K1 ' + id + ': no profile phrases to quote'); }
+  ok(!/funnier when nervous|blurts, never composes/.test(G.chars.yash.card) && /three rails/.test(G.chars.yash.card), 'K1 Yash: three rails, no trait list');
+  const S = welcome(0); let p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(/Airi Takahashi[^\n]*Look: 160 cm/.test(p) && /YASH:[^\n]*Look: 178 cm/.test(p), 'K1 turn 0: her look and his');
+  ok(/HOW SHE TALKS: Fast run-on sentences/.test(p) && /Her rhythm \(never reuse\): "Wait, wait\./.test(p) && /She never: neat one-liners/.test(p), 'K1 the card carries how she talks');
+  ok(/when it is touched she gets more polite than the moment needs[^.]*; she never says it aloud/.test(p), 'K1 her fear is a behaviour with a taboo');
+  S.scene.turn = 1; p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(!/Look: 160 cm/.test(p) && !/Look: 178 cm/.test(p), 'K1 turn 1+: no look (it was recycled as decoration)');
+  ok(E.cardEcho(S, '{airi:tease} "Wait, wait. You dropped your whole lunch and you\'re apologising to me?"', ['airi']).length > 0, 'K1 card echo is measured for the trail');
+  const st = stage(welcome(), R(2)); ok(st.result.ok, 'K1 an echo never fails a turn (telemetry only)'); }
+
+/* P1 the modes no longer contradict each other; the anti-AI rule and the pacing */
+{ const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
+  ok(/his ~ thoughts are first person/.test(section(p, 'NOW')) && /6–12 script lines of quick back-and-forth/.test(section(p, 'NOW')), 'P1 thoughts first person (NOW said "you"); 6–12 lines');
+  ok(/Subtext over explanation; film dialogue, not novel prose; one concrete detail beats three adjectives/.test(p), 'P1 the anti-AI rule');
+  ok(!/@CHRONICLE/.test(p) && /@MEM who=id,id \[kind=promise\|concern\|first\|moment\] "a dry fact, ≤10 words/.test(p), 'P1 no diary line for the writer; memory is a fact');
+  const H = welcome(); E.closeScene(H); H.clock.min = 1020; E.openHub(H); const ph = P(E.buildPrompt(H, 'hub', { choice: 'open the hub' }));
+  ok(/VOICE \(a hub is a quick look around/.test(ph) && !/Mostly dialogue/.test(ph), 'P1 the hub has its own voice');
+  const I = welcome(); E.closeScene(I); const pi = P(E.buildPrompt(I, 'interlude', { who: 'airi' })); ok(!/Mostly dialogue/.test(pi) && !/third person past/.test(pi), 'P1 the interlude has its own voice'); }
+
+/* D1 the diary is the engine's: built from what the page committed, never stitched quotes */
+{ const S = welcome(1); S.today.got = [{ k: 'met', w: 'airi' }]; const st = stage(S, R(1)); E.commitTurn(S, st); E.closeScene(S);
+  const d = E.diaryLine(S); ok(/^Met Airi\./.test(d) && /The Welcome Desk \(Akamon gate\) with Airi/.test(d) && /Got Airi's number/.test(d) && !/"/.test(d), 'D1 diary from facts, in the order they happened', d);
+  const S2 = welcome(); const st2 = stage(S2, '{airi:happy} "Bye."\n\n===\n@HEAT 0\n@CHRONICLE "Bye."\n@END day\n===\nMENU open'); E.commitTurn(S2, st2); ok(!S2.chronicle.some((c) => c.line === 'Bye.'), 'D1 a scene\'s @CHRONICLE writes no diary'); }
+
+/* D2 memory is fact-first and optional, and never records what the page does not hold */
+{ const S = welcome(); const st = stage(S, '{airi:happy} "Text me first. Today."\n\n{yash:happy} "Promise."\n\n===\n@HEAT 0\n@MEM who=yash,airi kind=promise "Yash promised to text Airi today"\n@MEM who=yash,airi "Yash has Airi\'s number now"\n@MEM who=yash,airi "Mio told Airi about the wake"\n@MEM who=yash,airi "Airi talked for a very long time about many different things that happened in her seminar this morning and also yesterday"\n@TIME 2\n===\nMENU open');
+  E.commitTurn(S, st); const m = S.mem.filter((x) => x.d === 2); ok(m.length === 1 && m[0].text === 'Yash promised to text Airi today' && m[0].thread === 'open', 'D2 the promise is kept as a fact with an open thread', m);
+  ok(st.result.dropped.some((x) => /phone number the page does not have/.test(x)) && st.result.dropped.some((x) => /names Mio/.test(x)) && st.result.dropped.some((x) => /too long/.test(x)), 'D2 uncommitted, off-page and long memories are refused', st.result.dropped); }
+
 console.log(`t-r322: ${pass} passed, ${fail} failed`); if (fail) process.exitCode = 1;

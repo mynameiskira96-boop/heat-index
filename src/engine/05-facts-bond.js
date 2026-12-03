@@ -173,6 +173,16 @@ function stateNote(t) { const sents = String(t || '').replace(/\s+/g, ' ').trim(
 const POV_PHONE = /^\s*(>>|<<)|\b(phone|screen|notification)\b[^.!?]*\b(buzz\w*|vibrat\w*|lights? up|lit up|ping\w*|rings?|rang|chimes?|flash\w*)\b|\b(?:new|a|his|one) (?:message|text|call)\b[^.!?]*\b(?:arriv\w*|comes? in|came in|from)\b|\b(?:message|text|call) from\b|\b(?:he|yash) (?:texts|texted|calls|called|messages|messaged|writes|wrote)\b/i;
 function povFirewall(S, P, who) { const th = threadsOf(S)[who]; const sent = th ? th.m.some((x) => x.d === S.clock.day && x.f === 'yash') : false; if (sent) return 0; let n = 0;
   P.prose = String(P.prose || '').split('\n').filter((ln) => { if (POV_PHONE.test(ln.replace(/^\s*\{\w+(:\w+)?\}\s*/, '')) && !/\b(no|not|nothing|still no|no new)\b/i.test(ln)) { n++; return false; } return true; }).join('\n'); return n; }
+/* r3.2.2 (owner: fact-first memory): @MEM is optional and holds a dry fact (≤10 words asked, 18 allowed), not a quotable line. It stays honest without being a
+   quote: everyone it names appears on this page, a promise thread closes only one that is open, and it never records a fact the page does not hold
+   (a phone number Yash does not have, a home he has not been to). */
+function memFact(S, prose, q, owners, thread) { const t = String(q || '').replace(/\s+/g, ' ').trim(); if (!t) return { why: 'empty' }; if (t.split(' ').length > 18) return { why: 'too long for a fact' };
+  if (thread.startsWith('thread=close:')) { const e = S.mem.find((m) => m.id === thread.slice(13) && m.thread === 'open'); if (!e) return { why: 'no open thread ' + thread.slice(13) }; const stem = (x) => norm(x).split(' ').filter((w) => w.length > 3 && !QSTOP.test(w)).map((w) => w.slice(0, 4)); const a = stem(e.text), b = stem(t); return a.some((w) => b.includes(w)) ? { quote: t, thread } : { why: 'the close does not say what settled ' + thread.slice(13) }; }
+  const page = String(prose || ''); const named = keys(G.chars).filter((id) => id !== 'yash' && firstName(id).length > 2 && nameRe(id).test(t)); const off = named.find((id) => !nameRe(id).test(page)); if (off) return { why: 'names ' + firstName(off) + ', who is not on this page' };
+  const ws = [...new Set([...named, ...owners])].filter((id) => G.romance.includes(id));
+  if (/\b(?:numbers?|contacts?)\b/i.test(t) && ws.some((w) => !hasContact(S, w))) return { why: 'a phone number the page does not have' };
+  if (/\b(?:her (?:flat|place|home|apartment)|where she lives)\b/i.test(t) && ws.some((w) => { const c = keys(G.homes || {}).find((x) => G.homes[x] === w); return c && !homeKnown(S, c); })) return { why: 'a home Yash has not been to' };
+  return { quote: t, thread }; }
 function stageTurn(S, proposal, kind, opt = {}) {
   const before = snapshot(S);
   const draft = { ...clone(before), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
@@ -433,7 +443,7 @@ function applyReply(S, P, mode, opt) {
     S.knows['thread:' + tid] = [...new Set([...(S.knows['thread:' + tid] || []), who])]; th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: `You showed this chat to ${G.chars[who].name}.` });
     if (romExists(S, tid) && th.m.some((x) => x.f !== 'sys' && (G.lex.secret.test(x.t) || heatWord(x.t)))) { const n = learn(S, 'rom:' + tid, who, 'told'); if (n) awareNotes.push(n); } } /* r2.2 (RG-3): a romantic chat shown is a telling */
   const c = ceil(S);
-  for (const a of actsOK) { const ws = a.who.filter((x) => x !== 'yash'); const isNew = ws.some((w) => newFirsts.some((f) => f.w === w && f.fam === a.fam) && !doneFam(S, w, a.fam)); S.ledger.push({ d: S.clock.day, scene: sc.n, who: ws, fam: a.fam, act: a.act, place: sc.place, card: sc.card, tier: S.rel[ws[0]] ? S.rel[ws[0]].tier : 0, prot: S.rel[ws[0]] ? S.rel[ws[0]].prot : 'none' }); sc.acts.push(a.fam); if (isNew) sc.stars.push(`★ ${a.fam === 'kiss' ? 'First kiss' : 'First ' + G.fam[a.fam].name.split(',')[0]} — ${G.chars[ws[0]].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} (Day ${S.clock.day})`);
+  for (const a of actsOK) { const ws = a.who.filter((x) => x !== 'yash'); const isNew = ws.some((w) => newFirsts.some((f) => f.w === w && f.fam === a.fam) && !doneFam(S, w, a.fam)); S.ledger.push({ d: S.clock.day, scene: sc.n, who: ws, fam: a.fam, act: a.act, place: sc.place, card: sc.card, tier: S.rel[ws[0]] ? S.rel[ws[0]].tier : 0, prot: S.rel[ws[0]] ? S.rel[ws[0]].prot : 'none' }); sc.acts.push(a.fam); if (isNew) (S.today.got = S.today.got || []).push({ k: 'first', w: ws[0], fam: a.fam }); if (isNew) sc.stars.push(`★ ${a.fam === 'kiss' ? 'First kiss' : 'First ' + G.fam[a.fam].name.split(',')[0]} — ${G.chars[ws[0]].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} (Day ${S.clock.day})`);
     for (const w of ws) for (const x of sc.here) if (x !== 'yash' && !ws.includes(x)) { const n = learn(S, 'rom:' + w, x, 'witnessed'); if (n) awareNotes.push(n); } } /* r2.2: anyone there saw it */
   sc.firsts = newFirsts;
   if (!S.lab) for (const a of actsOK) { /* r2.3.13 (Codex SL-03): story markers and quests never move in the lab */ if (a.who.includes('akari') && !S.flags.secondMarker) { S.flags.secondMarker = true; if (!S.quests['Q-AKARI-2']) { S.quests['Q-AKARI-2'] = 1; sc.qsteps.push('◆ Q-AKARI-2 step 1'); } } if (a.who.includes('haruka')) S.flags.harukaRecused = true; }
@@ -460,9 +470,8 @@ function applyReply(S, P, mode, opt) {
     if (!pov && !owners.includes('yash')) owners.push('yash');
     const kind = (args.find((arg) => arg.startsWith('kind=')) || '').slice(5);
     const thread = args.find((arg) => arg.startsWith('thread=')) || (kind === 'promise' ? 'thread=open' : '');
-    const fixed = quote && owners.length ? memFix(S, proposal, quote, owners, thread) : null; /* r2.8.4: repaired, not dropped (owner trail day 2: 11 of 12 memories were lost) */
-    if (!fixed) { dropped.push('MEM needs evidence from its owner'); continue; }
-    if (fixed.quote !== quote || fixed.thread !== thread) dropped.push('MEM repaired');
+    const fixed = quote && owners.length ? memFact(S, P.prose, quote, owners, thread) : { why: 'empty' }; /* r3.2.2 (owner): a memory is a short fact about this page, the writer's own words; quotes are optional */
+    if (fixed.why) { dropped.push('MEM not kept (' + fixed.why + ')'); continue; }
     const mq = fixed.quote, mt = fixed.thread, mk = mt === 'thread=open' || kind !== 'promise' ? kind : '';
     if (mt.startsWith('thread=close:')) S.mem.find((m) => m.id === mt.slice(13)).thread = 'closed';
     if (S.mem.some((m) => m.d === S.clock.day && (norm(m.text) === norm(mq) || (owners.every((o) => m.who.includes(o)) && (norm(m.text).includes(norm(mq)) || norm(mq).includes(norm(m.text))))))) continue; /* the same line once; r3.2.1 (day-1 trail): also when one is part of the other ("Do not copy them." after "Keys. Two. Do not copy them.") */
@@ -497,7 +506,7 @@ function applyReply(S, P, mode, opt) {
     if (!S.flags[df]) end = null;
   }
   for (const l of tags('CHRONICLE')) { const q = quoteOf(l.args); if (q && claimEvidence(proposal, q, { narration: true }) &&
-        (mode === 'montage' || end === 'day') &&
+        mode === 'montage' && /* r3.2.2: the daily diary is the engine's (diaryLine); only a montage of skipped days writes one */
         !S.chronicle.some((entry) => entry.d === S.clock.day && entry.line === q.slice(0, 200))) {
       S.chronicle.push({ d: S.clock.day, line: q.slice(0, 200), who: sc.here.filter((h) => h !== 'yash' && G.chars[h] && G.chars[h].role !== 'minor') }); /* r2.12.0: who was there (additive) */
     } else dropped.push('CHRONICLE needs public narration on the page'); }

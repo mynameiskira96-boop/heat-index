@@ -181,7 +181,7 @@ function planGo(p) {
     note: `PLAN: Yash meets ${[p.who, ...(p.also || [])].map(nameOf).join(' and ')} as planned (${p.what || ''}).` });
   return Object.assign(trip, { talk: true });
 }
-function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const lines = S.mem.filter((m) => m.d === S.clock.day && m.who.includes('yash')).slice(0, 2).map((m) => m.text); if (lines.length) S.chronicle.push({ d: S.clock.day, line: lines.join(' ') }); } addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
+function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const line = E.diaryLine(S); if (line) S.chronicle.push({ d: S.clock.day, line, who: E.diaryWho(S) }); } /* r3.2.2: the diary from committed facts (it was stitched from quote fragments) */ addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
 function next() { return REC.act('next', [], () => next_()); }
 async function next_() {
   if (busy || chatBusy) return;

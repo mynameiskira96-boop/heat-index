@@ -48,7 +48,7 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(!/@CLOCK/.test(il), 'A5 interlude: @CLOCK no longer offered (it was never applied there)'); }
   /* A4/B2/B6/B7 one statement each */
   { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'OUTPUT FORMAT'); const vo = section(sc, 'VOICE');
-    ok((sc.match(/blurts, never composes/gi) || []).length === 1, 'A4 "he blurts, never composes" once (his card)');
+    ok((sc.match(/blurts, never composes/gi) || []).length <= 1, 'A4 "he blurts, never composes" never twice (r3.2.2: his card is three rails now)');
     ok((of.match(/mummy/g) || []).length === 1, 'B2 family ids once in OUTPUT FORMAT');
     ok(/Narration: a plain line with no label, kept short/.test(of) && /Narration only says what happens or what Yash sees/.test(vo), 'B6 what narration says lives in VOICE');
     ok(!/ Tags: \[Story\] \[Romance\]/.test(of) && /\[Story\] the plot; \[Text\] texting someone\./.test(of), 'B7 option tags listed once, [Text] kept');

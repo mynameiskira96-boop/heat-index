@@ -97,6 +97,13 @@ function thisTurn(S, women, intimate, heat) { const bits = ['her feelings and so
   if (intimate) { const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; bits.push('voice ' + (vh.short || vh.name)); bits.push('"don\'t stop" is one phrase, never "Don\'t. Stop."'); /* r3.2.1 (day-20 trail): read last, where it holds */ if (ph.near) bits.push(ph.used >= ph.near ? 'no near-miss left' : 'near-miss left: ' + (ph.near - ph.used)); for (const w of women) { const u = voiceUsed(S, w); if (u.length) bits.push(firstName(w) + ' said last turn: ' + u.join(', ') + ' (use others)'); const sd = soundsUsed(S, w); if (sd.length) bits.push(firstName(w) + "'s sounds last turn: " + sd.join(', ') + ' (new shapes now)'); }
     const left = labLeft(S, women, heat); if (left.length) bits.push('not yet tonight: ' + left.join('; ') + ' (one option may lead there)'); }
   return 'THIS TURN: ' + bits.join('; ') + '.'; }
+/* r3.2.2 (owner: card-echo tracking as telemetry only): runs of 4+ words from a person's card (who she is, how she talks, her fear, her samples)
+   that turn up in this turn's lines. Debug trail only: never a reject, never a retry, never sent to the writer. */
+function cardEcho(S, prose, ids) { const out = []; const grams = (t, n = 4) => { const w = norm(String(t || '')).split(' ').filter(Boolean); const g = new Set(); for (let i = 0; i + n <= w.length; i++) g.add(w.slice(i, i + n).join(' ')); return g; };
+  const text = norm(String(prose || '').replace(/^\s*\{\w+(:\w+)?\}\s*/gm, ' ')); const tw = ' ' + text + ' ';
+  for (const id of [...new Set(['yash', ...(ids || [])])]) { const c = G.chars[id]; if (!c) continue; const src = [c.card, c.core, c.talk, c.never, ...(c.samples || []), c.fear && c.fear.text, c.fear && c.fear.tell].filter(Boolean).join(' . ');
+    for (const g of grams(src)) if (!/^(?:\S+ ){0,3}(?:the|a|an|of|to|and|in|on|at|for|with|her|his|she|he|is|it)$/.test(g) && tw.includes(' ' + g + ' ')) out.push(id + ': ' + g); }
+  return [...new Set(out)].slice(0, 12); }
 function dialogueStats(prose) { /* r2.12.0 (O1 diagnostic, trail only; never fed back yet): how much of a turn is her own voice */ const L = scriptLines(stripMoods(prose || '').prose); const st = { lines: L.length, speech: 0, narr: 0, narrVoice: 0, bySpeaker: {} };
   for (const l of L) { if (l.kind === 'speech') { st.speech++; st.bySpeaker[l.who] = (st.bySpeaker[l.who] || 0) + 1; } else if (l.kind === 'narr') { st.narr++; if (G.lex.narrVoice.test(l.raw || l.text || '')) st.narrVoice++; } } return st; }
 function voiceNow(S, choice) { /* r2.3.13: where her voice and her talk stand this turn, from what the scene has done and how bold the player is; derived, never stored */
