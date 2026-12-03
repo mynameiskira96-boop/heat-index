@@ -89,11 +89,13 @@ function moreSheet() {
       seg('Option values', 'deltas', [[true, 'Show'], [false, 'Hide']], 'What each choice adds, under it.'),
       seg('Relationships', 'numbers', [[false, 'Words'], [true, 'Numbers']], 'How People shows each bond.'),
       seg('Motion', 'motion', [[true, 'On'], [false, 'Off']], 'Moving backgrounds and effects.'),
+      row('Breathing', 'The women breathe softly on screen. This device only.', [[true, 'On'], [false, 'Off']], (v) => STG.breatheOn === v, (v) => { STG.setBreathe(v); moreSheet(); }), /* r3.2.0: was in the beta's Look panel */
       seg('Intimate close-ups', 'cg', [[true, 'On'], [false, 'Off']], 'Pictures during intimate moments.')),
     grp('sound', 'Sound', h('p', { class: 'muted small sethint' }, 'The iPhone silent switch can mute sound.'),
       row('Music', 'Soft music that follows the scene. This device only.', [[true, 'On'], [false, 'Off']], (v) => MUS.on === v, (v) => { MUS.set(v); moreSheet(); }),
       row('Ambience', 'Rain, trains, café noise.', [[true, 'On'], [false, 'Off']], (v) => SND.live === v, (v) => { if (SND.live !== v) toggleSound(); moreSheet(); }),
-      row('Her voice', 'Sounds in intimate scenes. This device only.', [[true, 'On'], [false, 'Off']], (v) => VO.on === v, (v) => { VO.set(v); moreSheet(); })),
+      row('Her voice', 'Sounds in intimate scenes. This device only.', [[true, 'On'], [false, 'Off']], (v) => VO.on === v, (v) => { VO.set(v); moreSheet(); }),
+      row('Sound effects', 'Taps, texts and a heartbeat in heated moments. This device only.', [[true, 'On'], [false, 'Off']], (v) => CIN.FX.on === v, (v) => { CIN.FX.set(v); moreSheet(); })), /* r3.2.0: was in the beta's Look panel */
     grp('spark', 'Preview',
       seg('Ready-made texts', 'packs', [['off', 'Off'], ['on', 'On']], 'Some everyday texts come from a written pack (saves Claude use).')),
     h('details', { class: 'credits' }, h('summary', {}, 'Music credits'), h('p', { class: 'muted small' }, 'All tracks are public domain (CC0), from OpenGameArt.org. Thank you to:'), h('ul', { class: 'list small' }, (GAME.musicCredits || []).map(([who, what]) => h('li', {}, h('b', {}, who), ' — ' + what)))),
@@ -141,13 +143,13 @@ function dayArt(kind, day, place) { /* r2.2.2: the day cards' own stills. The ar
   const mo = E.dateOf(day).getUTCMonth() + 1; return mo >= 4 && mo <= 5 && /^PL-RES-/.test(place || 'PL-RES-304') && uaURL('day-' + kind) ? { k: 'day-' + kind } : null; }
 function dayCardClear() { document.querySelectorAll('.dayov').forEach((x) => x.remove()); } /* r2.2.3 (Codex WP-01/03/04): the full-screen day card has its own class, so the Journal's day cards never become overlays, and a story card clears it */
 function dayCardShow(kind) { /* r2.2.2: the VN reader never shows the log's day cards, so a new day and the end of a day get a short card of their own; tap to dismiss */
-  if (!S) return; const day = S.clock.day; const da = dayArt(kind, day, S.scene.place); if (!da) return; dayCardClear();
+  if (!S) return; const day = S.clock.day; const da = dayArt(kind, day, S.scene.place); if (!da) return; dayCardClear(); CIN.clear('.vcard:not(.cg),.arrive'); /* r3.2.0: the day card owns the screen; a story card or a ticket on screen finishes first (CIN.seq) */
   const wx = E.weatherOf(S, day); const line = kind === 'night' ? S.chronicle.filter((c) => c.d === day).map((c) => c.line).join(' ') : ''; const info = kind === 'morning' && !da.arc ? dayInfo(day).slice(0, 3) : [];
   const txt = da.arc ? [h('div', { class: 'k' }, 'Arc ' + da.arc.id), h('div', { class: 'n' }, da.arc.name), h('div', { class: 's' }, `${E.fmtDate(day)} · Day ${day}`)]
     : kind === 'morning' ? [h('div', { class: 'k' }, `Day ${day}`), h('div', { class: 'n' }, 'Good morning.'), h('div', { class: 's' }, `${E.fmtDate(day)} · ${WXW[wx] || ''}`)]
     : [h('div', { class: 'k' }, `End of Day ${day}`), h('div', { class: 'n' }, E.fmtDate(day)), line ? h('p', { class: 'dl' }, line) : null];
   const c = h('div', { class: 'dayov ' + kind + (da.arc ? ' arc' : ''), 'aria-hidden': 'true', onclick: () => c.remove() }, rimg(da.k, 'dcimg', null), h('div', { class: 'dctext' }, ...txt, info.length ? h('ul', { class: 'mlist' }, info.map(([i, t, col]) => h('li', { style: `--c:${col}` }, ic(i), t))) : null));
-  document.body.append(c); setTimeout(() => c.remove(), da.arc ? 4200 : 3400); }
+  CIN.seq(() => { if (!S || S.clock.day !== day) return; dayCardClear(); document.body.append(c); setTimeout(() => c.remove(), da.arc ? 4200 : 3400); }, () => {}); }
 function morningCard(day) {
   const wx = E.weatherOf(S, day); const info = dayInfo(day); const pl = S.scene.place && day === S.clock.day ? S.scene.place : 'PL-RES-304'; const da = dayArt('morning', day, pl);
   const art = da ? h('div', { class: 'art dayart' + (da.arc ? ' arcart' : '') }, rimg(da.k, 'dimg', () => { const a = artEl(pl, 450, day); a.className = 'art dfb'; return a; }), da.arc ? h('div', { class: 'arcband' }, h('span', { class: 'k' }, 'Arc ' + da.arc.id), h('b', {}, da.arc.name)) : null) : artEl(pl, 450, day);
@@ -231,7 +233,7 @@ async function chatReply_(id, kind, note) {
   if (openId === id && $('.sheet.chat')) threadView(id); else { const fresh = th.m.filter((x) => x.f !== 'yash' && x.f !== 'sys').slice(-P.bubbles.length); fresh.forEach((x) => { if (x.f !== 'yash' && x.f !== 'sys') x.unread = 1; }); const lst = fresh[fresh.length - 1]; banner(id, lst && lst.who, lst && lst.t); }
   drawTabs(); persist();
 }
-function banner(id, who, text) { const old = $('.banner'); if (old) old.remove(); const b = h('button', { class: 'banner', style: `--c:${famColor(who) || colorOf(id)}`, onclick: afterRead(() => { b.remove(); threadView(id); }) }, face(id, moodOf(id), 'xs'), rimg('ic-envelope', 'env'), h('span', { class: 'bn-b' }, h('b', {}, who ? `${who} · ${threadName(id)}` : threadName(id) || 'Message'), h('span', { class: 'muted small bn-t' }, text ? ' ' + text.slice(0, 70) : ' sent you a message')), ic('chev', 'flip')); document.body.append(b); setTimeout(() => b.remove(), 6500);
+function banner(id, who, text) { const b = h('button', { class: 'banner ios', style: `--c:${famColor(who) || colorOf(id)}`, onclick: afterRead(() => { b.remove(); threadView(id); }) }, face(id, moodOf(id), 'xs'), rimg('ic-envelope', 'env'), h('span', { class: 'bn-b' }, h('b', {}, who ? `${who} · ${threadName(id)}` : threadName(id) || 'Message'), h('span', { class: 'muted small bn-t' }, text ? ' ' + text.slice(0, 70) : ' sent you a message')), ic('chev', 'flip')); CIN.seq(() => { const old = $('.banner'); if (old) old.remove(); CIN.FX.tick(); document.body.append(b); setTimeout(() => b.remove(), 6500); }); /* r3.2.0: a text waits for a full-screen card to finish, then drops in with its tick */
   const pb = $('.vn .vdock [data-tab=phone]'); if (pb && motionOn()) { pb.classList.remove('buzz'); void pb.offsetWidth; pb.classList.add('buzz'); } } /* r2.0.10: the phone in the VN dock buzzes */
 function pulseFeed() {
   const authors = Object.keys(GAME.pulse).filter((id) => (S.rel[id] ? S.rel[id].met : E.hasContact(S, id) || E.seenOnPage(S, id)));
