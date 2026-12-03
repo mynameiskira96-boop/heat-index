@@ -9,7 +9,7 @@ const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n,
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
 const reply = (log) => trail.entries.find((e) => e.cut.log === log).reply;
-const stage = (S, text, kind = 'scene', react) => { const Pp = E.parseReply(react ? E.dropEcho(text, react) : text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, kind, { choice: 'x' }); return Object.assign(st, { P: Pp }); };
+const stage = (S, text, kind = 'scene') => { const Pp = E.parseReply(text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, kind, { choice: 'x' }); return Object.assign(st, { P: Pp }); };
 const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.clock.day = 1; S.clock.min = min; return S; };
 
 /* R1 the roster follows the event's own data: the man leaves with the opening; Raghav may come in */
@@ -47,14 +47,7 @@ const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.
   ok(!bad.length, 'R3 no brief has someone arrive who is not in its cast', bad);
   for (const [id, a] of [['A-01', 'raghav'], ['B-13', 'genda'], ['B-17', 'hayase'], ['S-HIRO', 'natsu']]) { const ev = G.events.find((e) => e.id === id); ok((ev.arrives || []).includes(a) && !(ev.who || []).includes(a), 'R3 ' + id + ': ' + a + ' arrives, not here from the start'); } }
 
-/* R4 the echo of the lines already on screen is removed wherever it starts (trail log 5, log 7) */
-{ const t5 = reply(5); const out5 = E.dropEcho(t5, ['{yash:tease} "After this, can I carry something for you? Boxes? Clipboard?"', '{genda:upset} "The clipboard stays with me."']);
-  ok(!/The clipboard stays with me/.test(out5.split('\n').slice(0, 2).join('\n')) && /A flashlight/.test(out5), 'R4 log 5: Genda\'s repeated line is gone, the rest stays');
-  const t7 = reply(7); const out7 = E.dropEcho(t7, ['{yash:neutral} *low, at the stair rail* "Ihara-san, sorry. That man..."', '{ihara:neutral} "Carton first, Verma-san."']);
-  const first = out7.split('\n').find((l) => l.trim());
-  ok(/^\{ihara:neutral\} \*sets the letter down[^*]*\* "Then questions\."$/.test(first), 'R4 log 7: "Carton first, Verma-san." is not said twice; "Then questions." stays', first);
-  ok(E.dropEcho('{genda:neutral} "Fine."', ['{yash:neutral} "Okay."']) === '{genda:neutral} "Fine."', 'R4 a reply that does not echo is untouched'); }
-
+/* R4 retired in r3.3.0: option previews (and the echo they caused) are gone, so dropEcho was deleted. */
 /* R5 a quote inside a machine line's text no longer cuts it */
 { const Pp = E.parseReply('{yash:neutral} "Reply when you see this. Not "later", now."\n\n===\n@HEAT 0\n@MEM who=yash "Reply when you see this. Not "later", now."\n@TIME 2\n===\nMENU open');
   const mem = Pp.lines.find((l) => l.tag === 'MEM'); const q = (mem.args.find((a) => typeof a === 'object') || {}).q;
@@ -67,8 +60,7 @@ const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.
   E.openScene(S, { place: 'PL-RES-304' }); const st = stage(S, reply(12));
   ok(st.result.ok && E.commitTurn(S, st), 'R6 the call turn is kept', st.result.fails);
   ok(S.mem.find((m) => m.id === 'm2').thread === 'closed', 'R6 "I will call tonight" closes once he has called', st.result.dropped);
-  const opts = st.P.menu.opts; ok(opts.length === 3 && opts.every((o) => o.react && o.react.length === 2), 'R6 the three next-line previews on the call are kept (all three were dropped)', opts.map((o) => o.react));
-  ok(/^\{dadi:happy\} "Hmm\. Show me properly\."/.test(((opts[0] || {}).react || [])[1]), 'R6 "{npc} Dadi |" is read as Dadi', opts[0].react);
+  const opts = st.P.menu.opts; ok(opts.length === 3 && opts.every((o) => !o.react && !/^\s*>/.test(o.label || o.text || '')), 'R6 the call keeps its three options; an old preview line is never an option (r3.3.0: previews deleted)', opts);
   const S2 = day1(1020); S2.mem.push({ id: 'm9', d: 1, scene: 1, text: 'I will call tonight, promise.', who: ['yash'], thread: 'open', kind: 'promise' }); E.openScene(S2, { place: 'PL-RES-304' });
   const st3 = stage(S2, 'You look at the phone.\n\n{yash:think} "Later. After a nap."\n\n===\n@HEAT 0\n@MEM who=yash thread=close:m9 "Later. After a nap."\n@TIME 2\n===\nMENU open'); E.commitTurn(S2, st3);
   ok(S2.mem.find((m) => m.id === 'm9').thread === 'open', 'R6 his line that does not name the promise does not close it'); }
@@ -116,17 +108,17 @@ const prompt = (S, typed) => E.buildPrompt(S, 'scene', typed ? { typed } : { cho
   ok(/Anything else they all want is open too, within the safety core/.test(p), 'P2 the Lab says anything else they all want is open, within the safety core');
   ok(/GATE PACKET \(engine; a family not listed for her must not happen; any act counts as its closest family\)/.test(p), 'P2 the gate counts every act as its closest family');
   ok(/deeper mess \(watersports/.test(section(p, 'GATE PACKET')), 'P2 the gate legend names what deeper mess is');
-  ok(/ALSO OPEN \(just as wanted/.test(p) && /I2 cuffs, ties, gags/.test(p), 'P2 every other open family is named as wanted');
+  ok(/ALSO OPEN \(just as wanted/.test(p) && /bondage cuffs, ties, gags/.test(p), 'P2 every other open family is named as wanted');
   ok(E.buildPrompt(L, 'scene', { typed: 'x' }).tokens <= 10500, 'P2 within the intimate budget', E.buildPrompt(L, 'scene', { typed: 'x' }).tokens); }
 
 /* P3 her own kink ladder: the Lab shows all of it; the story only the rungs open to her (the gate decides) */
 { const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-TAM-FLAT', season: 'spring', time: 'N', opening: 'already' }, {}); L.scene.heat = 2; L.scene.turn = 1;
-  const p = prompt(L); ok(/HER KINKS \(mild to extreme; she starts these herself\): Deep down the bossy one wants to lose/.test(p) && /G2: a pee-desperation dare/.test(p) && /F: bratting/.test(p), 'P3 Lab: Mio\'s whole ladder, mild to extreme');
-  ok(p.indexOf('B: sitting on his face') < p.indexOf('G2: a pee-desperation'), 'P3 mild first');
+  const p = prompt(L); ok(/HER KINKS \(mild to extreme; she starts these herself\): Deep down the bossy one wants to lose/.test(p) && /filth: a pee-desperation dare/.test(p) && /rough: bratting/.test(p), 'P3 Lab: Mio\'s whole ladder, mild to extreme');
+  ok(p.indexOf('oral: sitting on his face') < p.indexOf('filth: a pee-desperation'), 'P3 mild first');
   ok(['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'].every((w) => G.kinks[w] && G.kinks[w].core && Object.keys(G.kinks[w]).length >= 14), 'P3 all six women have a ladder (core + every family)');
   ok(!Object.values(G.kinks).some((k) => Object.values(k).some((x) => G.lex.youth.test(x))), 'P3 no youth wording in any ladder');
   const S = E.fresh(1); E.bondInit(S); S.clock.day = 60; S.clock.min = 1320; S.arc = 'B'; Object.assign(S.rel.mio, { met: true, bond: 72, interlude: true, prot: 'condoms' }); E.openScene(S, { place: 'PL-TAM-FLAT' }); Object.assign(S.scene, { here: ['yash', 'mio'], heat: 2, turn: 2, open: true, kind: 'scene' });
-  const q = prompt(S); ok(/HER KINKS/.test(q) && /D: bent over the counter/.test(q) && !/G2: a pee-desperation/.test(q) && !/E: anal taken as a dare/.test(q), 'P3 story at Bond 72: her open rungs only (no G2, no anal yet)'); }
+  const q = prompt(S); ok(/HER KINKS/.test(q) && /sex: bent over the counter/.test(q) && !/filth: a pee-desperation/.test(q) && !/anal: anal taken as a dare/.test(q), 'P3 story at Bond 72: her open rungs only (no G2, no anal yet)'); }
 
 /* P4 the sound library and the turn notes */
 { const L = lab3(); Object.assign(L.scene, { turn: 3, heat: 2, acts: ['kiss', 'A', 'B'] });

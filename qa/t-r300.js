@@ -94,8 +94,8 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 
 /* M1 dated messages are data; the birthday text arrives on Thursday; Ono's message only after the May Festival exchange */
 { const S = world(75, 360); E.startDay(S); S.clock.min = 1300; ok(((E.threadsOf(S).vermas || {}).m || []).some((m) => /Papa had a small fever/.test(m.t)), 'M1 the family message on day 76 (the family thread)');
-  const A = world(64, 360); A.rel.airi.bond = 25; E.startDay(A); ok(E.inbox(A).some((m) => /turn 21/.test(m.text)), 'M1 Airi texts on Thursday');
-  const H = world(63, 360); E.startDay(H); ok(!E.inbox(H).some((m) => /fifteen minutes/.test(m.text)), 'M1 no appointment without a reason'); const H2 = world(63, 360); H2.quests['Q-HARUKA-1'] = 2; E.startDay(H2); ok(E.inbox(H2).some((m) => /fifteen minutes/.test(m.text)), 'M1 Ono\'s message with one'); }
+  const A = world(64, 360); A.rel.airi.bond = 25; E.startDay(A); ok(E.inbox(A).some((m) => /turn 21/.test(m.t)), 'M1 Airi texts on Thursday');
+  const H = world(63, 360); E.startDay(H); ok(!E.inbox(H).some((m) => /fifteen minutes/.test(m.t)), 'M1 no appointment without a reason'); const H2 = world(63, 360); H2.quests['Q-HARUKA-1'] = 2; E.startDay(H2); ok(E.inbox(H2).some((m) => /fifteen minutes/.test(m.t)), 'M1 Ono\'s message with one'); }
 
 /* B1 every new brief stays clear of the spine and of the frozen lines */
 { const fresh = G.events.filter((e) => /^(B-09|B-1[0-7]|B-MS|B-MK|B-ST|B-RK|B-HB|B-LK|V1-EPI|S-)/.test(e.id));
@@ -106,7 +106,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 /* S1 saves: the new fields are flags only (fx:*, b17, fire*, volume1); the previous release loads a new save and the new one loads an old save */
 { const S = world(85, 480); Object.assign(S.flags, { 'fx:B-16': 'watch', 'fx:B-13': 'report', b17: 'saw', fireWatch: true, volume1: true }); S.clues.push('K-SHUTTERS');
   let okOld = true; try { const L = O.E.load(JSON.parse(JSON.stringify(S))); okOld = !!L && L.flags.b17 === 'saw'; } catch (e) { okOld = false; } ok(okOld, 'S1 r2.13.1 loads an r3.0.0 save');
-  const P = O.E.fresh(1); P.clock.day = 61; let okNew = true; try { const L = E.load(JSON.parse(JSON.stringify(P))); okNew = !!L && L.clock.day === 61; } catch (e) { okNew = false; } ok(okNew, 'S1 r3.0.0 loads an r2.13.1 save'); }
+  const P = O.E.fresh(1); P.clock.day = 61; let okNew = false; try { E.load(JSON.parse(JSON.stringify(P))); } catch (e) { okNew = /old save/.test(e.message); } ok(okNew, 'S1 r3.3.0: an older save is refused cleanly (saves reset)'); }
 
 /* Z1 the walk: from Apr 1 every fixed point opens and closes without a writer, through the fire and the morning after, to the epilogue */
 { const S = E.fresh(1); E.bondInit(S); S.seed = 'walk'; const errs = []; let guard = 0;

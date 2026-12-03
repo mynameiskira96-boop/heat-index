@@ -33,12 +33,12 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(/Others here: Raghav\. They are not part of it\./.test(pb) && !/Others here: [^.]*Yash/.test(pb), 'A1 a real third person (Raghav) is still a bystander, Yash is not', (pb.match(/Others here[^.]*\./) || [])[0]);
     ok(/Others here: Raghav/.test(E.guardNotes ? E.guardNotes(pub, ['airi']) : pb), 'A1 guard notes list only the real other'); }
   /* A2/A3/A5/B1 each turn gets only the contract lines that can apply */
-  { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'OUTPUT FORMAT');
+  { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'SCRIPT FORMAT');
     ok(!/@CLOCK/.test(of) && !/MENU hub/.test(of) && !/In hubs append/.test(of) && !/not in hubs/.test(of), 'A2 story scene: no hub-only text and no @CLOCK');
     ok(/An option that goes somewhere ends \{go:PLACE-CODE\}/.test(of), 'A2 the scene rule for going somewhere stays');
-    ok(/Under each fork or beat option/.test(of), 'A3 a calm story turn keeps the reaction preview');
+    ok(!/Under each fork or beat option/.test(of) && !/  > /.test(of), 'A3 r3.3.0: no option previews in any turn');
     ok(/@TIME n(  |\n|$)/.test(of) && !/scenes: minutes this turn took/.test(of) && /Time: end the machine lines with @TIME/.test(sc), 'B1 @TIME explained once (NOW), contract says "@TIME n"');
-    const ht = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'OUTPUT FORMAT');
+    const ht = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/Under each fork or beat option/.test(ht) && !/@CLOCK/.test(ht), 'A3 a charged story turn: no reaction-preview rule');
     const hub = P(E.buildPrompt(story(['airi']), 'hub', {}));
     ok(/MENU hub/.test(hub) && /@CLOCK/.test(hub) && /In hubs append/.test(hub) && !/Under each fork or beat option/.test(hub), 'A2 hubs keep their own lines; the preview rule ("not in hubs") is gone');
@@ -47,17 +47,17 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     const S = story(['airi']); S.rel.airi.met = true; const il = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
     ok(!/@CLOCK/.test(il), 'A5 interlude: @CLOCK no longer offered (it was never applied there)'); }
   /* A4/B2/B6/B7 one statement each */
-  { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'OUTPUT FORMAT'); const vo = section(sc, 'VOICE');
+  { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'SCRIPT FORMAT'); const vo = section(sc, 'VOICE');
     ok((sc.match(/blurts, never composes/gi) || []).length <= 1, 'A4 "he blurts, never composes" never twice (r3.2.2: his card is three rails now)');
     ok((of.match(/mummy/g) || []).length === 1, 'B2 family ids once in OUTPUT FORMAT');
-    ok(/Narration: a plain line with no label, kept short/.test(of) && /Narration only says what happens or what Yash sees/.test(vo), 'B6 what narration says lives in VOICE');
+    ok(/Narration: a plain line, short/.test(of) && /Narration only says what happens or what Yash sees/.test(vo), 'B6 what narration says lives in VOICE');
     ok(!/ Tags: \[Story\] \[Romance\]/.test(of) && /\[Story\] the plot; \[Text\] texting someone\./.test(of), 'B7 option tags listed once, [Text] kept');
-    const lab = section(P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' })), 'OUTPUT FORMAT');
+    const lab = section(P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/\[Text\]/.test(lab) && /\[Story\] the plot\./.test(lab), 'B7 Lab: no [Text] tag'); }
   /* B4 group gate packet: the shared phrase once, each woman's list unchanged */
   { const S = heat(['airi', 'mio', 'kaede'], true); const g = section(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'GATE PACKET');
     ok((g.match(/wants, and may do now/g) || []).length === 1 && /Each woman's line lists what she wants, and may do now \(she does not refuse or stall on these\)\./.test(g), 'B4 the phrase once');
-    ok(['Airi Takahashi', 'Mio Suzuki', 'Kaede Takahashi'].every((n) => new RegExp('- ' + n + ': kiss, A').test(g)), 'B4 each woman keeps her own act list', g);
+    ok(['Airi Takahashi', 'Mio Suzuki', 'Kaede Takahashi'].every((n) => new RegExp('- ' + n + ': kiss, undress, oral').test(g)), 'B4 each woman keeps her own act list', g);
     ok(/Kaede Takahashi:[^\n]*No rope \(locked\)/.test(g) && /Group open/.test(g), 'B4 per-woman limits and the group line stay');
     const one = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'GATE PACKET'); ok(/- Airi Takahashi: wants, and may do now \(she does not refuse or stall on these\): /.test(one), 'B4 one woman: her line unchanged'); }
   /* B5 phone: one fact line for Yash, his family kept, nothing cut mid-word */
@@ -98,26 +98,16 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(!jr.result.ok && jr.result.fails.includes('IN-01 card ' + hard2), 'B10 soft after hard still sends it back', [hard2, jr.result.fails]);
     const T = story(['mio']); T.rel.mio.tier = 0; T.scene.card = null; const tr = stage(T, '{mio:happy} "Sit."\n===\n@HEAT 0\n@TIME 5\n@CARD Rough\n===\nMENU beat\n1. [Heart] Sit (warm)\n2. [Wit] Joke (tease)');
     ok(!tr.result.ok && tr.result.fails.includes('IN-01 card Rough'), 'B10 a first meeting\'s card rule still sends it back', tr.result.fails); }
-  /* B11 the lean phone save: rollback keeps the texts, the keepsake and backups shrink */
+  /* B11 the phone save (r3.3.0: one store only, S.phone.threads; the old msgs/chats copies are gone) */
   { const S = E.fresh(1); E.bondInit(S); S.seed = 'b11'; for (const id of G.romance) { S.rel[id].met = true; S.knows['num:' + id] = ['yash']; } S.clock.day = 40;
     for (let i = 0; i < 120; i++) { const w = G.romance[i % 6]; E.chatThread(S, w).m.push({ d: 30 + (i % 10), min: 600 + i, f: i % 2 ? w : 'yash', t: 'message number ' + i + ' about the evening and the rain' }); if (i % 5 === 0) E.post(S, w, 'page message ' + i); }
-    E.threadsOf(S).mio.wait = true;
-    const old = JSON.parse(JSON.stringify(S)); O.E.mirrorPhone(old); const oldJ = JSON.stringify(old); /* what r3.1.0 (and r3.0.2) save: full old stores */
-    E.mirrorPhone(S); const newJ = JSON.stringify(S); const legacy = JSON.stringify([old.chats, old.msgs]).length;
-    ok(S.msgs.length === 0 && JSON.stringify(S.chats) === '{}' && newJ.length <= oldJ.length - legacy + 40, 'B11 the save drops the old stores', { oldJ: oldJ.length, newJ: newJ.length, legacy });
-    const o = O.E.load(JSON.parse(newJ)); const want = E.inbox(S).map((x) => x.text).join('|');
-    ok(O.E.inbox(o).map((x) => x.text).join('|') === want && JSON.stringify(O.E.threadsOf(o).airi.m) === JSON.stringify(E.threadsOf(S).airi.m) && O.E.threadsOf(o).mio.wait === true, 'B11 r3.0.2 (the rollback) opens the lean save with every text and thread state', O.E.inbox(o).length);
-    const back = E.load(JSON.parse(newJ)); ok(JSON.stringify(back.phone.threads) === JSON.stringify(S.phone.threads), 'B11 r3.1.1 opens it unchanged');
-    const fromOld = E.load(JSON.parse(oldJ)); ok(JSON.stringify(fromOld.phone.threads) === JSON.stringify(S.phone.threads), 'B11 an r3.1.0 save (full old stores) opens unchanged');
-    const snap = E.snapshot(S); ok(JSON.stringify(snap.chats) === '{}' && snap.msgs.length === 0, 'B11 undo points (and so backups) carry no old stores after a save');
-    /* the Volume 1 keepsake */
-    const K = JSON.parse(newJ); Object.assign(K, { slot: 3, flags: { volume1: true }, flow: 'volumeEnd', meta: { saveNo: 9 } }); K.chats = old.chats; K.msgs = old.msgs; K.phone.lh = old.phone.lh; /* a save opened at the ending, last written by r3.1.0 */
-    for (let i = 0; i < 30; i++) K.log.push({ kind: 'scene', d: 80, text: 'page ' + i });
+    E.threadsOf(S).mio.wait = true; const J = JSON.stringify(S);
+    ok(!('msgs' in S) && !('chats' in S) && !('msgs' in E.snapshot(S)), 'B11 no second phone store in the save or the undo points');
+    const back = E.load(JSON.parse(J)); ok(JSON.stringify(back.phone.threads) === JSON.stringify(S.phone.threads) && back.phone.threads.mio.wait === true && E.inbox(back).length === E.inbox(S).length, 'B11 a save opens with every text and thread state');
+    const K = JSON.parse(J); Object.assign(K, { slot: 3, flags: { volume1: true }, flow: 'volumeEnd', meta: { saveNo: 9 } }); for (let i = 0; i < 30; i++) K.log.push({ kind: 'scene', d: 80, text: 'page ' + i });
     const kr = await IO.keepV1(K); const kl = await IO.keepLoad(3); const ks = kl && kl.keep && kl.keep.st;
-    ok(kr.wrote && ks && JSON.stringify(ks.chats) === '{}' && ks.msgs.length === 0 && JSON.stringify(ks.phone.threads) === JSON.stringify(S.phone.threads), 'B11 the keepsake carries the phone, old stores empty', kr);
-    ok(K.msgs.length === old.msgs.length && Object.keys(K.chats).length === Object.keys(old.chats).length, 'B11 keeping does not touch the save itself');
-    const ko = O.E.load(JSON.parse(JSON.stringify(Object.assign({}, ks, { log: [] })))); ok(O.E.inbox(ko).map((x) => x.text).join('|') === want, 'B11 the rollback reads the keepsake\'s texts');
-    const kHeadOld = (() => { const T = Object.assign({}, K); return JSON.stringify(T).length; })(); ok(kl.head.n > 0 && kl.head.n * 2 < kHeadOld, 'B11 keepsake stays packed', kl.head.n); }
+    ok(kr.wrote && ks && !('msgs' in ks) && JSON.stringify(ks.phone.threads) === JSON.stringify(S.phone.threads), 'B11 the keepsake carries the phone', kr);
+    ok(kl.head.n > 0 && kl.head.n * 2 < JSON.stringify(K).length, 'B11 keepsake stays packed', kl.head.n); }
   /* B14 one owner for how long a timed plan holds her */
   { const p = { day: 5, at: 1200, where: 'PL-RES-304', who: 'airi', what: 'invite' }; const sp = E.planSpan(p);
     ok(G.cal.planStay === 150 && sp[1] - sp[0] === 150, 'B14 a timed plan (an invite) holds her G.cal.planStay = 150 minutes', sp);

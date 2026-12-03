@@ -90,5 +90,5 @@ const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.
 /* S saves */
 { const S = roam(); close(S, ['airi', 'kaede']); E.act(S, { type: 'invite', who: ['airi', 'kaede'], where: 'PL-HOTEL', together: true }); const back = O.E.load(JSON.parse(JSON.stringify(Object.assign(E.snapshot(S), { log: [] }))));
   ok(back.plans.some((p) => p.where === 'PL-HOTEL') && back.today.grpWith, 'S1 the previous release loads a save with an invite plan (extra fields kept)');
-  const fwd = E.load(JSON.parse(JSON.stringify(Object.assign(O.E.snapshot(O.E.fresh(1)), { log: [] })))); ok(fwd && fwd.set, 'S1 this release loads the previous release\'s save'); }
+  let threw = false; try { E.load(JSON.parse(JSON.stringify(Object.assign(O.E.snapshot(O.E.fresh(1)), { log: [] })))); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 r3.3.0: a save from before the reset is refused cleanly (owner: past saves do not matter)'); }
 console.log(`t-r310: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

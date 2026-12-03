@@ -70,7 +70,7 @@ let tok = null; if (process.argv[4]) { const { execFileSync } = require('child_p
 
 /* g) the 60-day save as the device keeps it */
 { const words = 'the a she he you rain cafe train late night soft laugh quiet table window street light book tea shift tired warm hand door coat smile phone station later maybe never always tonight sorry fine really'.split(' '); for (let i = 0; i < 240; i++) { const w = pick(G.romance); let prose = ''; for (let k = 0; k < 12; k++) { let s = ''; for (let j = 0; j < 14; j++) s += pick(words) + ' '; prose += (k % 2 ? `{${w}:happy} "${s.trim()}."` : s.trim() + '.') + '\n'; } S.log.push({ n: i, d: 1 + Math.floor(i / 4), min: 600 + (i % 4) * 120, kind: 'scene', choice: '[Heart] ' + pick(words) + ' ' + pick(words), prose, opts: ['[Heart] ' + pick(words), '[Wit] ' + pick(words), '[Slice] ' + pick(words)], tags: [] }); } } /* 240 pages of varied prose (4 a day), so the packed size is honest */
-E.mirrorPhone(S); const dev = JSON.stringify(Object.assign({}, S, { log: S.log.slice(-150) })); const packed = lz(dev).length * 2; const budget = 5 * 1048576;
+const dev = JSON.stringify(Object.assign({}, S, { log: S.log.slice(-150) })); const packed = lz(dev).length * 2; const budget = 5 * 1048576;
 
 const show = (k, name) => console.log(`${k}) ${name}: ${R[k].length ? 'FAIL ' + R[k].length + ' ' + JSON.stringify(R[k].slice(0, 4)) : 'PASS'}`);
 console.log('world run (to day ' + (G.cal.roamTo || G.cal.playableTo) + '):', JSON.stringify(stat)); show('a', 'nobody in two places'); show('b', 'no impossible travel chain'); show('c', 'no witness / knowledge leak'); show('d', 'no minor on the map; no intimacy in a household with children'); show('e', 'every art reference resolves');

@@ -70,6 +70,6 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
 /* S1 saves both ways with r3.0.0 */
 { const S = world(100, 600); Object.assign(S.flags, { volume1: true, freeRoam: true, roamFrom: 85, 'fx:B-16': 'none', 'with:B-16': 'mio', 'call:B-16': 'koji', 'from:B-16': 'PL-RES-304', 'late:B-16': 3 });
   let a = true; try { const L = O.E.load(JSON.parse(JSON.stringify(S))); a = !!L && L.flags.freeRoam === true && L.clock.day === 100; } catch (e) { a = false; } ok(a, 'S1 r3.0.0 loads an r3.0.1 roam save');
-  const P = O.E.fresh(1); P.clock.day = 84; P.flags.fireWatch = true; let b = true; try { const L = E.load(JSON.parse(JSON.stringify(P))); b = !!L && L.flags.fireWatch; } catch (e) { b = false; } ok(b, 'S1 r3.0.1 loads an r3.0.0 save'); }
+  const P = O.E.fresh(1); P.clock.day = 84; let b = false; try { E.load(JSON.parse(JSON.stringify(P))); } catch (e) { b = /old save/.test(e.message); } ok(b, 'S1 r3.3.0: an older save is refused cleanly (saves reset)'); }
 
 console.log(`t-r301: ${pass}/${pass + fail}`); if (fail) process.exit(1);

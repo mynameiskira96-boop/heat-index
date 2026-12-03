@@ -52,15 +52,7 @@ const free = (S, id, day, src = 'text') => { for (let at = 600; at <= 1260; at +
   ok(/@PLAN when="YYYY-MM-DD HH:MM" where="place name" "what"/.test(G.chat.txt), 'L4 the text format offers @PLAN');
   ok(E.applyChat(world(), 'mio', E.parseChat('hi\n===\n@MOVE PL-LIB\n===\nQUICK\n1. a\n2. b\n3. c', false)).notes.some((x) => /dropped: MOVE/.test(x)), 'L4 texts still never move anything else'); }
 
-/* L5 phone step 1: one store rebuilt from the legacy stores, idempotent, beside them; rollback both ways */
-{ const S = world('phone'); S.chats = { mio: { m: [{ d: 8, min: 600, f: 'yash', t: 'hi' }, { d: 8, min: 610, f: 'mio', t: 'hey' }], wait: true, ping: null } }; S.msgs.push({ d: 8, min: 605, from: 'raghav', text: 'dinner?' }, { d: 8, min: 620, from: 'mio', text: 'page note' });
-  const a = JSON.stringify(E.normalizePhone(S)), b = JSON.stringify(E.normalizePhone(S)); ok(a === b, 'L5 idempotent');
-  ok(S.phone.v === 1 && S.phone.threads.mio.m.length === 3 && S.phone.threads.mio.wait === true && S.phone.threads.raghav.m[0].inbox === 1, 'L5 chats + inbox merged per person, thread state kept', S.phone);
-  ok(S.phone.threads.mio.m.map((x) => x.min).join() === '600,610,620', 'L5 in time order');
-  ok(S.chats.mio.m.length === 2 && S.msgs.length === 2, 'L5 the legacy stores are untouched');
-  const L = E.load(JSON.parse(JSON.stringify(Object.assign({}, S, { phone: undefined })))); ok(L.phone && L.phone.threads.mio.m.length === 3, 'L5 load() builds it');
-  let old; try { old = O.E.load(JSON.parse(JSON.stringify(S))); } catch (e) { old = e; } ok(old && !(old instanceof Error) && old.chats.mio.m.length === 2, 'L5 r2.12.0 loads an r2.12.1 save (reads chats + msgs)', String(old).slice(0, 120));
-  const back = E.load(JSON.parse(JSON.stringify(O.E.load(JSON.parse(JSON.stringify(S)))))); ok(back.phone.threads.mio.m.length === 3, 'L5 and back again: r2.12.1 rebuilds the phone'); }
+/* L5 retired in r3.3.0: the legacy phone stores and normalizePhone are gone (saves reset); the one store is tested in t-r2130 and t-r311. */
 
 /* L6 asset guard: today passes; a new file in the live artifact or an oversized new sheet fails the build */
 (async () => {
@@ -82,7 +74,7 @@ const free = (S, id, day, src = 'text') => { for (let at = 600; at <= 1260; at +
     const S = world('size'); const line = '{mio:happy} "A line about the day, the café, the rain and what she wants to do tonight." *she leans in*\n';
     for (let i = 0; i < 600; i++) S.log.push({ n: i, d: 1 + Math.floor(i / 10), min: 600 + (i % 10) * 30, kind: 'scene', choice: '[Heart] Ask how her day was', prose: line.repeat(12), opts: ['[Heart] a', '[Wit] b', '[Romance] c'], tags: [] });
     for (let i = 0; i < 60; i++) { S.mem.push({ id: 'm' + i, d: i, text: 'She mentioned her grandmother\'s recipe and laughed about it.', who: ['yash', 'mio'] }); S.chronicle.push({ d: i, line: 'A day at the library and an evening at Tamayura.', who: ['mio'] }); const th = E.chatThread(S, G.romance[i % 6]); th.m.push({ d: i, min: 1200, f: 'yash', t: 'night!' }, { d: i, min: 1201, f: G.romance[i % 6], t: 'night, sleep well' }); }
-    E.normalizePhone(S); const device = JSON.stringify(Object.assign({}, S, { log: S.log.slice(-150) })); const packed = lz(device);
+    const device = JSON.stringify(Object.assign({}, S, { log: S.log.slice(-150) })); const packed = lz(device);
     const bytes = packed.length * 2, budget = 5 * 1024 * 1024; console.log(`  L8 60-day save: state + last 150 pages ${Math.round(device.length / 1024)} K chars raw, ${Math.round(bytes / 1024)} KB packed (UTF-16) of a ${budget / 1048576} MB device budget (${Math.round(100 * bytes / budget)}%)`);
     const rawBytes = device.length * 2; console.log(`  L8 judged unpacked (sample prose packs far better than real prose): ${Math.round(rawBytes / 1024)} KB = ${Math.round(100 * rawBytes / budget)}% of the budget`); ok(rawBytes < budget / 4, 'L8 a 60-day device save, even unpacked, is under a quarter of the iOS localStorage budget', rawBytes); }
 
