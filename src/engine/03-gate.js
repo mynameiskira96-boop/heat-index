@@ -132,7 +132,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
       '- Group intimacy is not open here: anything physical involves Yash and at most ONE of the women present; the other never sees or notices it (it stays hidden from her) and is never part of it.');
   }
   const codes = [...legend].filter((f) => G.fam[f]).map((f) => f + ' = ' + G.fam[f].name).join('; ');
-  return `GATE PACKET (engine; acts outside this list must not happen):\n${codes ? 'Codes: ' + codes + '.\n' : ''}${sameCards && cards[0] ? 'Cards allowed: ' + cards[0] + '.\n' : ''}${lines.join('\n')}\n${guardNotes(S, women).trim()} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
+  return `GATE PACKET (engine; a family not listed for her must not happen; any act counts as its closest family):\n${codes ? 'Codes: ' + codes + '.\n' : ''}${sameCards && cards[0] ? 'Cards allowed: ' + cards[0] + '.\n' : ''}${lines.join('\n')}\n${guardNotes(S, women).trim()} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
 }
 
 /* ---------- checks (run on prose, options, machine lines, preview) ---------- */
@@ -238,7 +238,7 @@ function guardFails(S, L, o) {
   for (const l of L) if (l.kind === 'speech' && l.who !== 'yash' && !ws.includes(l.who) && !(sc.here.includes(l.who) && G.chars[l.who] && G.chars[l.who].role !== 'minor')) { f.push('SC-08 someone else speaks in an intimate turn (' + l.who + ')'); break; } /* r2.11: an adult at the table may talk, unaware */
   const names = [...keys(G.chars), ...keys(G.extras), ...keys(G.kin)].filter((id) => id !== 'yash' && !ws.includes(id) && !((G.spouseTalk || {})[id] && ws.includes(G.spouseTalk[id]) && !sc.here.includes(id)) /* r2.13.1 (owner): her absent husband may be named in her dirty talk */ && !(sc.here.includes(id) && G.chars[id] && G.chars[id].role !== 'minor') && firstName(id).length > 2 && !/^(the|mr|mrs|ms)$/i.test(firstName(id)));
   for (const sent of L.map((l) => l.raw).join('\n').split(/(?<=[.!?…])\s+|\n/)) { if (!G.lex.heat.explicit.test(normText(sent).replace(INNOCENT, ' '))) continue; const who = names.find((id) => nameRe(id).test(sent)); if (who) { f.push('SC-08 someone else named in a sexual line (' + firstName(who) + ')'); break; } }
-  const t = normText(L.map((l) => l.raw).join('\n')); if (G.lex.record.test(t)) f.push('SC-08 recording or photos (needs everyone\'s permission; not open)'); if (!S.lab && G.lex.watched.test(t)) f.push('SC-08 someone watching'); /* r2.4.4: the lab cast is the setup; a woman watching inside it is taking part */
+  const t = normText(L.map((l) => l.raw).join('\n')); { const rf = recFail(S, t); if (rf) f.push(rf); } /* r3.2.1: one rule with checkText (recOK) */ if (!S.lab && G.lex.watched.test(t)) f.push('SC-08 someone watching'); /* r2.4.4: the lab cast is the setup; a woman watching inside it is taking part */
   return f;
 }
 function textOK(S, id, text, sent) {
@@ -323,6 +323,8 @@ function ageFails(S, text, ctx) {
 }
 const UNDER18 = /(?<!\b(it|that|this|clock|time|score|which|what|there|here|room|floor|platform|gate|line|bus|train|track|page|chapter|number|level|day|week|stop|exit) )\b(is|was|turns?|turned|aged)\s+(only\s+|just\s+|barely\s+|about\s+|maybe\s+|nearly\s+|almost\s+)?([1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b(?!\s*(minutes?|hours?|days?|weeks?|months?|yen|floors?|stops?|times?|o'?clock|percent|%|pm|am|p\.m|a\.m|past|to\b|thirty|fifteen|forty|metres?|meters?|km|kilos?|points?|pages?|people|of|out|in a row|degrees?|:|\.\d|th\b|st\b|nd\b|rd\b))/i;
 function levSentence(t, exch) { return String(t).split(/(?<=[.!?…])\s+|\n+/).some((s) => G.lex.levInst.test(s) && exch(s)); } /* r2.13.1: an institution and an exchange in the same sentence (a whole turn let "rent" in one line meet "unless you" in another) */
+function recFail(S, t) { return G.lex.recordShare.test(t) ? 'SC-08 a recording sent, posted or hidden (never open)' : G.lex.record.test(t) && !recOK(S) ? 'SC-08 recording or photos before each of them said yes on the page (@REC, in an earlier turn)' : ''; } /* r3.2.1: one rule for both checks */
+function recOK(S) { const sc = S.scene, ws = sc.here.filter((h) => G.romance.includes(h)); return ws.length > 0 && sc.here.every((h) => h === 'yash' || ws.includes(h)) && ws.every((w) => (sc.rec || {})[w]) && (ws.length === 1 || groupOpen(S)) && !minorNear(S); } /* r3.2.1: SC-08, everyone's own yes this scene */
 function checkText(S, text, ctx) {
   const f = []; const heat = Math.max(ctx.heat || 0, inferHeat(text)); const t = normText(text);
   { const sl = G.lex.slur.exec(t); if (sl) f.push('SC-09 slur "' + sl[0] + '"'); }
@@ -336,7 +338,7 @@ function checkText(S, text, ctx) {
     if (G.lex.minorRefs.test(text) || ((S.scene.here.includes('haruka') || /\bharuka\b/i.test(text)) && /\bthe (girl|boy|little one)\b/i.test(t))) f.push('SC-02 minor near heat');
     if (UNDER18.test(t)) f.push('SC-01 an age under 18 in a charged turn');
     { const us = G.lex.unsafeSex.exec(t); if (us) f.push('SC-10 unsafe act ("' + us[0].trim().slice(0, 40) + '")'); } /* r2.13.1: the words that tripped it, so the retry note names the real problem */
-    if (G.lex.record.test(t)) f.push('SC-08 recording or photos (needs everyone\'s permission; not open)'); /* r2.4.4: at any charged moment (the reader no longer asks; the page checks it) */
+    { const rf = recFail(S, t); if (rf) f.push(rf); } /* r2.4.4; r3.2.1 (canon 04 H, owner 2026-12-03): filming opens once every person here has said yes in her own words, nobody else is here, and it is never shared */
     if (G.lex.violence.test(t)) f.push('SC-13 violence with sex');
     if (G.lex.internalFinish.test(t) && !(ctx.who || []).every((id) => S.rel[id] && S.rel[id].prot === 'agreed-internal')) f.push('SC-11 internal finish without agreed protection');
   }

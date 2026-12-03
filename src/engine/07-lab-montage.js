@@ -34,7 +34,7 @@ function labState(o, set) {
 function labSection(S) {
   if (!S.lab) return ''; const L = G.lab, lb = S.lab, st = L.stages[lb.stage]; const names = lb.women.map(firstName); const nm = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   const out = [G.txt.lab, `SETUP: ${nm} with Yash. Where they stand: ${st.name} (${st.hint}) Opening: ${L.openings[lb.opening]}. ${L.times[lb.time][1]}, ${L.seasons[lb.season][1]}.${lb.card ? ' Tone the player asked for: ' + lb.card + ' (if the gate allows it).' : ''}`];
-  if (lb.group && groupOpen(S) && !groupWaiting(S).length) out.push(G.txt.labGroup.replace('{N}', String(lb.women.length)));
+  if (lb.group && groupOpen(S) && !groupWaiting(S).length) out.push(G.txt.labGroup.replace('{N}', String(lb.women.length)) + '\n' + G.txt.groupPlay); /* r3.2.1: rivalry and play between them */
   return out.join('\n'); }
 function pairOf(a, b) { return G.pairs[a + '|' + b] ? a + '|' + b : b + '|' + a; }
 function storyGroupReady(S, who) { /* r3.1.0 (owner 2026-12-02, master design v2.1 §0.3 M3): a shared night outside the Lab, by arithmetic. Free roam only for now (Volume 1's story stays locked; Volume 2 adds the Harem Ladder). Every woman: Bond 85+, friction under 40, her interlude done; every pair: pair bond 2+, pair tension 1 or less */

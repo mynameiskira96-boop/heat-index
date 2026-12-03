@@ -120,10 +120,10 @@ async function secondRead(prose, T, state = T.S, participants) {
   return [READER_UNCLEAR]; }
 function contentFail(kind, action, fails, retried, snap) {
   if (kind === 'montage' && retried) { E.restore(S, snap); return montageFallback(action.plan); }
-  if (!retried) { const note = redraftNote(fails, false); return runTurn(kind, Object.assign({}, action, { note: (action.react && action.note ? action.note + '\n' : '') + note }), true); }
+  if (!retried) { const note = redraftNote(fails, false); return runTurn(kind, Object.assign({}, action, { note: (action.react && action.note ? action.note + '\n' : '') + note, firstFails: fails || [] }), true); } /* r3.2.1: the first draft's reasons travel with the retry, so the card can say both */
   const base = curBase || snap, tapped = snap; E.restore(S, base); curBase = null; S.pending = null; IO.deviceSave(S); showFlow(); /* r2.11.1 (lab trail day 204): Try again starts from the state after the tap, not before it */
-  const why = [...new Set((fails || []).map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '').replace(/^SECOND READER:\s*/, 'safety check: ')))].slice(0, 3).join('; '); /* r2.3.10: say what the page refused (the owner tests with it) */
-  const again = Object.assign({}, action, { note: redraftNote(fails || [], true) });
+  const why = [...new Set([...(action.firstFails || []), ...(fails || [])].map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '').replace(/^SECOND READER:\s*/, 'safety check: ')))].slice(0, 3).join('; '); /* r2.3.10: say what the page refused (the owner tests with it) */
+  const again = Object.assign({}, action, { note: redraftNote([...(action.firstFails || []), ...(fails || [])], true), firstFails: [] });
   card('That turn didn\'t come out right', ((fails || []).includes(READER_UNCLEAR) ? 'The safety check couldn\'t give a clear answer, so this turn wasn\'t kept. Try again or pick another way forward.' : 'The writer twice produced something the rules don\'t allow here. Pick another way forward.') + (why ? ' Why: ' + why + '.' : ''), [['Try again', () => { closeCard(); E.restore(S, tapped); curBase = base; runTurn(kind, again, true); }], ...(S.lab && IO.trailOn ? [['Export details', async () => { const r = await trailExport(); toast(r.ok ? 'Exported. Send the file to Claude.' : 'Could not export.'); }]] : []), ['Choose differently', () => { closeCard(); showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]], 'warn');
 }
 function platformFail(e, kind, action) {

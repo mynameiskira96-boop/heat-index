@@ -78,7 +78,7 @@ const sc10 = (S, s) => E.checkSentence(S, s, 2).filter((x) => /SC-10/.test(x));
 { const S = lab(); S.scene.heat = 2; S.scene.turn = 2; S.scene.acts = ['kiss', 'A']; const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt;
   ok(!/End the scene when it truly lands/.test(p) && /Only the player ends it \(Finish; never @END scene here\)/.test(p) && /\(the Scene Lab: only Finish\)/.test(p), 'U10 one rule for ending a lab scene');
   ok(/never words dropped as labels/.test(p) && /never says her card's description/.test(p) && /he talks too/.test(p), 'U10 real dirty talk, both ways');
-  ok(/degradation she loves \(slut, whore/.test(p) && /she never scolds or refuses it/.test(p), 'U10 degradation open where rough play is');
+  ok(/degradation she loves/.test(p) && /she never scolds or refuses it/.test(p), 'U10 degradation open where rough play is (r3.2.1: in her F line, full or short)');
   ok(!/never contempt/.test(p) && /Kazuya included/.test(p) && /he is never a threat and never there/.test(p), 'U10 Akari\'s card matches the owner rule');
   ok(/degrading names and taunts are play, her husband included/.test(p) && /identity slurs/.test(p), 'U10 the safety core matches'); }
 

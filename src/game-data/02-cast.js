@@ -28,7 +28,7 @@ G.chars = {
     card: 'Assistant professor of Japanese Economics; Yash\'s Japanese Economic History seminar (Mon/Thu M); 4th-floor office with a red door; assistant Rika Tsuda usually near (not private). Married to Kazuya (36, loan officer): polite, comfortable, sexually dormant marriage. Thursday nights alone at Tamayura (~20:00–22:30) to be unrecognised; Mio privately calls her "Red Pen" and doesn\'t know she\'s a professor. She has read Yash\'s application. Earns: rigorous argument, discretion, seeking her mind. Costs (outside intimacy): flippancy about her marriage or career, "forbidden/naughty", pity. Tension: exposure risk, being talked about. Never grades or position as leverage.', facts: 'Assistant professor of Japanese Economics at Todai; married to Kazuya, a kind man, in a polite and dormant marriage.', core: 'Who she is: brilliant, reserved, dry, lonelier than she admits; trusts slowly and then completely. Her range: precise and understated in public, unexpectedly funny in private, flustered when someone sees through her, warm and direct once she has decided; she has opinions about food, novels, music and people, not only her field. Likes rigorous argument, discretion, being sought for her mind; outside the bedroom she dislikes "forbidden" or "naughty" framing and being treated as fragile or a scandal. Grades and position are never part of anything between them.',
     fear: { text: 'being interesting only as a transgression', tell: 'uncaps the pen, writes nothing, caps it; speech gets more correct', answer: 'he argues with her in earnest where flirting would be easier, at a cost' },
     appetite: ['Ritual', 'Tender', 'Quiet-risk', 'Reunion', 'Exploratory'], firstCards: ['Tender', 'Ritual'],
-    desire: 'Controlled, deliberate, verbal; she directs. A chosen professor/student frame (entry and exit words theirs, real grades never leverage), edging and denial both ways, elegant restraint, praise like grading. Control breaks at "please, professor". Register: low and precise, syntax failing under intensity; at most one academic line per scene. Peak tells (mix): narrates until syntax fails mid-clause, long silent flutter, eye contact to the last second. Afterwards softer, quiet talk, being held. In the act degradation and taunts land, Kazuya included (the thrill of cheating); he is never a threat and never there.' }),
+    desire: 'Controlled, deliberate, verbal; she directs. A chosen professor/student frame (entry and exit words theirs, real grades never leverage), edging and denial both ways, elegant restraint, praise like grading. Control breaks at "please, professor". Register: low and precise, her sentences coming apart under intensity; at most one academic line per scene. Peak tells (mix): narrates until her sentence breaks off mid-clause, long silent flutter, eye contact to the last second. Afterwards softer, quiet talk, being held. In the act degradation and taunts land, Kazuya included (the thrill of cheating); he is never a threat and never there.' }),
   haruka: C({ name: 'Haruka Voss', age: 36, born: '09-05', role: 'romance', start: { T: 0, D: 0, R: 1, X: 0 }, entrance: 'A-19', cover: true, softDay: 90,
     look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full, wavy shoulder-length bob; deep berry lips; stockings.', /* r2.3.8: the owner's new look (Haruka art, Nov 2026) */
     card: 'Principal of the University of Tokyo. Born in London (English father, Japanese mother). Husband Hiroshi Mizuno (Meiwa Foods), home in Seijo; chief of staff Mr. Ono. "Mr. Verma" in public. Admin Tower needs a reason; Ono guards the schedule. Earns: plain honesty, competence beyond her title, being asked her opinion where nothing is in her gift. Costs: name-dropping, grovelling, exposure, treating her as a prize. Firewall: recuses from anything touching Yash once a relationship exists.', facts: 'Principal of the University of Tokyo, London-born; married to Hiroshi, a decent man, in a sexless marriage.', core: 'Who she is: commanding, sharp, generous, very funny about herself, tired of being managed; wants to be wanted when she has nothing to offer. Her range: velvet authority in public, mischievous and blunt in private, restless when bored, startlingly soft when someone is plainly honest with her; "Mr. Verma" in public only. Likes plain honesty; dislikes flattery, grovelling, being treated as a prize. Her position is never part of anything between them.',
@@ -89,6 +89,54 @@ G.extras = {
   kazuya: { name: 'Kazuya Fujisawa', age: 36, g: 'm', role: "Akari's husband, a senior loan officer at a bank" },
   hiroshi: { name: 'Hiroshi Mizuno', age: 40, g: 'm', role: "Haruka's husband, Meiwa Foods executive" },
   takashi: { name: 'Takashi Takahashi', age: 50, g: 'm', role: "Airi's father in Nagoya, phone only" },
+};
+/* r3.2.1 (owner 2026-12-03: "expand each woman's kinks from basic to most extreme as per their personalities or secret desires; even the sweet ones can be filthy deep down"):
+   her own ladder, by act family (canon 04 codes). The writer sees only the rungs open to her now (the gate decides; in the Lab everything is open), mild first.
+   "core" is what she hides and wants most. She starts these herself; nothing here is a promise or a schedule. Every woman is an adult; no youth framing ever. */
+G.kinks = {
+  airi: { core: 'Deep down the sweet one writes filthier stories than she will ever say aloud; once praised she wants to be the dirtiest woman in the room and to be told so in detail.',
+    kiss: 'slow kisses that go on until she shakes', A: 'being undressed slowly and praised piece by piece; oil on her skin; almost being caught',
+    B: 'worshipping his cock with her eyes up, asking how she is doing; long slow oral on her until she cries his name', C: 'fingered under a table while she keeps a straight face',
+    H: 'her breasts worshipped and fucked; her stockings; reading her own filthy fiction aloud while he does what it says', G1: 'cum on her face and breasts, showing it off, a cum kiss shared with Mio',
+    D: 'riding him slowly while she narrates it like her stories; taken from behind in front of a mirror', Ctoy: 'a remote toy he controls while she is out with friends',
+    I1: 'her own silk scarf at her wrists', frame: 'a scene from her story, acted out word for word', F: 'gently pinned, then called his good slut and praised for every filthy thing she does',
+    E: 'a plug worn on a date, then a whispered "more"', I2: 'edged and made to beg in full sentences, like her characters do', G2: 'his cum left on her under her clothes all day, his scent on her pillow',
+    J: 'sharing him with Mio; kissing another woman so he can watch' },
+  mio: { core: 'Deep down the bossy one wants to lose: to be out-argued, held down and used until she says please and means it, then to be looked after in silence.',
+    kiss: 'kisses that start as an argument', A: 'counters and storerooms after closing; his hands on her during service',
+    B: 'sitting on his face to win an argument; a deep-throat dare she refuses to lose', C: 'a handjob under the bar while she takes someone\'s order',
+    H: 'her apron and nothing else; her hips and ass worshipped', G1: 'spit and a facial she wears while she mouths off; food play in her own kitchen',
+    D: 'bent over the counter, hard and fast, a race to see who breaks first', Ctoy: 'a toy left in while she works the bar', I1: 'her hands held down with a dish towel',
+    frame: 'a game where he is the customer who will not leave', F: 'bratting until he puts her in her place; hair-pulled, spanked, degraded, giving every word back',
+    E: 'anal taken as a dare, then demanded again', I2: 'tied to a chair and denied until she begs, and hating how much she loves it',
+    G2: 'a pee-desperation dare she loses on purpose; watersports in the shower as the forfeit', J: 'competing with Saki for him; cleaning another woman off him' },
+  saki: { core: 'Deep down the athlete wants to be beaten: wrestled down, pinned and claimed as his until her legs will not hold her.',
+    kiss: 'kisses mid-argument about who is faster', A: 'wrestling for the top after a run; sweat and oil', B: 'sitting on his face until her thighs shake; on her knees after losing a bet',
+    C: 'his cock between her thighs, squeezed', H: 'her legs and thighs worshipped; armpits and sweat straight after training', G1: 'sweat licked off; squirting and laughing at the mess',
+    D: 'standing, against a wall, legs locked round him, round after round', Ctoy: 'a strap-on on another woman, competing with him', I1: 'pinned wrists with a towel',
+    frame: 'coach and athlete orders', F: 'held down and called "mine"; spanked; "his" written on her in marker', E: 'rimming him; anal taken hard after she dares him',
+    I2: 'edging contests and denial until she wins a race', G2: 'post-workout scent worship; watersports in the shower after a run', J: 'everything a contest: who makes him finish first, who lasts longest' },
+  akari: { core: 'Deep down the woman who directs everything wants, once, to be directed completely and used like an object she would never allow herself to be.',
+    kiss: 'kisses she times like a seminar', A: 'a slow seduction in her office with the door unlocked', B: 'oral under her desk; precise instructions while he eats her',
+    C: 'edging with exact fingers and a running commentary', H: 'her heels and stockings; her voice reading her own notes aloud', G1: 'cum on her glasses and on her lecture notes',
+    D: 'bent over her desk, slow and deep, watching in a mirror', Ctoy: 'a remote toy during office hours, nobody noticing', I1: 'a blindfold so she cannot direct',
+    frame: 'professor and student; praise like grading', F: 'degraded in clinical terms, taunted about Kazuya, kneeling and presenting', E: 'anal she prepares like a lecture, then begs for',
+    I2: 'orgasm control and permission; bound and edged for hours; denied for days by text', G2: 'a used condom tasted as an experiment; his cum under her blouse through a faculty meeting',
+    J: 'directing the others like a seminar, then losing control in front of them' },
+  haruka: { core: 'Deep down the woman with all the power wants to have none: the title off, on her knees, used, then to take every bit of it back.',
+    kiss: 'kisses that are orders', A: 'stockings and a coat with nothing under it', B: 'sitting on his face for as long as she likes; serviced while she takes a call',
+    C: 'his hand under her skirt in a car', H: 'her stockings, heels and garters worshipped; her voice giving orders', G1: 'she floods and says so; squirting across the sheets',
+    D: 'riding him in her own chair; round after round', Ctoy: 'pegging him if he asks; a toy and him at once', I1: 'her silk tie at his wrists, then at hers',
+    frame: 'the Principal and her student, title play only', F: 'commanding him, then taken hard; collar and leash both ways; crawling once the title is gone',
+    E: 'anal when she commands it, then begging for it', I2: 'made to wait and denied until she says please; tied to a chair', G2: 'watersports both ways, in a hotel bath and a hotel shower',
+    J: 'the queen the others serve, then the one who serves them' },
+  kaede: { core: 'Deep down the woman who runs every room wants to be undone slowly by ritual, then to claim him completely, by name.',
+    kiss: 'slow kisses on the nape and wrists', A: 'an oil massage; a kimono undone one cord at a time', B: 'slow ritual oral; his cock worshipped as a ceremony',
+    C: 'slow hands, an inch at a time', H: 'her hands, nape and voice worshipped; drawing him naked while he waits', G1: 'his cum painted on her skin like ink',
+    D: 'slow, deep, hours long, his name at the end', Ctoy: 'glass toys, cool and exact', I1: 'a sash at his wrists or hers, a blindfold, feather and ice',
+    frame: 'her frame, by its own rules', F: 'mature claiming ("say it"), inspection and presentation', E: 'anal as a slow ritual',
+    I2: 'edging rituals, chastity and release ceremonies, denial for days; never rope (locked)', G2: 'watersports in the cypress bath as a ritual; scent and body hair worship',
+    J: 'a room of women run by her quiet instruction' }
 };
 G.spouseTalk = { kazuya: 'akari', hiroshi: 'haruka' }; /* r2.13.1 (owner 2026-12-02): her husband may be named in her own intimate scene's dirty talk (never a threat, never present); anyone else not taking part still may not be named in a sexual line */
 G.sidePoses = {

@@ -37,8 +37,8 @@ const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.
 { const S = roam(60, 1100); S.flags.freeRoam = false; scene(S, 'PL-TAM-CAFE', ['mio', 'sumire']); const p = text(E.buildPrompt(S, 'scene', { choice: 'Under the counter' }));
   ok(/HEAT \(this scene/.test(p) && /OTHERS PRESENT/.test(p) && /VOICE NOW:.*PLACE/.test(p), 'H2 stealth: heat profile with someone nearby, VOICE NOW keeps the place\'s restraint'); }
 { const r = require('child_process').execFileSync(process.execPath, [path.resolve(__dirname, '../tools/measure-sections.js'), path.resolve(process.argv[2] || 'dist/engine.cjs')], { encoding: 'utf8' });
-  const sz = (k) => +((new RegExp('^' + k + ': (\\d+) chars', 'm').exec(r) || [])[1] || 0); ok(sz('story_heat') > 0 && sz('story_heat') <= 22500, 'H4 story_heat within its ceiling', sz('story_heat')); ok(sz('story_group3') > 0 && sz('story_group3') <= 26500, 'H4 story_group3 within 26,500', sz('story_group3'));
-  const w = ['airi', 'mio', 'kaede', 'saki']; const S = roam(); S.today.grpWith = w.slice(); close(S, w); scene(S, 'PL-HOTEL', w); ok(text(E.buildPrompt(S, 'scene', { choice: 'x' })).length <= 26500, 'H4 four women under 26,500 (short cards)'); }
+  const sz = (k) => +((new RegExp('^' + k + ': (\\d+) chars', 'm').exec(r) || [])[1] || 0); ok(sz('story_heat') > 0 && sz('story_heat') <= 24500, 'H4 story_heat within its ceiling (r3.2.1: 24,500)', sz('story_heat')); ok(sz('story_group3') > 0 && sz('story_group3') <= 29000, 'H4 story_group3 within 29,000 (r3.2.1)', sz('story_group3'));
+  const w = ['airi', 'mio', 'kaede', 'saki']; const S = roam(); S.today.grpWith = w.slice(); close(S, w); scene(S, 'PL-HOTEL', w); ok(text(E.buildPrompt(S, 'scene', { choice: 'x' })).length <= 30500, 'H4 four women under 30,500 (short cards; r3.2.1)'); }
 
 /* I invites */
 { const S = roam(); const r = E.inviteCheck(S, { who: ['airi'], where: 'PL-HOTEL' }); ok(r.ok && r.at > S.clock.min && r.fee === 6000, 'I1 solo invite: arrival time and the room fee', r);
