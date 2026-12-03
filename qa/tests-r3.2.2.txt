@@ -1,0 +1,12 @@
+r3.2.2 checks, 2026-12-03, build sha256 38327b5e989db479eaa48037db409769d894b125d32d055094462d3401982b96
+Systemic pass from the owner's day-2 trail (qa/fixtures/trail-day2-r321.json), two commits: engine/state/UI/clock, then cast/memory/prompt/effort.
+t-r322: 64 passed, 0 failed (day-2 replays: the natural swap + same-turn text kept, no prose scraping, @NUMBER, typed options, interlude place/frame/firewall, A-04 move, the clock bridge, validateGame invariants, cards, look on turn 0, mode voices, engine diary, fact-first memory)
+t-r321: 87/87 · t-r310: 65/65 · t-r311: 50/50 (A4 now "never twice": Yash's card is three rails) · t-r302: 31/31 · t-r301: 67/67 · t-r300: 150/150 · t-r2131: 140/140 · t-r2130: 43/43 · t-r2121: 37/37 · t-r2120: 52/52 · t-r2120-o1: 26/26 · t-r2110: 68/68
+sim-week: 0 errors
+compat vs r3.2.1: 7/7 (additive only: today.got, today.bridge (cleared at once), log[].loc on interludes, set.effort only when the player picks one; a new game is byte-identical to r3.2.1's)
+strip-verify: identical
+world audit (122 days, vs r3.2.1): AUDIT all green
+prompt archetypes, turn 0 (chars, vs r3.2.1): story_solo 17,450 (+1,027) · story_duo 20,781 (+1,388) · lab_solo 23,267 (+742) · lab_group 30,801 (+1,162) · story_heat 22,615 (-88) · story_group3 26,946 (+494) · story_group4 28,883 (+502) · phone 6,330 (+135) · invite 6,681 (+135); all under ceiling
+later turns (no look): solo 16,830 (+651 vs 16,179) · duo 19,927 (+774 vs 19,153)
+day-2 interlude 7,238 (+19; scene VOICE out, her card in) · day-2 hub 12,656 (-648)
+page tests: ui-lines 16/16 (new: five line types, interlude narration never her box, her ~ thought, her place on the stage, Effort routing and its low fallback) · ui-smoke ERRORS 0 · ui-keep 5/5 · ui-invite 9/9 · ui-stage ok · ui-cinema ok (served over http, art not beside the page)

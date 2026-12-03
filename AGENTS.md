@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex and others)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done by Claude with the owner. This repo is the source of the live release **r3.2.1** (Arrivals + the intimacy pass) (see `BUILD-IDENTITY.md`); `node build.mjs --check` rebuilds the live page byte for byte.
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done by Claude with the owner. This repo is the source of the live release **r3.2.2** ("Day 2": the systemic pass from the day-2 trail) (see `BUILD-IDENTITY.md`); `node build.mjs --check` rebuilds the live page byte for byte.
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already in `docs/REVIEW-RESPONSE-r2.11.2.md` (the last outside review, with a verdict on every point) or `docs/LEAN-AUDIT-r3.1.0.md` (the lean audit and what r3.1.1 did with it) as known.
 
@@ -12,7 +12,7 @@ Report findings as: ID · severity (critical/high/medium/low) · file:line · wh
 3. `docs/DEV-NOTES.md` (status and what is verified); `docs/README.md` says where the binding rule texts live.
 
 ## Verify first (Node 22 or 24, no npm install)
-`npm run check` (build sha = BUILD-IDENTITY; syntax) · `node tools/strip-verify.mjs` (the shipped script's tokens equal the source's; needs acorn) · `npm run test` (t-r310 65/65, t-r311 50/50, t-r302 31/31, t-r301 67/67, t-r300 150/150, t-r2131 140/140, t-r2130 43/43, t-r2121 37/37, t-r2120 52/52, t-r2120-o1 26/26, t-r2110 68/68, sim-week 0 errors, compat 7/7; previous release r3.1.1) · `npm run audit` (zero-call audit of all 122 days: Volume 1 and free roam, a–g green) · `npm run measure` (within ceilings) · `npm run art` (art index matches). If any differ, stop and report.
+`npm run check` (build sha = BUILD-IDENTITY; syntax) · `node tools/strip-verify.mjs` (the shipped script's tokens equal the source's; needs acorn) · `npm run test` (t-r322 64/64, t-r321 87/87, t-r310 65/65, t-r311 50/50, t-r302 31/31, t-r301 67/67, t-r300 150/150, t-r2131 140/140, t-r2130 43/43, t-r2121 37/37, t-r2120 52/52, t-r2120-o1 26/26, t-r2110 68/68, sim-week 0 errors, compat 7/7; previous release r3.2.1) · `npm run audit` (zero-call audit of all 122 days: Volume 1 and free roam, a–g green) · `npm run measure` (within ceilings) · `npm run art` (art index matches). If any differ, stop and report.
 
 ## Architecture constraints (judge the code against these)
 1. One self-contained HTML page plus its own art (files beside it, or sheets in its own asset store). Nothing from outside.
