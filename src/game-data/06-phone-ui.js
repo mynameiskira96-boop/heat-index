@@ -42,7 +42,7 @@ G.ui = {
 /* r2.0.12: zero-call helpers for a natural story */
 G.motifs = [
   ['the dabba or the spice tin', /\bdabba\b|\bspice (tin|box)\b|\bsteel (tin|box)\b/i],
-  ['food and eating questions', /\bhave you eaten\b|\bdid you eat\b|\beat something\b|\blunch photo\b|\bwith (a )?vegetable\b/i],
+  ['asking whether he has eaten', /\bhave you eaten\b|\bdid you eat\b|\beat something\b|\blunch photo\b|\bwith (a )?vegetable\b/i],
   ['Raghav\'s folder', /\bfolder\b/i],
   ['Jaipur time and the watch', /\bjaipur time\b|\bcheap watch\b/i]];
 G.crowd = [

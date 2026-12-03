@@ -68,7 +68,7 @@ function mapEvents(S, day = S.clock.day) {
 }
 function placeEvents(S, code = S.scene.place) { /* r2.10.1 (owner: "encounters accessible at the appropriate points"): a story scene that is due at this spot right now, found by being there. The hub still offers it too; travel hooks stay mapEvents. The women it needs must be in the same neighbourhood by their own routines (a scene never summons her across town) */
   if (S.lab || !code || S.clock.day > G.cal.playableTo || !placeOpen(code, S.clock.day, S.clock.min)) return []; const sl = slotOf(S.clock.min); const area = placeArea(code); const near = (c) => !!c && placeArea(c) === area;
-  return dueEvents(S, sl).filter((e) => !e.force && !e.hub && !e.mapHook && e.place === code && (e.who || []).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
+  return dueEvents(S, sl).filter((e) => !e.force && !e.hub && !e.mapHook && e.place === code && evCast(e).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
 function storyEvents(S) { return [...mapEvents(S), ...placeEvents(S)]; } /* every story scene the free map can start now: travel hooks and scenes due where he stands */
 function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot) && !(e.interrupt && e.at && S.clock.min < e.at)); } /* r3.0.1: an interrupting fixed point (the fire) waits for its minute; the evening before it is free */
 /* r3.0.1 free roam (owner 2026-12-02): after the Volume 1 epilogue the world runs on to G.cal.roamTo with no new story; the story fields stay as the epilogue left them (Volume 2 starts from this save) */
@@ -212,10 +212,13 @@ function permCheck(S, notes) {
 }
 /* r2.4.4 (owner, roster rule): a story scene moves only when the player picks it. The people who come are fixed by that tap: the women
    named in the option (or the only woman here), never by what the next page says. Everyone else stays behind. */
+const evCast = (e) => [...(e.who || []), ...(e.arrives || [])]; /* r3.2.1: everyone an event's data puts in the scene, now or later */
+function arrivals(S) { const ev = S.scene.event ? evById(S.scene.event) : null; if (!ev || S.lab) return []; return [...new Set([ev.enters, ...(ev.arrives || [])])].filter((id) => id && G.chars[id] && !S.scene.here.includes(id)); } /* r3.2.1 (day-1 trail): the one list of who may still come in: her first meeting, or someone the brief has arrive; they join once the page shows them speak */
+function leavers(S) { const ev = S.scene.event ? evById(S.scene.event) : null; return ev && !S.lab && (S.scene.turn || 0) === 0 ? (ev.leaves || []).filter((id) => S.scene.here.includes(id)) : []; } /* r3.2.1: who the brief has go during the opening turn */
 function rosterTrim(S, P, kind) { /* r2.4.4 (owner, roster rule): a named person who is not in this scene cannot speak in it; the line is taken out, never a reason to refuse the turn */
   if (!['scene', 'heatpass'].includes(kind) || !P || !P.prose) return [];
-  const en = S.scene.event ? (evById(S.scene.event) || {}).enters : null; const cut = new Set();
-  const off = (ln) => { const m = /^\s*\{(\w+)(?::\w+)?\}/.exec(ln); return m && m[1] !== 'yash' && G.chars[m[1]] && !S.scene.here.includes(m[1]) && m[1] !== en ? m[1] : null; };
+  const en = arrivals(S); const cut = new Set();
+  const off = (ln) => { const m = /^\s*\{(\w+)(?::\w+)?\}/.exec(ln); return m && m[1] !== 'yash' && G.chars[m[1]] && !S.scene.here.includes(m[1]) && !en.includes(m[1]) ? m[1] : null; };
   const trim = (t) => t.split('\n').filter((ln) => { const id = off(ln); if (id) cut.add(id); return !id; }).join('\n');
   P.prose = trim(P.prose); if (P.styled) P.styled = trim(P.styled); if (cut.size && P.md) P.md = P.md.filter(([id]) => !cut.has(id));
   return [...cut].map((id) => 'line by ' + firstName(id) + ' removed (not in this scene)'); }

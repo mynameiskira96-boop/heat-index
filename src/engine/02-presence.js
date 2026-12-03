@@ -70,7 +70,7 @@ function socialWeek(S) { /* plan the rest of this week once; the same seed alway
   if (!S || S.lab) return; const wk = weekOf(S.clock.day); if (S.social && S.social.wk === wk) return; const items = [];
   const d0 = Math.max(S.clock.day, wk * 7 - 1), d1 = Math.min(wk * 7 + 5, lastDay(S) || 999); const shim = { seed: S.seed };
   const taken = (id, day, a, b) => items.some((it) => it.day === day && it.who.includes(id) && a < it.to + 60 && it.from - 60 < b);
-  const storyDay = (who, day) => (G.events || []).some((e) => e.from === day && e.to === day && (e.who || []).some((w) => who.includes(w)));
+  const storyDay = (who, day) => (G.events || []).some((e) => e.from === day && e.to === day && [...(e.who || []), ...(e.arrives || [])].some((w) => who.includes(w)));
   for (const pr of socialPairs(S)) { let n = pr.n; const days = []; for (let d = d0; d <= d1; d++) days.push(d); days.sort((x, y) => hash(S.seed + pr.key + x) - hash(S.seed + pr.key + y));
     for (const day of days) { if (n <= 0) break; if (storyDay(pr.who, day)) continue; if (day === S.clock.day && S.clock.min > 1200) continue;
       const wins = []; let st = null; const lo = day === S.clock.day ? Math.max(420, Math.ceil((S.clock.min + 60) / 30) * 30) : 420;

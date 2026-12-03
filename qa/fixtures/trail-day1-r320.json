@@ -1,0 +1,159 @@
+{
+ "format": "HEATINDEX-TRAIL",
+ "build": "r3.2.0",
+ "at": "2026-12-03T02:41:13.211Z",
+ "note": "owner day-1 trail (r3.2.0); prompts removed, replies kept (r3.2.1 replay cases)",
+ "entries": [
+  {
+   "at": "2026-12-03T02:37:19.278Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 726,
+    "scene": 2,
+    "turn": 1,
+    "log": 4,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 17640,
+   "reply": "{genda:flustered} *the pen still held out, his hand not quite steady* \"I said I am well. Sign.\"\n\n{yash:tender} *doesn't take it yet* \"You said it very fast. Like the rules.\"\n\n{genda:upset} \"Verma-san.\"\n\n{yash:tender} \"Sorry. Sorry. I only mean, I flew all night and I look better than you. That's not good.\"\n\n{ihara:happy} *without turning from the mailboxes* \"He's got you there, Genda-san.\"\n\n{genda:neutral} *a short breath through the nose. The pen lowers an inch.* \"Nobody has asked me that in some time.\"\n\n{genda:neutral} \"It is a long week. That is all.\"\n\n~ Not all. But he said something true. Don't push.\n\n{yash:tender} \"Then I will be easy. No trouble from 304. Promise.\"\n\n{genda:flustered} *looks at the lease, not at you* \"...Promises are also not in the rules.\"\n\n{genda:neutral} *the pen comes forward again* \"Here. And here.\"\n\n{ihara:tease} *a glance at you over her shoulder, quick and warm* \"Welcome home, Verma-san.\"\n\nYou take the pen. The line for your name waits.\n\n===\n@HEAT 0\n@MEM who=yash,genda \"Then I will be easy. No trouble from 304. Promise.\"\n@STATE \"Residence lobby: Yash holds pen and lease at Genda's desk, about to sign; Genda softened slightly; Ihara sorts mailboxes; suited man gone.\"\n@TIME 4\n===\nMENU fork\n1. [Heart] Tell Genda he can talk to you anytime (gentle)\n  > {yash:tender} \"Genda-san, if you ever want tea, I am in 304.\" / {genda:flustered} \"Tea is not in the rules.\"\n2. [Slice] Sign the lease and ask where to put your things (easy)\n  > {yash:happy} *signs the first line* \"Okay. Here. And here?\" / {genda:neutral} \"Yes. Press firmly.\"\n3. [Wit] Offer to carry something for Genda after signing (light)\n  > {yash:tease} \"After this, can I carry something for you? Boxes? Clipboard?\" / {genda:upset} \"The clipboard stays with me.\"\n4. [Story] Ask Ihara-san what she meant by very thin (curious)\n  > {yash:think} \"Ihara-san, how thin is thin?\" / {ihara:tease} \"You will hear your neighbours sneeze.\"",
+   "dropped": []
+  },
+  {
+   "at": "2026-12-03T02:37:41.704Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 730,
+    "scene": 2,
+    "turn": 2,
+    "log": 5,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 17031,
+   "reply": "{genda:upset} \"The clipboard stays with me.\"\n\n{yash:tease} \"Okay. Then a box? A flashlight? I can hold the flashlight very carefully.\"\n\n{genda:flustered} *the flashlight shifts to his other hand, out of reach* \"The flashlight is not a toy.\"\n\n{ihara:laugh} *to the mailboxes, shoulders shaking* \"Hold the door for him at least, Verma-san. That's allowed.\"\n\n{genda:neutral} \"...There is a carton by the stairs. Parcel for 2F. Light.\"\n\n{yash:happy} \"Yes! Done. I'm very good at light.\"\n\nYou sign. Name, date, name again. The pen is warm from his grip.\n\n{genda:neutral} *takes the lease, squares it against the desk edge* \"Keys. Two. Do not copy them.\"\n\n{yash:neutral} *takes them* \"I won't. Thank you, Genda-san.\"\n\n~ He almost smiled. Almost.\n\nYou lift the carton. It weighs nothing.\n\nA knock at the glass door. Two short raps, unhurried.\n\n{genda:neutral} *glances at the door, then at you* \"Your visitor, I think.\"\n\n===\n@HEAT 0\n@MEM who=yash,genda \"Keys. Two. Do not copy them.\"\n@STATE \"Residence lobby: Yash has signed the lease, holds two keys and a light carton for 2F; Genda at his desk; Ihara at the mailboxes; someone knocks at the glass door.\"\n@TIME 4\n===\nMENU fork\n1. [Slice] Carry the carton up to 2F first (helpful)\n  > {yash:happy} \"Two minutes, Genda-san. I'll be right back.\" / {genda:neutral} \"Second floor. Left of the stairs.\"\n2. [Slice] Open the door for the knocker (curious)\n  > {yash:neutral} *sets the carton down* \"I'll get it.\" / {ihara:happy} \"Go on, he's expected.\"\n3. [Wit] Ask Genda which rule he likes best (playful)\n  > {yash:tease} \"Before I go, Genda-san. Which rule is your favourite?\" / {genda:flustered} \"Rules are not for favourites.\"",
+   "dropped": []
+  },
+  {
+   "at": "2026-12-03T02:38:01.954Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 734,
+    "scene": 2,
+    "turn": 3,
+    "log": 6,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 16843,
+   "reply": "{yash:neutral} *carton in both arms, turning toward the stairs* \"Visitor? Already? I only landed this morning.\"\n\n{genda:neutral} *doesn't look up from the desk* \"Then it's not for you. Go. Second floor.\"\n\nYou climb. The stairs are narrow, the carton light. Behind you the glass door opens, and a low voice says a few words you can't catch.\n\n~ Not my business. Just carry the box.\n\nOn the landing you stop. Through the stair rail you can see the lobby floor.\n\nA man in a tidy suit stands inside the door. His hands are folded in front of him, very clean. Genda has gone stiff behind the desk, clipboard flat against his chest.\n\n{npc:neutral} Man in a tidy suit | \"Thank you for your time, Genda-san. I'll let myself out.\"\n\n{genda:upset} \"...Yes.\"\n\nThe man turns. His eyes find you on the stairs and he nods, slowly, as if he knew your name.\n\n{npc:neutral} Man in a tidy suit | \"Welcome to Tokyo.\"\n\n{yash:surprised} *half a step down, carton against his chest* \"Ah... thank you? Sorry, do we...\"\n\nThe door closes behind him. No answer.\n\n{ihara:think} *at the mailboxes, a letter held still in her hand* \"Don't mind him, Verma-san. Go on up.\"\n\n{genda:upset} *squares the lease on the desk again, though it's already square* \"Second floor. Left of the stairs.\"\n\n{yash:neutral} \"Yes. Left. Going.\"\n\n~ He nodded like he knew me. He doesn't. Does he?\n\nYou take the last steps up, carton held a little tighter than it needs.\n\n===\n@HEAT 0\n@TIME 4\n@MEM who=yash,genda,ihara \"Welcome to Tokyo.\"\n@STATE \"Lobby: Genda at desk, stiff; Ihara at mailboxes; the suited man has left. Yash on the stairs with the 2F carton, two keys in hand, lease signed. Someone is still to knock.\"\n===\nMENU beat\n1. [Slice] Leave the carton at the 2F door and go back down (helpful)\n  > {yash:neutral} *sets the carton by the door* \"Left of the stairs. Here.\" / {yash:neutral} \"Okay. Back down.\"\n2. [Heart] Ask Ihara-san quietly who the man was (curious)\n  > {yash:neutral} *low, at the stair rail* \"Ihara-san, sorry. That man...\" / {ihara:neutral} \"Carton first, Verma-san.\"\n3. [Nerve] Ask Genda-san straight out if everything is okay (bold)\n  > {yash:neutral} *leaning over the rail* \"Genda-san, is everything okay?\" / {genda:upset} \"Deliver the parcel.\"",
+   "dropped": []
+  },
+  {
+   "at": "2026-12-03T02:38:30.159Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 738,
+    "scene": 2,
+    "turn": 4,
+    "log": 7,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 17600,
+   "reply": "{ihara:neutral} *sets the letter down on the mailbox shelf, takes the carton's other end* \"Carton first, Verma-san. Then questions.\"\n\n{yash:neutral} \"Yes. Sorry. Heavy? No, it's light. I only...\"\n\n{ihara:think} *walks beside you down the second-floor corridor, voice low* \"A man who comes to see the manager. That's all I know, and all you need.\"\n\n{yash:think} \"He said my... he said welcome to Tokyo. Like he knew me.\"\n\n{ihara:neutral} \"Lots of people say that to new faces.\"\n\n{yash:neutral} \"Not like that, Ihara-san.\"\n\n{ihara:tender} *stops at the door of the second-floor storeroom, looks at you a moment* \"You're tired. Long flight, new city. Eat something, sleep early. Leave Genda-san his worries.\"\n\n{yash:shy} \"Okay. Okay, haan. I'll... leave it.\"\n\n~ She didn't say no. She said leave it. That's different.\n\n{ihara:neutral} *takes the carton from you and sets it by the wall* \"Thank you. Go on, your room's upstairs. Third floor, don't forget.\"\n\n{yash:neutral} \"304. Yes. Thank you, Ihara-san.\"\n\n{ihara:tender} \"Welcome. Properly this time.\"\n\nYou head back toward the stairs. Below, the lobby is quiet, and the front door stays shut.\n\n===\n@HEAT 0\n@MEM who=yash,ihara \"A man who comes to see the manager. That's all I know, and all you need.\" kind=concern\n@STATE \"Second-floor corridor: Ihara has taken the carton and is staying there; Yash heads for the stairs to 304; Genda at his desk below; suited man gone; someone still to knock.\"\n@TIME 5\n\n===\nMENU beat\n1. [Slice] Go up to 304 and look at your room (curious)\n  > {yash:neutral} \"Okay. Room first.\" / {ihara:neutral} \"Mind the third step, it creaks.\"\n2. [Heart] Tell Ihara-san you'll keep out of Genda-san's way (earnest)\n  > {yash:shy} \"I'll be easy, Ihara-san. No trouble.\" / {ihara:tender} \"I know you will.\"\n3. [Wit] Ask Ihara-san where a person finds good food nearby (light)\n  > {yash:happy} \"Ihara-san, where do I eat around here?\" / {ihara:neutral} \"Ask me after you've unpacked.\"",
+   "dropped": []
+  },
+  {
+   "at": "2026-12-03T02:38:47.646Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 743,
+    "scene": 2,
+    "turn": 5,
+    "log": 8,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 17418,
+   "reply": "{yash:neutral} *one hand on the rail, testing the first step* \"One, two... three.\"\n\nThe third step creaks under you, just as she said.\n\n{npc:neutral} Voice from below | \"Verma-san.\"\n\nGenda stands at the foot of the stairs with the clipboard held flat against his chest. The flashlight is clipped to his belt.\n\n{genda:neutral} \"Keys. You'll want them before you get to the door.\"\n\n{yash:surprised} \"Oh! Yes. Sorry, I almost...\"\n\n{genda:neutral} *holds out a ring with two keys, not quite meeting your eye* \"Two. Do not copy them.\"\n\n{yash:neutral} \"No copies. Understood.\"\n\n{genda:neutral} \"Sign the sheet tonight. Rules are rules.\"\n\n{yash:tease} \"Even for the creaky step?\"\n\n{genda:flustered} *a short cough, the clipboard shifts* \"That step is not on the sheet.\"\n\n{ihara:tease} *from the corridor above, not looking round* \"It should be.\"\n\n{genda:upset} \"Ihara-san.\"\n\n{ihara:neutral} \"I said nothing, Genda-san.\"\n\n~ Okay. Two keys, one door, and nobody here is saying anything. Fine.\n\nYou close your hand on the keys. The metal is warm from his grip.\n\nUpstairs, the corridor is narrow and smells of clean wood. 304 is the last door on the left. The key turns on the first try.\n\n{yash:happy} *pushes the door open* \"Okay. Hello, room.\"\n\n===\n@HEAT 0\n@MEM who=yash,genda \"Keys. Two. Do not copy them.\"\n@STATE \"Third-floor corridor: Yash at the open door of 304 with two keys; Genda at the foot of the stairs; Ihara on the second floor; suited man gone; someone still to knock.\"\n@TIME 5\n===\nMENU fork\n1. [Slice] Step in and check the window, desk and bed (curious)\n  > {yash:neutral} \"Window first.\" / {yash:think} *crosses to the glass*\n2. [Heart] Take a moment and text Mummy that you've arrived (warm)\n  > {yash:happy} \"Let me tell Mummy first.\" / {yash:neutral} *sits on the edge of the bed*\n3. [Hands] Test the walls and the door lock properly (practical)\n  > {yash:think} \"Thin walls, they said.\" / {yash:neutral} *knocks on the plaster*\n4. [Story] Go back down and ask Genda about the sheet (careful)\n  > {yash:neutral} \"Genda-san, the sheet...\" / {genda:neutral} \"Tonight, I said.\"",
+   "dropped": [
+    "MEM repaired"
+   ]
+  },
+  {
+   "at": "2026-12-03T02:39:17.912Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 748,
+    "scene": 2,
+    "turn": 6,
+    "log": 9,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 17921,
+   "reply": "{yash:think} *raps the wall by the bed, then the one by the window* \"Thin walls, thin walls... this one's okay. Solid.\"\n\nThe wall by the door sounds hollow under your knuckles. Two knocks, and a third that isn't yours.\n\n{ihara:tease} *from the corridor, a cloth in her hand* \"That's me. I'm cleaning the rail.\"\n\n{yash:flustered} \"Ah! Sorry. I'm testing. For, um, sound.\"\n\n{ihara:neutral} \"Then say something.\"\n\n{yash:neutral} *low voice, facing the wall* \"Testing, testing. Hello, Ihara-san.\"\n\n{ihara:happy} \"Hello, Verma-san. I heard all of it.\"\n\n{yash:laugh} \"Okay. So, honest walls.\"\n\nYou turn to the lock next. The thumb-turn spins easily. The chain is stiff, and you force it into its slot with your tongue between your teeth.\n\n{yash:think} \"Chain, good. Key, in... and out. In... why won't you come out?\"\n\nThe key sticks halfway. You tug, then jiggle, then tug again. It pops free and your elbow hits the door.\n\n{genda:upset} *from the corridor, clipboard first* \"What was that noise?\"\n\n{yash:flustered} \"Just me, Genda-san. The lock is good. I'm good. Everything's good.\"\n\n{genda:neutral} *looks at the key, then at the door, and for a moment something softer crosses his face* \"It sticks in cold weather. Lift it a little as you pull.\"\n\n{yash:happy} *lifts, pulls, and the key slides out clean* \"Oh. That works. Thank you.\"\n\n{genda:neutral} \"Tonight. The sheet.\"\n\n{yash:neutral} \"Tonight. I promise.\"\n\nGenda nods once and goes. Ihara's cloth squeaks along the rail, and the corridor settles into quiet.\n\n~ Two keys, one lock that sticks, and a wall that talks back. I can live here.\n\n===\n@HEAT 0\n@STATE \"Third-floor corridor: Yash inside the open door of 304 with both keys; Genda leaving; Ihara wiping the rail nearby; lock works if lifted; rules sheet still unsigned.\"\n@TIME 6\n@END scene\n===\nMENU open",
+   "dropped": []
+  },
+  {
+   "at": "2026-12-03T02:39:36.626Z",
+   "kind": "hub",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 1020,
+    "scene": 2,
+    "turn": 0,
+    "log": 11,
+    "kind": "hub",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 16385,
+   "reply": "The lobby is quiet. Late sun lies across the mailboxes, and a few sakura petals have blown in under the door.\nGenda is back at his desk, pen moving down the clipboard. He doesn't look up.\nA fresh laminated notice is taped to the board, still shiny at the corners. The Japanese is too fast for you, and you catch only \"garbage\" and \"Thursday\".\nYou find the mailbox with 304 on it and turn the small key. Empty, but the key works.\n~ First day, and I already have a mailbox, a lock that sticks, and a promise to keep.\nYour phone sits warm in your pocket. In Jaipur it's past one in the afternoon, and Mummy will be watching the clock.\nOutside, the sky is clear, and the evening is still yours.\n~ Okay, Yash. Where does the first evening go?\n===\n@HEAT 0\n@TIME 3\n===\nMENU hub\n1. [Heart] Go upstairs and call home, as promised {go:PL-RES-304}\n2. [Slice] Walk the Hongo streets at dusk, slowly {go:PL-STREET}\n3. [Slice] Wander over to Yanaka while the light lasts {go:PL-YANAKA}\n4. [Story] Find the library and see what Todai has for you {go:PL-LIB}\n5. [Slice] Step out the gate and learn the way to the station {go:PL-GATE}",
+   "dropped": []
+  },
+  {
+   "at": "2026-12-03T02:40:44.830Z",
+   "kind": "scene",
+   "cut": {
+    "slot": 2,
+    "day": 1,
+    "min": 1020,
+    "scene": 3,
+    "turn": 0,
+    "log": 12,
+    "kind": "scene",
+    "retry": false,
+    "writer": "balanced"
+   },
+   "promptChars": 15669,
+   "reply": "Room 304 smells of fresh tatami and old pipes. You drop your bag by the wall and sit on the bed with your phone.\n~ Past one in Jaipur. Mummy will have eaten. Good time.\nThe family chat sits open. Dadi's letter is still there, and your own line under it: I will call tonight, promise.\nThrough the thin wall, a faucet runs and stops. You lower your voice anyway.\nYou press the video call.\nIt rings twice.\n{diya:tease} *face too close to the screen, a laptop glowing behind her* \"Oh. He lives.\"\n{yash:happy} \"Diya! Why are you picking up? Where's Mummy?\"\n{diya:neutral} \"She's in the kitchen. She's been checking the phone since morning. Don't tell her I said.\"\n{yash:shy} \"Okay. Okay, I won't. You're not at work?\"\n{diya:think} \"Working from home. Wait, turn the camera. Show me the room.\"\nYou swing the phone around. White walls, the window onto the fire stairs, your open suitcase.\n{diya:neutral} \"That's small.\"\n{yash:laugh} \"It's Tokyo. Everything is small. The window opens, though!\"\n{diya:tease} \"Onto a staircase. Very romantic.\"\n{mummy:excited} *voice from off-screen* \"Is that Yashu? Diya, give me the phone! Give it!\"\n{diya:happy} *half a smile, already handing it over* \"Here. Go.\"\nThe screen jolts. Mummy's face fills it, her reading glasses pushed up into her hair.\n{mummy:tender} \"Yashu. Beta. You reached. You're really there.\"\n{yash:tender} \"I'm here, Mummy. I told you I'd call. I said promise.\"\n{mummy:upset} \"You said. But you look thin. Is that the light?\"\n{yash:flustered} \"It's the light! Mummy, I've been here one day.\"\n{mummy:happy} \"One day is enough for a mother to see.\"\nBehind her, a quieter voice calls something you can't catch.\n{mummy:excited} \"Dadi is coming. Wait, wait, she wants to see your face.\"\nThe phone swings again. A thin hand reaches toward the screen.\n===\n@HEAT 0\n@MEM who=yash,mummy thread=close:m2 kind=promise \"I'm here, Mummy. I told you I'd call. I said promise.\"\n@STATE \"Yash sits on the bed in Room 304 on a video call with Diya and Mummy; Dadi is about to take the phone; fully dressed, bag by the wall.\"\n@TIME 8\n===\nMENU beat\n1. [Heart] Greet Dadi warmly and tell her about the sweater (tender)\n  > {yash:tender} \"Dadi, pranaam. I'm wearing the sweater, see?\" / {npc:happy} Dadi | \"Hmm. Show me properly.\"\n2. [Slice] Show Dadi the window and the sakura outside (warm)\n  > {yash:happy} \"Dadi, look, there are still some sakura outside.\" / {npc:think} Dadi | \"Flowers on a tree. We have those too.\"\n3. [Wit] Tease Diya for asking about the room before asking about him (playful)\n  > {yash:tease} \"Diya, you looked at the room before you looked at me.\" / {diya:tease} \"The room was more interesting.\"",
+   "dropped": [
+    "reaction dropped",
+    "reaction dropped",
+    "reaction dropped",
+    "MEM needs evidence from its owner"
+   ]
+  }
+ ]
+}

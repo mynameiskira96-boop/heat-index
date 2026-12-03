@@ -15,16 +15,24 @@ function parseReply(raw) {
     const tg = /^\[(\w+)\]/.exec(t); if (tg) o.tag = tg[1]; o.text = t; menu.opts.push(o); }
   { let last = null; for (const l of menuTxt.split('\n')) { if (/^\s*\d+[.)]\s*/.test(l)) { last = menu.opts.find((o) => l.includes(o.text.slice(0, 20))) || last; continue; } const m = /^\s*>(?!>)\s?(.+)$/.exec(l); if (m && last) last.react = m[1].split(/\s+\/\s+/).map((x) => x.trim()).filter(Boolean).slice(0, 2); } } /* r2.0.16 (C-4 1c): instant reaction lines */
   for (const l of lines) { l.raw = unmark(l.raw); l.args = splitArgs(l.raw); } for (const o of menu.opts) { o.text = unmark(o.text); if (o.tag == null) { const tg = /^\[(\w+)\]/.exec(o.text); if (tg) o.tag = tg[1]; } if (o.react) o.react = o.react.map(unmark); } /* r2.3.15/17 (Codex R314-M01): voice marks live only in her quoted words; every machine line and option, wherever it was found, is read clean */
+  prose = kinNpc(prose); for (const o of menu.opts) if (o.react) o.react = o.react.map(kinNpc); /* r3.2.1 (day-1 trail): family written as a no-name extra is read as the family member */
   const sm = stripMoods(prose.trim()); const clean = unmark(sm.prose);
   return { prose: clean, lines, menu, md: sm.md, placeAt, ...(clean !== sm.prose ? { styled: sm.prose } : {}) }; /* r2.3.13: every check reads the clean text; the marks are kept only for the page */
 }
-function dropEcho(raw, react) { /* r2.8.4: the writer sometimes repeats the lines already on screen after his choice; they showed twice (owner trail day 2). Leading script lines equal to them are taken out before reading. */
+function dropEcho(raw, react) { /* r2.8.4: the writer sometimes repeats the lines already on screen after his choice; they showed twice (owner trail day 2). Leading script lines equal to them are taken out before reading. r3.2.1 (day-1 trail): an echo may start at any of those lines (it began at the second, Genda's, and was missed), and a line that repeats one and then goes on keeps only what is new */
+  const who = (l) => (/^\s*\{(\w+)/.exec(String(l || '')) || [])[1] || '';
   const key = (l) => norm(String(l || '').replace(/^\s*\{[^}]*\}\s*/, '').replace(/^\s*\*[^*]*\*\s*/, ''));
-  const want = (react || []).map(key).filter(Boolean); if (!want.length) return raw;
-  const lines = String(raw || '').split('\n'); let i = 0, k = 0;
-  while (i < lines.length && k < want.length) { if (!lines[i].trim()) { i++; continue; } if (key(lines[i]) === want[k]) { lines.splice(i, 1); k++; continue; } break; }
-  return k ? lines.join('\n') : raw; }
-function splitArgs(s) { const out = []; const re = /"([^"]*)"|(\S+)/g; let m; while ((m = re.exec(s))) out.push(m[1] !== undefined ? { q: m[1] } : m[2]); return out; }
+  const want = (react || []).map((l) => ({ k: key(l), w: who(l) })).filter((x) => x.k); if (!want.length) return raw;
+  const lines = String(raw || '').split('\n'); let i = 0, k = 0, hit = 0;
+  while (i < lines.length && k < want.length) { if (!lines[i].trim()) { i++; continue; } const lk = key(lines[i]); const j = want.findIndex((x, n) => n >= k && x.k === lk); if (j >= 0) { lines.splice(i, 1); k = j + 1; hit++; continue; }
+    const p = want.findIndex((x, n) => n >= k && x.w && x.w === who(lines[i]) && x.k.length >= 8 && lk.startsWith(x.k + ' ')); if (p >= 0) { const q = /"([^"]*)"\s*$/.exec(lines[i]); const said = q ? q[1] : ''; const rk = want[p].k.split(' ').length; const words = said.split(/\s+/); let cut = 0, seen = 0; while (cut < words.length && seen < rk) { if (norm(words[cut])) seen += norm(words[cut]).split(' ').length; cut++; } const rest = words.slice(cut).join(' ').trim(); if (q && rest && norm(rest)) { lines[i] = lines[i].slice(0, q.index) + '"' + rest + '"'; hit++; } } break; }
+  return hit ? lines.join('\n') : raw; }
+function splitArgs(s) { const out = []; let rest = String(s || ''); /* r3.2.1 (day-1 trail): the quoted text runs to the last quote mark on the line, so a quote inside it ("Not "later"") no longer cuts it short (a memory was kept as "Reply when you see this. Not") */
+  for (;;) { rest = rest.replace(/^\s+/, ''); if (!rest) break;
+    if (rest[0] === '"') { const end = rest.lastIndexOf('"'); if (end > 0) { out.push({ q: rest.slice(1, end) }); rest = rest.slice(end + 1); continue; } out.push(rest); break; }
+    const m = /^\S+/.exec(rest); out.push(m[0]); rest = rest.slice(m[0].length); }
+  return out; }
+function kinNpc(t) { return String(t || '').replace(/^(\s*)\{npc(:\w+)?\}\s*(\*[^*\n]*\*\s*)?([A-Za-z]+)\s*\|\s*/gm, (all, sp, mood, act, label) => { const id = Object.keys(G.kin || {}).find((k) => G.kin[k].name.toLowerCase() === label.toLowerCase()); return id ? sp + '{' + id + (mood || '') + '} ' + (act || '') : all; }); } /* r3.2.1: "{npc} Dadi | ..." is Dadi */
 const quoteOf = (args) => (args.find((a) => typeof a === 'object') || {}).q || '';
 const plain = (args) => args.filter((a) => typeof a === 'string');
 function dialogueOf(prose, id) { const out = []; const re = new RegExp('\\{' + id + '\\}\\s*([^\\n]+)', 'g'); let m; while ((m = re.exec(prose))) out.push(m[1]); return out.join(' '); }

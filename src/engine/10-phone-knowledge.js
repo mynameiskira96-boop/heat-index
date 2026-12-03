@@ -56,6 +56,7 @@ function memoryClaim(S, proposal, quote, owners, directive) {
   const terms = norm(earlier.text).split(' ').filter((word) => word.length > 3 && !QSTOP.test(word));
   if (!terms.some((word) => norm(quote).split(' ').includes(word))) return false;
   const audience = earlier.who.filter((id) => owners.includes(id) && id !== 'yash');
+  if (earlier.who.every((id) => id === 'yash')) return proposal.evidence(quote, ['yash'], true).length > 0; /* r3.2.1 (day-1 trail): a promise only Yash holds (made in a text to his family: "I will call tonight") closes on his own line on the page that names it; it could never close before, so the reminder stayed after he called */
   const settled = /\b(?:thank(?:s| you) for|done|fulfilled|settled|off the hook|already)\b|\b(?:[A-Za-z]{3,}ed|brought|came|went|made|read|gave|paid|sent|kept|put|took)\b/i;
   return audience.length > 0 && earlier.who.every((id) => id === 'yash' || owners.includes(id)) &&
     claimEvidence(proposal, quote, { actors: [...audience, 'yash'], audience: earlier.who, completed: true, match: settled });

@@ -1,0 +1,19 @@
+r3.2.1 checks, 2026-12-03, build sha256 05d59b9df418747481765e8e6524c6b7539027ab31b7f261780957e2036dbd05 (NOT yet published)
+t-r321: 37 passed, 0 failed (new: replays of the owner's day-1 trail, qa/fixtures/trail-day1-r320.json; 15 of them fail on r3.2.0 with the trail's own symptoms)
+t-r310: 65/65
+t-r311: 50/50
+t-r302: 31/31 passed
+t-r301: 67/67
+t-r300: 150/150
+t-r2131: 140/140
+t-r2130: 43/43
+t-r2121: 37/37
+t-r2120: 52/52
+t-r2120-o1: 26/26
+t-r2110: 68/68
+sim-week: 0 errors
+compat vs r3.2.0: 7/7 (no save field added: arrivals and exits are read from event data; scene.here is the existing field)
+strip-verify: JS tokens 272297 = 272297 identical
+world audit (122 days): AUDIT all green
+prompt archetypes: 9/9 within ceilings (+28 chars each: the cast rule names SITUATION); the arrival scene (A-01): opening +659, later turns +318 chars (Raghav's card and the arrival note)
+ui-smoke ERRORS 0 · ui-keep 5/5 · ui-invite 9/9 (UI files unchanged; ui-stage/ui-cinema not rerun)
