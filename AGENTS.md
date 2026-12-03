@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for automated reviewers (Codex and others)
 
 ## Your role: audit only
-You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done by Claude with the owner. This repo is the source of the live release **r3.2.0** (UI revamp; engine as r3.1.1) (see `BUILD-IDENTITY.md`); `node build.mjs --check` rebuilds the live page byte for byte.
+You are an **independent technical reviewer**. Do **not** implement changes, refactor, reformat, regenerate files, open pull requests or push commits. Produce a written report only. Development is done by Claude with the owner. This repo is the source of the live release **r3.2.1** (Arrivals + the intimacy pass) (see `BUILD-IDENTITY.md`); `node build.mjs --check` rebuilds the live page byte for byte.
 
 Report findings as: ID · severity (critical/high/medium/low) · file:line · what is wrong · a concrete reproduction (input → wrong result) · suggested fix in words · whether you **confirmed** it by running code or only **suspect** it from reading. Mark anything already in `docs/REVIEW-RESPONSE-r2.11.2.md` (the last outside review, with a verdict on every point) or `docs/LEAN-AUDIT-r3.1.0.md` (the lean audit and what r3.1.1 did with it) as known.
 
