@@ -565,7 +565,7 @@ body.nomotion .photo img,body.nomotion .photo .rainfx,body.nomotion .scenehead .
 @media (prefers-reduced-motion: reduce){.vfig,.vstage .vbg{transition:opacity .35s ease!important}
 .vbob,.vmood{animation:none!important}}
 svg.i.dn{transform:rotate(-90deg)}
-@keyframes vbobn{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+
 .vpop{position:absolute;inset:0;z-index:20;background:rgba(8,6,10,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;animation:fade .2s ease both}
 .vpcard{width:min(86vw,340px);border-radius:26px;overflow:hidden;background:rgba(24,18,28,.94);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);box-shadow:0 30px 70px -20px rgba(0,0,0,.9),0 0 40px -16px var(--c);animation:rise .35s var(--spring) both}
 .vpimg{position:relative;aspect-ratio:2/3;max-height:58vh;width:100%}
@@ -741,11 +741,11 @@ button.primary{background:linear-gradient(180deg,#ffd788,#ffb93f);border-color:#
 button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px 4px rgba(120,60,0,.3)}
 :is(.resume,.cardbox button.primary)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-140%);animation:shine 5s var(--snap) 1s infinite}
 @keyframes shine{0%{transform:translateX(-140%)}24%,100%{transform:translateX(140%)}}
-@keyframes boxswap{from{transform:translateY(7px);filter:brightness(1.18)}to{transform:none;filter:none}}
-@keyframes lsweep{from{transform:scaleX(0);opacity:0}40%{opacity:1}to{transform:none;opacity:.85}}
-@keyframes nameIn{from{opacity:0;transform:translateX(-12px);letter-spacing:.32em}to{opacity:1;transform:none}}
-@keyframes faceIn{from{transform:scale(.7) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
-@keyframes pickIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+
+
+
+
+
 @keyframes scan{from{background-position:-60% 0}to{background-position:160% 0}}
 /* ---------- choices: lit rail per type, springy stagger, shine on hover, number keys on desktop ---------- */
 .vchoices{border-top:1px solid var(--hair);box-shadow:0 -24px 40px -22px rgba(0,0,0,.9);counter-reset:opt}
@@ -831,7 +831,7 @@ button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px
 @keyframes whoBob{0%,100%{translate:0 0}50%{translate:0 -2px}}
 .wmap .mtabs button.on{background:linear-gradient(180deg,rgba(255,195,90,.2),rgba(255,195,90,.06));box-shadow:inset 0 0 0 1px var(--honey),0 8px 20px -10px var(--honey);opacity:1}
 
-@keyframes cardUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
 .wmap .mact{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent),var(--panel);border-color:rgba(255,255,255,.09)}
 .wmap .mwho button.primary{min-width:92px}
 /* ---------- title ---------- */
@@ -921,7 +921,7 @@ body.nomotion :is(.dayov,.dayov .dcimg){animation:none!important}
 img[data-pic]:not([src]){visibility:hidden}
 .photo .drawnbg{position:absolute;inset:0}.photo .drawnbg svg{display:block;width:100%;height:100%}
 .photo img[data-pic]{transition:opacity .45s}
-@keyframes faceSq{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+
 
 /* r2.2.9 "Close": intimate cutaways, Yash's eyes. One layer over the stage; the dialogue box stays on top. Every effect is CSS on a few
    layers (transform/opacity, one short blur on entry), so a phone keeps up. Motion off and Reduce Motion: the still picture. */
@@ -1001,11 +1001,11 @@ body.nomotion .vcg *{animation:none!important}
 .labbox h3{margin:0 0 .2rem;font-size:var(--fs-md);letter-spacing:.04em}.labbox .row{display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap}
 .setup.lab .seg button{flex:0 1 auto;font-size:var(--fs-sm);padding:.45rem .8rem}.setup.lab .seg button[disabled]{opacity:.35}
 
-@keyframes kcry{from{transform:scale(.6) translateY(.2em);opacity:0}to{transform:none;opacity:1}}
-@keyframes kshiver{25%{transform:translate(.04em,-.03em)}75%{transform:translate(-.04em,.03em)}}
-@keyframes kwave{0%,100%{transform:none}50%{transform:translateY(-.16em)}}
+
+
+
 @keyframes vheat{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent),0 -14px 44px -18px var(--c)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--c) 75%,transparent),0 -16px 56px -12px var(--c)}}
-@keyframes npulse{30%{text-shadow:0 0 22px var(--c),0 0 6px var(--c);transform:scale(1.06)}}
+
 .vn.jolt .vstage{animation:vjolt .5s cubic-bezier(.3,.7,.4,1) 1}
 @keyframes vjolt{15%{transform:translate(.5%,-.4%) scale(1.012)}35%{transform:translate(-.4%,.3%) scale(1.008)}60%{transform:translate(.2%,-.1%)}}
 /* the cutaway camera moves with the act, at the scene's pace; a new picture blurs in like a blink */
@@ -1025,9 +1025,9 @@ body.nomotion :is(.vn.jolt .vstage),.vn.rm.jolt .vstage{animation:none!important
 .vn[data-h] .vbob:not(.walk0):not(.walk1){animation:vbreath 3s ease-in-out infinite;transform-origin:50% 100%}
 .vn[data-h="3"] .vbob:not(.walk0):not(.walk1){animation-duration:1.8s}
 @keyframes vbreath{50%{transform:scale(1.008,1.012)}}
-@keyframes kshout{from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}}
-@keyframes kshake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
-@keyframes kglow{0%,100%{filter:none}50%{filter:brightness(1.35)}}
+
+
+
 
 /* r2.3.18 (brief §4–5): quiet lines keep full size and contrast; a drawn-out word waves twice, not forever; screen readers hear marked words once */
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

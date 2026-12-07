@@ -13,8 +13,6 @@ function visibleFams(S, id) {
   if (placeIntimateOK(S, S.scene.place)) return [];
   const c = ceil(S); const out = []; const doors = S.doors[id] || {}; const pl = G.places[S.scene.place] || {};
   if (S.lab) { for (const [f, def] of Object.entries(G.fam)) { if (def.group && !groupOpen(S)) continue; if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; out.push(f); } return out; } /* r2.6.1 (owner): the lab is a sandbox: every family is open with every woman; only the canon LAW locks (rope, her frame apart) and the room checks above stay */
-  const below = r.tier >= 2 && belowTierRequired(S, id); /* r2.1.6 (S-11, IN-04): after two scenes at the pair's tier, this one sits below it */
-  const lastHere = lastPlaceOut(S, id); /* r2.1.6 (LAW-2, IN-03): the pair's own last place, unless she proposes it herself */
   const p3low = false; /* r2.6.3 (owner): no public-place cap */ const keyed = pl.key && pl.key !== id && !((S.keys || {})[S.scene.place]);
   for (const [f, def] of Object.entries(G.fam)) {
     if (def.group && !groupOpen(S)) continue;
@@ -34,8 +32,6 @@ function visibleFams(S, id) {
     if ((f === 'F' || f === 'I2') && def.reg > r.tier + 1) continue;
     if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue;
     if (def.tierMin && r.tier < def.tierMin) continue;
-    if (below && def.reg >= r.tier) continue;
-    if (lastHere && f !== 'kiss') continue;
     if (f !== 'kiss' && !r.interlude) continue;
     if (p3low && f !== 'kiss' && f !== 'A') continue;
     if (keyed && f !== 'kiss') continue; // WP-04: the key holder's say-so
@@ -47,8 +43,6 @@ function visibleFams(S, id) {
   }
   return out;
 }
-function lastPlaceOut(S, id) { const last = S.last3.find((l) => l.who.includes(id)); return !!last && last.place === S.scene.place && (S.scene.risk || {})[id] !== S.scene.place; }
-function belowTierRequired(S, id) { /* IN-04 cooldown, enforced from tier 2 (owner ruling 2026-11-16): canon IN-04 names no tier; at tier 1 nothing sits below the pair's register, so the rule has nothing to require there. Documented exception, not an omission. */ const mine = S.ledger.filter((l) => l.who.includes(id) && l.scene !== S.scene.n); /* r2.1.6: the scene in progress never counts against itself */ const scenes = [...new Set(mine.map((l) => l.scene))].slice(-2); if (scenes.length < 2) return false; const r = S.rel[id]; return scenes.every((sc) => mine.filter((l) => l.scene === sc).some((l) => (G.fam[l.fam] || {}).reg >= r.tier)); }
 function guardNotes(S, women) {
   const sc = S.scene; const p = G.places[sc.place] || {}; const out = []; const others = sc.here.filter((h) => h !== 'yash' && !women.includes(h)); /* r3.1.1 (lean audit A1): Yash is in every scene he plays; he is never his own bystander */
   if (others.length) out.push(` Others here: ${others.map(firstName).join(', ')}. They are not part of it. Anything beyond a kiss stays hidden from them: they never see or notice (under the table, a coat, a corner, a lowered voice); when one looks over, it stops for that moment, then carries on. The risk is part of the heat.`);
@@ -114,7 +108,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
     if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
     if (!r.interlude && r.D >= 2) why.push('her interlude has not happened yet: nothing beyond kissing today');
-    lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? famWord(f.slice(0, -1)) + ' (only after an on-page protection moment)' : famWord(f)).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.map(famWord).join(', ') || 'nothing'}. Protection: ${r.prot}.${belowTierRequired(S, id) ? ' This scene must sit below their usual intensity.' : ''}${lastPlaceOut(S, id) ? ' This is their last place together: nothing beyond a kiss here unless she proposes it herself (@RISK).' : ''}${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
+    lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? famWord(f.slice(0, -1)) + ' (only after an on-page protection moment)' : famWord(f)).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.map(famWord).join(', ') || 'nothing'}. Protection: ${r.prot}.${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
   { const body = lines.map((l) => l.slice(l.indexOf('\u0001') + 1)); /* r2.12.0: identical lines for every woman (common in the Lab) are written once, with all names */
     if (lines.length > 1 && body.every((b) => b === body[0])) lines.splice(0, lines.length, `- ${women.map((id) => G.chars[id].name).join(', ')} (each): ${body[0]}`);

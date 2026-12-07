@@ -129,7 +129,7 @@ function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 
 function mapAct(S, id) { const code = S.scene.place; const a = allActs(S).find((x) => x.id === id); const av = actsAt(S, code).find((x) => x.id === id); if (!a || !av) return { ok: false, why: 'Not here, not now.' }; if (av.why) return { ok: false, why: av.why };
   const notes = []; S.today.acts = Object.assign({}, S.today.acts, { [id]: (S.today.acts || {})[id] ? S.today.acts[id] + 1 : 1 }); const fx = a.effect || '';
   if (a.yen) { if (!pay(S, a.yen)) return { ok: false, why: 'Not enough money.' }; notes.push(`¥${a.yen}`); } if (a.energy) { setEnergy(S, a.energy); notes.push(`energy ${a.energy > 0 ? '▲' : '▼'}`); }
-  if (fx === 'study') { const n = studyDo(S); if (n) notes.push(n); } else if (fx === 'meals' || fx === 'cash') { const w = workShift(S, fx, code); if (w.ok) { notes.push(w.note); if (fx === 'meals') S.today.meals = Math.min(WD().mealsPerDay, (S.today.meals || 0) + 1); } /* r2.1.5b: fed at the end = one meal */ else notes.push('helped out; no pay'); }
+  if (fx === 'study') { const n = studyDo(S); if (n) notes.push(n); } else if (fx === 'meals' || fx === 'cash') { const w = workShift(S, fx, code); if (w.ok) notes.push(w.note); else notes.push('helped out; no pay'); }
   if (a.favour) { const rid = G.chars[a.favour].of || a.favour; S.flags['fav:' + rid] = S.clock.day; if (rapport(S, rid, 1, WD().favourCap)) { notes.push(`${a.rapName || G.chars[rid].name.replace(/^(Mr\.|Mrs\.|Grandma|Coach) /, '').split(' ')[0]} ▲`); } }
   if (fx === 'sleep') {
     const handoff = forcedAhead(S); /* r2.8.1: any fixed point still due today, not only the arc's last one */

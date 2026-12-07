@@ -39,7 +39,7 @@ async function runTurn(kind, action, retry) {
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; myCtl.abort(); return; } revealed++; } };
   let res;
   const tier = writerTier(kind); const effort = E.effortFor(S, kind, action); try { res = await write(bp.prompt, { onText, signal: ctl.signal, tier, effort, kind, cut: Object.assign(cutOf(kind, retry), { effort }) }); }
-  catch (e) { if (!live(T)) return; busy = false; const code = e && e.code; /* r2.3.20 (GIGO R04): building the prompt used a texture; a reply that never came uses nothing */ if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) { IO.trailNote({ outcome: 'stopped while writing', fails: aborted }, kind); return contentFail(kind, action, aborted, retry, snapBefore); } return platformFail(e, kind, action); }
+  catch (e) { if (!live(T)) return; busy = false; const code = e && e.code; if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) { IO.trailNote({ outcome: 'stopped while writing', fails: aborted }, kind); return contentFail(kind, action, aborted, retry, snapBefore); } return platformFail(e, kind, action); }
   if (!live(T)) return; /* a stale reply: the game or its generation changed while it was written */
   E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry);
   const P = E.parseReply(res.text); const notes = E.repair(S, P); { const cut = E.rosterTrim(S, P, kind); if (cut.length && Array.isArray(notes)) notes.push(...cut); } /* r2.4.4: the cast is fixed; an absent person's line is taken out */ if (kind === 'hub') E.checkHubOptions(S, P); if (kind === 'hub' || kind === 'scene') { const tn = E.typeOptions(S, P, kind); if (tn.length && Array.isArray(notes)) notes.push(...tn); } /* r3.2.2: every option resolves to one handler before it is shown */
@@ -69,7 +69,6 @@ async function runTurn(kind, action, retry) {
       return contentFail(kind, action, rf, retry || rf.includes(READER_UNCLEAR), snapBefore);
     }
   }
-  E.useTexture(staged.draft, bp.texture);
   { const before = new Set(S.plans.map((p) => p.id)); E.commitTurn(S, staged); const nu = S.plans.filter((p) => !before.has(p.id)); if (nu.length) setTimeout(() => toast('📅 In your calendar: ' + nu.map((p) => `${p.what}, ${E.fmtDate(p.day)}${p.at != null ? ' ' + E.hhmm(p.at) : ''}`).join('; ')), 700); } /* r2.8.4 */
   trace('kept');
   S.pending = null; busy = false; curBase = null;

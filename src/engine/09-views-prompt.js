@@ -18,7 +18,7 @@ function journal(S) {
   return { quests, clues, plans: S.plans.map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`), dates };
 }
 function audit(S) {
-  const a = []; const l3 = S.last3; if (l3.length >= 2 && l3[0].place === l3[1].place) a.push('Last two intimate scenes used the same place.');
+  const a = [];
   { const r = S.meta && S.meta.real; if (r) a.push(`Real use since r2.0.14 (every call, including failed drafts, stops and undone turns): ${r.calls} calls (${r.failed} failed checks, ${r.aborted} stopped), ~${Math.round(r.inTok / 1000)}k tokens in / ~${Math.round(r.outTok / 1000)}k out. By kind: ${Object.entries(r.byKind).map(([k, b]) => `${k} ${b.c}`).join(' · ')}. By tier: ${Object.entries(r.byTier || {}).map(([k, b]) => `${k} ${b.c != null ? b.c : b}`).join(' · ')}.${r.applied ? ' Answered by: ' + Object.entries(r.applied).map(([k, n]) => `${k.replace(/^\|/, '').replace(/\|$/, '')} ${n}`).join(' · ') + '.' : ''}${r.readerNo ? ' Second reader said no: ' + r.readerNo + '.' : ''}`); }
   { const dg = S.meta && S.meta.diag; if (dg && keys(dg.dropped || {}).length) a.push('Writer lines the page set aside (r2.2, counts): ' + Object.entries(dg.dropped).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${k} ${n}`).join(' · ') + '.'); }
   a.push(`Model calls kept in the story ${S.usage.calls}, retries ${S.usage.retries}, declined ${S.usage.refused}, ~${Math.round(S.usage.inTok / 1000)}k tokens in / ~${Math.round(S.usage.outTok / 1000)}k out.`);
@@ -170,7 +170,7 @@ function contractFor(S, kind) {
     .replace('{PLAN}', others && !S.lab ? '@PLAN when="YYYY-MM-DD HH:MM" where=PL-CODE who=id,id "what" (only when the people here agree on the page to meet on a later day or hour; the page puts it in his calendar)  ' : '') /* r3.3.0 (owner): only the tags that can apply here */
     .replace('{GROW}', wm.length || kind === 'interlude' ? '@GROW id goal|habit|opinion|progress|toward "the change, in her words or action" (her own life moves on; rare)  ' : '').replace('{AWARE}', G.romance.some((x) => romExists(S, x)) || S.scene.here.includes('saki') ? '@LEARNS id rom:woman|saki-knee told|lied|hide "Yash\'s own words as written" (hide = he asks them to keep it quiet)\n' : '')
 
-    .replace('{PLACETAGS}', () => { const p = G.places[S.scene.place] || {}; return (p.privacy === 'P3' && w.length ? '  @RISK id "her words" (she proposes this exposed place)' : wm.some((h) => lastPlaceOut(S, h)) ? '  @RISK id "her words" (she proposes their last place again)' : '') + (p.key && w.length ? '  @KEY ' + p.key + ' ' + S.scene.place + ' "her words" (' + firstName(p.key) + '\'s say-so)' : ''); }); } /* r2.0.15: rare tags only where they can apply */
+    .replace('{PLACETAGS}', () => { const p = G.places[S.scene.place] || {}; return (p.key && w.length ? '  @KEY ' + p.key + ' ' + S.scene.place + ' "her words" (' + firstName(p.key) + '\'s say-so)' : ''); }); } /* r2.0.15: rare tags only where they can apply */
 function povPlace(S, who) { const d = S.clock.day, m = S.clock.min; const r = where(who, d, m, S, { noScene: true }) || {}; const home = keys(G.homes || {}).find((c) => G.homes[c] === who) || null; const code = r.place && G.places[r.place] ? r.place : home; return { code, desc: r.desc || '', name: code ? (G.places[code] || {}).name : '' }; } /* r3.2.2 (day-2 trail): an interlude happens where her own day puts her, and the stage shows that place (it showed Yash's last place) */
 function yashToday(S, who) { const d = S.clock.day; const th = threadsOf(S)[who]; const m = th ? th.m.filter((x) => x.d === d && x.f !== 'sys') : []; const sent = m.filter((x) => x.f === 'yash').length, got = m.filter((x) => x.f === who).length; return { sent, got }; }
 function povFrame(S, who) { const d = S.clock.day, m = S.clock.min; const pp = povPlace(S, who); const yt = yashToday(S, who); return `NOW: Day ${d}, ${fmtDate(d)} 2026, ${hm24(m)}, Arc ${S.arc}. ${G.cal.weather[dateOf(d).getUTCMonth() + 1] || ''}. Tokyo sky right now: ${skyNow(S, d, m)} (rain only when the sky says so). This is ${firstName(who)}'s own time, away from Yash. Place: ${pp.name || 'where her day puts her'}${pp.desc ? ' (' + pp.desc + ')' : ''}: the scene stays there. Length: 8–12 script lines. Voice: present tense, close on her.\nTODAY WITH YASH (what really happened; nothing else did): texts from Yash to her today: ${yt.sent || 'none'}; from her to him: ${yt.got || 'none'}; calls: none. Yash is not here and does nothing during this interlude: no message, call or visit from him arrives in it.`; } /* r2.2.6 (Codex E-01, H-04): an interlude gets her frame, not Yash's place, voice or scene length; r3.2.2: her place and the committed facts with Yash (the day-2 interlude invented his text) */
@@ -241,10 +241,9 @@ function directorSection(S, kind) {
   if (S.arc === 'B' && kind === 'hub') out.push('ARC B (Closing Time): the offer lapsed, so the pressure on the arcade changes shape; the holdouts organise; on the surface May is warm and ordinary.');
   const bd = G.romance.filter((id) => S.rel[id].met && ageOn(id, S.clock.day) !== ageOn(id, S.clock.day - 1)); if (bd.length && kind !== 'interlude') out.push('Today is ' + bd.map((id) => `${G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}'s birthday (${ageOn(id, S.clock.day)})`).join(' and ') + ': a real fact of her day, whatever she makes of it.');
   if (S.flags.secondMarker && sc.here.includes('akari') && /ECON1/.test(sc.place) && kind === 'scene') out.push('Akari has set a second marker: Rika marks any of Yash\'s assessed work, on Akari\'s terms. If work is marked here, the page shows it plainly.');
-  if (sc.lastOfDay && kind === 'scene') out.push('This is the day\'s last scene: when it closes write @END day and @CHRONICLE "exact public narration already on this page".');
+  if (sc.lastOfDay && kind === 'scene') out.push('This is the day\'s last scene: when it closes write @END day.');
   return out.length ? 'DIRECTOR NOTES:\n' + out.join('\n') : '';
 }
-function useTexture() {} /* r2.6.2 (owner): no prewritten texture lines in prompts; kept so older callers stay valid */
 function promptResult(sections, cap, optional, metadata) {
   const trimmed = [];
   for (const label of optional) {
@@ -253,7 +252,6 @@ function promptResult(sections, cap, optional, metadata) {
     if (at >= 0) { sections.splice(at, 1); trimmed.push(label); }
   }
   const prompt = sections.join('\n\n');
-  if (trimmed.includes('Texture seed')) metadata.texture = null;
   return { ...metadata, prompt, tokens: tok(prompt), over: tok(prompt) > cap, trimmed, selected: sections.filter(Boolean).map((part) => part.split(/[:\n]/, 1)[0].slice(0, 45)) };
 }
 function montagePrompt(S, m, note) {
@@ -275,6 +273,9 @@ function montagePrompt(S, m, note) {
   sec.push('Write the MONTAGE now.');
   return promptResult(sec, BUDGET.montage, ['RECENT DAYS', 'VOICE', 'PEOPLE IN HIS LIFE'], { kind: 'montage', intimate: false, context: turnContext(S, 'montage') });
 }
+/* r3.3.1 (owner): the full SAFETY CORE (sexual rules) goes to the writer only when a romance woman is part of this turn: she is here, it is her own
+   interlude, the Lab, a heat pass, or the story brings her in this turn (arrivals). Every other turn (Yash alone, family, friends, the hub, a world interlude) gets the short core. The code checks are the same either way. */
+function safetyFor(S, kind, action) { return S.lab || kind === 'heatpass' || (kind === 'interlude' && !action.world) || [...S.scene.here, ...arrivals(S)].some((h) => G.romance.includes(h)) ? G.txt.safety : G.txt.safetyShort; }
 function buildPrompt(S, kind, action = {}) {
   if (kind === 'montage') return montagePrompt(S, action.plan, action.note);
   const context = turnContext(S, kind, action);
@@ -283,16 +284,14 @@ function buildPrompt(S, kind, action = {}) {
   const k = kind === 'scene' || kind === 'heatpass' ? (intimate ? 'intimate' : 'scene') : kind;
   const heat = !S.lab && kind === 'scene' && intimate && !minorNear(S) && !(sc.violence || S.today.violence); /* r3.1.0 heat profile: any charged story turn (private, semi-public or shared), never with a child near or after violence */
   const sec = [];
-  sec.push(G.txt.role); sec.push(kind === 'interlude' && action.world ? G.txt.safetyShort : G.txt.safety); sec.push(kind === 'interlude' ? G.txt.script.replace('{IDS}', action.who) + '\n' + (action.world ? G.txt.world : G.txt.interlude) : (kind === 'hub' ? G.txt.hub + '\n' + turnContract(contractFor(S, kind), kind) : S.lab ? labContract(S, turnContract(contractFor(S, kind), kind, intimate, true)) : turnContract(contractFor(S, kind), kind, intimate, false))); if (kind !== 'interlude') sec.push(S.lab ? G.txt.law : G.txt.law + ' ' + G.txt.lawStory); /* r2.4.3: story-only rules stay out of the lab */
+  sec.push(G.txt.role); sec.push(safetyFor(S, kind, action)); sec.push(kind === 'interlude' ? G.txt.script.replace('{IDS}', action.who) + '\n' + (action.world ? G.txt.world : G.txt.interlude) : (kind === 'hub' ? G.txt.hub + '\n' + turnContract(contractFor(S, kind), kind) : S.lab ? labContract(S, turnContract(contractFor(S, kind), kind, intimate, true)) : turnContract(contractFor(S, kind), kind, intimate, false))); if (kind !== 'interlude') sec.push(S.lab ? G.txt.law : G.txt.law + ' ' + G.txt.lawStory); /* r2.4.3: story-only rules stay out of the lab */
   if (kind !== 'interlude' && kind !== 'heatpass') {
     sec.push('PLAYER ' + (context.intent.kind === 'typed' ? `typed: "${context.intent.text}" (only Yash speaks or acts for himself)` :
       'chose: ' + (context.intent.text || 'begin the scene')) + (action.note ? '\n' + action.note : ''));
   }
-  const texture = null; /* r2.6.2 (owner): no prewritten lines or example scenes in prompts; the writer invents */
   const fam = familyNow(S, action);
   sec.push(frameSection(S, kind, action.who, fam) + (kind === 'interlude' ? '' : ' ' + visibleBrief(context)) +
     (kind === 'hub' || (kind === 'scene' && sc.turn === 0) ? aroundLine(S, intimate) : ''));
-  if (texture) sec.push('Texture seed (write in voice, never paste): ' + texture.text);
   sec.push(kind === 'interlude' ? G.txt.voiceInterlude : kind === 'hub' ? G.txt.voiceHub : G.txt.voice + (intimate ? '\n' + G.txt.intim + '\n' + voiceNow(S, context.intent.text) + soundBank(S, women, context.intent.text) : '')); if (heat) sec.push(G.txt.storyHeat + (women.length >= 2 && groupOpen(S) ? '\n' + G.txt.groupPlay : '')); /* r3.2.1: the sound library for the acts in play; group play in a shared night */
   if (kind === 'interlude') { const id = action.who; sec.push('POV: ' + card(S, id, false)); }
   else {
@@ -319,7 +318,7 @@ function buildPrompt(S, kind, action = {}) {
   else if (kind === 'interlude' && action.world) sec.push(`Write ◇ INTERLUDE for ${G.chars[action.who].name}: ${(G.worldAbout || {})[action.about || action.who] || 'something in her own life Yash did not see'}; ends on an image.`);
   else if (kind === 'interlude') sec.push(`Write ◇ INTERLUDE for ${G.chars[action.who].name}: a few minutes of her own day (someone she's with, something she's doing), and what she makes of Yash so far, in her own words and thoughts; end on a small action.`);
   if (kind === 'scene') { const tt = thisTurn(S, women, intimate, heat); if (tt) sec.push(tt); } /* r2.12.0 (O1): the turn's few musts, last, where a quick model reads them best */
-  return promptResult(sec, BUDGET[k] || 8000, ['Anchor', 'Texture seed', 'REST THESE', 'SCENE LENGTH', 'LATELY REPEATED'],
-    { kind: k, intimate, context, texture });
+  return promptResult(sec, BUDGET[k] || 8000, ['REST THESE', 'SCENE LENGTH'],
+    { kind: k, intimate, context });
 }
 

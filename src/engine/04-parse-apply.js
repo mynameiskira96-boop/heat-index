@@ -26,7 +26,12 @@ const moodOk = (m) => { const x = String(m || '').toLowerCase(); return MOODS.in
 function personId(name) { const n = String(name || '').toLowerCase(); if (G.chars[n]) return n; if (G.kin[n]) return n; return keys(G.chars).find((id) => firstName(id).toLowerCase() === n) || keys(G.kin).find((k) => (G.kin[k].name || '').toLowerCase() === n) || null; }
 const YOU_VERB = { is: 'are', was: 'were', has: 'have', does: 'do', "isn't": "aren't", "wasn't": "weren't", "hasn't": "haven't", "doesn't": "don't", goes: 'go' };
 const unS = (v) => YOU_VERB[v] || (/ies$/.test(v) ? v.slice(0, -3) + 'y' : /(ss|sh|ch|x|z|o)es$/.test(v) ? v.slice(0, -2) : /[^s]s$/.test(v) ? v.slice(0, -1) : v);
-function youAction(t) { /* Yash's own action beats say "you" (owner: no he/him drift) */ if (/\b[Hh]e\b/.test(t)) t = t.replace(/\b(and|then|but) ([a-z]{3,}s)\b/g, (all, c, v) => c + ' ' + unS(v)); return t.replace(/\b(He|he)('s)?\s+([a-z']+)/g, (all, he, s, v) => { const Y = he === 'He' ? 'You' : 'you'; if (s) return Y + "'re " + v; const w = YOU_VERB[v] || (/ies$/.test(v) ? v.slice(0, -3) + 'y' : /(ss|sh|ch|x|z|o)es$/.test(v) ? v.slice(0, -2) : /[^s]s$/.test(v) ? v.slice(0, -1) : v); return Y + ' ' + w; }).replace(/\bhimself\b/g, 'yourself').replace(/\bhis\b/g, 'your').replace(/\bHis\b/g, 'Your').replace(/\bhim\b/g, 'you'); }
+/* Yash's own action beats say "you" (EN-24). A beat already in the second person is left as written: its he/him/his are other people
+   ("you hand him his goggles"). Only a beat the writer slipped into the third person about Yash is turned ("He hands her the cup"). */
+function youAction(t) { if (/\b(you|your|yours|yourself)\b/i.test(t) || !/\b(he|him|his|himself)\b/i.test(t)) return t;
+  if (/\b[Hh]e\b/.test(t)) t = t.replace(/\b(and|then|but) ([a-z]{3,}s)\b/g, (all, c, v) => c + ' ' + unS(v)); /* "He stands and stretches" → "and stretch" */
+  return t.replace(/\b(He|he)('s)?\s+([a-z']+)/g, (all, he, s, v) => (he === 'He' ? 'You' : 'you') + (s ? "'re " + v : ' ' + unS(v)))
+    .replace(/\bhimself\b/g, 'yourself').replace(/\bhis\b/g, 'your').replace(/\bHis\b/g, 'Your').replace(/\bhim\b/g, 'you'); }
 function normalizeScript(prose) { const out = [];
   for (let ln of String(prose || '').split('\n')) { if (!ln.trim()) { out.push(ln); continue; } ln = ln.replace(/\s+$/, '');
     ln = ln.replace(/^(\s*)(?:Narration(?: line)?|Narrator|Action|Speech|Scene)\s*:\s*/i, '$1').replace(/^\s*Thought\s*:\s*/i, '~ ').replace(/^\s*(?:Sound|SFX)\s*:\s*/i, '♪ '); /* r3.3.0 (Day-1 trail: "Narration line:" printed): a copied format label is dropped */
@@ -38,10 +43,15 @@ function normalizeScript(prose) { const out = [];
     if (/^\s*\([^()]{2,300}\)\s*$/.test(ln)) ln = '~ ' + ln.trim().slice(1, -1).trim(); /* (a thought) */
     ln = ln.replace(/\*\*([^*\n]{1,60})\*\*/g, '+$1+'); /* **word** is the stress mark the page draws in bold */
     const pm = /^(\s*\{(\w+)(?::\w+)?\}\s*)(.*)$/.exec(ln); if (!pm) { out.push(ln); continue; } const pre = pm[1], who = pm[2]; let body = pm[3];
-    const segs = body.match(/\*[^*]+\*|"[^"]*"|“[^”]*”|[^*"“”]+/g) || [body]; const lines = []; let cur = '', quoted = false, acted = false; /* an action after the words, or between two quotes, gets its own line */
-    const flush = () => { if (cur.trim()) lines.push(pre + cur.replace(/\s+/g, ' ').trim()); cur = ''; quoted = false; acted = false; };
-    for (const sg of segs) { if (/^\*/.test(sg)) { const a = who === 'yash' ? youAction(sg) : sg; if (!quoted && !acted) { cur += a + ' '; acted = true; } else { flush(); lines.push(pre + a); } }
-      else if (/^["“]/.test(sg)) { if (quoted) flush(); cur += sg + ' '; quoted = true; } else cur += sg; }
+    /* One speaker line becomes its canonical lines: an action after the words, or between two quotes, gets its own line;
+       a ~ outside the quotes starts a thought, which is always its own ~ line (the page draws it in the thought panel, never in a speech box). */
+    const segs = body.match(/\*[^*]+\*|"[^"]*"|“[^”]*”|[^*"“”]+/g) || [body]; const lines = []; let cur = '', quoted = false, acted = false, thought = '';
+    const flush = () => { if (cur.trim()) lines.push(pre + cur.replace(/\s+/g, ' ').trim()); if (thought.trim()) lines.push('~ ' + thought.replace(/\s+/g, ' ').trim()); cur = ''; thought = ''; quoted = false; acted = false; };
+    for (const sg of segs) {
+      if (thought) { if (!/^["“*]/.test(sg)) { thought += sg; continue; } flush(); } /* a thought runs to the next spoken words or action */
+      if (/^\*/.test(sg)) { const a = who === 'yash' ? youAction(sg) : sg; if (!quoted && !acted) { cur += a + ' '; acted = true; } else { flush(); lines.push(pre + a); } }
+      else if (/^["“]/.test(sg)) { if (quoted) flush(); cur += sg + ' '; quoted = true; }
+      else { const k = sg.search(/(?:^|\s)~(?=\s|$)/); if (k < 0) cur += sg; else { cur += sg.slice(0, k); thought = sg.slice(k).replace(/^\s*~/, '') || ' '; } } }
     flush(); out.push(...(lines.length ? lines : [ln])); }
   return out.join('\n'); }
 /* r3.2.2 (owner: typed action contracts): every option the writer offers resolves to exactly one handler before it is shown:

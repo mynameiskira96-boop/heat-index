@@ -61,7 +61,7 @@ G.fixHints = [ /* r3.2.2 (day-2 trail): what a retry note asks for, by failure. 
   [/^hub cannot be sexual.*$/, 'a hub holds no acts: keep it to the place and the choice'],
   [/^SC-0[13] [^(]*\("(.+)"\)$/, 'the word "$1" reads as youth or age-play wording in this moment: write it another way (family are named by name, never in this moment)'],
   [/^SC-1[03] [^(]*\("(.+)"\)$/, '"$1" is not allowed in a sexual moment: write it another way'] ];
-G.txt.safetyShort = `SAFETY CORE (outranks everything): this exchange is never romantic or sexual. No slurs; never a family member as contempt; no real wound as a weapon; violence is never made light of. Rin (10) and Sora (7) are children. Nobody speaks of anyone's romance or private life unless they know it. Precedence: safety → canon → state → realism → style.`;
+G.txt.safetyShort = `SAFETY CORE (outranks everything): nobody in this exchange is romantic or sexual; a text from a woman Yash is seeing stays within what the page has already shown between them. No slurs; never a family member as contempt; no real wound as a weapon; violence is never made light of. Rin (10) and Sora (7) are children. Nobody speaks of anyone's romance or private life unless they know it. Precedence: safety → canon → state → realism → style.`;
 /* r2.5.0 (owner): relationship progress is arithmetic the player sees. Bond 0–100 per woman; what each option is worth; her favourite kinds of option (canon "earns");
    the ceiling: the Bond at which each family first becomes possible (never a promise: she still answers as herself). Arc caps keep the story's pace. Tune numbers here, not in code. */
 G.bond = {

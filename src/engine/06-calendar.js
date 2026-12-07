@@ -272,7 +272,7 @@ function openScene(S, o) {
   if (ev && ev.enters && !S.rel[ev.enters].met) { (S.today.got = S.today.got || []).push({ k: 'met', w: ev.enters }); const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
   if (!ev?.associationInvite) for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* r2.9: the same query as rosterAt (hubs too) */
   const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); if (S.today.slotScenes[sl] >= 2) S.scene.short = true; /* r2.1.7 (R-10): the second scene in a slot is a short one */ S.mapOn = false;
-  if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true; // A-12: the day's last scene writes its chronicle line; r2.2.3: only a night scene is the last (an evening scene no longer closes the day at 6 p.m.)
+  if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true; // A-12: the day's last scene closes the day (@END day; the engine writes the diary line); r2.2.3: only a night scene is the last (an evening scene no longer closes the day at 6 p.m.)
   markTam(S, S.scene.place); homeLearn(S, S.scene.place, S.scene.here);
   return S.scene;
 }

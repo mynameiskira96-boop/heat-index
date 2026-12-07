@@ -60,10 +60,12 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(['Airi Takahashi', 'Mio Suzuki', 'Kaede Takahashi'].every((n) => new RegExp('- ' + n + ': kiss, undress, oral').test(g)), 'B4 each woman keeps her own act list', g);
     ok(/Kaede Takahashi:[^\n]*No rope \(locked\)/.test(g) && /Group open/.test(g), 'B4 per-woman limits and the group line stay');
     const one = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'GATE PACKET'); ok(/- Airi Takahashi: wants, and may do now \(she does not refuse or stall on these\): /.test(one), 'B4 one woman: her line unchanged'); }
-  /* B5 phone: one fact line for Yash, his family kept, nothing cut mid-word */
+  /* B5 phone: one fact line for Yash, nothing cut mid-word; r3.3.1 (owner): his family only when the chat is about them */
   { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Free after class?', d: S.clock.day, min: S.clock.min });
     const p = P(E.chatPrompt(S, 'airi', 'reply')); const y = (p.match(/YASH \(the player, texting\): [^\n]*/) || [''])[0];
-    ok(y.includes(G.chat.yashFacts) && /His family, all adults: /.test(y) && !y.includes(G.chars.yash.card.slice(0, 200)), 'B5 phone: facts line + family, not the card', y.slice(0, 200));
+    ok(y.includes(G.chat.yashFacts) && !/His family/.test(y) && !y.includes(G.chars.yash.card.slice(0, 200)), 'B5 phone: facts line, no family, not the card', y.slice(0, 200));
+    th.m.push({ f: 'airi', t: 'Did your mother like the photo?', d: S.clock.day, min: S.clock.min + 1 });
+    ok(/His family, all adults: /.test(P(E.chatPrompt(S, 'airi', 'reply'))), 'B5 phone: family named when the chat is about them');
     ok(p.length < 6600, 'B5 phone prompt under 6,600 chars', p.length); }
   /* B8 the Reader: the second participant line only when it differs */
   { const S = heat(['airi']); const r = E.readerPrompt(S, '"Closer," she says.', [['yash', 'airi']], S);

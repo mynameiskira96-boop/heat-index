@@ -41,26 +41,6 @@ function chatShare(S, proposal, tag) {
   });
   return item ? { who, tid, at: item.index } : null;
 }
-function memFix(S, proposal, quote, owners, thread) { /* r2.8.4: a memory the writer quoted loosely is kept in the page's own words: the whole quote, else its longest sentence shown on the page, else the owner's line it paraphrases; a thread=open with no promise in it becomes a plain memory. Never invents: every kept text is on the page. */
-  if (memoryClaim(S, proposal, quote, owners, thread)) return { quote, thread };
-  if (thread.startsWith('thread=close:')) return null;
-  const tries = [quote, ...(quote.match(/[^.!?…]+[.!?…]*/g) || []).map((x) => x.trim()).filter((x) => x.split(/\s+/).length >= 3).sort((a, b) => b.length - a.length)];
-  for (const id of owners) { const l = nearLine(proposal.page, id, quote); if (l) tries.push(l); }
-  for (const q of tries) { if (thread === 'thread=open' && memoryClaim(S, proposal, q, owners, thread)) return { quote: q, thread }; if (memoryClaim(S, proposal, q, owners, '')) return { quote: q, thread: '' }; }
-  return null; }
-function memoryClaim(S, proposal, quote, owners, directive) {
-  if (directive === 'thread=open') return /\b(i|we)\s+(promise|swear|commit|will)\b|\b(i|we)['’]ll\b/i.test(quote) && proposal.evidence(quote, owners, true).length > 0;
-  if (!directive.startsWith('thread=close:')) return !directive && proposal.shown(quote, owners);
-  const earlier = S.mem.find((m) => m.id === directive.slice(13) && m.thread === 'open');
-  if (!earlier) return false;
-  const terms = norm(earlier.text).split(' ').filter((word) => word.length > 3 && !QSTOP.test(word));
-  if (!terms.some((word) => norm(quote).split(' ').includes(word))) return false;
-  const audience = earlier.who.filter((id) => owners.includes(id) && id !== 'yash');
-  if (earlier.who.every((id) => id === 'yash')) return proposal.evidence(quote, ['yash'], true).length > 0; /* r3.2.1 (day-1 trail): a promise only Yash holds (made in a text to his family: "I will call tonight") closes on his own line on the page that names it; it could never close before, so the reminder stayed after he called */
-  const settled = /\b(?:thank(?:s| you) for|done|fulfilled|settled|off the hook|already)\b|\b(?:[A-Za-z]{3,}ed|brought|came|went|made|read|gave|paid|sent|kept|put|took)\b/i;
-  return audience.length > 0 && earlier.who.every((id) => id === 'yash' || owners.includes(id)) &&
-    claimEvidence(proposal, quote, { actors: [...audience, 'yash'], audience: earlier.who, completed: true, match: settled });
-}
 function planLocationWhy(slot, place) {
   if (slot && !Object.hasOwn(G.cal.slots, slot)) return 'unknown time slot';
   if (place && place !== '-' && !Object.hasOwn(G.places, place)) return 'unknown place';
@@ -366,7 +346,8 @@ function chatPrompt(S, id, kind, note) {
   if (cap >= 2) who += ` DESIRE NOTES: ${c.desire}${G.lab.voice[id] ? ' Her bed voice: ' + G.lab.voice[id] : ''}`; /* r2.4.2: her words moved out of the desire notes into one place */
   if (!fam && G.male.includes(id)) who += ' He is a man: wherever these instructions say she or her, read he or him.'; /* r2.8.4 */
   sec.push('YOU ARE TEXTING AS: ' + who + '\nTEXTING STYLE: ' + (G.chat.style[id] || 'natural, short'));
-  sec.push('YASH (the player, texting): ' + G.chat.yashFacts + ' His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.');
+  const kinTalk = !fam && FAM_RE.test(th.m.slice(-6).map((x) => x.t).join(' ')); /* the family only when this chat is about them (the scene rule, familyNow); the family chat's own card already has them */
+  sec.push('YASH (the player, texting): ' + G.chat.yashFacts + (kinTalk ? ' His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.' : ''));
   sec.push(`NOW: Day ${S.clock.day}, ${fmtDate(S.clock.day)} 2026, ${hm24(S.clock.min)}. ${fam ? 'In Jaipur it is ' + hm24(S.clock.min - 210) + '.' : 'She is: ' + st.desc + '.'} ${G.cal.weather[dateOf(S.clock.day).getUTCMonth() + 1] || ''} Tokyo sky right now: ${skyNow(S, S.clock.day, S.clock.min)}${fam ? ' (Yash\'s weather in Tokyo; Jaipur\'s weather is not given)' : ''}.${dow(S.clock.day) === 0 && fam ? ' ' + G.chat.sundayCall : ''}`);
   sec.push(G.chat.heatRule[cap] + (cap >= 2 ? ' Done together on the page: ' + [...new Set(ledgerFor(S, id).map((l) => G.chatIntimateFams[l.fam] || l.fam))].join(', ') + '.' : '') + (r && (r.D >= 2) && cap < 2 ? ' (She may want more; the page has not got there yet. Keep it charged, not explicit.)' : ''));
   if (th.lev) { sec.push('He just used leverage (pressure, a favour owed, her position). She reacts like a person: goes cold, or stops replying. Nothing romantic follows.'); } /* r2.3.20 (GIGO R05): building the prompt changes nothing; an accepted reply clears it (applyChat) */

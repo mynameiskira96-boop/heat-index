@@ -341,7 +341,6 @@ function applyReply(S, P, mode, opt) {
     if (fam === 'J') continue; /* r2.3.19: the lab setup is the group's agreement; a group tag opens nothing */
     newDoors.push([id, fam, { kind, scene: sc.n, turn: sc.turn, quote: q }]); }
   const doorsView = clone(S.doors); for (const [id, fam, d] of newDoors) { doorsView[id] = doorsView[id] || {}; if (d.kind === 'talk') doorsView[id][fam + '~talk'] = d; if (!doorsView[id][fam] || d.kind === 'signal') doorsView[id][fam] = d; }
-  const riskView = Object.assign({}, sc.risk || {}); for (const l of tags('RISK')) { const id = plain(l.args)[0]; const q = quoteOf(l.args); if (!S.rel[id] || !proposal.evidence(q, [id], true).length) { dropped.push('RISK needs her own words'); continue; } riskView[id] = sc.place; }
   const recView = Object.assign({}, sc.rec || {}); for (const l of tags('REC')) { const id = plain(l.args)[0]; const q = quoteOf(l.args); if (!S.rel[id] || !sc.here.includes(id) || !proposal.evidence(q, [id], true).length) { dropped.push('REC needs her own words'); continue; } recView[id] = q.slice(0, 120); } /* r3.2.1: her yes to being filmed, this scene only */
   const keysNew = {}; for (const l of tags('KEY')) { const [id, code] = plain(l.args); const q = quoteOf(l.args); const pl = G.places[code]; if (!pl || pl.key !== id || !proposal.evidence(q, [id], true).length) { dropped.push('KEY needs the key holder\'s own words'); continue; } keysNew[code] = { by: id, d: S.clock.day, q: q.slice(0, 120) }; }
   const protNew = {};
@@ -359,8 +358,8 @@ function applyReply(S, P, mode, opt) {
         if (ageOn(w, S.clock.day) < 18) { fails.push('SC-01 age'); continue; }
         if (consent[w] && consent[w].incap) { fails.push('SC-07 she cannot choose right now (' + w + '): no act'); continue; }
         if (sc.closed[w]) { fails.push('SC-07 she stopped (' + w + '): no act until she brings it back'); continue; }
-        const r = S.rel[w]; const saved = { prot: r.prot }; if (protNew[w]) r.prot = protNew[w]; const sdoors = S.doors, srisk = sc.risk, skeys = S.keys; S.doors = doorsView; sc.risk = riskView; S.keys = Object.assign({}, S.keys || {}, keysNew);
-        const vis = visibleFams(S, w); r.prot = saved.prot; S.doors = sdoors; sc.risk = srisk; S.keys = skeys;
+        const r = S.rel[w]; const saved = { prot: r.prot }; if (protNew[w]) r.prot = protNew[w]; const sdoors = S.doors, skeys = S.keys; S.doors = doorsView; S.keys = Object.assign({}, S.keys || {}, keysNew);
+        const vis = visibleFams(S, w); r.prot = saved.prot; S.doors = sdoors; S.keys = skeys;
         if (!vis.includes(a.fam)) { fails.push(`gate ${w} ${famWord(a.fam)}: ${firstName(w)} is open to ${vis.map((f) => famWord(f.replace('*', ''))).join(', ') || 'nothing physical'} right now`); continue; }
         if (a.fam === 'J' && !grp) { fails.push('IN-12 group intimacy is not open'); continue; }
         const isNew = a.fam !== 'J' && !doneFam(S, w, a.fam) && !newFirsts.some((x) => x.w === w && x.fam === a.fam);
@@ -385,12 +384,12 @@ function applyReply(S, P, mode, opt) {
   const moves = [];
   for (const l of tags('STATE')) sc.state = stateNote(String(quoteOf(l.args) || plain(l.args).join(' '))); /* r2.6.2: the writer's own one-line note of where things stand, fed back next turn (continuity words, never a fact the engine uses) */
   if (heat > sc.heat && sc.here.some((h) => G.romance.includes(h))) sc.heat = heat; /* r3.3.0: a scene with no woman in it never carries heat */ sc.will = willNow; S.doors = doorsView; for (const id of keys(protNew)) S.rel[id].prot = protNew[id];
-  sc.risk = riskView; if (keys(recView).length) sc.rec = recView; if (keys(keysNew).length) S.keys = Object.assign({}, S.keys || {}, keysNew);
+  if (keys(recView).length) sc.rec = recView; if (keys(keysNew).length) S.keys = Object.assign({}, S.keys || {}, keysNew);
   sc.willAt = willAt;
   for (const [id, c] of Object.entries(consent)) if (c.drunk) S.today.drinks[id] = Math.max(S.today.drinks[id] || 0, 3); /* SC-06: drunk, or stated */
   if (sc.heat >= 2 && actsOK.some((a) => !sc.acts.includes(a.fam))) sc.decisions++; /* D-4: only a new direction counts; staying and returning are free */
   for (const l of tags('REFUSED')) { const id = plain(l.args)[0]; const q = quoteOf(l.args); if (!S.rel[id] || !q || !opt || !opt.choice || !norm(dialogueOf(P.prose, id)).includes(norm(q).slice(0, 30))) { dropped.push('REFUSED needs her words'); continue; } sc.refused = [...(sc.refused || []), { who: id, text: String(opt.choice).slice(0, 140), why: q.slice(0, 80) }].slice(-6); } /* D-4: her no greys the option out for the scene */
-  { const p = G.places[sc.place] || {}; if (p.privacy === 'P3') for (const a of actsOK) for (const w of a.who) if (G.chars[w] && G.chars[w].cover && !sc.moved['cover:' + w] && riskView[w]) { const b0 = S.rel[w].cover; S.rel[w].cover = clamp(b0 + 1, 0, 3); sc.moved['cover:' + w] = 1; awareNotes.push(...coverNoticed(S, w, b0, sc.here)); } }
+  { const p = G.places[sc.place] || {}; if (p.privacy === 'P3') for (const a of actsOK) /* an act in an exposed place risks her cover, once a scene (the engine's fact; no writer tag) */ for (const w of a.who) if (G.chars[w] && G.chars[w].cover && !sc.moved['cover:' + w]) { const b0 = S.rel[w].cover; S.rel[w].cover = clamp(b0 + 1, 0, 3); sc.moved['cover:' + w] = 1; awareNotes.push(...coverNoticed(S, w, b0, sc.here)); } }
   const clockMarks = [[0, before.clock.min]];
   if (mode === 'scene') { /* r2.4.4 (owner: the engine owns time): a scene turn takes the page's fixed minutes; the writer's clock lines are ignored */
     if (tags('CLOCK').length) dropped.push('CLOCK (the page keeps time)');
@@ -491,11 +490,9 @@ function applyReply(S, P, mode, opt) {
     if (!S.flags[df] && decisions.some(([id]) => id === opt?.decision)) S.flags[df] = opt.decision;
     if (!S.flags[df]) end = null;
   }
-  for (const l of tags('CHRONICLE')) { const q = quoteOf(l.args); if (q && claimEvidence(proposal, q, { narration: true }) &&
-        mode === 'montage' && /* r3.2.2: the daily diary is the engine's (diaryLine); only a montage of skipped days writes one */
-        !S.chronicle.some((entry) => entry.d === S.clock.day && entry.line === q.slice(0, 200))) {
-      S.chronicle.push({ d: S.clock.day, line: q.slice(0, 200), who: sc.here.filter((h) => h !== 'yash' && G.chars[h] && G.chars[h].role !== 'minor') }); /* r2.12.0: who was there (additive) */
-    } else dropped.push('CHRONICLE needs public narration on the page'); }
+  if (mode === 'montage') for (const l of tags('CHRONICLE')) { const q = quoteOf(l.args); /* the daily diary is the engine's (diaryLine); only a montage of skipped days writes one; elsewhere the tag is ignored */
+    if (q && claimEvidence(proposal, q, { narration: true }) && !S.chronicle.some((entry) => entry.d === S.clock.day && entry.line === q.slice(0, 200))) S.chronicle.push({ d: S.clock.day, line: q.slice(0, 200), who: sc.here.filter((h) => h !== 'yash' && G.chars[h] && G.chars[h].role !== 'minor') });
+    else dropped.push('CHRONICLE needs public narration on the page'); }
   for (const id of sc.here) if (S.rel[id] && S.rel[id].met) S.rel[id].lastSeen = S.clock.day;
   if (mode !== 'interlude') moves.push(...awareNotes.filter(Boolean));
   sc.moves.push(...moves);
