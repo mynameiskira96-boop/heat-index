@@ -1,0 +1,44 @@
+r3.3.1 release gate, 2026-12-08 — dist/index.html sha256 9edef5aadef0dc5ea8d0e9110d0f6f32e35bfd285f897a88ce0c8dbebffbad79
+t-r331: 58/58
+t-passes: 13 passes, every shared name unpacked or declared
+t-r330: 92/92
+t-r322: 63 passed, 0 failed
+t-r321: 83 passed, 0 failed
+t-r310: 65/65
+t-r311: 43/43
+t-r302: 31/31 passed
+t-r301: 67/67
+t-r300: 150/150
+t-r2131: 140/140
+t-r2130: 31/31
+t-r2121: 30/30
+t-r2120: 52/52
+t-r2120-o1: 25/25
+t-r2110: 68/68
+{"days":9,"moves":90,"metHer":88,"goneByArrival":2,"futureMessages":0,"weeksPlanned":[1,2],"errors":[]}
+strip-verify: JS tokens 273479 = 273479 identical; comments left 0; JS 1156315 → 1021015 chars; CSS 138396 → 131223 chars, comments left 0, rules identical true
+AUDIT: all green
+story_solo: 14123 chars ≈ 3531 tokens (-3327 vs base) · ceiling 18000
+story_duo: 17125 chars ≈ 4281 tokens (-3656 vs base) · ceiling 21000
+lab_solo: 22201 chars ≈ 5550 tokens (-1066 vs base) · ceiling 24000
+lab_group: 29081 chars ≈ 7270 tokens (-1720 vs base) · ceiling 32000
+story_heat: 20177 chars ≈ 5044 tokens (-2438 vs base) · ceiling 24500
+story_group3: 24572 chars ≈ 6143 tokens (-2374 vs base) · ceiling 29000
+phone_reply: 5903 chars ≈ 1476 tokens (-427 vs base) · ceiling 7000
+story_group4: 26447 chars ≈ 6612 tokens (-2436 vs base) · ceiling 30500
+phone_invite: 6254 chars ≈ 1564 tokens (-427 vs base) · ceiling 7000
+prologue_solo: 8876 chars ≈ 2219 tokens (-4357 vs base) · ceiling 18000
+interlude: 7788 chars ≈ 1947 tokens (+547 vs base) · ceiling 18000
+hub: 13698 chars ≈ 3425 tokens (-1925 vs base) · ceiling 18000
+story_solo_d122: 15373 chars ≈ 3843 tokens (-4803 vs base) · ceiling 21000
+art index matches
+ui-lines: ui-lines: 17 passed, 0 failed
+ui-smoke: ERRORS 0 []
+ui-keep: ui-keep: 5/5
+ui-invite: ui-invite: 9/9
+ui-stage: ui-stage: ok at 393x852 and 393x739
+ui-cinema: ui-cinema: ok at 393x852 and 393x739
+r3.3.1 save opened and played in r3.3.0: ok
+r3.3.0 save opened and played in r3.3.1: ok
+ui-stage/ui-cinema served over http (qa convention)
+publish: live slug c878b33c-5a90-46f7-b69f-a8182b5f54cc, version 1796322313-79d7 -> 1796746506-8ebd, index.html only (510 files kept); read back sha256 9edef5aadef0dc5ea8d0e9110d0f6f32e35bfd285f897a88ce0c8dbebffbad79 (1,153,791 bytes): MATCH
