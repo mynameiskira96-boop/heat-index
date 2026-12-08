@@ -92,4 +92,19 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); const lp = P(E.buildPrompt(L, 'scene', { choice: 'x' }));
   ok(/SITUATION/.test(lp) && !/^(PHONE|HOMES|PACE|TODAY SO FAR)\b/m.test(lp), 'R5 Lab: SITUATION only'); }
 
+/* L1 rebuild 2: one reader (scriptLine) for the checks and the page; the checks' kinds are unchanged */
+{ const L = (x, pov) => E.scriptLine(x, pov);
+  ok(L('{airi} "Hi." *waves*').kind === 'speech' && L('{airi} "Hi." *waves*').words === 'Hi.' && L('{airi} "Hi." *waves*').action === 'waves', 'L1 speech: words and action as before');
+  ok(L("{airi} I can't.").words === "I can't." && L("{airi} I can't.").action === "I can't.", 'L1 unquoted words the page shows as speech are her words (stop and consent read them) and stay in action');
+  ok(L('{airi} she pulls him close').words === '' && L('{airi} she pulls him close').action === 'she pulls him close', 'L1 narration-shaped unquoted text is never her words');
+  ok(L('{airi} Airi leans in').words === '', 'L1 her own name opening the line reads as narration');
+  ok(L('{airi} whispers "come here"').act === 'whispers' && L('{airi} whispers "come here"').words === 'come here', 'L1 a lead word before the quote is her action');
+  ok(L('{airi} *nods*').actOnly && L('{airi} *nods*').kind === 'speech', 'L1 an action-only line keeps the speech kind for the checks');
+  ok(L('*The rain starts.*').actOnly && L('*The rain starts.*').kind === 'narr', 'L1 action-only narration is drawn as an action, read as narration');
+  ok(L('{airi} ♪ mm').kind === 'speech' && L('{airi} ♪ mm').sound && L('♪ a door closes').kind === 'narr' && L('♪ a door closes').sound, 'L1 sound lines keep their kinds (act detection still reads them)');
+  ok(L('{npc} Waiter | "Ready?"').kind === 'npc' && L('{npc} Waiter | "Ready?"').label === 'Waiter' && L('{npc} "hey"').kind === 'speech', 'L1 a labelled stranger is npc; an unlabelled one stays speech by npc (SC-08 unchanged)');
+  ok(L('~ A thought.').who === 'yash' && L('~ A thought.', 'airi').who === 'airi', 'L1 a thought is Yash\'s, or the interlude woman\'s when the page says whose');
+  ok(L('>> airi: hi').dir === 'in' && L('>> airi: hi').who === 'airi' && L('<< airi: hey').to === 'airi', 'L1 texts');
+  ok(E.scriptLines('{airi} "a"\n\n{mio} "b"').length === 2, 'L1 scriptLines reads every line through scriptLine'); }
+
 console.log(`t-r331: ${pass}/${pass + fail}${fail ? ' FAILED' : ''}`); process.exitCode = fail ? 1 : 0;

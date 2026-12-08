@@ -54,6 +54,30 @@ function normalizeScript(prose) { const out = [];
       else { const k = sg.search(/(?:^|\s)~(?=\s|$)/); if (k < 0) cur += sg; else { cur += sg.slice(0, k); thought = sg.slice(k).replace(/^\s*~/, '') || ' '; } } }
     flush(); out.push(...(lines.length ? lines : [ln])); }
   return out.join('\n'); }
+/* r3.3.1 (rebuild 2): ONE reader of a canonical script line, for every check (scriptLines) and for the page (vnParas draws only).
+   Kinds and fields are the checks' own, unchanged: speech / npc (words = quoted words, action = the rest), text, thought, narr.
+   For the page it adds: act (a leading action, "*smiles*" or "whispers" before the quote), body (what follows it), actOnly, sound (♪), dir.
+   Words written without quotes are both: the page shows them as her speech, so they are her words (stop and consent read them), and they stay
+   in action as before (act detection still reads them); unquoted text shaped like narration is never counted as her words. A ♪ line keeps its kind (narr, or speech with an id) so act detection still sees it. */
+const lineWords = (x) => (x.match(QRE) || []).map((q) => q.slice(1, -1)).join(' ');
+const lineAct = (x) => x.replace(QRE, ' ').replace(/\*/g, ' ').replace(/\s+/g, ' ').trim();
+function spokenLine(o, text) { const body0 = String(text || '').replace(/\{\w+(?::\w*)?\}\s*/g, ''), t = body0.trim();
+  o.words = lineWords(body0); o.action = lineAct(body0);
+  if (/^♪/.test(t)) return Object.assign(o, { sound: true, body: t.replace(/^♪\s*/, '') });
+  if (/^\*[^*]+\*$/.test(t)) return Object.assign(o, { actOnly: true, act: t.slice(1, -1), body: '' });
+  let act = '', body = body0; const a = /^\*([^*\n]{1,240})\*\s*/.exec(body0);
+  if (a && body0.slice(a[0].length).trim()) { act = a[1]; body = body0.slice(a[0].length); }
+  else { const lead = /^([a-z][^"“*]{0,60}?)[,:]?\s+(["“].*)$/.exec(body0); if (lead) { act = lead[1].trim(); body = lead[2]; } } /* "whispers "…"" without asterisks is an action too */
+  { const said = body.replace(/\*/g, ' ').replace(/\s+/g, ' ').trim(); const nm = G.chars[o.who] ? firstName(o.who).replace(/[^\w]/g, '') : '';
+    if (said && !/["“”]/.test(body) && !new RegExp('^(she|he|they|you|your|it|the|her|his' + (nm ? '|' + nm : '') + ')\\b', 'i').test(said)) o.words = [o.words, said].filter(Boolean).join(' '); } /* unquoted words the page shows as speech are words; narration-shaped text ("she pulls him close") stays action only */
+  return Object.assign(o, { act, body }); }
+function scriptLine(raw, pov) { raw = String(raw || '').trim(); let m;
+  if ((m = /^\{npc\}\s*([^|"]*)\|\s*(.*)$/.exec(raw))) return spokenLine({ kind: 'npc', who: 'npc', label: m[1].trim(), raw }, m[2]);
+  if ((m = /^\{(\w+)\}\s*(.*)$/.exec(raw))) return spokenLine({ kind: 'speech', who: m[1].toLowerCase(), raw }, m[2]);
+  if ((m = /^(>>|<<)\s*(\w+)\s*:\s*(.*)$/.exec(raw))) return { kind: 'text', dir: m[1] === '>>' ? 'in' : 'out', who: m[1] === '>>' ? m[2].toLowerCase() : 'yash', to: m[1] === '<<' ? m[2].toLowerCase() : 'yash', words: m[3], action: '', raw };
+  if (/^~/.test(raw)) return { kind: 'thought', who: pov || 'yash', words: raw.replace(/^~\s*/, ''), action: '', raw };
+  const n = { kind: 'narr', who: null, words: '', action: raw, raw }; if (/^♪/.test(raw)) return Object.assign(n, { sound: true, body: raw.replace(/^♪\s*/, '') });
+  return /^\*[^*]+\*$/.test(raw) ? Object.assign(n, { actOnly: true, act: raw.slice(1, -1) }) : n; } /* a line that is only *an action* is drawn as an action */
 /* r3.2.2 (owner: typed action contracts): every option the writer offers resolves to exactly one handler before it is shown:
    go (a place), ev (an event), phone (her chat, no model call), invite (the invite sheet), act (continue the scene), pass (let time pass).
    An option that cannot resolve is dropped with a note, so nothing falls through to "stay where you are". */

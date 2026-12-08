@@ -7,29 +7,28 @@ function vnSplit(p) {
   let open = false; return out.map((c) => { let t = c.trim(); if (open) t = '"' + t; const n = (t.match(/"/g) || []).length; open = n % 2 === 1; if (open) t += '"'; return pre + t; }); }
 const XL = {}; /* r2.0.12: unnamed people on the page: 'x:<label>' → { label, ex } */
 const isX = (id) => /^x:/.test(id || '');
-const TXT_RE = /^\s*(>>|<<)\s*(\w+)\s*:\s*(.+)$/;
 const VOCAL = /^(?:(?:m+h*|h?m+|a+h+|o+h+|u+h+|n+g*h*|ha+h*|hah|nn+|ngh+|mmh+|hn+|ah|oh|uh|haa+|ohh+|ahh+)[~—–\-…!.,?\s]*)+$/i; /* r3.2.2: a line of only breath and sound */
 function vnParas(e) { /* r2.0.11–12: one script line = one page. Speech ({id} *action* "words"), npc with a label, a text on the phone (>> / <<), Yash's thought (~), narration. Moods come from the writer's tags. */
   const out = []; const seen = {}; let cb = false; const md = e.md || []; let li = -1, from = 0;
   for (const p of String(e.prose || '').split(/\n+/)) { if (!p.trim()) continue; for (; from < out.length; from++) out[from].li = li; li++;
     const povId = e.kind === 'interlude' ? (() => { const w = (/INTERLUDE\s*[—-]\s*(\w+)/.exec(e.prose || '') || [])[1]; return w ? idByFirst(w) : null; })() : null; /* r3.2.2: the woman an interlude is about (her thoughts are hers) */
     if (/^\s*◇\s*INTERLUDE/i.test(p)) continue; /* the header is the interlude label on the stage, not a line */
-    if (/^\s*~/.test(p)) { const t = p.replace(/^\s*~\s*/, ''); out.push({ k: 'thought', mood: 'think', beat: false, id: povId || 'yash', th: true, raw: t.replace(/\*/g, ''), html: inline(esc(t)) }); continue; } /* r3.2.2: a (thought) line reads as a thought too */
-    { const sm = /^\s*(?:\{(\w+)(?::\w+)?\}\s*)?♪\s*(.+)$/.exec(p); if (sm) { const t = sm[2].replace(/^["“]|["”]$/g, ''); out.push({ k: 'sound', snd: true, id: sm[1] && GAME.chars[sm[1]] ? sm[1] : null, mood: '', raw: t.replace(/\*/g, ''), html: inline(esc(t)) }); continue; } } /* r3.2.2: a sound line (♪) */
-    const tm = TXT_RE.exec(p); if (tm) { const who = tm[2].toLowerCase(); const kin = (GAME.kin || {})[who]; const tid = kin ? GAME.chat.family : who; if (kin || GAME.chars[who]) { out.push({ id: null, txt: { dir: tm[1] === '>>' ? 'in' : 'out', who, tid, name: kin ? kin.name : nameOf(who) }, raw: tm[3], html: inline(esc(tm[3].replace(/^["“]|["”]$/g, ''))) }); continue; } }
-    const m = /^\{(\w+)\}\s*/.exec(p); const id0 = m && m[1]; let mood = '';
+    const L = E.scriptLine(p, povId); /* r3.3.1 (rebuild 2): the engine's one reader says what the line is; this function only draws it */
+    if (L.kind === 'thought') { const t = L.words; out.push({ k: 'thought', mood: 'think', beat: false, id: L.who, th: true, raw: t.replace(/\*/g, ''), html: inline(esc(t)) }); continue; }
+    if (L.sound && L.body) { const t = L.body.replace(/^["“]|["”]$/g, ''); out.push({ k: 'sound', snd: true, id: L.kind === 'speech' && GAME.chars[L.who] ? L.who : null, mood: '', raw: t.replace(/\*/g, ''), html: inline(esc(t)) }); continue; } /* r3.2.2: a sound line (♪) */
+    if (L.kind === 'text' && L.words) { const who = L.dir === 'in' ? L.who : L.to; const kin = (GAME.kin || {})[who]; const tid = kin ? GAME.chat.family : who; if (kin || GAME.chars[who]) { out.push({ id: null, txt: { dir: L.dir, who, tid, name: kin ? kin.name : nameOf(who) }, raw: L.words, html: inline(esc(L.words.replace(/^["“]|["”]$/g, ''))) }); continue; } }
+    const m = L.kind === 'speech' || L.kind === 'npc' ? /^\{(\w+)\}\s*/.exec(p) : null; const id0 = m && m[1]; let mood = '';
     if (id0 && ((GAME.sprites && GAME.sprites[id0] && E.artOK(id0)) || id0 === 'npc')) { seen[id0] = (seen[id0] || 0) + 1; const hit = md.find((x) => x[0] === id0 && x[2] === seen[id0]); mood = hit ? hit[1] : (E.guessMood(p.slice(m[0].length)) || (E.hasSprites(id0) ? FMAP[moodOf(id0)] : '') || 'neutral');
       if (!E.hasSprites(id0) && (mood === 'want' || mood === 'afterglow')) mood = 'neutral'; } /* side cast, Yash and strangers never show a charged face */
     const beat = !!mood && E.hasSprites(id0) && !cb && hitClose(mood); if (beat) cb = true;
     let id = m ? id0 : null; /* r3.2.2 (day-2 screenshot): narration is never anyone's speech, in an interlude either */
-    let body = m ? p.slice(m[0].length).replace(/\{\w+(?::\w*)?\}\s*/g, '') : '';
-    if (id0 === 'npc') { const lb = /^([^"“*|]{1,40}?)\s*\|\s*/.exec(body); const label = lb ? lb[1].trim().replace(/^(an?|the)\s+/i, (x) => x.toLowerCase() === 'the ' ? '' : x).replace(/^./, (c) => c.toUpperCase()) : 'Someone'; if (lb) body = body.slice(lb[0].length);
+    let body = m ? L.body : '';
+    if (id0 === 'npc') { const label = L.label ? L.label.replace(/^(an?|the)\s+/i, (x) => x.toLowerCase() === 'the ' ? '' : x).replace(/^./, (c) => c.toUpperCase()) : 'Someone';
       id = 'x:' + label.toLowerCase().replace(/[^a-z0-9]+/g, '-'); XL[id] = { label, ex: E.extraFor(label) }; }
     const speech = !!m && (isX(id) || !!(GAME.chars[id0] || (GAME.kin || {})[id0])) && !(U.family || []).includes(id0); /* family on a call speak by name too */
-    if (!speech) { const raw = p.replace(/^\{\w+\}\s*/, '').replace(/\*/g, ''); const actOnly = /^\s*\*[^*]+\*\s*$/.test(p.replace(/^\{\w+\}\s*/, '')); vnSplit(p).forEach((q, j) => out.push({ k: actOnly ? 'action' : 'narr', mood, beat: beat && j === 0, id: actOnly ? id : null, raw, html: actOnly ? inline(esc(raw.trim())) : fmtProse(q) })); continue; } /* r3.2.2: a line that is only an *action* is an action line; anything else unlabelled is narration */
-    if (/^\s*\*[^*]+\*\s*$/.test(body)) { const t = body.trim().replace(/^\*|\*$/g, ''); out.push({ k: 'action', mood, beat, id, raw: t, html: inline(esc(t)) }); continue; } /* r3.2.2: {id} *action* with no words is her action, not speech */
-    let act = ''; const a = /^\*([^*\n]{1,240})\*\s*/.exec(body); if (a && body.slice(a[0].length).trim()) { act = a[1]; body = body.slice(a[0].length); }
-    else { const lead = /^([a-z][^"“*]{0,60}?)[,:]?\s+(["“].*)$/.exec(body); if (lead) { act = lead[1].trim(); body = lead[2]; } } /* "whispers "…"" without asterisks is an action too */
+    if (!speech) { const raw = p.replace(/^\{\w+\}\s*/, '').replace(/\*/g, ''); const actOnly = !!L.actOnly; vnSplit(p).forEach((q, j) => out.push({ k: actOnly ? 'action' : 'narr', mood, beat: beat && j === 0, id: actOnly ? id : null, raw, html: actOnly ? inline(esc(raw.trim())) : fmtProse(q) })); continue; } /* r3.2.2: a line that is only an *action* is an action line; anything else unlabelled is narration */
+    if (L.actOnly) { const t = L.act; out.push({ k: 'action', mood, beat, id, raw: t, html: inline(esc(t)) }); continue; } /* r3.2.2: {id} *action* with no words is her action, not speech */
+    const act = L.act || '';
     if (!/["“”]/.test(body)) body = '“' + body.trim() + '”'; /* r3.3.0 (owner): spoken words always show in curly quotes */
     const raw = E.unmark(((act ? act + ' ' : '') + body).replace(/\*/g, '')); const pre = m[0];
     const quiet = !!(S && E.quietLine(S, raw, id0)), wh = /\b(whisper\w*|murmur\w*|under (her|his) breath|barely audible|breath(es)? (the words|it))\b/i.test(act); /* r2.3.16 */

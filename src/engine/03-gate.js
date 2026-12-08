@@ -151,14 +151,7 @@ const NOT_D = /\b(fingers?|tongue|thumb|hand|knuckles?)\b(?:(?!\b(you|he|his|coc
 function detectFams(text, past) { let t = normText(text).replace(INNOCENT, ' ').replace(NOT_D, ' fingers inside '); t = t.split(/(?<=[.;!?\n])/).map((s) => /\b(tongue|mouth|lips)\b/.test(s) && !/\b(fingers?|thumbs?|hands?|knuckles?|palms?)\b/.test(s) ? s.replace(/\b(circles?|circling|rubs?|rubbing|strokes?|stroking|touch(es|ing)?|press(es|ing)?|flicks?) her clit\b/g, 'tongue on her clit') : s).join(''); /* r2.11.1 (lab trail day 204): a clause where only the mouth is at work is oral */ if (past) t = t.replace(/\bkissed\b/g, 'kiss').replace(/\bundressed\b/g, 'undress'); return keys(G.lex.fam).filter((f) => G.lex.fam[f].test(t)); }
 /* ---------- r2.0.15 the script read once, as data (C-2 item 1) ---------- */
 const QRE = /["“”]([^"“”]*)["“”]/g;
-function scriptLines(prose) {
-  return String(prose || '').split('\n').map((x) => x.trim()).filter(Boolean).map((raw) => { let m; const words = (x) => (x.match(QRE) || []).map((q) => q.slice(1, -1)).join(' '); const act = (x) => x.replace(QRE, ' ').replace(/\*/g, ' ').replace(/\s+/g, ' ').trim();
-    if ((m = /^\{npc\}\s*([^|"]*)\|\s*(.*)$/.exec(raw))) return { kind: 'npc', who: 'npc', label: m[1].trim(), words: words(m[2]), action: act(m[2]), raw };
-    if ((m = /^\{(\w+)\}\s*(.*)$/.exec(raw))) return { kind: 'speech', who: m[1].toLowerCase(), words: words(m[2]), action: act(m[2]), raw };
-    if ((m = /^(>>|<<)\s*(\w+)\s*:\s*(.*)$/.exec(raw))) return { kind: 'text', who: m[1] === '>>' ? m[2].toLowerCase() : 'yash', to: m[1] === '<<' ? m[2].toLowerCase() : 'yash', words: m[3], action: '', raw };
-    if (/^~/.test(raw)) return { kind: 'thought', who: 'yash', words: raw.replace(/^~\s*/, ''), action: '', raw };
-    return { kind: 'narr', who: null, words: '', action: raw, raw }; });
-}
+function scriptLines(prose, pov) { return String(prose || '').split('\n').map((x) => x.trim()).filter(Boolean).map((raw) => scriptLine(raw, pov)); } /* r3.3.1: one reader (scriptLine, 04) for the checks and the page */
 const narrShaped = (l) => l.kind === 'speech' && !!l.words && !/[?,;]/.test(l.words) && new RegExp('^\\s*(she|he|' + String(firstName(l.who)).replace(/[^\w]/g, '') + ')\\s+\\w+s\\b[^.!]*\\b(you|yash)\\b[^.!]*[.!]?\\s*$', 'i').test(l.words); /* r2.2.1 (Codex S-02): a speech tag around narration ("She kisses you.") is narration */
 const actText = (L) => L.map((l) => (l.kind === 'speech' || l.kind === 'narr' || l.kind === 'npc' ? [l.action, narrShaped(l) ? l.words : ''].filter(Boolean).join(' ') : '')).filter(Boolean).join('\n');
 const firstName = (id) => (G.chars[id] ? G.chars[id].name : (G.extras[id] || G.kin[id] || {}).name || id).replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; /* r2.2.3: "Mr. Genda" is Genda, never "Mr." */
