@@ -45,8 +45,11 @@ function visibleFams(S, id) {
 }
 function guardNotes(S, women) {
   const sc = S.scene; const p = G.places[sc.place] || {}; const out = []; const others = sc.here.filter((h) => h !== 'yash' && !women.includes(h)); /* r3.1.1 (lean audit A1): Yash is in every scene he plays; he is never his own bystander */
-  if (others.length) out.push(` Others here: ${others.map(firstName).join(', ')}. They are not part of it. Anything beyond a kiss stays hidden from them: they never see or notice (under the table, a coat, a corner, a lowered voice); when one looks over, it stops for that moment, then carries on. The risk is part of the heat.`);
-  if (p.privacy !== 'P1' && p.privacy !== 'P2') out.push(' Public or semi-public place: everything open between them can happen here, and the risk is part of the heat (footsteps, staff rounds, voices close by, a door). Nobody who is not taking part ever sees or notices: they keep it hidden (a corner, a coat, a stall, the dark), freeze and hold it in when someone comes near, and carry on once it passes (VOICE NOW says how much the place holds her voice back).');
+  /* r3.3.1 (prompt rebuild): who is not part of it, whenever any touch is open; the hiding rules only when something beyond a kiss is open
+     (a cold scene got "the risk is part of the heat"); one note, not two overlapping ones */
+  const pub = p.privacy !== 'P1' && p.privacy !== 'P2'; const nf = women.map((w) => visibleFams(S, w).length); const open = nf.some((n) => n > 1);
+  if (others.length && nf.some((n) => n > 0)) out.push(` Others here: ${others.map(firstName).join(', ')}. They are not part of it.`);
+  if (open && (others.length || pub)) out.push((pub ? ' Public or semi-public place: everything open between them can happen here, and the risk is part of the heat (footsteps, staff rounds, voices close by, a door).' : ' The risk is part of the heat.') + ' Anything beyond a kiss stays hidden from anyone not taking part: they never see or notice (under the table, a coat, a corner, a stall, the dark, a lowered voice); when someone comes near or looks over, it freezes and is held in for that moment, then carries on once it passes.');
   if (p.key && !women.includes(p.key) && !(S.keys || {})[sc.place]) out.push(` This place needs ${firstName(p.key)}'s say-so before anything beyond a kiss (@KEY).`);
   if ((sc.refused || []).length) out.push(` Already turned down this scene (do not offer again): ${sc.refused.map((r) => r.text.replace(/^\[\w+\]\s*/, '')).join('; ')}.`);
   return out.join(''); }
@@ -91,11 +94,11 @@ function reopenable(S, id) { const sc = S.scene; return ['stop', 'notnow', 'no']
 function groupWaiting(S, will = S.scene.will) {
   return S.lab?.group ? S.lab.women.filter((id) => S.scene.here.includes(id) && (S.scene.closed[id] || will[id] === 'notnow')) : [];
 }
-function visibleBrief(context) {
+function visibleBrief(context, intimate) {
   const cast = context.people.map((p) => p.name + (p.outfit ? ' [' + (G.lab.outfits[p.outfit] || (p.outfit === 'o5' ? 'After Dark' : 'Everyday')) + ' ' + p.outfit + ']' : ''));
   return 'Physical cast: ' + cast.join(', ') + '. Presence does not imply participation.' +
     (context.sublocation ? ' Sublocation: ' + context.sublocation + '.' : '') +
-    (context.people.some((p) => G.romance.includes(p.id)) ? ' Undressing is fine and shown; do not invent new outfits.' : ''); /* r3.3.0: only with a woman here */
+    (context.people.some((p) => G.romance.includes(p.id)) ? (intimate ? ' Undressing is fine and shown; do not invent new outfits.' : ' Do not invent new outfits.') : ''); /* r3.3.0: only with a woman here; r3.3.1: undressing only in an intimate turn */
 }
 const WANTS = 'wants, and may do now (she does not refuse or stall on these): ';
 function gatePacket(S, context = turnContext(S, 'display')) {
@@ -124,7 +127,7 @@ function gatePacket(S, context = turnContext(S, 'display')) {
       '- Group intimacy is not open here: anything physical involves Yash and at most ONE of the women present; the other never sees or notices it (it stays hidden from her) and is never part of it.');
   }
   const codes = [...legend].filter((f) => G.fam[f]).map((f) => famWord(f) + ' = ' + G.fam[f].name).join('; ');
-  return `GATE PACKET (engine; a family not listed for her must not happen; any act counts as its closest family):\n${codes ? 'Act words (write these in @ACT): ' + codes + '.\n' : ''}${lines.join('\n')}\n${guardNotes(S, women).trim()} Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).${S.last3.length ? ` Recent intimate places (IN-03, no preference): ${[...new Set(S.last3.slice(0, 2).map((x) => (G.places[x.place] || {}).name || x.place))].join(', ')}.` : ''}`;
+  return `GATE PACKET (engine; a family not listed for her must not happen; any act counts as its closest family):\n${codes ? 'Act words (write these in @ACT): ' + codes + '.\n' : ''}${lines.join('\n')}\n${[guardNotes(S, women).trim(), `Place: ${p ? p.name : S.scene.place} (${p && p.privacy || 'not private'}).`].filter(Boolean).join(' ')}`; /* r3.3.1: IN-03 retired, no recent-places line */
 }
 
 /* ---------- checks (run on prose, options, machine lines, preview) ---------- */
