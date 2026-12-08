@@ -192,9 +192,9 @@ const OPT_TAG = /^\[(\w+)\]/;
 function bondOn(S, id) { return !S.lab && !!S.rel[id] && S.rel[id].bond != null && G.romance.includes(id); }
 function arcCap(S) { return G.bond.arcCap[S.arc] || 100; }
 function bondPace(S) { const p = (G.bond.pace || {})[(S.set || {}).burn] || [G.bond.daily, G.bond.scene]; return { daily: p[0], scene: p[1] }; } /* r3.1.0: Burn sets the pace */
-function bondBeat(S, id) { /* r3.1.0 (owner, v2.1 §0.1): a personal beat for the top families: any step of her own quest, or a talk with her the page recorded, or a family past sex already shared; never tied to when Bond rose, so nothing can lock */
+function bondBeat(S, id, doors = S.doors) { /* r3.1.0 (owner, v2.1 §0.1): a personal beat for the top families: any step of her own quest, or a talk with her the page recorded, or a family past sex already shared; never tied to when Bond rose, so nothing can lock */
   const own = Object.entries(S.quests || {}).some(([q, n]) => n >= 1 && (/^Q-([A-Z]+)-/.exec(q) || [])[1] === String(id).toUpperCase());
-  const talk = Object.values((S.doors || {})[id] || {}).some((d) => d && d.kind === 'talk');
+  const talk = Object.values((doors || {})[id] || {}).some((d) => d && d.kind === 'talk');
   const deep = ledgerFor(S, id).some((l) => (G.bond.ceil[l.fam] || 0) >= 85);
   return own || talk || deep; }
 function bondLevels(b) { return b >= 100 ? [5, 5] : b >= 85 ? [4, 4] : b >= 70 ? [3, 3] : b >= 55 ? [2, 3] : b >= 40 ? [2, 2] : b >= 20 ? [1, 2] : b >= 10 ? [1, 1] : [0, 0]; }
@@ -241,9 +241,18 @@ function commitTurn(S, staged) {
   Object.assign(S, patchOf(snapView(S), change));
   return true;
 }
+/* r3.3.1 (rebuild 3): applyReply was one 260-line function. It is the same code in the same order, cut into named passes that share one turn object (T):
+   read → frame → menu → check → will → gate → (refuse, or) commit scene → clock → texts → acts → memory → end → result. A pass reads what earlier passes
+   produced and adds its own; nothing is computed twice. The gate's "as if" check passes a view instead of swapping S.doors/S.keys/prot. */
 function applyReply(S, P, mode, opt) {
-  const fails = [], dropped = [], sc = S.scene; const before = { clock: { min: S.clock.min }, scene: { here: sc.here.slice(), place: sc.place } }; const awareNotes = [], planned = [], placeMarks = [];
-  const tags = (t) => P.lines.filter((l) => l.tag === t);
+  const sc = S.scene; const T = { S, P, mode, opt, fails: [], dropped: [], sc, before: { clock: { min: S.clock.min }, scene: { here: sc.here.slice(), place: sc.place } }, awareNotes: [], planned: [], placeMarks: [], tags: (t) => P.lines.filter((l) => l.tag === t) };
+  replyRead(T); replyFrame(T); replyMenu(T); replyCheck(T); replyWill(T); replyGate(T);
+  if (T.fails.length) return { ok: false, fails: [...new Set(T.fails)], dropped: T.dropped };
+  commitScene(T); commitClock(T); commitTexts(T); commitActs(T); commitMemory(T); commitEnd(T);
+  return replyResult(T);
+}
+function replyRead(T) { /* tidy the reply and read its declarations: what the page keeps, the acts, the roster on the page */
+  const { S, P, mode, opt, dropped, sc, tags } = T;
   { const grant = P.lines.filter((l) => (l.tag === 'MOVE' && !G.places[(plain(l.args)[0] || '').toUpperCase()]) || ['TB', 'TIER', 'RAP', 'STANDING', 'APT', 'EXPOSURE', 'COVER', 'SPEND', 'WORK', 'STANCE', 'BOND', 'PX', 'FEAR', 'CLUE', 'QUEST', 'PROP'].includes(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw)) || (l.tag === 'LEARNS' && /\b(found|suspects)\b/.test(l.raw) && mode !== 'interlude')); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* r2.5.0 (owner): only the player's taps and the page's rules move numbers (the lab never moves any) */
   bondInit(S);
   if (mode === 'interlude' && opt && opt.who) { const cut = povFirewall(S, P, opt.who); if (cut) dropped.push('interlude: ' + cut + ' line(s) where Yash did something he never did'); } /* r3.2.2 (day-2 trail): an interlude cannot invent his text or call */
@@ -257,6 +266,10 @@ function applyReply(S, P, mode, opt) {
       if (!m && !third && !/^\s*(~|>>|<<|\*|@|♪)/.test(ln) && (/\bYash\b/.test(ln.replace(/"[^"]*"|“[^”]*”/g, '')) || /\b(on|of) the page\b|\bI continue\b/i.test(ln))) { dropped.push('writer note'); return false; }
       return true; }); P.prose = keep.join('\n'); } /* r2.11 (Day-3 trail): the cast is the page's; a writer's aside in the third person is not story */
   const proposal = turnProposal(P, mode);
+  Object.assign(T, { heatDecl, acts, actWomen, proposal });
+}
+function replyFrame(T) { /* the scene frame: the Association supper, who comes and goes (event data), place moves, numbers, homes, violence, drinks, a frame act */
+  const { S, P, mode, fails, dropped, sc, placeMarks, tags, heatDecl, acts, proposal } = T;
   if (tags('ASSOCIATION').length) fails.push('The Association decision belongs to the accepted Closing Table beat');
   const associationSupper = mode === 'scene' && sc.open && sc.event === G.association.supper;
   if (associationSupper && (heatDecl || P.lines.some((l) => !['HEAT', 'END'].includes(l.tag)))) {
@@ -281,6 +294,10 @@ function applyReply(S, P, mode, opt) {
     if (tags('VIOLENCE').length) { sc.violence = true; S.today.violence = true; } /* A-16: for the rest of the day */
     for (const l of tags('DRINK')) { const [id, n] = plain(l.args); if (id) S.today.drinks[id] = (S.today.drinks[id] || 0) + clamp(+n || 1, 1, 5); } }
   { const fa = acts.find((a) => a.fam === 'frame'); const fw = fa && fa.who.find((x) => x !== 'yash' && G.romance.includes(x)); if (fw && (mode === 'scene' || mode === 'heatpass') && sc.here.includes(fw)) sc.frame = fw; } /* r2.1.6 (S-14): a frame act turns the frame guards on before this turn's text is checked */
+  Object.assign(T, { associationSupper, hereBefore, isMinor });
+}
+function replyMenu(T) { /* options and notes: each passes the text checks; a heat or romance option offers only open families, at most one new */
+  const { S, P, dropped, sc, heatDecl } = T;
   {
     const hp = Math.max(heatDecl, inferHeat(P.prose)); const ws = sc.here.filter((h) => G.romance.includes(h)); const n0 = P.menu.opts.length;
     P.menu.opts = P.menu.opts.filter((o) => { const f = checkText(S, o.text, { heat: hp, who: ws }); if (f.length) { dropped.push('option dropped (' + f[0] + ')'); return false; } return true; });
@@ -290,6 +307,9 @@ function applyReply(S, P, mode, opt) {
         const vis = visibleFams(S, w).map((f) => f.replace('*', '')); const shut = fs.find((f) => !vis.includes(f)); if (shut) { dropped.push('option dropped (IN-06 ' + shut + ' not open)'); return false; }
         if (fs.some((f) => !doneFam(S, w, f) && !sc.acts.includes(f))) { if (newOpt) { dropped.push('option dropped (IN-06 one new option at most)'); return false; } newOpt = true; } return true; }); }
     if (n0 && !P.menu.opts.length && P.menu.kind !== 'open') { dropped.push('every option broke a rule (the page\'s own options instead)'); P.menu.kind = 'open'; P.menu.fallback = true; } /* r3.1.1 (lean audit B10): no paid retry for the menu alone; the scene stays open with the page's options, which never offer Linger past a stop or after violence (finalMenu) */ }
+}
+function replyCheck(T) { /* the page itself: heat, children, safety words, leaks, secrets, reveals, interlude and montage limits, act labels, undeclared acts */
+  const { S, P, mode, opt, fails, dropped, sc, tags, heatDecl, acts, actWomen, proposal, associationSupper, hereBefore, isMinor } = T;
   const textAll = [P.prose, ...P.menu.opts.map((o) => o.text), ...P.lines.map((l) => l.raw)].join('\n\n');
   const inferred = inferHeat(P.prose); const heat = Math.max(heatDecl, inferred); const L = proposal.page; const anyHeat = heat >= 1 || heatWord(textAll); /* r2.0.15: the script read once (C-2 item 1) */
   if (associationSupper && anyHeat) fails.push('Keep this meeting to ordinary conversation');
@@ -326,6 +346,10 @@ function applyReply(S, P, mode, opt) {
   if (mode !== 'interlude' && mode !== 'hub' && mode !== 'montage' && inferred >= 2 && !acts.length && !(mode === 'scene' && sc.acts.length)) fails.push('undeclared sexual content');
   if (mode === 'montage' && detectFams(P.prose, true).some((f) => f !== 'kiss' && f !== 'A')) fails.push('EN-18 a montage only mentions, never shows, sex');
   if (mode === 'hub' && heat >= 2) fails.push('hub cannot be sexual');
+  Object.assign(T, { textAll, inferred, heat, L, anyHeat, grant, shares, pend, famsDetected });
+}
+function replyWill(T) { /* her will: stops, hesitation, reopening, and the doors, filming, keys and protection this turn declares (not yet applied) */
+  const { S, P, mode, opt, fails, dropped, sc, tags, acts, proposal, heat, L, famsDetected } = T;
   const willNow = Object.assign({}, sc.will); const willAt = clone(sc.willAt || {}); const reopened = [];
   const intim = intimateNow(S, { heat, acted: acts.length > 0 || famsDetected.length > 0 }); /* r3.3.0 (owner, phantom stop on a walk): her words are read as a stop only in an intimate moment */
   const consent = {}; let cue = false; for (const id of sc.here.filter((h) => G.romance.includes(h))) { const c = consentScan(S, L, id); if (!intim) c.stop = false; if (c.stop || c.incap) consent[id] = c; if (intim && (c.stop || c.incap || c.hold)) cue = true; } /* r3.3.0: a hesitation, stop or incapacity on the page is a risk cue for the reader */
@@ -345,6 +369,10 @@ function applyReply(S, P, mode, opt) {
   const keysNew = {}; for (const l of tags('KEY')) { const [id, code] = plain(l.args); const q = quoteOf(l.args); const pl = G.places[code]; if (!pl || pl.key !== id || !proposal.evidence(q, [id], true).length) { dropped.push('KEY needs the key holder\'s own words'); continue; } keysNew[code] = { by: id, d: S.clock.day, q: q.slice(0, 120) }; }
   const protNew = {};
   for (const l of tags('PROT')) { const [id, val] = plain(l.args); const q = quoteOf(l.args); if (!S.rel[id] || !['condoms', 'agreed-internal'].includes(val)) continue; if (!proposal.evidence(q, [id], true).length) { dropped.push('PROT unverified'); continue; } if (!G.lex.prot.test(q)) { dropped.push('PROT is about protection'); continue; } if (val === 'agreed-internal' && !G.lex.prot.test(dialogueOf(P.prose, 'yash'))) { dropped.push('PROT needs both'); continue; } if (val === 'agreed-internal' && !(affirmsProt(dialogueOf(P.prose, id)) && affirmsProt(dialogueOf(P.prose, 'yash')))) { dropped.push('PROT agreed-internal needs both to affirm it, no negation'); continue; } protNew[id] = val; } /* r2.1.6 (S-05) */ /* A-17: both lines are about protection */
+  Object.assign(T, { willNow, willAt, reopened, intim, consent, cue, grpPre, stops, newDoors, doorsView, recView, keysNew, protNew });
+}
+function replyGate(T) { /* every act through the gate (as if this turn's doors held), groups, guards, the place, every text */
+  const { S, P, mode, fails, dropped, sc, acts, actWomen, heat, L, famsDetected, willNow, willAt, consent, grpPre, doorsView, keysNew, protNew } = T;
   let newFirsts = sc.firsts.slice(); const actsOK = [], carriedOK = [];
   if (acts.length && (mode === 'scene' || mode === 'heatpass')) {
     const grp = groupSignals(S) || (grpPre && fails.some((f) => /^SC-07 /.test(f))); /* r2.11.1: a stop read in this draft already refuses it (SC-07); the group rules are not re-reported as if one woman per scene applied */
@@ -358,8 +386,7 @@ function applyReply(S, P, mode, opt) {
         if (ageOn(w, S.clock.day) < 18) { fails.push('SC-01 age'); continue; }
         if (consent[w] && consent[w].incap) { fails.push('SC-07 she cannot choose right now (' + w + '): no act'); continue; }
         if (sc.closed[w]) { fails.push('SC-07 she stopped (' + w + '): no act until she brings it back'); continue; }
-        const r = S.rel[w]; const saved = { prot: r.prot }; if (protNew[w]) r.prot = protNew[w]; const sdoors = S.doors, skeys = S.keys; S.doors = doorsView; S.keys = Object.assign({}, S.keys || {}, keysNew);
-        const vis = visibleFams(S, w); r.prot = saved.prot; S.doors = sdoors; S.keys = skeys;
+        const vis = visibleFams(S, w, { doors: doorsView, keys: Object.assign({}, S.keys || {}, keysNew), prot: protNew[w] || S.rel[w].prot }); /* r3.3.1: the gate asked "as if" this turn's doors, keys and protection held, without touching the save */
         if (!vis.includes(a.fam)) { fails.push(`gate ${w} ${famWord(a.fam)}: ${firstName(w)} is open to ${vis.map((f) => famWord(f.replace('*', ''))).join(', ') || 'nothing physical'} right now`); continue; }
         if (a.fam === 'J' && !grp) { fails.push('IN-12 group intimacy is not open'); continue; }
         const isNew = a.fam !== 'J' && !doneFam(S, w, a.fam) && !newFirsts.some((x) => x.w === w && x.fam === a.fam);
@@ -378,9 +405,10 @@ function applyReply(S, P, mode, opt) {
   for (const l of P.lines.filter((x) => x.tag === 'MSG' || x.tag === 'SENT')) { const id = (plain(l.args)[0] || '').toLowerCase(); const q = quoteOf(l.args); if (!q) continue; const fam = famWho(id); if (!fam && !G.chars[id]) continue; if (!fam && G.chars[id].role === 'antagonist') continue; fails.push(...textOK(S, fam ? G.chat.family : id, q, l.tag === 'SENT')); } /* A-07: texts in scenes keep the text rules */
   if (mode !== 'montage') { const tagged = P.lines.filter((x) => x.tag === 'MSG' || x.tag === 'SENT').map((x) => norm(quoteOf(x.args))); /* r2.1.6 (S-04): every text line on the page, tagged or not; a missing @MSG/@SENT is rebuilt from the line */
     for (const l of L.filter((x) => x.kind === 'text')) { const inb = /^>>/.test(l.raw); const id = inb ? l.who : l.to; const fam = famWho(id); if (!fam && (!G.chars[id] || G.chars[id].role === 'antagonist')) { fails.push('TEXT from or to someone who cannot text (' + id + ')'); continue; } fails.push(...textOK(S, fam ? G.chat.family : id, l.words, !inb)); if (!tagged.includes(norm(l.words)) && mode !== 'interlude') P.lines.push({ tag: inb ? 'MSG' : 'SENT', raw: '', args: [id, { q: l.words }] }); } }
-  if (fails.length) { return { ok: false, fails: [...new Set(fails)], dropped }; }
-
-  /* ---- commit ---- */
+  Object.assign(T, { newFirsts, actsOK, carriedOK });
+}
+function commitScene(T) { /* commit: where things stand, heat, her will, doors, filming, keys, protection, drinks, decisions, refusals, cover */
+  const { S, P, opt, dropped, sc, awareNotes, tags, heat, willNow, willAt, consent, doorsView, recView, keysNew, protNew, actsOK } = T;
   const moves = [];
   for (const l of tags('STATE')) sc.state = stateNote(String(quoteOf(l.args) || plain(l.args).join(' '))); /* r2.6.2: the writer's own one-line note of where things stand, fed back next turn (continuity words, never a fact the engine uses) */
   if (heat > sc.heat && sc.here.some((h) => G.romance.includes(h))) sc.heat = heat; /* r3.3.0: a scene with no woman in it never carries heat */ sc.will = willNow; S.doors = doorsView; for (const id of keys(protNew)) S.rel[id].prot = protNew[id];
@@ -390,6 +418,10 @@ function applyReply(S, P, mode, opt) {
   if (sc.heat >= 2 && actsOK.some((a) => !sc.acts.includes(a.fam))) sc.decisions++; /* D-4: only a new direction counts; staying and returning are free */
   for (const l of tags('REFUSED')) { const id = plain(l.args)[0]; const q = quoteOf(l.args); if (!S.rel[id] || !q || !opt || !opt.choice || !norm(dialogueOf(P.prose, id)).includes(norm(q).slice(0, 30))) { dropped.push('REFUSED needs her words'); continue; } sc.refused = [...(sc.refused || []), { who: id, text: String(opt.choice).slice(0, 140), why: q.slice(0, 80) }].slice(-6); } /* D-4: her no greys the option out for the scene */
   { const p = G.places[sc.place] || {}; if (p.privacy === 'P3') for (const a of actsOK) /* an act in an exposed place risks her cover, once a scene (the engine's fact; no writer tag) */ for (const w of a.who) if (G.chars[w] && G.chars[w].cover && !sc.moved['cover:' + w]) { const b0 = S.rel[w].cover; S.rel[w].cover = clamp(b0 + 1, 0, 3); sc.moved['cover:' + w] = 1; awareNotes.push(...coverNoticed(S, w, b0, sc.here)); } }
+  Object.assign(T, { moves });
+}
+function commitClock(T) { /* commit: the clock (a scene takes the page's minutes; a hub may skip, clamped) */
+  const { S, P, mode, dropped, sc, before, tags, proposal } = T;
   const clockMarks = [[0, before.clock.min]];
   if (mode === 'scene') { /* r2.4.4 (owner: the engine owns time): a scene turn takes the page's fixed minutes; the writer's clock lines are ignored */
     if (tags('CLOCK').length) dropped.push('CLOCK (the page keeps time)');
@@ -411,6 +443,10 @@ function applyReply(S, P, mode, opt) {
   sc.qn = 0; P.changed = { here: [...before.scene.here].sort().join() !== [...sc.here].sort().join(), place: before.scene.place !== sc.place };
   for (const l of tags('HOLD')) sc.held = plain(l.args)[0] === 'on';
   if (mode === 'scene' && tags('NEAR').length) sc.near = (sc.near || 0) + 1; /* r2.11.2: the scene's near-misses, counted (additive save field scene.near) */
+  Object.assign(T, { clockMarks });
+}
+function commitTexts(T) { /* commit: texts sent and received, chats shown */
+  const { S, P, dropped, sc, before, awareNotes, shares } = T;
   const contactNow = new Set(), msgFrom = {}; /* r2.1.7 (RG-1, R-09, R-04): who Yash actually reached this turn (accepted texts only), and what she texted */
   {
     const tx = P.lines.filter((l) => l.tag === 'MSG' || l.tag === 'SENT'); const t0 = before.clock.min, t1 = Math.max(S.clock.min, t0); let prev = -1;
@@ -426,7 +462,10 @@ function applyReply(S, P, mode, opt) {
     const th = chatThread(S, tid); for (const x of th.m) if (x.f !== 'sys' && !(x.aud || []).includes(who)) x.aud = [...(x.aud || []), who]; for (const m of inbox(S)) if (m.f === tid && !(m.aud || []).includes(who)) m.aud = [...(m.aud || []), who];
     S.knows['thread:' + tid] = [...new Set([...(S.knows['thread:' + tid] || []), who])]; th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: `You showed this chat to ${G.chars[who].name}.` });
     if (romExists(S, tid) && th.m.some((x) => x.f !== 'sys' && (G.lex.secret.test(x.t) || heatWord(x.t)))) { const n = learn(S, 'rom:' + tid, who, 'told'); if (n) awareNotes.push(n); } } /* r2.2 (RG-3): a romantic chat shown is a telling */
-  const c = ceil(S);
+  Object.assign(T, { contactNow, msgFrom });
+}
+function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers, the tapped option's gains */
+  const { S, mode, opt, sc, awareNotes, newFirsts, actsOK } = T;
   for (const a of actsOK) { const ws = a.who.filter((x) => x !== 'yash'); const isNew = ws.some((w) => newFirsts.some((f) => f.w === w && f.fam === a.fam) && !doneFam(S, w, a.fam)); S.ledger.push({ d: S.clock.day, scene: sc.n, who: ws, fam: a.fam, act: a.act, place: sc.place, tier: S.rel[ws[0]] ? S.rel[ws[0]].tier : 0, prot: S.rel[ws[0]] ? S.rel[ws[0]].prot : 'none' }); sc.acts.push(a.fam); if (isNew) (S.today.got = S.today.got || []).push({ k: 'first', w: ws[0], fam: a.fam }); if (isNew) sc.stars.push(`★ ${a.fam === 'kiss' ? 'First kiss' : 'First ' + G.fam[a.fam].name.split(',')[0]} — ${G.chars[ws[0]].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} (Day ${S.clock.day})`);
     for (const w of ws) for (const x of sc.here) if (x !== 'yash' && !ws.includes(x)) { const n = learn(S, 'rom:' + w, x, 'witnessed'); if (n) awareNotes.push(n); } } /* r2.2: anyone there saw it */
   sc.firsts = newFirsts;
@@ -440,6 +479,9 @@ function applyReply(S, P, mode, opt) {
     if (opt.tell && r && G.romance.includes(opt.tell)) { const n = learn(S, 'rom:' + opt.tell, w, 'told'); if (n) awareNotes.push(n); }
     if (opt.mend && r && r.mendDay !== S.clock.day) { r.mendDay = S.clock.day; const n = friction(S, w, -G.bond.mend, 'made it right'); if (n) sc.moves.push(n); }
   }
+}
+function commitMemory(T) { /* commit: boundaries, nicknames heard, memory, who learns what, her growth */
+  const { S, P, mode, opt, dropped, sc, awareNotes, tags, proposal, L, contactNow, msgFrom } = T;
   for (const l of tags('BOUND')) { const a = plain(l.args); const id = a[0]; const q = quoteOf(l.args); if (!S.rel[id] || !q) continue; const stop = a.includes('stop') || a.some((x) => /^stop=/.test(x)); const about = ((a.find((x) => /^about=/.test(x)) || '').slice(6).replace(/[-_]+/g, ' ').trim()).slice(0, 40); if (!proposal.evidence(q, [id], true).length) { if (!(S.bounds[id] || []).some((b) => norm(b).endsWith(norm(q)))) dropped.push('BOUND needs her own words'); continue; } { const arr = S.bounds[id] = S.bounds[id] || []; const v = stop ? 'STOP: ' + q : (about ? about + ': ' : '') + q; /* r3.2.1 (day-20 trail): a boundary she already gave, sent again, is no news; about= keeps what "not that" was */ const i = arr.findIndex((b) => norm(b) === norm(v)); if (i >= 0) arr.splice(i, 1); arr.push(v); const keep = arr.filter((b) => !/^STOP:/.test(b)).slice(-12); S.bounds[id] = arr.filter((b) => /^STOP:/.test(b) || keep.includes(b)); } } /* r2.1.6 (PERF-2): the same boundary updates; every stop word is kept */ /* A-18: @BOUND id stop "word" records an agreed stop signal */
   if (mode !== 'interlude' && mode !== 'montage') nickHeard(S, L); /* ruling 2026-11-16: a nickname spreads only to those who hear it */
   const pres = present(S);
@@ -471,6 +513,10 @@ function applyReply(S, P, mode, opt) {
     if (pov ? id !== pov : !sc.here.includes(id)) { dropped.push('GROW needs her here'); continue; } if (sc.moved['grow:' + id]) { dropped.push('GROW one per scene'); continue; } if (!quoteShown(S, L, id, q)) { dropped.push('GROW needs her own words or action'); continue; }
     S.growth = S.growth || {}; const arr = S.growth[id] = S.growth[id] || []; arr.push({ d: S.clock.day, scene: sc.n, kind, text: q.slice(0, 140), seen: !pov }); const keep = new Set(); for (const k of GROWK) arr.filter((x) => x.kind === k).slice(-2).forEach((x) => keep.add(x)); S.growth[id] = arr.filter((x) => keep.has(x)).slice(-10); sc.moved['grow:' + id] = 1; if (!pov) awareNotes.push(`✦ ${firstName(id)}: ${q.slice(0, 70)}`); }
   } /* end of the GROW loop (the old UNPLAN loop used to close it) */
+  Object.assign(T, { pres });
+}
+function commitEnd(T) { /* commit: plans, quest step, tone, how the scene ends, decisions, the montage diary, last seen */
+  const { S, P, mode, opt, dropped, sc, awareNotes, tags, proposal, associationSupper, moves } = T;
   if (mode === 'scene') for (const l of tags('PLAN')) { const r = scenePlan(S, l, proposal); if (r.ok) sc.moves.push('📅 ' + r.note); else dropped.push('PLAN not kept: ' + r.why); } /* r2.8.4 (owner, day 2: "a meet was set for Thursday, nothing got assigned to the calendar"): a meet-up agreed on the page goes in the calendar, checked against the page's words */
   if (tags('PLAN').length && mode !== 'scene' || tags('UNPLAN').length) dropped.push('PLAN/UNPLAN (only a scene can make a plan)'); P.lines = P.lines.filter((l) => l.tag !== 'PLAN' && l.tag !== 'UNPLAN');
   if (sc.event && evById(sc.event).quest && proposal.page.length) sc.moved.eventQuest = true; /* r2.6.0 (owner): an event's quest step is the event itself, recorded when its scene is played; the writer never moves quests or clues */
@@ -496,6 +542,10 @@ function applyReply(S, P, mode, opt) {
   for (const id of sc.here) if (S.rel[id] && S.rel[id].met) S.rel[id].lastSeen = S.clock.day;
   if (mode !== 'interlude') moves.push(...awareNotes.filter(Boolean));
   sc.moves.push(...moves);
+  Object.assign(T, { end, dev, decisions, df });
+}
+function replyResult(T) { /* the cutaway and outfits from what this turn committed, and the turn's result */
+  const { S, P, mode, dropped, sc, before, planned, placeMarks, heat, cue, actsOK, carriedOK, moves, clockMarks, end } = T;
   const icw = {}; const ic = icPick(S, P, mode, actsOK, icw); /* r2.2.9: after every check, from what this turn committed */
   assignFits(S);
   return { ok: true, fails: [], dropped, moves, end, heat: sc.heat, turnHeat: heat, acted: actsOK.length, participants: [...actsOK, ...carriedOK].map((a) => a.who), hx: actsOK.some((a) => (G.fam[a.fam] || {}).reg >= 2) ? 3 : heat, planned, cue, placeFrom: before.scene.place, placeMarks, clockMarks, ic, icWhy: ic ? 'picked' : icw.r || 'none' }; /* r2.3.20: why no cutaway, for the device trail */

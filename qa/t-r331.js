@@ -107,4 +107,14 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   ok(L('>> airi: hi').dir === 'in' && L('>> airi: hi').who === 'airi' && L('<< airi: hey').to === 'airi', 'L1 texts');
   ok(E.scriptLines('{airi} "a"\n\n{mio} "b"').length === 2, 'L1 scriptLines reads every line through scriptLine'); }
 
+/* A1 rebuild 3: applyReply in passes; the gate asks "as if" through a view, never by changing the save */
+{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320, turn: 2 }); Object.assign(S.rel.airi, { bond: 100, interlude: true, prot: 'none' }); E.syncRel(S, 'airi'); S.scene.heat = 1;
+  const now = E.visibleFams(S, 'airi'), asIf = E.visibleFams(S, 'airi', { prot: 'condoms' });
+  ok(now.includes('D*') && asIf.includes('D') && !asIf.includes('D*') && S.rel.airi.prot === 'none', 'A1 the view changes the answer, not the save', [now, asIf]);
+  const doorsBefore = JSON.stringify(S.doors), keysBefore = JSON.stringify(S.keys);
+  const P1 = E.parseReply('{airi:want} "I have condoms. Use one." *she pulls you down*\n{yash} "Okay."\n===\n@HEAT 2\n@PROT airi condoms "I have condoms. Use one."\n@ACT yash,airi sex\n@TIME 10\n===\nMENU fork\n1. [Heat] Slow down (warm)\n2. [Romance] Kiss her (warm)');
+  E.repair(S, P1); const st = E.stageTurn(S, P1, 'scene', { choice: 'Pull her closer' });
+  ok(JSON.stringify(S.doors) === doorsBefore && JSON.stringify(S.keys) === keysBefore && S.rel.airi.prot === 'none', 'A1 staging never touches the save', st.result.fails);
+  ok(!(st.result.fails || []).some((f) => /^gate airi/.test(f)), 'A1 protection declared this turn opens sex in the same turn (as before)', st.result.fails); }
+
 console.log(`t-r331: ${pass}/${pass + fail}${fail ? ' FAILED' : ''}`); process.exitCode = fail ? 1 : 0;

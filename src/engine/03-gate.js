@@ -4,26 +4,26 @@ function drunk(S, id) { return (S.today.drinks[id] || 0) >= 3; }
 function ledgerFor(S, id) { return S.ledger.filter((l) => l.who.includes(id)); }
 function doneFam(S, id, fam) { return ledgerFor(S, id).some((l) => l.fam === fam); }
 function placeIntimateOK(S, place) { const p = G.places[place]; if (!p) return 'not a place for this'; if (p.household) return 'children in the household'; return null; } /* r2.6.3 (owner): every place is open; in public the risk is the point and nobody else ever sees (reader Q4, SC-08); a home with children never */
-function visibleFams(S, id) {
+function visibleFams(S, id, view = {}) { /* r3.3.1: view = "as if" doors, keys and her protection (the act gate's check of this turn's own declarations); never a change to S */
   const r = S.rel[id]; if (!r || !r.met || G.chars[id].role !== 'romance') return [];
   const bo = bondOn(S, id); if (r.status === 'closed' || (bo ? (r.fric || 0) >= G.bond.closedAt : r.X >= 4)) return [];
   if (S.scene.closed[id] || drunk(S, id) || drunk(S, 'yash')) return [];
   if (S.scene.violence || S.today.violence) return [];
   if (S.scene.here.some((h) => G.chars[h] && G.chars[h].role === 'minor')) return [];
   if (placeIntimateOK(S, S.scene.place)) return [];
-  const c = ceil(S); const out = []; const doors = S.doors[id] || {}; const pl = G.places[S.scene.place] || {};
+  const c = ceil(S); const out = []; const doorsAll = view.doors || S.doors; const doors = doorsAll[id] || {}; const prot = view.prot != null ? view.prot : r.prot; const pl = G.places[S.scene.place] || {};
   if (S.lab) { for (const [f, def] of Object.entries(G.fam)) { if (def.group && !groupOpen(S)) continue; if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; out.push(f); } return out; } /* r2.6.1 (owner): the lab is a sandbox: every family is open with every woman; only the canon LAW locks (rope, her frame apart) and the room checks above stay */
-  const p3low = false; /* r2.6.3 (owner): no public-place cap */ const keyed = pl.key && pl.key !== id && !((S.keys || {})[S.scene.place]);
+  const p3low = false; /* r2.6.3 (owner): no public-place cap */ const keyed = pl.key && pl.key !== id && !(((view.keys || S.keys) || {})[S.scene.place]);
   for (const [f, def] of Object.entries(G.fam)) {
     if (def.group && !groupOpen(S)) continue;
     if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; /* r2.3.8: canon 17 LAW, her frame never with Airi in the room */ // J dormant until 19 checklist + arc (IN-12); r2.3.8: open only in a lab group that passes groupOpen
     if (S.arc === 'A' && f === 'J') continue;
     if (f === 'J' && bo) { if (groupOpen(S) && r.bond >= G.bond.ceil.J85) out.push('J'); continue; } /* r3.1.0: a shared night in free roam: the invite they each accepted is the agreement (storyGroupOpen), like the Lab's setup */
     if (bo) { /* r2.5.0 (owner): the ceiling is Bond, a number; the data locks (place, key, protection, interlude, stop signal, friction) still hold */
-      if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((G.bond.ceil[f] ?? 0) >= G.bond.beat5 && f !== 'J' && !bondBeat(S, id)) continue; /* r3.1.0: the top families need one personal beat */ if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
+      if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((G.bond.ceil[f] ?? 0) >= G.bond.beat5 && f !== 'J' && !bondBeat(S, id, doorsAll)) continue; /* r3.1.0: the top families need one personal beat */ if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
       if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue; if (f !== 'kiss' && !r.interlude) continue;
       if (keyed && f !== 'kiss') continue;
-      if (def.prot && r.prot === 'none') { out.push(f + '*'); continue; }
+      if (def.prot && prot === 'none') { out.push(f + '*'); continue; }
       if (f === 'E' ? !(doors[f] && doors[f].kind === 'signal') : (def.door === 'talk' || def.door === 'signal') && !doors[f]) continue;
       out.push(f); continue; }
     if (def.floor.T && r.T < def.floor.T) continue; if (def.floor.D && r.D < def.floor.D) continue; if (r.X > def.xmax) continue;
@@ -35,7 +35,7 @@ function visibleFams(S, id) {
     if (f !== 'kiss' && !r.interlude) continue;
     if (p3low && f !== 'kiss' && f !== 'A') continue;
     if (keyed && f !== 'kiss') continue; // WP-04: the key holder's say-so
-    if (def.prot && r.prot === 'none') { out.push(f + '*'); continue; }
+    if (def.prot && prot === 'none') { out.push(f + '*'); continue; }
     if (def.door === 'talk' && !doors[f]) continue;
     if (def.door === 'signal' && !(doors[f] && doors[f].kind === 'signal')) continue;
     if (f === 'G2' && !doors[f + '~talk']) continue;
