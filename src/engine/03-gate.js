@@ -154,7 +154,7 @@ const QRE = /["“”]([^"“”]*)["“”]/g;
 function scriptLines(prose, pov) { return String(prose || '').split('\n').map((x) => x.trim()).filter(Boolean).map((raw) => scriptLine(raw, pov)); } /* r3.3.1: one reader (scriptLine, 04) for the checks and the page */
 const narrShaped = (l) => l.kind === 'speech' && !!l.words && !/[?,;]/.test(l.words) && new RegExp('^\\s*(she|he|' + String(firstName(l.who)).replace(/[^\w]/g, '') + ')\\s+\\w+s\\b[^.!]*\\b(you|yash)\\b[^.!]*[.!]?\\s*$', 'i').test(l.words); /* r2.2.1 (Codex S-02): a speech tag around narration ("She kisses you.") is narration */
 const actText = (L) => L.map((l) => (l.kind === 'speech' || l.kind === 'narr' || l.kind === 'npc' ? [l.action, narrShaped(l) ? l.words : ''].filter(Boolean).join(' ') : '')).filter(Boolean).join('\n');
-const firstName = (id) => (G.chars[id] ? G.chars[id].name : (G.extras[id] || G.kin[id] || {}).name || id).replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; /* r2.2.3: "Mr. Genda" is Genda, never "Mr." */
+const firstName = (id) => (G.chars[id] ? G.chars[id].name : (G.extras[id] || G.kin[id] || {}).name || id).replace(/^(Mr|Mrs|Ms|Dr)\. /, '').replace(/^the /i, '').split(' ')[0]; /* r2.2.3: "Mr. Genda" is Genda, never "Mr."; r3.4.0: "the Vermas" is Vermas, never "the" (every memory with the word "the" was dropped when the page lacked it) */
 const nameRe = (id) => new RegExp('\\b' + firstName(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
 function herSide(S, L, id) {
   const nm = firstName(id).toLowerCase(); const sole = S.scene.here.filter((h) => G.romance.includes(h) || (G.chars[h] && G.chars[h].role !== 'minor' && !G.male.includes(h))).length <= 1;

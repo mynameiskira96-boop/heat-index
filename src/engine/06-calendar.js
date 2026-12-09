@@ -64,7 +64,7 @@ function forcedAhead(S) { /* r2.8.1 (QA): a fixed point still due today, now or 
 }
 function mapEvents(S, day = S.clock.day) {
   if (S.lab || day < S.clock.day || day > G.cal.playableTo) return [];
-  return dueEvents(S, null, day).filter((event) => event.mapHook && (!event.slot || day !== S.clock.day ||
+  return dueEvents(S, null, day).filter((event) => (event.mapHook || event.host) && (!event.slot || day !== S.clock.day ||
     S.clock.min < G.cal.slots[event.slot]?.[1]));
 }
 function placeEvents(S, code = S.scene.place) { /* r2.10.1 (owner: "encounters accessible at the appropriate points"): a story scene that is due at this spot right now, found by being there. The hub still offers it too; travel hooks stay mapEvents. The women it needs must be in the same neighbourhood by their own routines (a scene never summons her across town) */
@@ -171,7 +171,7 @@ function planClash(S, who, day, [a, e], spot, pol) { /* r2.12.1 (sign-off #6): a
 function planWhy(S, who, day, slot, where) { return planCheck(S, { who: [who], day, slot, where }, 'tap'); } /* the Make a plan buttons ask this to grey out what can't be */
 function birthdaysOn(S, day) { const on = (id) => { const b = (G.chars[id] || {}).born; if (!b) return false; const [mm, dd] = b.split('-').map(Number); const y0 = dateOf(1).getUTCFullYear(); let t = Date.UTC(y0, mm - 1, dd); if (t < +dateOf(1)) t = Date.UTC(y0 + 1, mm - 1, dd); return Math.round((t - +dateOf(1)) / 864e5) + 1 === day; };
   return [...G.romance.filter((id) => S.rel[id].met && on(id)), ...(on('yash') ? ['yash'] : [])]; }
-function evLabel(ev) { return typeof ev.mapHook === 'string' ? ev.mapHook : ev.title; }
+function evLabel(ev) { return typeof ev.mapHook === 'string' ? ev.mapHook : (ev.host && ev.hook) || ev.title; } /* r3.4.0 (day-1 trail: Raghav's dinner vanished): a scene someone invited Yash to (data: host) is on the map, the day's agenda and the host's chat until it is played or its window closes, not only in a hub menu */
 function agenda(S, day) { /* everything Yash could know is on a day, as typed items; every view reads this (calendar, morning, map, phone) */
   const out = [], dw = dow(day), push = (kind, title, o = {}) => out.push(Object.assign({ kind, day, title }, o));
   for (const [id, d, v, t] of G.fixedPoints) if (d === day && v === 'P') push('public', t, { id });

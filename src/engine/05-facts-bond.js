@@ -477,6 +477,8 @@ function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers
     if (opt.prot && r && !shut && r.prot === 'none') { r.prot = 'condoms'; sc.moves.push(firstName(w) + ': condoms'); }
     if (opt.talk && r && !shut) { const tier = r.bond >= 100 ? 100 : 85; for (const f of [...(G.bond.talk[85] || []), ...(tier >= 100 ? G.bond.talk[100] || [] : [])]) { S.doors[w] = S.doors[w] || {}; if (!S.doors[w][f]) S.doors[w][f] = { kind: 'talk', scene: sc.n, turn: sc.turn, quote: 'talked about it (the player asked)' }; } }
     if (opt.tell && r && G.romance.includes(opt.tell)) { const n = learn(S, 'rom:' + opt.tell, w, 'told'); if (n) awareNotes.push(n); }
+    if (opt.promise && (G.chars[opt.promise.who] || (G.kin || {})[opt.promise.who])) { const pw = opt.promise.who, kin = !G.chars[pw]; const nm = kin ? G.kin[pw].name : firstName(pw); const text = ('Yash promised ' + nm + ': ' + String(opt.promise.what).replace(/\s+/g, ' ').trim()).slice(0, 160); /* r3.4.0 (day-1 trail: promises lost): the tap is the fact */
+      if (!S.mem.some((m) => m.thread === 'open' && norm(m.text) === norm(text))) { S.mem.push({ id: 'm' + (S.mem.length + 1), d: S.clock.day, scene: sc.n, turn: sc.turn, text, who: ['yash', ...(kin ? (G.chars[G.chat.family] ? [G.chat.family] : []) : [pw])], thread: 'open', kind: 'promise', engine: true }); sc.moves.push('🤝 ' + text.replace(/^Yash promised /, 'Promise to ')); } }
     if (opt.mend && r && r.mendDay !== S.clock.day) { r.mendDay = S.clock.day; const n = friction(S, w, -G.bond.mend, 'made it right'); if (n) sc.moves.push(n); }
   }
 }
@@ -498,11 +500,11 @@ function commitMemory(T) { /* commit: boundaries, nicknames heard, memory, who l
     const thread = args.find((arg) => arg.startsWith('thread=')) || (kind === 'promise' ? 'thread=open' : '');
     const fixed = quote && owners.length ? memFact(S, P.prose, quote, owners, thread) : { why: 'empty' }; /* r3.2.2 (owner): a memory is a short fact about this page, the writer's own words; quotes are optional */
     if (fixed.why) { dropped.push('MEM not kept (' + fixed.why + ')'); continue; }
-    if (!fixed.thread.startsWith('thread=close:') && (kind === 'first' || S.mem.some((m) => m.scene === sc.n && !m.engine))) { dropped.push('MEM not kept (' + (kind === 'first' ? 'firsts are the page\'s own record' : 'one memory per scene') + ')'); continue; } /* r3.3.0 (owner): one optional memory a scene; firsts are engine milestones */
+    if (!fixed.thread.startsWith('thread=close:') && (kind === 'first' || S.mem.filter((m) => m.scene === sc.n && !m.engine).length >= 3 || S.mem.some((m) => m.scene === sc.n && m.turn === sc.turn && !m.engine))) { dropped.push('MEM not kept (' + (kind === 'first' ? 'firsts are the page\'s own record' : 'one memory a turn, three a scene') + ')'); continue; } /* r3.4.0 (day-1 trail: a 7-turn call lost its promises): one optional memory a turn, three a scene; firsts are engine milestones */
     const mq = fixed.quote, mt = fixed.thread, mk = mt === 'thread=open' || kind !== 'promise' ? kind : '';
     if (mt.startsWith('thread=close:')) S.mem.find((m) => m.id === mt.slice(13)).thread = 'closed';
     if (S.mem.some((m) => m.d === S.clock.day && (norm(m.text) === norm(mq) || (owners.every((o) => m.who.includes(o)) && (norm(m.text).includes(norm(mq)) || norm(mq).includes(norm(m.text))))))) continue; /* the same line once; r3.2.1 (day-1 trail): also when one is part of the other ("Do not copy them." after "Keys. Two. Do not copy them.") */
-    S.mem.push({ id: 'm' + (S.mem.length + 1), d: S.clock.day, scene: sc.n, text: mq.slice(0, 220),
+    S.mem.push({ id: 'm' + (S.mem.length + 1), d: S.clock.day, scene: sc.n, turn: sc.turn, text: mq.slice(0, 220),
       who: owners, thread: mt === 'thread=open' ? 'open' : null, ...(MEMK.includes(mk) ? { kind: mk } : {}) });
   }
   { const pov = mode === 'interlude' && opt ? opt.who : null; const sent = tags('SENT').map((l) => quoteOf(l.args) || '');
