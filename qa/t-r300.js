@@ -48,8 +48,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
   S.clues.push('K-SHUTTERS'); const ds = E.deedsNow(S).map((d) => d.deed); ok(ds.includes('warn-tora') && ds.includes('extinguisher'), 'D1 offered once he has seen it', ds);
   const r0 = S.rap.tora; E.applyDeed(S, 'warn-tora'); ok(S.flags.fireWarned && S.rap.tora === r0 + 1, 'D1 warning recorded, Tora-san +1');
   ok(!E.deedsNow(S).some((d) => d.deed === 'warn-tora'), 'D1 not offered twice');
-  const y = S.yash.purse; E.applyDeed(S, 'extinguisher'); ok(S.flags.fireExt && S.yash.purse === y - 3000, 'D1 extinguisher ¥3,000');
-  const P = world(78, 900); P.clues.push('K-SHUTTERS'); P.yash.purse = 1000; scene(P, { place: 'PL-TORA' }); P.scene.here = ['yash', 'tora']; ok(!E.deedsNow(P).some((d) => d.deed === 'extinguisher'), 'D1 never when he cannot pay');
+  E.applyDeed(S, 'extinguisher'); ok(S.flags.fireExt, 'D1 the extinguisher is bought (no money in the game)');
   const R = world(78, 1200); R.clues.push('K-SHUTTERS'); scene(R, { place: 'PL-TAM-BAR' }); R.scene.here = ['yash', 'mio', 'koji']; ok(!E.deedsNow(R).some((d) => d.deed === 'night-rota'), 'D1 no rota before the Association met');
   R.eventsDone.push('B-03'); ok(E.deedsNow(R).some((d) => d.deed === 'night-rota'), 'D1 rota after it'); }
 

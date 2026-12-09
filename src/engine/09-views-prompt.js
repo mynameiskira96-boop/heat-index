@@ -4,7 +4,7 @@ function statusLine(S) {
   const head = `Day ${d} · ${fmtDate(d)} · ${hhmm(S.clock.min)} (${startSlot === endSlot ? endSlot : startSlot + '→' + endSlot}) | ${G.places[sc.place] ? G.places[sc.place].name : sc.place} | Scene ${sc.n} · Turn ${sc.turn} | Held: ${sc.held ? 'yes' : 'no'}`;
   const mv = sc.moves.length ? sc.moves.join(' · ') : '(no movement)';
   const extra = [...sc.stars, ...sc.qsteps].join(' · ');
-  const p = S.plans[0]; const tail = `Purse ¥${S.yash.purse.toLocaleString('en-US')} · Standing ${S.yash.standing} · Exposure ${S.yash.exposure}${sc.acts.length ? ` | Place: ${sc.place}` : ''}${p ? ` | Plans: ${fmtDate(p.day)} ${p.slot}, ${p.what}` : ''}`;
+  const p = S.plans[0]; const tail = `Standing ${S.yash.standing} · Exposure ${S.yash.exposure}${sc.acts.length ? ` | Place: ${sc.place}` : ''}${p ? ` | Plans: ${fmtDate(p.day)} ${p.slot}, ${p.what}` : ''}`;
   return [head, mv, extra, tail].filter(Boolean).join('\n');
 }
 function readRoom(S) {
@@ -186,7 +186,6 @@ function stateSection(S, kind, action, heat, fam) { const sc = S.scene, d = S.cl
     out.push(`- This scene: ${scenePurpose(S, action)}${planNow(S) ? ` (the plan: ${planText(planNow(S))})` : ''}${el != null ? `; began ${hm24(sc.startMin)}, ${el} min ago` : ''}.${soFar(S)}`); }
   { const nx = S.lab ? '' : nextCommitment(S); if (nx) out.push(`- Next on the day: ${nx}${kind === 'scene' ? '; land this scene before it, or let Yash go to it' : ''}.`); }
   if (kind === 'scene' && !S.lab) for (const id of sc.here.filter((h) => G.romance.includes(h))) { const nc = herNext(S, id); if (nc) out.push('- ' + nc); }
-  if (kind === 'scene' && !S.lab && S.clock.min >= 1350 && ((pinOf(sc.place) || {}).key || sc.place) !== ((pinOf(G.yashHome || 'PL-RES-304') || {}).key || 'PL-RES-304')) { const home = G.yashHome || 'PL-RES-304'; const rt = route(S, sc.place, home); out.push(`- Getting home: ${trainsRun(S) ? `last train around ${hhmm(WD().lastTrain % 1440)}; the ride is ${rt.mins || '?'} min, ¥${rt.yen || 0}` : 'the trains have stopped'}; a taxi is ¥${WD().taxi.toLocaleString('en')}; he has ¥${S.yash.purse.toLocaleString('en')}. An option may weigh this; never lecture about it.`); }
   if (S.lab) return out.length ? 'STATE (facts the page holds):\n' + out.join('\n') : '';
   if (full) { const today = S.log.filter((e) => e.kind === 'status' && e.d == null && new RegExp('^Day ' + d + ' ').test(e.text || '')).map((e) => { const p = String(e.text).split('\n')[0].split('|'); return (p[0] || '').replace(/^Day \d+ · [^·]+· /, '').replace(/\s*\(\w\)\s*$/, '').trim() + ', ' + (p[1] || '').trim(); });
     if (today.length) out.push('- Played today already (carry on from it, never replay it): ' + today.join('; ') + '.'); }

@@ -135,7 +135,7 @@ function drawBar() {
   b.dataset.heat = String(Math.min(2, S.scene.heat || 0));
   const pips = h('span', { class: 'pips', title: 'Parts of the day: morning, afternoon, evening, night', 'aria-label': `Time of day: ${{ M: 'morning', A: 'afternoon', E: 'evening', N: 'night' }[slot] || ''}` }, GAME.cal.slotOrder.map((k) => h('i', { class: k === slot ? 'now' : (S.today.played || []).includes(k) ? 'on' : '' })));
   b.innerHTML = '';
-  b.append(h('div', { class: 'r1' }, h('span', { class: 'phase' }, ic(phaseIcon(S.clock.min))), h('span', {}, E.hhmm(S.clock.min)), h('span', { class: 'grow muted', style: 'font-weight:600' }, S.lab ? 'Scene Lab' : `Day ${S.clock.day}, ${E.fmtDate(S.clock.day)}`), S.lab ? null : h('span', { class: 'yen', title: 'Purse' }, yen(S.yash.purse))),
+  b.append(h('div', { class: 'r1' }, h('span', { class: 'phase' }, ic(phaseIcon(S.clock.min))), h('span', {}, E.hhmm(S.clock.min)), h('span', { class: 'grow muted', style: 'font-weight:600' }, S.lab ? 'Scene Lab' : `Day ${S.clock.day}, ${E.fmtDate(S.clock.day)}`)),
     h('div', { class: 'r2' }, ic('pin'), h('span', { class: 'grow pl' }, p ? p.name : ''), pips, h('button', { class: 'snd', 'aria-label': SND.live ? 'Turn ambient sound off' : 'Turn ambient sound on', onclick: toggleSound }, ic(SND.live ? 'sound' : 'mute'))));
   if (SND.live) SND.set(soundKind()); MUS.cue(musicCue());
   document.documentElement.style.setProperty('--fs', { S: '16px', M: '18px', L: '20px' }[S.set.text] || '18px');

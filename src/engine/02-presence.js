@@ -32,10 +32,10 @@ function lifeAt(S, id, day, mm, noSocial) { /* the plain answer at a minute of t
     return { place: p.place, desc: p.desc, start: schedTime(s.from, day), end: schedTime(s.to, day), free: !!s.o.free, with: s.o.with || null, staff: !!s.o.staff }; }
   const base = (G.lifeBase || {})[id]; if (base) { const sa = schedTime(base[0], day), sb = schedTime(base[1], day); const asleep = sa > sb ? (mm >= sa || mm < sb) : (mm >= sa && mm < sb); return { place: null, desc: asleep ? 'asleep' : base[2], free: !asleep, base: true }; }
   return null; }
-function areaLeg(a, b) { /* the one travel rule between two areas (route adds fares, taxis and last trains for Yash; travelMins uses it for everyone else) */
-  const A = WD().areas; const leg = (x) => (A[x] || { mins: 40, yen: 310 }); const near = (x) => x === 'hongo' || (A[x] && A[x].walk);
-  if (a === b || (near(a) && near(b))) return { mins: a === b ? 8 : 15, yen: 0, walk: true };
-  return { mins: near(a) ? leg(b).mins : near(b) ? leg(a).mins : Math.max(leg(a).mins, leg(b).mins) + 15, yen: near(a) ? leg(b).yen : near(b) ? leg(a).yen : Math.max(leg(a).yen, leg(b).yen) + 40 }; }
+function areaLeg(a, b) { /* the one travel rule between two areas (Yash's route and everyone else's travelMins) */
+  const A = WD().areas; const leg = (x) => (A[x] || { mins: 40 }); const near = (x) => x === 'hongo' || (A[x] && A[x].walk);
+  if (a === b || (near(a) && near(b))) return { mins: a === b ? 8 : 15, walk: true };
+  return { mins: near(a) ? leg(b).mins : near(b) ? leg(a).mins : Math.max(leg(a).mins, leg(b).mins) + 15 }; }
 function travelMins(from, code) { if (!from || !code || from === code) return 0; const pa = pinOf(code), pb = pinOf(from); if (pa && pb && pa.key === pb.key) return pa.inner || 2; return areaLeg(placeArea(from), placeArea(code)).mins; }
 function shortOf(code) { const p = G.places[code] || {}; return p.short || (p.name || code).replace(/\s*\(.*\)$/, ''); }
 function where(id, day, min, S, o = {}) { /* {place, desc} for anyone; place null when nowhere Yash could walk in (asleep, at work off the map, travelling). the week's outings, the day's variety, and travel between places ("on the way to …"). a plan with Yash comes first (o.noPlans: her own day without plans, for planCheck) */

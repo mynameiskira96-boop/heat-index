@@ -133,11 +133,11 @@ function present(S) { return new Set(['yash', ...S.scene.here]); }
 function turnMinutes(S, mode, placeBefore, skip, asked) {
   if (skip) return 180; if (asked != null) { if (!placeBefore || placeBefore === S.scene.place) return asked; } else if (S.scene.held) return G.cal.turnMin;
   const base = asked != null ? asked : G.cal.turnMin + 10 * Math.min(2, S.scene.qn || 0); /* @TIME from the writer (2–45 minutes); otherwise the page's default */ if (!placeBefore || placeBefore === S.scene.place) return base;
-  const rt = route(S, placeBefore, S.scene.place); return base + (rt.no ? 40 : Math.max(5, rt.mins)); } /* the same route as the map */
-function workShift(S, k, code) { /* one work resolver for map and scene: at Tamayura while it is open, once a day, the map's weekly wages; permission changes Exposure only */
-  if (k !== 'cash' && k !== 'meals') return { ok: false, why: 'kind' }; if (!/^PL-TAM-(CAFE|BAR)$/.test(code || '') || !placeOpen(code, S.clock.day, S.clock.min)) return { ok: false, why: 'only at Tamayura while open' };
-  S.flags.tamWorked = true; if ((S.today.acts || {}).work) return { ok: false, why: 'once a day' }; if (shiftsThisWeek(S) >= WD().pay.perWeek) return { ok: false, why: 'shifts this week' }; const note = shiftPay(S, k); /* one shift a day, paid every time */
-  S.today.acts = Object.assign({}, S.today.acts, { work: 1 }); return { ok: true, note }; }
+  const rt = route(S, placeBefore, S.scene.place); return base + Math.max(5, rt.mins); } /* the same route as the map */
+function workShift(S, code) { /* one work resolver for map and scene: at Tamayura while it is open, once a day, a few times a week */
+  if (!/^PL-TAM-(CAFE|BAR)$/.test(code || '') || !placeOpen(code, S.clock.day, S.clock.min)) return { ok: false, why: 'only at Tamayura while open' };
+  S.flags.tamWorked = true; if ((S.today.acts || {}).work) return { ok: false, why: 'once a day' }; if (shiftsThisWeek(S) >= WD().shifts.perWeek) return { ok: false, why: 'shifts this week' };
+  const note = shiftDone(S); S.today.acts = Object.assign({}, S.today.acts, { work: 1 }); return { ok: true, note }; }
 const UNREALIZED = /\b(no|not|never|if|maybe|might|could|would|will|tomorrow|hope|plan to|going to)\b|n['’]t\b|['’]ll\b/i;
 /* places by code or by name; homes; where in a turn the place changes */
 function resolvePlace(arg) { const a = String(arg || '').trim().replace(/^["']|["']$/g, ''); if (!a || /^here$/i.test(a)) return null; const c0 = a.split(/\s+/)[0]; if (G.places[c0]) return c0; const up = c0.toUpperCase(); if (G.places[up]) return up; if (G.places['PL-' + up]) return 'PL-' + up;

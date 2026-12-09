@@ -39,7 +39,6 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
 /* W1 world beats: closing within the hour, the last train, someone due; never more than two */
 { const S = world(); let code = null, at = null; for (const c of Object.keys(G.places)) { for (let m = 600; m < 1380 && !code; m += 30) if (E.placeOpen(c, 9, m) && !E.placeOpen(c, 9, m + 60)) { code = c; at = m; } if (code) break; }
   S.clock.day = 9; S.clock.min = at; ok(!!code && E.worldBeats(S, code).includes('it closes within the hour'), 'W1 closing soon', [code, at, code && E.worldBeats(S, code)]);
-  S.clock.min = 1380; const late = E.worldBeats(S, 'PL-STATION'); ok(late.some((x) => /last train around|trains have stopped/.test(x)), 'W1 late: the trains', late);
   let due = null; for (let m = 480; m < 1320 && !due; m += 15) { S.clock.min = m; for (const id of G.romance) { const now = E.where(id, 9, m, S), soon = E.where(id, 9, m + 20, S); if (soon.place && soon.place !== now.place && !/RES-30|HOME|FLAT|1K/.test(soon.place)) { due = [id, soon.place, m]; break; } } }
   if (due) { S.clock.min = due[2]; ok(E.worldBeats(S, due[1]).some((x) => /is due here soon/.test(x)), 'W1 someone due here soon', [due, E.worldBeats(S, due[1])]); } else ok(false, 'W1 found a woman on her way somewhere');
   let max = 0; for (const c of Object.keys(G.places)) for (const m of [600, 900, 1200, 1400]) { S.clock.min = m; max = Math.max(max, E.worldBeats(S, c).length); } ok(max <= 2, 'W1 never more than two beats', max); }
@@ -57,13 +56,6 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
   S.plans[0].day = 12; ok(E.pingWhy(S, 'haruka') === 'plan', 'R1 any plan still counts (plannow)');
   S.plans.length = 0; const why = E.pingWhy(S, 'haruka'); ok(['rough', 'news', 'thinking'].includes(why), 'R1 otherwise rough / news / thinking', why);
   const roughDay = G.romance.map((id) => [id, E.pingWhy(S, id)]).filter((x) => x[1] === 'rough').length; ok(roughDay < G.romance.length, 'R1 not everyone had a rough day (threshold ' + G.chat.roughMins + ' min)', roughDay); }
-
-/* G1 getting home after 22:30 away from the Residence; never at home or in the Lab */
-{ const S = world(); S.clock.day = 9; S.clock.min = 1380; E.openScene(S, { place: 'PL-TAM-BAR' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; S.scene.kind = 'scene';
-  const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(/Getting home: (last train around [^;]+; the ride is \d+ min, ¥\d+|the trains have stopped); a taxi is ¥[\d,]+; he has ¥[\d,]+\. An option may weigh this; never lecture about it\./.test(p), 'G1 the facts line', (p.match(/Getting home[^\n]*/) || [])[0]);
-  const H = world(); H.clock.day = 9; H.clock.min = 1380; E.openScene(H, { place: 'PL-RES-304' }); H.scene.here = ['yash']; H.scene.open = true; H.scene.kind = 'scene'; ok(!/GETTING HOME/.test(E.buildPrompt(H, 'scene', { choice: 'x' }).prompt), 'G1 not at home');
-  const D = world(); D.clock.day = 9; D.clock.min = 1200; E.openScene(D, { place: 'PL-TAM-BAR' }); D.scene.here = ['yash', 'mio']; D.scene.open = true; D.scene.kind = 'scene'; ok(!/GETTING HOME/.test(E.buildPrompt(D, 'scene', { choice: 'x' }).prompt), 'G1 not before 22:30');
-  const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-TAM-BAR', season: 'spring', time: 'N', opening: 'already' }, {}); L.clock.min = 1380; ok(!/GETTING HOME/.test(E.buildPrompt(L, 'scene', { choice: 'x' }).prompt), 'G1 never in the Lab'); }
 
 /* I1 retired in r3.3.0: scene tone cards (IN-01) deleted by the owner. */
 

@@ -16,7 +16,7 @@ G.pulse = {
 /* ---------- UI words and colours . Presentation only; never read by rules or prompts ---------- */
 G.ui = {
   arcName: { A: 'Fine Print', B: 'Closing Time' },
-  focus: { study: ['Study', 'Standing up a step (once a week, shared with coursework)'], meals: ['Tamayura shifts, for meals', 'Saves about ¥1,500. No risk.'], cash: ['Tamayura shifts, for cash', '+¥4,000. Until permission comes, cash work can raise Exposure.'], companion: ['Time with someone', 'Bond +3 with her. Once a fortnight each.'], investigate: ['Investigate', 'Opens a lead to follow up (costs ¥600).'], rest: ['Rest', 'Clears late nights. Cooking at home saves about ¥1,000.'], family: ['Family', 'Long calls home: Heart practice.'] },
+  focus: { study: ['Study', 'Standing up a step (once a week, shared with coursework)'], work: ['Tamayura shifts', 'Rapport with the crew. Until permission comes, paid work can raise Exposure.'], companion: ['Time with someone', 'Bond +3 with her. Once a fortnight each.'], investigate: ['Investigate', 'Opens a lead to follow up.'], rest: ['Rest', 'Clears late nights.'], family: ['Family', 'Long calls home: Heart practice.'] },
   colors: { airi: '#ff9ec4', mio: '#ff9356', saki: '#4fe0bf', akari: '#ff7a7a', haruka: '#b4a0ff', kaede: '#bcd48f', yash: '#8fd0ff' },
   family: ['vermas'],          // their lines render as phone messages
   chatName: { vermas: 'Verma Parivaar' },
@@ -25,7 +25,6 @@ G.ui = {
   questOwner: { 'Q-YASH-PERM': 'yash', 'Q-AIRI-1': 'airi', 'Q-MIO-1': 'mio', 'Q-MIO-2': 'mio', 'Q-AKARI-1': 'akari', 'Q-SAKI-1': 'saki', 'Q-HARUKA-1': 'haruka', 'Q-KAEDE-1': 'kaede', 'Q-MIO-3': 'mio', 'Q-MIO-4': 'mio', 'Q-MIO-5': 'mio', 'Q-AIRI-2': 'airi', 'Q-AIRI-3': 'airi', 'Q-SAKI-2': 'saki', 'Q-AKARI-2': 'akari', 'Q-AKARI-3': 'akari', 'Q-KAEDE-2': 'kaede' },
   standing: 'How the scholarship office and your faculty see you. Low standing puts the scholarship at risk.',
   exposure: 'Rises with unpermitted cash work or being reported. It never falls; the work permit stops new exposure.',
-  purse: 'Spending money. ¥25,000 is added on the 1st of each month; leftovers carry over.',
   stat: { T: 'Trust', D: 'Desire', R: 'Respect', X: 'Tension' },
   portrait: {
     yash: { skin: '#a8724a', hair: '#1b1512', style: 'waves', eyes: '#3b2416', lips: '#8a4a3a', mark: null, scar: 'R', acc: ['stubble'], top: ['#e8e1d3', 'shirt'] },

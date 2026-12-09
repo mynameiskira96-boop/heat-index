@@ -41,8 +41,8 @@ const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.
   const w = ['airi', 'mio', 'kaede', 'saki']; const S = roam(); S.today.grpWith = w.slice(); close(S, w); scene(S, 'PL-HOTEL', w); ok(text(E.buildPrompt(S, 'scene', { choice: 'x' })).length <= 30500, 'H4 four women under 30,500 (short cards; r3.2.1)'); }
 
 /* I invites */
-{ const S = roam(); const r = E.inviteCheck(S, { who: ['airi'], where: 'PL-HOTEL' }); ok(r.ok && r.at > S.clock.min && r.fee === 6000, 'I1 solo invite: arrival time and the room fee', r);
-  const a = E.act(S, { type: 'invite', who: ['airi'], where: 'PL-HOTEL' }); ok(a.ok && S.yash.purse === 54000 && S.plans.some((p) => p.inv && p.where === 'PL-HOTEL'), 'I1 the invite is a plan and the room is paid', a);
+{ const S = roam(); const r = E.inviteCheck(S, { who: ['airi'], where: 'PL-HOTEL' }); ok(r.ok && r.at > S.clock.min && !('fee' in r), 'I1 solo invite: arrival time, and no room fee (no money in the game)', r);
+  const a = E.act(S, { type: 'invite', who: ['airi'], where: 'PL-HOTEL' }); ok(a.ok && S.plans.some((p) => p.inv && p.where === 'PL-HOTEL'), 'I1 the invite is a plan', a);
   ok(E.where('airi', 100, a.at + 5, S).place === 'PL-HOTEL', 'I1 Presence puts her there from arrival', E.where('airi', 100, a.at + 5, S));
   ok(E.where('airi', 100, a.at + 200, S).place !== 'PL-HOTEL', 'I1 and only for the plan\'s window');
   const b = E.inviteCheck(S, { who: ['airi'], where: 'PL-RES-304' }); ok(!b.ok && /already asked Airi/.test(b.why), 'I2 one invite per woman a day', b);
@@ -56,7 +56,6 @@ const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.
   ok(!E.inviteSpots(S, ['haruka']).includes('PL-HARUKA-HOME') && /not there/.test(E.inviteCheck(S, { who: ['haruka'], where: 'PL-HARUKA-HOME' }).why || ''), 'I5 a household with children is never offered or accepted');
   ok(/no guests at the Residence/.test(E.inviteCheck(S, { who: ['airi'], where: 'PL-RES-304' }).why || ''), 'I6 the Residence keeps its evening guest rule');
   const D = roam(100, 1400); ok(/too late/.test(E.inviteCheck(D, { who: ['airi'], where: 'PL-HOTEL' }).why || ''), 'I7 too late to arrive tonight');
-  const M = roam(); M.yash.purse = 3000; ok(/for the room/.test(E.inviteCheck(M, { who: ['airi'], where: 'PL-HOTEL' }).why || ''), 'I5 the room costs money he must have');
   const T = roam(); T.today.violence = true; ok(/not tonight/.test(E.inviteCheck(T, { who: ['airi'], where: 'PL-HOTEL' }).why || ''), 'I5 no invite on a day of violence');
   const R = roam(); R.today.drinks.airi = 3; ok(/too much/.test(E.inviteCheck(R, { who: ['airi'], where: 'PL-HOTEL' }).why || ''), 'I5 not while she is drunk');
   const X = roam(); X.rel.airi.fric = 45; ok(/sore/.test(E.inviteCheck(X, { who: ['airi'], where: 'PL-HOTEL' }).why || ''), 'I5 not while things are sore');

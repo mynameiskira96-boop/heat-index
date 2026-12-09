@@ -248,11 +248,10 @@ function deedOK(S, d) { const sc = S.scene; if (!d || S.lab || sc.kind !== 'scen
   if (d.knownDays) { const f = firstMet(S, ws[0]); if (f == null || S.clock.day - f < d.knownDays) return false; }
   if (d.calm && ws.some((w) => ((S.rel[w] || {}).fric || 0) >= 20)) return false;
   if (d.wake) { const qo = G.questOutcomes['Q-AIRI-1']; if ((S.quests['Q-AIRI-1'] || 0) < qo.step || qo.words.indexOf(wakeOutcome(S)) <= qo.words.indexOf(S.flags['qout:Q-AIRI-1'])) return false; }
-  if (d.eff && d.eff.yen && S.yash.purse < -d.eff.yen) return false;
   if (d.flag && S.flags[d.flag]) return false; /* a deed that records a fact is done once */
   if (d.before && S.clock.day * 1440 + S.clock.min >= d.before[0] * 1440 + d.before[1]) return false; /* too late to count (the rota after 18:00 on the 23rd) */
   return true; }
-function deedCost(d) { const e = d.eff || {}; return [...Object.entries(e.rap || {}).map(([id, n]) => firstName(id) + ' ' + (n > 0 ? '+' : '−') + Math.abs(n)), ...(e.yen ? ['¥' + Math.abs(e.yen).toLocaleString('en')] : [])].join(' · '); }
+function deedCost(d) { const e = d.eff || {}; return [...Object.entries(e.rap || {}).map(([id, n]) => firstName(id) + ' ' + (n > 0 ? '+' : '−') + Math.abs(n))].join(' · '); }
 function deedsNow(S) { const out = [], rank = (d) => Array.isArray(d.at) ? 0 : d.night || d.step ? 1 : 2; for (const d of (G.deeds || []).slice().sort((a, b) => rank(a) - rank(b))) { /* the scene's own route first, then a rare moment, then a standing lead */ if (out.length >= 2) break; if (!deedOK(S, d)) continue; const ws = deedWho(S, d); const cost = deedCost(d); out.push({ k: 'D', deed: d.id, text: d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + (cost ? ' (' + cost + ')' : '') }); } return out; }
 function deedNote(S, id) { const d = deedById(id); if (!d) return ''; const ws = deedWho(S, d);
   return 'THE PLAYER\'S CHOICE (the page records it): Yash: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + '.' + (d.clue ? ' What he finds, shown through an object or a face; nobody explains what it means: ' + G.clues[d.clue].plain : '') + (d.step ? ' (Journal: ' + G.quests[d.step[0]][d.step[1] - 1] + ')' : '') + (d.wake ? ' Outcome now (fixed by the page): ' + G.wakeWords[wakeOutcome(S)] + '.' : '') + (d.note ? ' ' + d.note : ''); }
@@ -262,7 +261,6 @@ function applyDeed(S, id) { const d = deedById(id), sc = S.scene, notes = []; if
   if (d.wake) { const o = wakeOutcome(S); S.flags['qout:Q-AIRI-1'] = o; notes.push('Airi and Mio: ' + o); }
   if (d.flag) { S.flags[d.flag] = true; notes.push('Done: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', '')); }
   const e = d.eff || {}; for (const [rid, n] of Object.entries(e.rap || {})) if (rid in S.rap) { if (rapport(S, rid, n)) notes.push(firstName(rid) + ' ' + (n > 0 ? '▲' : '▼')); }
-  if (e.yen && (e.yen > 0 ? (earn(S, e.yen), true) : pay(S, -e.yen))) { notes.push('¥' + Math.abs(e.yen).toLocaleString('en')); }
   return notes; }
 function deedGrant(S, opt) { const d = deedById(opt && opt.deed); return [...(d && d.clue ? [d.clue] : []), ...(S.scene.event ? evById(S.scene.event).sets || [] : [])]; } /* only the clue being found this turn, or the event's own discovery, may be named */
 function questMilestones(S, kept) { if (S.lab) return []; const sc = S.scene, q = S.quests, out = []; /* steps that follow from recorded facts (data: G.milestones), no writer */

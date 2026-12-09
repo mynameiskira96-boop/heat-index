@@ -162,9 +162,9 @@ function focusOptions(S, day) {
   day = day || S.clock.day; const L = S.focusLog || {}; const weekly = (k) => !(L[k] != null && day - L[k] < 7);
   return [
     { k: 'study', ok: day - S.yash.studyDay >= 7 && S.yash.standing < 5 },
-    { k: 'meals', ok: weekly('meals') && shiftsThisWeek(S) < WD().pay.perWeek }, { k: 'cash', ok: weekly('cash') && shiftsThisWeek(S) < WD().pay.perWeek },
+    { k: 'work', ok: weekly('work') && shiftsThisWeek(S) < WD().shifts.perWeek },
     { k: 'companion', ok: G.romance.some((id) => companionOK(S, id, day)), who: G.romance.filter((id) => companionOK(S, id, day)) },
-    { k: 'investigate', ok: weekly('investigate') && !!focusLead(S) && S.yash.purse >= 600 },
+    { k: 'investigate', ok: weekly('investigate') && !!focusLead(S) },
     { k: 'rest', ok: weekly('rest') }, { k: 'family', ok: weekly('family') }
   ];
 }
@@ -172,18 +172,18 @@ function applyFocus(S, f) { // the engine re-checks every limit; the page's butt
   const day = S.clock.day; const opt = focusOptions(S, day).find((o) => o.k === f.k); if (!opt || !opt.ok) return null;
   const nm = (id) => G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; let note = null;
   if (f.k === 'study') { setStanding(S, S.yash.standing + 1); S.yash.studyDay = day; courseOf(S).last = day; note = 'Standing ▲ (study)'; }
-  else if (f.k === 'meals' || f.k === 'cash') note = shiftPay(S, f.k);
+  else if (f.k === 'work') note = shiftDone(S);
   else if (f.k === 'companion') { const id = f.who; const st = f.stat; const c = ceil(S); if (!companionOK(S, id, day) || !['T', 'R', 'D'].includes(st)) return null; const r = S.rel[id]; if (bondOn(S, id)) { const n = bump(S, id, 3, 'time together'); if (!n) return null; r.focusDay = day; note = n; } else { const capv = st === 'T' ? c.T : st === 'D' ? c.D : 5; if (r[st] >= capv) return null; r[st]++; r.focusDay = day; note = `${nm(id)} ${st}▲ (time together)`; } }
-  else if (f.k === 'investigate') { const lead = focusLead(S); if (!lead || !pay(S, 600)) return null; S.flags[lead] = true; note = 'A lead to follow up: the land registry'; }
-  else if (f.k === 'rest') { S.today.late = false; S.yash.lateStreak = 0; earn(S, 1000); note = 'Rest: late nights cleared'; }
+  else if (f.k === 'investigate') { const lead = focusLead(S); if (!lead) return null; S.flags[lead] = true; note = 'A lead to follow up: the land registry'; }
+  else if (f.k === 'rest') { S.today.late = false; S.yash.lateStreak = 0; note = 'Rest: late nights cleared'; }
   else if (f.k === 'family') { S.flags.famFocus = day; note = 'A long call home'; } /* Heart practice, like the map's Call home */
   if (!note) return null; S.focusLog[f.k] = day; return note;
 }
 function shiftsThisWeek(S) { const d = S.clock.day; return (S.yash.shiftDays || []).filter((x) => d - x < 7).length; } /* shifts in the last 7 days, map and focus alike */
-function shiftPay(S, k) { /* one pay rule for a map shift and a week's focus; cash work before permission raises Exposure */
-  S.yash.shiftDays = (S.yash.shiftDays || []).filter((x) => S.clock.day - x < 7).concat(S.clock.day);
-  const P = WD().pay; let note; if (k === 'meals') { earn(S, P.meals); note = `Tamayura shift: fed, ¥${P.meals.toLocaleString('en')} saved`; } else { earn(S, P.cash); note = `Tamayura shift: +¥${P.cash.toLocaleString('en')}`; if (!S.flags.permOK) { S.yash.cashShifts++; if (S.yash.cashShifts === 1 || S.yash.cashShifts % 3 === 0) { S.yash.exposure = Math.min(3, S.yash.exposure + 1); note += ' · Exposure ▲ (cash work)'; } } }
-  if (!S.flags['focusRap:' + S.arc] && (WD().pay.warms || []).length) { S.flags['focusRap:' + S.arc] = true; const up = WD().pay.warms.filter((a) => rapport(S, a, 1)); if (up.length) note += ' · ' + up.map(firstName).join(', ') + ' ▲'; } return note; } /* who warms to his first shift each arc is data (G.world.pay.warms) */
+function shiftDone(S) { /* one rule for a map shift and a week's focus: paid work before the work permission raises Exposure; the crew warms to his first shift each arc */
+  S.yash.shiftDays = (S.yash.shiftDays || []).filter((x) => S.clock.day - x < 7).concat(S.clock.day); let note = 'Tamayura shift';
+  if (!S.flags.permOK) { S.yash.cashShifts++; if (S.yash.cashShifts === 1 || S.yash.cashShifts % 3 === 0) { S.yash.exposure = Math.min(3, S.yash.exposure + 1); note += ' · Exposure ▲ (work before the permit)'; } }
+  if (!S.flags['focusRap:' + S.arc] && (WD().shifts.warms || []).length) { S.flags['focusRap:' + S.arc] = true; const up = WD().shifts.warms.filter((a) => rapport(S, a, 1)); if (up.length) note += ' · ' + up.map(firstName).join(', ') + ' ▲'; } return note; }
 /* "Every number counts": coursework, hunger and the review are page arithmetic, shown before a tap */
 function courseOf(S) { const y = S.yash; if (!y.course || typeof y.course !== 'object') y.course = { n: 0, last: null, slip: null, review: null }; return y.course; }
 function courseCheck(S, notes) { if (S.lab) return; const c = courseOf(S), d = S.clock.day, W = WD().study; if (d < G.cal.classFrom) return; if (G.cal.summerBreak && d >= G.cal.summerBreak.from) { c.last = d; return; } /* no coursework in the summer break; the week restarts after it */ if (c.last == null) c.last = d; /* the first class day starts the week */

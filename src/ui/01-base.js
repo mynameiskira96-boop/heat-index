@@ -124,7 +124,6 @@ function nameOf(id) { if (/^x:/.test(id || '')) return (XL[id] || {}).label || '
 const initial = (id) => (nameOf(id).replace(/^(Mr\.|Mrs\.|Prof\.|Coach|Grandma|The)\s+/, '')[0] || '?').toUpperCase();
 const av = (id, cls) => h('span', { class: 'av' + (cls ? ' ' + cls : ''), style: `--c:${colorOf(id)}`, 'aria-hidden': 'true' }, initial(id));
 function idByFirst(first) { return Object.keys(GAME.chars).find((k) => GAME.chars[k].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] === first && !GAME.chars[k].knownAs) || null; }
-const yen = (n) => '¥' + Number(n || 0).toLocaleString('en-US');
 const phaseIcon = (min) => { const m = ((min % 1440) + 1440) % 1440; return m >= 300 && m < 600 ? 'rise' : m < 1020 && m >= 600 ? 'sun' : m >= 1020 && m < 1170 ? 'dusk' : 'moon'; };
 
 /* ---------- formatting ---------- */

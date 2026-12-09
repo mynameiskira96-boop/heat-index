@@ -63,10 +63,10 @@ const CIN = (() => {
     const el = h('div', { class: 'cnstrip', 'data-k': key }, ...[...seen.values()].map((x) => panel(x, false))); stage.append(el); FX.rustle();
     if (el.animate && mo()) [...el.children].forEach((c, k) => c.animate(SPR.map((p) => ({ transform: `translateX(${(p * 120).toFixed(1)}%)` })), { duration: 760, delay: 200 + k * 90, easing: 'linear', fill: 'backwards' })); }
   /* ---------- invite ticket: the reservation as a card, with the keycard chime ---------- */
-  function ticket(code, at, fee, who) { const pl = GAME.places[code] || {}; const bg = E.bgFor(S, code, S.clock.min, S.clock.day);
+  function ticket(code, at, who) { const pl = GAME.places[code] || {}; const bg = E.bgFor(S, code, S.clock.min, S.clock.day);
     const im = h('img', { alt: '' }); if (bg) { if (PIC.owns(bg.src)) PIC.set(im, bg.src, 0); else im.src = bg.src; }
     const t = h('div', { class: 'cnticket', role: 'status', onclick: () => t.remove() }, h('div', { class: 'tk' }, h('div', { class: 'im' }, im), h('span', { class: 'stamp' }, 'CONFIRMED'),
-      h('div', { class: 'bd' }, h('b', {}, (pl.name || 'Plan').replace(/\s*\(.*\)$/, '')), h('div', { class: 'rw' }, h('span', {}, E.hhmm(at)), h('span', {}, 'Confirmed'), fee ? h('span', {}, '¥' + fee.toLocaleString('en')) : null), h('div', { class: 'who' }, (who || []).map(nameOf).join(' · ')))));
+      h('div', { class: 'bd' }, h('b', {}, (pl.name || 'Plan').replace(/\s*\(.*\)$/, '')), h('div', { class: 'rw' }, h('span', {}, E.hhmm(at)), h('span', {}, 'Confirmed')), h('div', { class: 'who' }, (who || []).map(nameOf).join(' · ')))));
     seq(() => { FX.chime(); document.body.append(t); setTimeout(() => t.classList.add('on'), 30); setTimeout(() => t.classList.add('ok'), 600); setTimeout(() => t.remove(), 4200); }); }
   /* ---------- map: the sky over the header, rings where she is, the route arc to the chosen pin ---------- */
   function skyEl(head) { if (!head) return head; const m = S.clock.min % 1440, w = wxNow(S.clock.day, S.clock.min); head.dataset.sky = m >= 1140 || m < 300 ? 'night' : m >= 990 ? 'dusk' : m < 420 ? 'dawn' : 'day'; head.classList.toggle('rainy', w === 'rain'); return head; }

@@ -24,7 +24,7 @@ G.cal = {
   roamTo: 122,                   // free roam after the Volume 1 epilogue runs to Fri 31 Jul
   summerBreak: { from: 116, who: ['yash', 'airi', 'saki', 'akari', 'hiro', 'natsu', 'miyu', 'minh'] }, // from Sat 25 Jul no classes for these (their weekdays run like holidays); Yash's class blocks and the study week stop too // rainy season from ~Sun 14 Jun
   weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June', 7: 'July: the rainy season lingers to mid-month, then hot, bright and humid; cicadas, evening thunder, festivals' },
-  income: 25000, familyDow: 0 /* the family's call day (Sunday), read by the calendar */
+  familyDow: 0 /* the family's call day (Sunday), read by the calendar */
 };
 G.ceilings = { A: { T: 3, D: 4, tier: 2, bond: 3 }, B: { T: 4, D: 5, tier: 3, bond: 4 }, C: { T: 4, D: 5, tier: 3, bond: 4 }, D: { T: 5, D: 5, tier: 4, bond: 5 }, E: { T: 5, D: 5, tier: 4, bond: 5 }, F: { T: 5, D: 5, tier: 5, bond: 5 } };
 
@@ -169,9 +169,9 @@ G.places = {
   'PL-TORA': P("Tora-san's tofu shop", 'asagaya', { hours: [420, 1080], closedFrom: 85, texture: 'steam, a radio playing baseball, wet concrete' }),
   'PL-FEST': P('May Festival grounds (campus)', 'hongo', { short: 'May Festival', onDays: [46, 47], outdoor: true, texture: 'stalls, club banners, a stage, too many flyers' }),
   'PL-KAMAKURA': P('Kamakura (day trip)', 'kamakura', { outdoor: true, texture: 'the Great Buddha, a beach, Komachi-dori crowds, a bamboo garden' }),
-  'PL-MARU': P('A Marunouchi hotel', 'marunouchi', { privacy: 'P1', privateRoom: 'private guest room', hotel: true, fee: 24000, texture: 'a lobby that remembers faces, receipts with names' }),
+  'PL-MARU': P('A Marunouchi hotel', 'marunouchi', { privacy: 'P1', privateRoom: 'private guest room', hotel: true, texture: 'a lobby that remembers faces, receipts with names' }),
   'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', hours: [660, 1740], texture: 'staff cameras, a time slot, surprisingly thin doors' }),
-  'PL-HOTEL': P('A themed hotel', 'hongo', { short: 'Themed hotel', privacy: 'P1', privateRoom: 'private guest room', hotel: true, fee: 6000, texture: 'a price board by the hour, a clerk behind frosted glass' }),
+  'PL-HOTEL': P('A themed hotel', 'hongo', { short: 'Themed hotel', privacy: 'P1', privateRoom: 'private guest room', hotel: true, texture: 'a price board by the hour, a clerk behind frosted glass' }),
   'PL-ASAKUSA': P('Asakusa (Senso-ji)', 'asakusa', { short: 'Asakusa', outdoor: true, texture: 'incense smoke, the big red lantern, rickshaw men, the river beyond' }),
   'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital', noIntimate: true, hours: [780, 1200], /* visiting hours 13:00–20:00; the pin appears after the fire */ texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* story only, no pin */
   'PL-LEGAL': P('Legal Affairs Bureau (Kudan)', 'jimbocho', { short: 'Legal Affairs Bureau', hours: [510, 1035], weekdaysOnly: true, texture: 'numbered tickets, a fee window, forms in triplicate' })

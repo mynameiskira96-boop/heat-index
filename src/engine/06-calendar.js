@@ -51,7 +51,7 @@ function dueEvents(S, slot, day = S.clock.day) {
   const state = day === S.clock.day ? S : { ...S, clock: { ...S.clock, day } };
   const keptSlots = new Set((S.planLog || []).filter((x) => x.outcome === 'kept' && x.day === day).map((x) => x.slot));
   return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to && !(e.slot && !e.force && keptSlots.has(e.slot)) &&
-    (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs) && (!e.fee || e.force || canPay(S, e.fee)) && /* an event with a cost is offered only when he can pay it */
+    (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs) &&
     (!e.associationInvite || associationInvited(state)));
 }
 function requiredHandoff(S) {
@@ -138,7 +138,7 @@ function propose(S, d, src) { /* the one way a plan enters the calendar */ const
 function inviteKind(code) { const p = G.places[code] || {}; return p.hotel ? 'hotel' : homeOwner(code) || code === G.home ? 'home' : 'out'; }
 function inviteSpots(S, who) { const out = [...G.invite.spots]; for (const w of who || []) for (const [code, o] of Object.entries(G.homes || {})) if (o === w && !G.places[code].household && !out.includes(code)) out.unshift(code); return out.filter((c) => G.places[c]); }
 function inviteArrive(S, who, spot) { let t = 0; for (const w of who) { const h = where(w, S.clock.day, S.clock.min, S); t = Math.max(t, h.place ? travelMins(h.place, spot) : 30); } const me = S.scene.place === spot ? 0 : travelMins(S.scene.place, spot); t = Math.max(t, me); return Math.ceil((S.clock.min + t + G.invite.lead) / 5) * 5; }
-function inviteCheck(S, d) { /* d: {who:[ids], where, together}; {why} or {ok, at, slot, fee, group, groupWhy} */
+function inviteCheck(S, d) { /* d: {who:[ids], where, together}; {why} or {ok, at, slot, group, groupWhy} */
   const who = [...new Set(d.who || [])], spot = d.where, I = G.invite; if (S.lab) return { why: 'not in the Lab' }; if (!who.length) return { why: 'nobody to invite' }; if (who.length > I.max) return { why: 'four at most' };
   if (!G.places[spot]) return { why: 'unknown place' }; if (G.places[spot].household) return { why: 'not there' }; if (S.today.violence) return { why: 'not tonight, after what happened' };
   if (drunk(S, 'yash')) return { why: 'you\u2019ve had too much to drink' }; const used = S.today.invites || {}; const n = Object.values(used).reduce((a, b) => a + b, 0); if (n >= I.perDay) return { why: 'two invites today already' };
@@ -152,13 +152,12 @@ function inviteCheck(S, d) { /* d: {who:[ids], where, together}; {why} or {ok, a
   if (owner || spot === G.home) { const cast = new Set(who.concat('yash')); for (const id of keys(G.chars)) { if (cast.has(id) || G.chars[id].role === 'antagonist') continue; for (const m of [at, at + 60]) { const w = where(id, S.clock.day, m, S); if (w.place === spot) return { why: G.chars[id].role === 'minor' ? 'not there' : 'someone else is there then' }; } } } /* S5: nobody not taking part */
   for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = pairOf(who[i], who[j]); if ((S.bond[k] || 0) < 1 || (S.pairX[k] || 0) > 2) return { why: firstName(who[i]) + ' and ' + firstName(who[j]) + ' won\u2019t come together' }; } /* M2 */
   const pc = planCheck(S, { who, day: S.clock.day, slot, at, where: spot }, 'invite'); if (pc) return { why: pc };
-  const fee = (G.places[spot] || {}).fee || 0; if (fee && S.yash.purse < fee) return { why: '¥' + fee.toLocaleString('en') + ' for the room; you have ¥' + S.yash.purse.toLocaleString('en') };
-  const gw = who.length > 1 && d.together ? storyGroupReady(S, who) : 'one at a time'; return { ok: true, at, slot, fee, kind, group: who.length > 1 && !!d.together && !gw, groupWhy: who.length > 1 ? gw : null }; }
+  const gw = who.length > 1 && d.together ? storyGroupReady(S, who) : 'one at a time'; return { ok: true, at, slot, kind, group: who.length > 1 && !!d.together && !gw, groupWhy: who.length > 1 ? gw : null }; }
 function invite(S, d) { const c = inviteCheck(S, d); if (!c.ok) return { ok: false, why: c.why }; const who = [...new Set(d.who)];
   const r = propose(S, { who, day: S.clock.day, slot: c.slot, at: c.at, where: d.where, what: (who.length > 1 ? 'together' : 'invite') + ' at ' + ((G.places[d.where] || {}).short || G.places[d.where].name) }, 'invite'); if (!r.ok) return r;
-  if (c.fee) pay(S, c.fee); r.plan.inv = 1; if (c.fee) r.plan.fee = c.fee; S.today.invites = Object.assign({}, S.today.invites); for (const w of who) S.today.invites[w] = (S.today.invites[w] || 0) + 1;
+  r.plan.inv = 1; S.today.invites = Object.assign({}, S.today.invites); for (const w of who) S.today.invites[w] = (S.today.invites[w] || 0) + 1;
   if (c.group) { r.plan.group = 1; S.today.grpWith = [...new Set([...(S.today.grpWith || []), ...who])]; }
-  return { ok: true, plan: r.plan, at: c.at, fee: c.fee, group: c.group, groupWhy: c.groupWhy }; }
+  return { ok: true, plan: r.plan, at: c.at, group: c.group, groupWhy: c.groupWhy }; }
 function planClash(S, who, day, [a, e], spot, pol) { /* (sign-off #6): a text plan never sits on a fixed point, a story event or another plan of hers, and she must be able to get there and on to her next fixed thing */
   if (pol.events) { if (G.fixedPoints.some(([, fd, vis]) => fd === day && vis === 'H')) return 'something is already set for that day'; /* hidden fixed points keep their whole day */
     for (const it of agenda(S, day)) { if (it.kind !== 'event' && it.kind !== 'plan') continue; const sp = it.kind === 'plan' ? planFrame(it.plan || it) : planFrame({ slot: it.slot || 'E', ...(it.at != null ? { at: it.at } : {}) }); if (it.kind === 'event' && !it.slot && it.at == null) continue; if (sp[0] < e && a < sp[1]) return it.kind === 'event' ? 'a story event is set then' : 'you already have a plan then'; }
@@ -180,7 +179,6 @@ function agenda(S, day) { /* everything Yash could know is on a day, as typed it
   { const cb = S.association && S.association.callback; if (cb && cb.d === day) push('event', associationBrief(S, cb.id)); }
   for (const p of S.plans.filter((x) => x.day === day).sort((a, b) => (a.at ?? G.cal.slots[a.slot][0]) - (b.at ?? G.cal.slots[b.slot][0]))) push('plan', p.what, { id: p.id, slot: p.slot, at: p.at ?? null, who: [p.who, ...(p.also || [])], where: p.where, binding: true });
   for (const id of birthdaysOn(S, day)) push('birthday', (id === 'yash' ? 'Your' : firstName(id) + '\'s') + ' birthday', { who: [id] });
-  if (dateOf(day).getUTCDate() === 1) push('money', '¥' + G.cal.income.toLocaleString('en') + ' allowance arrives');
   if (G.cal.holidays[day]) push('holiday', G.cal.holidays[day]);
   for (const h of happeningsOn(S, day)) if (day === h.from || day === S.clock.day) push('public', h.label[0].toUpperCase() + h.label.slice(1) + ' (' + ((G.places[h.place] || {}).short || (G.places[h.place] || {}).name || h.place) + ')', { id: 'h-' + h.id, where: h.place }); /* a happening shows on its first day and on today */
   if (classDay(day)) push('class', 'Classes in the morning');
@@ -202,7 +200,6 @@ function startDay(S) {
   S.yash.lateStreak = prevLate ? S.yash.lateStreak + 1 : 0; const notes = [];
   if (S.yash.lateStreak >= 2) { setStanding(S, S.yash.standing - 1); S.yash.lateStreak = 0; notes.push('Standing ▼ (two late nights)'); }
   { const w = scholarshipMail(S); if (w) notes.push(w === 'standing' ? 'A letter from the scholarship office' : 'A reminder from the scholarship office'); }
-  if (dateOf(S.clock.day).getUTCDate() === 1) { earn(S, G.cal.income); notes.push('Purse +¥' + G.cal.income.toLocaleString('en') + ' (the 1st)'); }
   S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, mode: null, late: false, notes: S.today.notes.slice(-2), acts: {}, tired: false, freeOpen: false, slotScenes: {}, slotFull: {} };
   socialWeek(S); /* the women's and their friends' outings for the rest of the week */
   S.yash.energy = (prevLate ? WD().energy.afterLate : WD().energy.start); S.mapOn = false; /* a night's sleep; a late night leaves him at 3; too little food yesterday, one less */
@@ -252,8 +249,8 @@ function goPlaces(S, who) { /* the private places Yash can take the people with 
   return pool.filter((c) => !moveWhy(S, c, who) && (!who.length || !placeIntimateOK(S, c)))
     .sort((a, b) => (homes.includes(b) - homes.includes(a)) || (((G.places[b] || {}).area === area) - ((G.places[a] || {}).area === area))).slice(0, 6); }
 function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) return { ok: false, why };
-  const from = S.scene.place, rt = route(S, from, code); if (rt.no) return { ok: false, why: rt.no.replace(/\.$/, '').toLowerCase() }; const travel = Math.max(rt.mins, 5); /* the map's route, fare included */
-  if (!pay(S, rt.yen)) return { ok: false, why: 'not enough for the fare' }; S.yash.lastArea = placeArea(code); S.clock.min += travel; S.scene.place = code; S.scene.here = S.scene.here.filter((h) => who.includes(h));
+  const from = S.scene.place, rt = route(S, from, code); const travel = Math.max(rt.mins, 5); /* the map's route, fare included */
+  S.yash.lastArea = placeArea(code); S.clock.min += travel; S.scene.place = code; S.scene.here = S.scene.here.filter((h) => who.includes(h));
   S.scene.moved.placeSince = S.clock.min; homeLearn(S, code, S.scene.here); freshScene(S); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
 /* a move to a new place starts the scene afresh there: turn 0, the clock and place it begins from, no stale note; who is with him and what has already happened between them stay */
 function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.forks = 0; sc.decisions = 0; sc.state = ''; sc.moved.at = 0; sc.since = S.log.length; } /* a move is a new room: the turn count, pacing and the phrase guard start again (since = first log entry of the new room); acts and stops carry on, it is the same encounter */

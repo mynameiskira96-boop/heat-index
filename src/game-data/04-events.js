@@ -84,7 +84,7 @@ G.events = [
       ['principal', 'Bring it to Tanabe']
     ] }),
   /* ---------- Arc B, May (32 §B; r2). Days: May 1 = 31 … May 31 = 61 ---------- */
-  EV({ id: 'B-01k', fee: 2000, from: 31, to: 36, place: 'PL-KAMAKURA', title: 'Kamakura', who: [], needs: 'dow==0 || dow==6 || day>=34',
+  EV({ id: 'B-01k', from: 31, to: 36, place: 'PL-KAMAKURA', title: 'Kamakura', who: [], needs: 'dow==0 || dow==6 || day>=34',
     hook: 'a Golden Week day trip to Kamakura (about ¥2,000 return; the whole slot)',
     brief: 'A day trip in Golden Week crowds: the Great Buddha, Komachi-dori, the sea, a bamboo garden. Whoever came with him (Airi if invited and willing, or Hiro) is the point; the place is the texture. Trains cost about ¥2,000 return (the page charges it). Something small and specific is noticed. The live question belongs to the company he keeps.', never: 'a travel guide; listing sights' }),
   EV({ id: 'B-02', from: 35, to: 35, place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'koji'], title: "Mio's Birthday", needs: 'met.mio && rel.mio.T>=1',
@@ -258,7 +258,7 @@ G.clues = {
   'K-SHUTTERS': { plain: 'A man in a delivery uniform photographed the arcade\'s shutter locks and the back door of Tora-san\'s shop.' } /* canon C19 as a plant only (no face, name or role) */
 };
 /* a clue or quest step is found only by the player's tap, offered by the page where canon puts its route.
-   at: event ids where it is offered, 'free' (outside events) or 'any'. who: offered when one of them is here. eff: what it costs (rapport, yen). The writer only shows it: through an object or a face, never a briefing. */
+   at: event ids where it is offered, 'free' (outside events) or 'any'. who: offered when one of them is here. eff: what it costs (rapport). The writer only shows it: through an object or a face, never a briefing. */
 G.deeds = [
   { id: 'lease-back', at: ['A-01'], clue: 'C03', eff: { rap: { genda: -1 } }, text: '[Story] Ask for the lease and read the back', note: 'Genda hands it over slowly and watches him read.' },
   { id: 'lease-clauses', at: ['A-01'], clue: 'C05', eff: { rap: { genda: -1 } }, text: '[Story] Read clauses 9 and 14 slowly', note: 'It takes time; Genda notices.' },
@@ -274,7 +274,7 @@ G.deeds = [
   { id: 'tanabe-board', at: 'free', who: ['tanabe'], clue: 'C02', text: '[Story] Look at the rent board in the student office' },
   { id: 'receipt', at: 'free', place: 'PL-RES', clue: 'C03', text: '[Story] Look properly at the stamp on your rent receipt' },
   { id: 'stairwell', at: 'free', place: 'PL-RES', night: true, needs: 'flag.overhearStaged', clue: 'C13', text: '[Story] Take the stairs instead of the lift', note: 'From the landing below, Genda\'s voice on the phone, written in narration and not as his line: only "I know. Friday." A door closes. Nothing is explained.' },
-  { id: 'registry', at: ['B-LEG'], needs: 'flag.C08-ARC-B-OPEN', clue: 'C08', eff: { yen: -600 }, text: '[Story] Pay the fee and ask for the registry copy' },
+  { id: 'registry', at: ['B-LEG'], needs: 'flag.C08-ARC-B-OPEN', clue: 'C08', text: '[Story] Pay the fee and ask for the registry copy' },
   { id: 'priya-registry', at: ['B-PRI'], who: ['priya'], needs: 'flag.C08-ARC-B-OPEN', clue: 'C08', text: '[Story] Ask Priya who actually owns the Residence', note: 'She brings a folder, not a speech.' },
   { id: 'roof', at: 'any', place: 'PL-NAK', who: ['kaede'], knownDays: 7, calm: true, clue: 'C21', step: ['Q-KAEDE-2', 2], text: '[Heart] Ask Kaede about the roof repairs', note: 'She decides for herself to show him the loan papers. It is not a favour, it asks nothing back, and nothing intimate is near it.' },
   { id: 'perm-letter', at: 'any', who: ['sumire'], needs: 'flag.tamWorked', step: ['Q-YASH-PERM', 2], text: '[Story] Ask {who} for a letter about your work at Tamayura' },
@@ -288,7 +288,7 @@ G.deeds = [
   { id: 'saki-run', at: 'any', place: 'PL-TRACK', who: ['saki'], step: ['Q-SAKI-1', 2], text: '[Nerve] Ask Saki if you can run with her on Sundays' },
   { id: 'airi-chosen', at: ['B-10'], who: ['airi'], step: ['Q-AIRI-2', 2], text: '[Heart] Give up what you had planned for yourself tonight, and don\'t mention it', note: 'She is not told. Whether she notices is hers.' },
   { id: 'warn-tora', at: 'any', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireWarned', before: [84, 1400], eff: { rap: { tora: 1 } }, text: '[Story] Tell Tora-san about the man photographing his back door', note: 'Tora-san grunts, looks at his back door for a long moment, and says he will check the lock.' }, /* preparation is a page button; the fire's outcome reads it */
-  { id: 'extinguisher', at: 'any', place: 'PL-TORA', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireExt', before: [84, 1400], eff: { yen: -3000 }, text: '[Hands] Buy an extinguisher and mount it by Tora-san\'s back door', note: 'He protests, then holds the bracket while Yash drills.' },
+  { id: 'extinguisher', at: 'any', place: 'PL-TORA', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireExt', before: [84, 1400], text: '[Hands] Buy an extinguisher and mount it by Tora-san\'s back door', note: 'He protests, then holds the bracket while Yash drills.' },
   { id: 'night-rota', at: 'any', who: ['mio', 'koji'], needs: 'flag.K-SHUTTERS && done.B-03', flag: 'fireWatch', before: [84, 1080], /* a rota needs a day to start: not after 18:00 on the 23rd */ text: '[Nerve] Suggest a night rota for the arcade', note: 'It is the neighbours\' call: Mio says yes, grudgingly; Koji takes the first nights and makes a chart.' },
   { id: 'airi-notebook', at: 'any', who: ['airi'], needs: 'rel.airi.bond>=40', step: ['Q-AIRI-3', 1], text: '[Heart] Ask Airi to show you something she has written' }
 ];
