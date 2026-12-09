@@ -211,3 +211,19 @@ G.room = {
   X: ['', 'a teasing edge, quick to bite back', 'something sharp under every second sentence', 'she steers around one subject every time it gets near', 'short answers; the door is shut for now', 'nothing gets in except a real repair']
 };
 
+
+/* ---------- r3.4.0 the engine's hub (no model call): the free-time screen is assembled from facts. Routines are everyday options by slot;
+   thoughts are Yash's one-line asides by slot, rotated by day. Owner may edit freely. ---------- */
+G.hubRoutines = [
+  { slots: 'EN', text: '[Hands] Cook something in the shared kitchen', go: 'PL-RES-KITCH', near: 'RES' },
+  { slots: 'MAE', text: '[Heart] Call home: Mummy and the family', go: 'here' },
+  { slots: 'AE', text: '[Slice] Walk toward Yanaka and see what\'s on', go: 'PL-YANAKA' },
+  { slots: 'MA', text: '[Slice] Get some studying done at the library', go: 'PL-LIB' },
+  { slots: 'EN', text: '[Slice] A long soak at the bathhouse', go: 'PL-SENTO' },
+];
+G.hubThoughts = {
+  M: ['~ A whole morning. Don\'t waste it.', '~ Coffee first. Then decisions.', '~ Tokyo is already awake. I should be too.', '~ Somebody out there is having a better morning. Go find out who.'],
+  A: ['~ Half the day gone. The good half is left.', '~ The light\'s going gold already.', '~ I could sit here all afternoon. I shouldn\'t.', '~ Something has to happen today. Might as well be me.'],
+  E: ['~ Evening already. Where did the day go?', '~ The city switches its lights on one window at a time.', '~ Dinner, then whatever the night has.', '~ Nobody in this city is staying in tonight.'],
+  N: ['~ Late. Too late to start something. Probably.', '~ The building creaks like it\'s thinking.', '~ One more thing, then sleep. Maybe.', '~ Quiet out there. Not the sleeping kind.'],
+};

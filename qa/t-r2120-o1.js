@@ -11,7 +11,7 @@ const P = (S, kind = 'scene') => E.buildPrompt(S, kind, { choice: 'x' }).prompt;
 { const p = P(lab(['mio'])); const lines = p.split('\n'); const i = lines.findIndex((l) => /^\s+Not: /.test(l));
   const pair = lines.filter((l) => /^Not: .* Write: \{her id:want\} \*[^*]+\* "[^"]+"$/.test(l)); ok(pair.length === 1, 'B1 one Not/Write pair (r3.3.0: one line in SCRIPT FORMAT), Write = a short action + her spoken line', lines.filter((l) => /Not:/.test(l)));
   ok(/a plain line is narration: what happens or is seen, never a feeling or a sound/.test(p) && /her sounds stay inside her quotes/.test(p), 'B1 the rule: feelings and sounds are hers, never narrated');
-  ok(/Narration is short and grounded: what happens or what Yash sees/.test(p), 'B1 what narration says lives in VOICE too'); }
+  ok(/Narration is short: what happens or what Yash sees/.test(p), 'B1 what narration says lives in VOICE too'); }
 
 /* B2 THIS TURN is the last section of every scene prompt (Lab and story), once; never in hubs or texts */
 { for (const [nm, S] of [['lab solo', lab(['mio'])], ['lab group', lab(['airi', 'mio', 'saki'])], ['story', story()]]) { const p = P(S); const last = p.trim().split('\n\n').pop();

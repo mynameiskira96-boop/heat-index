@@ -373,3 +373,43 @@ G.planMove = { /* r2.11: now and then her own life moves a plan (a shift, a dead
 
 G.regulars = {}; for (const [id, R] of Object.entries(G.routine)) for (const [days, a, b, place, what] of R) if (place) (G.regulars[place] = G.regulars[place] || []).push([id, what, a, b, ...(days ? [days] : [])]); /* the place-keyed view (tests, scene background) */
 G.invite = { spots: ['PL-RES-304', 'PL-HOTEL', 'PL-MARU'], bond: { out: 40, home: 55, hotel: 70 }, perDay: 2, perWoman: 1, lead: 10, lastArrive: 1410, max: 4 }; /* r3.1.1: how long she stays is G.cal.planStay (every timed plan) */ /* r3.1.0 (owner genre mandate; master design v2.1 §0.3): call or text her over, go to her, or bring several together. Gates S1–S7, M1–M4 in inviteCheck; an accepted invite is a plan, so Presence places her and nobody is in two places */
+
+/* ---------- r3.4.0 Director (DIRECTOR-PERFORMER.md §2, §5–6): what each person brings to a beat. Data only; the engine picks one per person per day
+   (seeded, stable for the day), so nobody repeats one quirk. A facet is what is on their mind and what they want from Yash; never a line to say. ---------- */
+G.facets = {
+  mummy: ['marking a stack of exam papers, tired; wants one real detail of his day', 'a colleague asked after her son in Tokyo; wants something she can boast about', 'worried about Papa and hiding it; wants Yash to ring his father', 'full of family news from a wedding; wants to gossip about relatives'],
+  papa: ['a good day at the shop, expansive; wants to talk cotton prices and cricket', 'tired and pretending not to be; wants to hear Yash is fine, then change the subject', 'gruff and proud; wants to give one piece of practical advice', 'fighting a new phone setting; wants Yash to explain it'],
+  dadi: ['her knees ache today; wants company more than news', 'halfway through a TV serial; wants to tell him the plot', 'thinking of his grandfather; wants to tell one old story', 'suspicious of Japanese food; wants every detail of a meal'],
+  diya: ['bored in a meeting; wants to tease him about girls', 'in detective mode; wants to catch the lie in his "everything is fine"', 'stressed at work; wants him to distract her', 'curious; wants to know if he has made a single friend yet'],
+  raghav: ['deadline week, short on sleep; wants quiet and coffee', 'unusually talkative; wants to teach Yash to read the fine print', 'homesick for Delhi food; wants company at dinner', 'annoyed by a new notice in the lobby; wants an ally to complain to'],
+  hiro: ['nervous about a lab presentation; wants someone to hear him rehearse', 'excited about a game release; wants to share it', 'trying to seem cooler; wants advice about a classmate he likes', 'hungry and broke; wants a cheap place to eat'],
+  priya: ['homesick; wants Delhi talk', 'annoyed with Raghav; wants a witness', 'stuck on a result; wants someone to check her logic', 'too tired to cook; wants food handed to her'],
+  genda: ['an instruction from above he dislikes; wants rules followed without questions', 'his family has an event tonight; wants to leave on time', 'proud of a boiler he fixed; wants it noticed', 'jumpy today; wants nobody near the office'],
+  ihara: ['laundry day; wants help carrying', 'curious about the new resident; wants a little news', 'in a humming mood; wants to share a neighbourhood tip', 'sore feet; wants five minutes off them'],
+  sumire: ['winning at mahjong; wants a fourth at the table', 'watching Mio closely; wants someone to look after her granddaughter', 'thinking of Shigeru; wants a quiet minute', 'sizing up a newcomer; wants to see if he is honest'],
+  koji: ['bursting with gossip; wants someone to tell', 'botched an order; wants a cover story', 'trying out new nicknames; wants a reaction', 'planning a date; wants advice'],
+};
+/* what she wants from him in this beat, by how close they are (bond under 40 / 40 and over); her TODAY state (G.days) is her mood */
+G.wants = {
+  airi: [['to talk about books without being teased for it', 'to show him a corner of Yanaka nobody else knows', 'to find out what he thinks of her without asking', 'to forget about Mio for an hour'],
+    ['to be kissed somewhere a little too public', 'to read him a line she wrote and watch his face', 'to lead for once and see if he follows', 'to be alone with him and not be good']],
+  mio: [['to win an argument with him', 'to boss him into helping behind the counter', 'to find out whether he is another Ren', 'to be made to laugh on a bad day'],
+    ['to be out-argued and kissed quiet', 'to drag him into the storeroom', 'to hear him say she is not too much', 'to pick a fight just to make up']],
+  saki: [['to race him at something', 'to see whether he shows up when he said', 'to joke her way past anything close', 'to be treated as an equal, not handled'],
+    ['to be pinned and lose for real', 'to train him until he is sweating, then more', 'to dare him somewhere risky', 'to be held after, without talking']],
+  akari: [['to be argued with properly, mind to mind', 'to be unrecognised for an evening', 'to test whether he reads closely', 'to say something true and see if he keeps it'],
+    ['to set every term and have him keep them', 'to drop the professor for one hour', 'to be wanted precisely, in words', 'to hear him tell her no, once']],
+  haruka: [['to meet someone her title does not impress', 'to not be bored for ten minutes', 'to hear something plainly honest', 'to slip Ono\'s schedule'],
+    ['to command, slowly, and be obeyed', 'to be taken after a day of being in charge', 'to be called by her name, not her title', 'to do something reckless with someone discreet']],
+  kaede: [['to be asked about her drawings, by name', 'to see whether he respects the inn\'s rhythms', 'to watch him fix something', 'to talk with someone who is not a guest'],
+    ['to hear him say what he wants out loud', 'to tie or be tied, with time', 'to be undone without hurry', 'to be held afterwards, tenderly']],
+};
+/* how she makes the move when the engine gives her the initiative (from her desire card); the gate still decides how far */
+G.initiative = {
+  airi: 'she surprises herself: a sudden kiss, a whispered request, then a laugh at her own nerve',
+  mio: 'bossy and fast: grabs his collar, steers him somewhere, a filthy mouth and a dare in it',
+  saki: 'physical and laughing: a shove, a challenge, she starts it and wants him to win it',
+  akari: 'deliberate and verbal: she names exactly what she wants and tells him how',
+  haruka: 'unhurried command: a look, one instruction, the door closed behind them',
+  kaede: 'slow ritual: a question, her hand on his, "say it"',
+};

@@ -88,7 +88,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 
 /* P1 prompt size: June's extra hooks never grow the hub past six; the fire and the morning after stay within the story ceilings */
 { const S = world(78, 360); for (const id of G.romance) S.rel[id].bond = 60; S.eventsDone.push('A-22', 'B-PRI', 'B-03'); S.rap.hiro = 1; S.rap.sumire = 1; S.rap.ihara = 1; S.quests['Q-SAKI-2'] = 1; S.quests['Q-HARUKA-1'] = 2; S.quests['Q-KAEDE-2'] = 1;
-  E.openHub(S); const p = E.buildPrompt(S, 'hub', {}).prompt; const hooks = (p.split('LIVE HOOKS')[1] || '').split('\n').filter((l) => /^- [A-Z]/.test(l)); ok(hooks.length <= 6, 'P1 at most six live hooks', hooks.length);
+  E.openHub(S); const hooks = E.hubScript(S).split('\n').filter((l) => /\{ev:/.test(l)).map((l) => '- ' + /\{ev:([^}]+)\}/.exec(l)[1]); ok(hooks.length <= 3, 'P1 at most three story hooks on the engine hub (r3.4.0)', hooks.length);
   const F = world(84, 1400); scene(F, { event: 'B-16' }); ok(E.buildPrompt(F, 'scene', { choice: 'x' }).prompt.length < 21000, 'P1 the fire within the duo ceiling', E.buildPrompt(F, 'scene', { choice: 'x' }).prompt.length);
   const K = world(85, 480); scene(K, { event: 'B-17' }); ok(E.buildPrompt(K, 'scene', { choice: 'x' }).prompt.length < 21000, 'P1 the hospital within the duo ceiling'); }
 

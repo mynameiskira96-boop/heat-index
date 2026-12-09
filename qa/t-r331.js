@@ -57,13 +57,13 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
 /* R1 prompt rebuild: a cold first meeting carries no sexual priming; pacing lives in PACE */
 { const S = scene(['airi'], { turn: 0 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'Sit next to her' }));
   ok(!/Not: She moans|Undressing is fine|risk is part of the heat|oral, grinding, sex|INTIMATE WRITING|HEAT \(this scene/.test(p), 'R1 cold first meeting: no example, undressing, public-heat note or intimate menu rule');
-  ok(/Do not invent new outfits/.test(p) && /PACE \([^\n]*One real beat per turn/.test(p) && !/^PACING:|SCENE LENGTH/m.test(p), 'R1 outfits kept; pacing only in PACE');
+  ok(/Do not invent new outfits/.test(p) && /BEAT \([^\n]*\n[^\n]*One real beat per turn/.test(p) && !/^PACING:|SCENE LENGTH|PACE \(/m.test(p), 'R1 outfits kept; pacing only in BEAT (r3.4.0)');
   ok(!/IN-03|Recent intimate places/.test(p), 'R1 IN-03 retired: no recent-places line'); }
 /* R2 the intimate profile needs a charged moment: a plain lunch with a close partner is not written as sex; a charged move is */
 { const lunch = (heat, acts) => { const S = scene(['airi'], { day: 40, min: 760, place: 'PL-COOP', turn: 1 }); Object.assign(S.rel.airi, { bond: 72, interlude: true }); E.syncRel(S, 'airi'); S.scene.heat = heat; S.scene.acts = acts; return S; };
   const plain = E.buildPrompt(lunch(0, []), 'scene', { choice: 'Ask how her exam went' });
   ok(plain.intimate === false && !/INTIMATE WRITING|CONTINUITY: start exactly|HEAT \(this scene|PALETTE/.test(P(plain)), 'R2 plain lunch at Bond 72: no intimate profile');
-  ok(/GATE PACKET/.test(P(plain)) && /may do now[^\n]*sex/.test(P(plain)) && /PACE \(/.test(P(plain)), 'R2 plain lunch: the gate packet still lists what is open; pacing kept');
+  ok(/GATE PACKET/.test(P(plain)) && /may do now[^\n]*sex/.test(P(plain)) && /BEAT \(/.test(P(plain)), 'R2 plain lunch: the gate packet still lists what is open; pacing kept (BEAT, r3.4.0)');
   ok(E.buildPrompt(lunch(0, []), 'scene', { choice: 'Kiss her under the table' }).intimate === true, 'R2 a charged move opens the intimate profile');
   ok(E.buildPrompt(lunch(1, []), 'scene', { choice: 'Ask how her exam went' }).intimate === true, 'R2 a charged scene stays intimate');
   ok(E.buildPrompt(lunch(0, ['kiss']), 'scene', { choice: 'Ask how her exam went' }).intimate === true, 'R2 after an act it stays intimate'); }
@@ -83,12 +83,12 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.seed = 'r331'; const lab = P(E.buildPrompt(L, 'scene', { choice: 'Kiss her slowly' })), lt = tagsOf(lab);
   ok(!/@MEM|@MSG|@SENT|@SHOW|@PLAN|@VIOLENCE|@GROW|@LEARNS|@NUMBER/.test(lt) && /@DOOR/.test(lt) && /@TIME n \(scenes: minutes this turn took\)/.test(lt), 'R4 Lab: no story tags; its own @TIME; charged tags', lt.slice(0, 300));
   ok(/Ids: yash, mio, npc \(npc for anyone else\)\./.test(lab) && !/mummy/.test(lab) && !/\[Text\]|\{phone:id\}/.test(lab), 'R4 Lab: its ids, no family, no texting');
-  const H = scene([]); E.closeScene(H); const hub = P(E.buildPrompt(H, 'hub', {}));
-  ok(/@CLOCK/.test(hub) && /MENU hub/.test(hub) && /In hubs append \{go:PLACE-CODE\} or \{ev:EVENT-ID\} to each option\./.test(hub) && !/@ACT/.test(hub), 'R4 hub: its own lines, no touch tags');
+  const H = scene([]); E.closeScene(H); const hb = E.buildPrompt(H, 'hub', {});
+  ok(hb.local && !hb.prompt, 'R4 hub: the engine\'s own screen, no prompt (r3.4.0)');
   const pi = P(E.buildPrompt(scene(['airi']), 'interlude', { who: 'airi' })); ok(/Ids: airi, npc; family on a call/.test(pi), 'R4 interlude ids unchanged'); }
 /* R5 continuity by profile: the Lab gets SITUATION only; a long scene's note is in PACE */
 { const S = scene(['airi'], { turn: 7 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
-  ok(/PACE \([^\n]*It has run 7 turns: land its point and end it this turn or next/.test(p), 'R5 a long scene: the note is in PACE');
+  ok(/BEAT \([^\n]*\nTurn 8 of about 6[^\n]*This is the last turn/.test(p), 'R5 a long scene: BEAT says land it (r3.4.0)', (p.match(/BEAT[^\n]*\n[^\n]*/) || [''])[0]);
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); const lp = P(E.buildPrompt(L, 'scene', { choice: 'x' }));
   ok(/SITUATION/.test(lp) && !/^(PHONE|HOMES|PACE|TODAY SO FAR)\b/m.test(lp), 'R5 Lab: SITUATION only'); }
 

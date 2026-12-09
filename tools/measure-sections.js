@@ -30,7 +30,7 @@ function archetypes(E) {
     out.phone_invite = text(E.chatPrompt(S, 'airi', 'reply', note)); }
   { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; out.prologue_solo = text(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' })); } /* r3.3.0: Day 1, Yash alone */
   { const S = story(['airi']); S.rel.airi.bond = 30; E.closeScene(S); out.interlude = text(E.buildPrompt(S, 'interlude', { who: 'airi' })); }
-  { const S = story(['airi']); E.closeScene(S); out.hub = text(E.buildPrompt(S, 'hub', {})); }
+  /* r3.4.0: the hub is the engine's own screen (no prompt) */
   { const S = story(['airi']); S.clock.day = 122; /* r3.3.0: a late-year save: a year of memory, diary and open promises; the prompt must stay flat */
     for (let i = 0; i < 300; i++) S.mem.push({ id: 'm' + i, d: 1 + (i % 120), scene: i, text: 'Airi said the library closes early on Fridays now, fact ' + i, who: ['yash', 'airi'], thread: i % 9 === 0 ? 'open' : undefined, kind: i % 9 === 0 ? 'promise' : 'moment' });
     for (let d = 1; d <= 121; d++) S.chronicle.push({ d, line: 'A day at the library with Airi, then dinner at Tamayura and a walk home.', who: ['airi'] });

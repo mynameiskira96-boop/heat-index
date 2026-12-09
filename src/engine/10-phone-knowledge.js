@@ -346,6 +346,7 @@ function chatPrompt(S, id, kind, note) {
   if ((G.world.knownFromStart || []).includes(id)) who += ' Has known Yash since before Japan (from home, never a stranger); the rapport above is only how close they are in Tokyo.'; /* r3.4.0 (day-1 trail; owner 27 Nov) */
   if (cap >= 2) who += ` DESIRE NOTES: ${c.desire}${G.lab.voice[id] ? ' Her bed voice: ' + G.lab.voice[id] : ''}`; /* r2.4.2: her words moved out of the desire notes into one place */
   if (!fam && G.male.includes(id)) who += ' He is a man: wherever these instructions say she or her, read he or him.'; /* r2.8.4 */
+  { const f = fam ? ['mummy', keys(G.kin)[1 + (S.clock.day % 3)]].map((k) => G.kin[k].name + ': ' + facetOf(S, k)).filter((x) => !/: $/.test(x)).join('; ') : facetOf(S, id); if (f) who += ' ON THEIR MIND TODAY (colours the texts; never announced): ' + f + '.'; } /* r3.4.0 Director facets */
   sec.push('YOU ARE TEXTING AS: ' + who + '\nTEXTING STYLE: ' + (G.chat.style[id] || 'natural, short'));
   const kinTalk = !fam && FAM_RE.test(th.m.slice(-6).map((x) => x.t).join(' ')); /* the family only when this chat is about them (the scene rule, familyNow); the family chat's own card already has them */
   sec.push('YASH (the player, texting): ' + G.chat.yashFacts + (kinTalk ? ' His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.' : ''));

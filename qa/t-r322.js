@@ -89,10 +89,10 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 /* P1 the modes no longer contradict each other; the anti-AI rule and the pacing */
 { const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
   ok(/his ~ thoughts are first person/.test(section(p, 'NOW')) && /6–12 script lines of quick back-and-forth/.test(section(p, 'NOW')), 'P1 thoughts first person (NOW said "you"); 6–12 lines');
-  ok(/1\) Film dialogue/.test(p) && /2\) Subtext over explanation/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (r3.3.0: VOICE is five rules)');
+  ok(/1\) Talk like people/.test(p) && /2\) Subtext/.test(p) && /3\) Vary the shape/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (r3.4.0: VOICE is six rules, one against the same shape every turn)');
   ok(!/@CHRONICLE/.test(p) && /@MEM who=id,id \[kind=promise\|concern\|moment\] "a dry fact, ≤12 words/.test(p), 'P1 no diary line for the writer; memory is a fact');
-  const H = welcome(); E.closeScene(H); H.clock.min = 1020; E.openHub(H); const ph = P(E.buildPrompt(H, 'hub', { choice: 'open the hub' }));
-  ok(/VOICE \(a hub is a quick look around/.test(ph) && !/Mostly dialogue/.test(ph), 'P1 the hub has its own voice');
+  const H = welcome(); E.closeScene(H); H.clock.min = 1020; E.openHub(H); const ph = E.hubScript(H);
+  ok(/\nMENU hub\n1\. /.test(ph) && !/\{yash|\{airi/.test(ph), 'P1 the hub is the engine\'s own screen: narration and options, nobody speaks (r3.4.0)', ph);
   const I = welcome(); E.closeScene(I); const pi = P(E.buildPrompt(I, 'interlude', { who: 'airi' })); ok(!/Mostly dialogue/.test(pi) && !/third person past/.test(pi), 'P1 the interlude has its own voice'); }
 
 /* D1 the diary is the engine's: built from what the page committed, never stitched quotes */

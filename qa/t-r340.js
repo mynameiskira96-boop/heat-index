@@ -57,4 +57,48 @@ const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===
 { const S = room(); const p = P(E.buildPrompt ? E.buildPrompt(S, 'scene', { choice: 'x' }) : '');
   if (p) { ok(/\{promise:id\|/.test(p), 'X1 the writer is told the promise verb'); ok(!/No laugh in the last three/.test(p), 'X2 the laugh note is gone'); ok(/at most one a turn/.test(p), 'X3 MEM says one a turn'); } }
 
+
+/* ---------- M2 the Director ---------- */
+const sceneAt = (who, o = {}) => { const S = E.fresh(1); E.bondInit(S); S.seed = o.seed || 'r340'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) { S.rel[w].met = true; if (o.bond != null) { S.rel[w].bond = o.bond; E.syncRel ? E.syncRel(S, w) : 0; } } E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 0; if (o.burn) S.set.burn = o.burn; return S; };
+const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
+/* D1 a family call: three turns, Mummy's side of the day, no REST or PACE */
+{ const S = room(); S.scene.turn = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Heart] Call home and tell Mummy what you ate' }));
+  const b = sect(p, 'BEAT (');
+  ok(/Turn 1 of about 3/.test(b), 'D1 a call home is budgeted at three turns', b.slice(0, 200));
+  ok(/Mummy \(on the call\): /.test(b), 'D1 Mummy brings today\'s facet', b);
+  ok(!/REST THESE|PACE \(/.test(p), 'D1 REST THESE and PACE are gone');
+  const S3 = room(); S3.scene.turn = 2; ok(/This is the last turn/.test(sect(P(E.buildPrompt(S3, 'scene', { choice: 'Call Mummy' })), 'BEAT (')), 'D1 turn three is told to land it'); }
+/* D2 facets: stable within a day, rotate across days, every side person has some */
+{ const S = room(); const a = E.facetOf(S, 'mummy'), b = E.facetOf(S, 'mummy'); S.clock.day = 2; const c = E.facetOf(S, 'mummy');
+  ok(a && a === b && a !== c, 'D2 the facet holds for the day and changes the next', [a, c]);
+  const seen = new Set(); for (let d = 1; d <= 8; d++) { S.clock.day = d; seen.add(E.facetOf(S, 'raghav')); } ok(seen.size === G.facets.raghav.length, 'D2 every facet comes round within a week or so', seen.size);
+  ok(Object.keys(G.facets).every((id) => G.chars[id] || G.kin[id]), 'D2 every facet belongs to a known person'); }
+/* D3 wants for the women, by closeness */
+{ const S = sceneAt(['mio'], { bond: 20 }); const w = E.wantOf(S, 'mio'); ok(G.wants.mio[0].includes(w), 'D3 a new acquaintance wants something early', w);
+  const S2 = sceneAt(['mio'], { bond: 60 }); ok(G.wants.mio[1].includes(E.wantOf(S2, 'mio')), 'D3 a close one wants something closer');
+  ok(G.romance.every((id) => G.wants[id] && G.wants[id][0].length && G.wants[id][1].length && G.initiative[id]), 'D3 all six have wants and an initiative style');
+  ok(/Mio wants /.test(sect(P(E.buildPrompt(S2, 'scene', { choice: 'x' })), 'BEAT (')), 'D3 her want is in BEAT'); }
+/* D4 her move: the engine decides, never past her will or the safety core */
+{ let fired = 0; for (let t = 0; t < 6; t++) { const S = sceneAt(['mio'], { bond: 60, turn: t }); if (E.herMove(S, 'mio')) fired++; } ok(fired >= 1 && fired <= 4, 'D4 a close woman makes the move on some turns, not all', fired);
+  const at = (f) => { const S = sceneAt(['mio'], { bond: 60, turn: 1 }); f(S); let any = false; for (let t = 0; t < 6; t++) { S.scene.turn = t; if (E.herMove(S, 'mio')) any = true; } return any; };
+  ok(!at((S) => { S.scene.closed.mio = 'stop'; }), 'D4 never after her stop');
+  ok(!at((S) => { S.today.drinks.mio = 3; }), 'D4 never when she has been drinking');
+  ok(!at((S) => { S.set.burn = 'Slow'; }), 'D4 never on Slow burn');
+  ok(!at((S) => { S.rel.mio.bond = 10; E.syncRel(S, 'mio'); }), 'D4 never before desire is there');
+  ok(!at((S) => { S.scene.here.push('rin'); }), 'D4 never with a child near');
+  { const S = sceneAt(['mio'], { bond: 60, turn: 1, burn: 'Hot' }); S.scene.here.push('koji'); let line = ''; for (let t = 0; t < 6 && !line; t++) { S.scene.turn = t; const b = sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT ('); line = (b.match(/Mio MAKES THE MOVE[^\n]*/) || [''])[0]; }
+    ok(/only what nobody else sees/.test(line) && /gate line/.test(line), 'D4 with others there: only what nobody sees, and the gate decides how far', line); } }
+/* D5 the engine hub: no model call, only facts */
+{ const S = room(); S.clock.min = 1037; E.openHub(S); const h = E.hubScript(S); const Pp = E.parseReply(h); E.repair(S, Pp);
+  ok(E.buildPrompt(S, 'hub', {}).local, 'D5 a hub has no prompt');
+  ok(Pp.menu.kind === 'hub' && Pp.menu.opts.length >= 3 && Pp.menu.opts.length <= 6, 'D5 three to six options', Pp.menu.opts.length);
+  ok(/A-02R/.test(h) && /Still ahead today: 7:00 p\.m\.: Raghav/.test(h), 'D5 the dinner leads, and the day ahead is said', h);
+  ok(!/\[Heat\]|\{yash|\{raghav/.test(h), 'D5 nobody speaks and nothing charged is offered');
+  const st = E.stageTurn(S, Pp, 'hub', { choice: 'open the hub' }); ok(st.result.ok, 'D5 the hub passes every check', st.result.fails);
+  const S2 = room(); S2.clock.day = 9; S2.clock.min = 800; S2.rel.mio.met = true; S2.knows['num:mio'] = ['yash', 'mio']; E.openHub(S2); const h2 = E.hubScript(S2);
+  ok(/Find Mio at|Message Mio/.test(h2), 'D5 a met woman is findable or textable from the hub', h2); }
+/* D6 phone: side people bring their day */
+{ const S = room(); S.knows['num:raghav'] = ['yash', 'raghav']; E.chatThread(S, 'raghav').m.push({ d: 1, min: 1154, f: 'yash', t: 'hey' });
+  ok(/ON THEIR MIND TODAY[^\n]*/.test(P(E.chatPrompt(S, 'raghav', 'reply'))), 'D6 Raghav\'s texts carry today\'s facet'); }
+
 console.log(`t-r340: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
