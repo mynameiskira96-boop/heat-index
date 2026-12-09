@@ -83,7 +83,6 @@ async function runTurn(kind, action, retry) {
     opts: E.associationChoices(S).map(([id, text], i) => ({ k: String(i + 1), text, association: id })),
     extra: [{ k: 'T', text: 'Type your own' }]
   };
-  if (ev && ev.fixedMenu && !S.flags['fixed:' + ev.id]) fm = { kind: 'fork', opts: ev.fixedMenu.map(([, t], i) => ({ k: String(i + 1), text: t, fixed: ev.id })), extra: [] }; /* the event's own opening choices, flavour only (knacks deleted) */
   const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, 0); if (pl) entry.pl = pl; if (r.ic) entry.ic = [r.ic.line, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* this turn's own intensity, 0 included */ } /* the cutaway starts on its beat */ /* the picture changes on the beat where Yash arrives, not for the whole turn */
   entry.loc = r.placeFrom;
   if (ev?.associationInvite) entry.source = ev.id;

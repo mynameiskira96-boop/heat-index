@@ -39,7 +39,7 @@ function fresh(slot, set) {
     yash: { energy: 5, lastArea: null, standing: 3, purse: G.cal.income, exposure: 0, lateStreak: 0, studyDay: -99, cashShifts: 0, shiftDays: [], course: { n: 0, last: null, slip: null, review: null } },
     plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], arcSummary: {}, knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [], clues: [],
     props: { dabba: G.dabba, folder: 'Raghav\'s survival folder (phone): orientation help' }, flags: {}, quests: {},
-    fixed: { done: [] }, eventsDone: [], interludeQueue: [], tone: [], fresh: [], textureUsed: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
+    eventsDone: [], interludeQueue: [], tone: [], fresh: [], textureUsed: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
     flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, week: null, worldQueue: [], focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', packs: 'off', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
     log: [], meta: { saveNo: 0, device: '', created: Date.now(), chunks: [] } };
 }
