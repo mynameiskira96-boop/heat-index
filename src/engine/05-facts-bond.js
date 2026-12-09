@@ -222,9 +222,9 @@ function applyGain(S, g) { const notes = []; if (!g) return notes;
   for (const e of g.each) { const r = S.rel[e.id]; if (!bondOn(S, e.id)) continue; r.runs = [...(r.runs || []), g.tag].slice(-3); const n = bump(S, e.id, e.n); if (n) notes.push(n); }
   for (const x of g.rap || []) if (x.n && S.rap[x.id] < 3 && S.flags['rapDay:' + x.id] !== S.clock.day) { S.rap[x.id]++; S.flags['rapDay:' + x.id] = S.clock.day; notes.push(firstName(x.id) + ' ▲'); }
   return notes; }
-function gainParts(S, o) { const pr = o && o.promise && !S.lab ? [{ t: '🤝 promise', why: '', up: true }] : []; const g = optGain(S, o); if (!g) return pr; /* r3.4.0: a promise shows on its button */ const out = g.each.filter((e) => e.n || e.why).map((e) => ({ t: firstName(e.id) + (e.n ? ' +' + e.n : ' +0'), why: e.n ? '' : e.why, up: e.n > 0 }));
+function gainParts(S, o) { const g = optGain(S, o); if (!g) return []; const out = g.each.filter((e) => e.n || e.why).map((e) => ({ t: firstName(e.id) + (e.n ? ' +' + e.n : ' +0'), why: e.n ? '' : e.why, up: e.n > 0 }));
   for (const x of g.rap || []) out.push({ t: firstName(x.id) + (x.n ? ' +1' : ' +0'), why: x.n ? '' : x.why, up: !!x.n });
-  return [...out, ...pr]; }
+  return out; }
 function intimateWith(S) { const ws = S.scene.here.filter((h) => bondOn(S, h)); return ws.length === 1 && S.scene.here.length === 1 && !placeIntimateOK(S, S.scene.place) ? ws[0] : null; } /* private, just the two of them */
 function bondExtras(S) { const out = []; if (S.lab || S.scene.kind !== 'scene') return out; const w = intimateWith(S);
   for (const id of S.scene.here.filter((h) => bondOn(S, h))) { const r = S.rel[id]; if ((r.fric || 0) >= 20 && r.mendDay !== S.clock.day) out.push({ k: 'M', text: 'Make it right with ' + firstName(id), who: id }); }
@@ -477,8 +477,6 @@ function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers
     if (opt.prot && r && !shut && r.prot === 'none') { r.prot = 'condoms'; sc.moves.push(firstName(w) + ': condoms'); }
     if (opt.talk && r && !shut) { const tier = r.bond >= 100 ? 100 : 85; for (const f of [...(G.bond.talk[85] || []), ...(tier >= 100 ? G.bond.talk[100] || [] : [])]) { S.doors[w] = S.doors[w] || {}; if (!S.doors[w][f]) S.doors[w][f] = { kind: 'talk', scene: sc.n, turn: sc.turn, quote: 'talked about it (the player asked)' }; } }
     if (opt.tell && r && G.romance.includes(opt.tell)) { const n = learn(S, 'rom:' + opt.tell, w, 'told'); if (n) awareNotes.push(n); }
-    if (opt.promise && (G.chars[opt.promise.who] || (G.kin || {})[opt.promise.who])) { const pw = opt.promise.who, kin = !G.chars[pw]; const nm = kin ? G.kin[pw].name : firstName(pw); const text = ('Yash promised ' + nm + ': ' + String(opt.promise.what).replace(/\s+/g, ' ').trim()).slice(0, 160); /* r3.4.0 (day-1 trail: promises lost): the tap is the fact */
-      if (!S.mem.some((m) => m.thread === 'open' && norm(m.text) === norm(text))) { S.mem.push({ id: 'm' + (S.mem.length + 1), d: S.clock.day, scene: sc.n, turn: sc.turn, text, who: ['yash', ...(kin ? (G.chars[G.chat.family] ? [G.chat.family] : []) : [pw])], thread: 'open', kind: 'promise', engine: true }); sc.moves.push('🤝 ' + text.replace(/^Yash promised /, 'Promise to ')); } }
     if (opt.mend && r && r.mendDay !== S.clock.day) { r.mendDay = S.clock.day; const n = friction(S, w, -G.bond.mend, 'made it right'); if (n) sc.moves.push(n); }
   }
 }

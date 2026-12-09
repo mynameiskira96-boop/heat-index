@@ -11,21 +11,6 @@ const stage = (S, text, opt = { choice: 'x' }) => { const Pp = E.parseReply(text
 const room = () => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r340'; S.clock.day = 1; S.clock.min = 1050; E.openScene(S, { place: 'PL-RES-304' }); S.scene.here = ['yash']; S.scene.turn = 2; return S; };
 const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===\n@HEAT 0\n@STATE "Yash alone in 304."\n@TIME 4\n===\nMENU fork\n1. [Heart] Tell Mummy you\'ll call Papa tomorrow {promise:mummy|call Papa tomorrow, keep it light} (warm)\n2. [Slice] Hang up and cook {go:PL-RES-KITCH} (warm)\n3. [Wit] Joke about the almirah {say} (tease)';
 
-/* P promise verb */
-{ const Pp = E.parseReply(CALL); const o = Pp.menu.opts[0];
-  ok(o.promise && o.promise.who === 'mummy' && /call Papa tomorrow/.test(o.promise.what), 'P1 {promise:id|what} is read onto the option', o);
-  ok(!/\{/.test(o.text) && !/\{/.test(Pp.menu.opts[2].text), 'P2 no brace tag is ever shown on a button', Pp.menu.opts.map((x) => x.text));
-  const S = room(); const notes = E.typeOptions(S, Pp, 'fork'); ok(Pp.menu.opts[0].promise && !notes.some((n) => /promise/.test(n)), 'P3 a promise to family is valid', notes);
-  const Bad = E.parseReply(CALL.replace('{promise:mummy|', '{promise:nobody|')); E.typeOptions(room(), Bad, 'fork'); ok(!Bad.menu.opts[0].promise && Bad.menu.opts.length === 3, 'P4 a promise to an unknown id drops only the tag, the option stays', Bad.menu.opts[0]); }
-{ const S = room(); const before = S.mem.length;
-  const st = stage(S, '{mummy:happy} "Good. Tomorrow then."\n===\n@HEAT 0\n@TIME 3\n===\nMENU open', { choice: 'Tell Mummy you\'ll call Papa tomorrow', promise: { who: 'mummy', what: 'call Papa tomorrow, keep it light' } });
-  ok(st.result.ok, 'P5 the turn is kept', st.result.fails); ok(S.mem.length === before, 'P6 nothing is recorded before the turn is committed');
-  E.commitTurn(S, st); const m = S.mem.find((x) => x.kind === 'promise' && x.engine);
-  ok(m && /Mummy: call Papa tomorrow/.test(m.text) && m.thread === 'open' && m.who.includes(G.chat.family), 'P7 the tap is the fact: an open promise the family chat knows', m);
-  ok(S.scene.moves.some((x) => /Promise to Mummy/.test(x)), 'P8 the page shows the promise as a move', S.scene.moves);
-  const st2 = stage(S, '{yash:neutral} "Right."\n===\n@HEAT 0\n@TIME 2\n===\nMENU open', { choice: 'again', promise: { who: 'mummy', what: 'call Papa tomorrow, keep it light' } }); E.commitTurn(S, st2);
-  ok(S.mem.filter((x) => x.kind === 'promise' && x.engine).length === 1, 'P9 the same open promise is kept once'); }
-
 /* H hosted invite: A-02R */
 { const S = room(); S.clock.min = 1050; const evs = E.mapEvents(S).map((e) => e.id);
   ok(evs.includes('A-02R'), 'H1 Raghav\'s dinner is on the map on day 1 evening', evs);
@@ -55,7 +40,7 @@ const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===
 
 /* the contract */
 { const S = room(); const p = P(E.buildPrompt ? E.buildPrompt(S, 'scene', { choice: 'x' }) : '');
-  if (p) { ok(/\{promise:id\|/.test(p), 'X1 the writer is told the promise verb'); ok(!/No laugh in the last three/.test(p), 'X2 the laugh note is gone'); ok(/at most one a turn/.test(p), 'X3 MEM says one a turn'); } }
+  if (p) { ok(!/\{promise:/.test(p), 'X1 no promise verb (r4.0)'); ok(!/No laugh in the last three/.test(p), 'X2 the laugh note is gone'); ok(/at most one a turn/.test(p), 'X3 MEM says one a turn'); } }
 
 
 /* ---------- M2 the Director ---------- */
@@ -131,10 +116,6 @@ ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G
   H.rel.airi.met = true; H.rel.mio.met = true; ok(!/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 never once she is met'); }
 
 /* ---------- M4 the page ---------- */
-/* U1 the promise survives every step: reply → options → final menu → button pill */
-{ const S = room(); const Pp = E.parseReply(CALL); E.repair(S, Pp); E.typeOptions(S, Pp, 'fork'); const fm = E.finalMenu(S, Pp); const o = fm.opts.find((x) => /Papa/.test(x.text));
-  ok(o && o.promise && o.promise.who === 'mummy', 'U1 the final menu keeps the promise', o);
-  ok(E.gainParts(S, o).some((g) => /promise/.test(g.t)), 'U1 the button shows it', E.gainParts(S, o)); }
 /* U2 finished activities leave the HERE screen; blocked ones stay */
 { const S = room(); S.clock.min = 760; E.openScene(S, { place: 'PL-RES-LOBBY' }); const fav = E.actsAt(S, 'PL-RES-LOBBY').find((a) => /Genda/.test(a.label));
   if (fav) { S.flags = S.flags || {}; const before = fav.done; ok(!before, 'U2 a fresh favour is not done'); } 
