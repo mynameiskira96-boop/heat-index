@@ -15,16 +15,16 @@ const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.
 /* R1 the roster follows the event's own data: the man leaves with the opening; Raghav may come in */
 { const S = day1(720); E.openScene(S, { event: 'A-01' });
   ok(S.scene.here.includes('kanzaki') && !S.scene.here.includes('raghav'), 'R1 A-01 opens with the man, without Raghav', S.scene.here);
-  const p0 = P(E.buildPrompt(S, 'scene', { choice: 'begin the scene' })); const sit0 = section(p0, 'SITUATION');
-  ok(/leaving during this turn, as the brief says: a courteous man/.test(sit0), 'R1 opening turn: the writer is told the man leaves now', sit0.slice(0, 400));
+  const p0 = P(E.buildPrompt(S, 'scene', { choice: 'begin the scene' })); const sit0 = section(p0, 'STATE');
+  ok(/leaving during this turn, as BEAT says: a courteous man/.test(sit0), 'R1 opening turn: the writer is told the man leaves now', sit0.slice(0, 400));
   ok(/due to arrive[^:]*: Raghav/.test(sit0), 'R1 Raghav is due to arrive', sit0.slice(0, 400));
-  ok(/Raghav Mehra[^\n]*not here yet: arrives as the brief says/.test(section(p0, 'OTHERS PRESENT')), 'R1 Raghav\'s card is ready before he arrives');
+  ok(/Raghav Mehra[^\n]*not here yet: arrives as BEAT says/.test(section(p0, 'CAST')), 'R1 Raghav\'s card is ready before he arrives');
   ok(!/Kanzaki/i.test(p0), 'R1 the man is never named in the prompt');
   const st = stage(S, '{genda:neutral} "Verma-san. Sign here."\n\nThe man nods to you and leaves.\n\n===\n@HEAT 0\n@STATE "Lobby: Genda, Ihara; the man has gone."\n@TIME 4\n===\nMENU beat\n1. [Slice] Sign the lease (easy)\n  > {yash:neutral} "Okay." / {genda:neutral} "Here."\n2. [Heart] Ask Genda how he is (gentle)\n  > {yash:tender} "Are you okay?" / {genda:upset} "Sign."');
   ok(st.result.ok && E.commitTurn(S, st), 'R1 opening turn kept', st.result.fails);
   ok(!S.scene.here.includes('kanzaki'), 'R1 after the opening the man is gone from the roster', S.scene.here);
-  S.scene.turn = 1; const p1 = P(E.buildPrompt(S, 'scene', { choice: '[Slice] Sign the lease' })); const sit1 = section(p1, 'SITUATION');
-  ok(/here now: Genda, Ihara and Yash/.test(sit1) && !/courteous man/.test(section(p1, 'OTHERS PRESENT')), 'R1 turn 2: the man is not "here now" and has no card (the trail replayed him at turn 4)', sit1.slice(0, 300));
+  S.scene.turn = 1; const p1 = P(E.buildPrompt(S, 'scene', { choice: '[Slice] Sign the lease' })); const sit1 = section(p1, 'STATE');
+  ok(/Here now: Genda, Ihara and Yash/.test(sit1) && !/courteous man/.test(section(p1, 'CAST')), 'R1 turn 2: the man is not "here now" and has no card (the trail replayed him at turn 4)', sit1.slice(0, 300));
   ok(/EVENT A-01 "Rules Are Rules" \(its opening has played/.test(p1), 'R1 after the opening the brief says it has played');
   ok(!/EVENT A-01 "Rules Are Rules" \(its opening/.test(p0), 'R1 the opening turn reads the brief plainly');
   S.scene.turn = 2; const st2 = stage(S, 'A knock at the glass door.\n\n{raghav:neutral} *in the doorway, a folder under his arm* "Verma. Welcome. I\'ll take you to eat tonight."\n\n{yash:happy} "Raghav bhai!"\n\n===\n@HEAT 0\n@STATE "Lobby: Raghav at the door."\n@TIME 3\n===\nMENU open');
@@ -77,7 +77,7 @@ const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.
 }
 
 /* R9 the cast rule in the contract allows the arrivals SITUATION names */
-ok(/nobody arrives or leaves unless SITUATION says so/.test(G.txt.contract || JSON.stringify(G.txt)), 'R9 contract: arrivals only as SITUATION names them');
+ok(/Nobody arrives or leaves unless STATE or BEAT says so/.test(JSON.stringify(G.txt)), 'R9 contract: arrivals only as STATE or BEAT names them');
 
 /* ===== the intimacy pass (owner 2026-12-03, canon 04 and the day-20 Lab trail, qa/fixtures/trail-lab20-r320.json) ===== */
 const lab20 = require(path.resolve(__dirname, 'fixtures/trail-lab20-r320.json'));
@@ -117,7 +117,7 @@ const prompt = (S, typed) => E.buildPrompt(S, 'scene', typed ? { typed } : { cho
   const p = prompt(L, 'Mio takes me down her throat while Airi licks my balls');
   ok(/SOUNDS \(shapes for what is being done now/.test(p) && /glck/.test(p) && /gk— gk—/.test(p), 'P4 sucking and gagging shapes when it goes deep');
   ok(/held in \(through a palm/.test(p), 'P4 held-in shapes where the place holds her voice (semi-public)');
-  ok(/"don't stop" is one phrase, never "Don't\. Stop\."/.test(section(p, 'THIS TURN')), 'P4 THIS TURN carries the one-phrase rule (day-20 turn 3 broke it)');
+  ok(/"don't stop" is one phrase, never split/.test(section(p, 'INTIMATE WRITING')), 'P4 the intimate section carries the one-phrase rule (day-20 turn 3 broke it)');
   ok(G.lex.sound.test('glck') && G.lex.sound.test('gwah') && G.lex.sound.test('mmf'), 'P4 the new shapes count for "sounds last turn"');
   ok(/She starts things herself: each turn at least one woman makes a move nobody asked for/.test(p), 'P4 her initiative');
   ok(/BETWEEN THEM IN THE ACT/.test(p) && /compete for him/.test(p) && /never into real cruelty/.test(p), 'P4 group play: rivalry, competition, teaming up'); }
@@ -155,7 +155,7 @@ const prompt = (S, typed) => E.buildPrompt(S, 'scene', typed ? { typed } : { cho
 
 /* P10 her husband's name counts as a word she used last turn (Kazuya three turns running) */
 { const L = lab3(); L.log.push({ kind: 'scene', prose: '{akari:want} "Kazuya never did this."', d: 20, min: 900 }); Object.assign(L.scene, { turn: 2, heat: 2, acts: ['kiss', 'A'] });
-  ok(/Akari said last turn: kazuya/.test(section(prompt(L), 'THIS TURN')), 'P10 "Akari said last turn: kazuya"'); }
+  ok(/Akari Fujisawa[^\n]*Said last turn \(reach for others now\): [^\n]*kazuya/.test(section(prompt(L), 'CAST')), 'P10 "Said last turn: kazuya" on her card'); }
 
 /* P11 Akari's card no longer hands the writer the word "syntax" */
 ok(!/syntax/i.test(G.chars.akari.desire + G.lab.voice.akari), 'P11 no "syntax" in her card (she said it aloud twice)');

@@ -72,23 +72,23 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   const p = P(E.buildPrompt(S, 'scene', { choice: 'Pull her closer' })); const n = (re) => (p.match(re) || []).length;
   ok(n(/oral, grinding, sex/g) === 1 && /Menus: what they do next[^\n]*one goes further, written in plain words/.test(p), 'R3 the intimate menu rule once, in CONTINUITY');
   ok(!/within it she wants it and shows it her own way/.test(p) && !/nobody stalls or talks it down/.test(p) && !/each turn goes further unless/.test(p), 'R3 role and HEAT no longer repeat the gate packet and CONTINUITY');
-  ok(/HEAT \(this scene is charged; the story steps back\): stay in the bodies and the room; plot, plans and errands wait until after\. Her stop is still a stop\./.test(p), 'R3 HEAT says only its own rule');
+  ok(/HEAT \(this scene is charged; the story steps back\): stay in the bodies and the room, one act per beat; plot, plans and errands wait until after\. Her stop is still a stop\./.test(p), 'R3 HEAT says only its own rule');
   ok(!/never in the middle of sex/.test(p) && /no jokes in the middle/.test(p), 'R3 no-jokes-in-sex lives in CONTINUITY only');
   ok(!/Intimate: live time/.test(p) && /live time, never summary/.test(p), 'R3 live time lives in INTIMATE WRITING only');
-  ok(/"don't stop" is one phrase, never "Don't\. Stop\."/.test(p), 'R3 THIS TURN keeps the trail-backed reminder'); }
+  ok((p.match(/"don't stop" is one phrase/g) || []).length === 1, 'R3 the trail-backed "don\'t stop" reminder, said once (r4.0: THIS TURN deleted)'); }
 /* R4 the contract is assembled from data: each tag once, only where it applies */
 { const tagsOf = (p) => (p.split('2) A line "==="')[1] || '').split('3) A line')[0];
   const story = P(E.buildPrompt(scene(['airi'], { turn: 1 }), 'scene', { choice: 'x' })), t = tagsOf(story);
   ok(['@HEAT', '@TIME n', '@ACT', '@MEM', '@MSG', '@SENT', '@STATE', '@TONE', '@END'].every((k) => t.split(k).length === 2) && !/@CLOCK|@DOOR|@PROT/.test(t), 'R4 story scene: each tag once; no hub or charged tags', t.slice(0, 300));
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.seed = 'r331'; const lab = P(E.buildPrompt(L, 'scene', { choice: 'Kiss her slowly' })), lt = tagsOf(lab);
-  ok(!/@MEM|@MSG|@SENT|@SHOW|@PLAN|@VIOLENCE|@GROW|@LEARNS|@NUMBER/.test(lt) && /@DOOR/.test(lt) && /@TIME n \(scenes: minutes this turn took\)/.test(lt), 'R4 Lab: no story tags; its own @TIME; charged tags', lt.slice(0, 300));
+  ok(!/@MEM|@MSG|@SENT|@SHOW|@PLAN|@VIOLENCE|@GROW|@LEARNS|@NUMBER/.test(lt) && /@DOOR/.test(lt) && /@TIME n \(minutes this turn took\)/.test(lt), 'R4 Lab: no story tags; its own @TIME; charged tags', lt.slice(0, 300));
   ok(/Ids: yash, mio, npc \(npc for anyone else\)\./.test(lab) && !/mummy/.test(lab) && !/\[Text\]|\{phone:id\}/.test(lab), 'R4 Lab: its ids, no family, no texting');
   const pi = P(E.buildPrompt(scene(['airi']), 'interlude', { who: 'airi' })); ok(/Ids: airi, npc; family on a call/.test(pi), 'R4 interlude ids unchanged'); }
 /* R5 continuity by profile: the Lab gets SITUATION only; a long scene's note is in PACE */
 { const S = scene(['airi'], { turn: 7 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
-  ok(/BEAT \([^\n]*\nTurn 8 of about 6[^\n]*This is the last turn/.test(p), 'R5 a long scene: BEAT says land it (r3.4.0)', (p.match(/BEAT[^\n]*\n[^\n]*/) || [''])[0]);
+  ok(/BEAT \([^\n]*\n[^\n]*When the scene's point has landed, end it/.test(p) && !/Turn \d+ of about|This is the last turn/.test(p), 'R5 r4.0: BEAT asks to land the point, with no turn count (the turn budget cut A-01 off)', (p.match(/BEAT[^\n]*\n[^\n]*/) || [''])[0]);
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); const lp = P(E.buildPrompt(L, 'scene', { choice: 'x' }));
-  ok(/SITUATION/.test(lp) && !/^(PHONE|HOMES|PACE|TODAY SO FAR)\b/m.test(lp), 'R5 Lab: SITUATION only'); }
+  ok(/STATE \(/.test(lp) && !/- (Phone|Played today already|Yash does not know where)/.test(lp) && !/^(PHONE|HOMES|PACE|TODAY SO FAR)\b/m.test(lp), 'R5 Lab: who is here only (STATE)'); }
 
 /* L1 rebuild 2: one reader (scriptLine) for the checks and the page; the checks' kinds are unchanged */
 { const L = (x, pov) => E.scriptLine(x, pov);

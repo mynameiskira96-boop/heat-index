@@ -302,7 +302,7 @@ function chatSend(S, id, text) { // Yash's own message; returns routing
 }
 function chatPrompt(S, id, kind, note) {
   const fam = id === G.chat.family; const c = G.chars[id]; const r = S.rel[id]; const cap = chatHeatCap(S, id); const th = threadsOf(S)[id] || { m: [], wait: false, ping: null }; const st = chatStatus(S, id);
-  const sec = [G.txt.role.replace('You write the next turn only.', 'Right now you write a phone chat, not a scene.'), G.romance.includes(id) ? G.txt.safety : G.txt.safetyShort, G.chat.txt]; /* r2.0.16 (B-L6): family and allies get the short core (code keeps them at heat 0) */
+  const sec = [G.txt.role, G.romance.includes(id) ? G.txt.safety : G.txt.safetyShort, G.chat.txt]; /* r2.0.16 (B-L6): family and allies get the short core (code keeps them at heat 0) */
   let who = fam ? `THE GROUP: ${c.card} Fixed facts: ${Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ')}.` : `${c.name} (${ageOn(id, S.clock.day)}): ${c.card}`;
   if (r) who += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}${r.status === 'closed' ? ' (closed for now: short and cold until a real repair)' : ''}. Fear (${r.fear}): ${c.fear.text}; her tell: ${c.fear.tell}; she never says it aloud.${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}`;
   if (!r && S.rap[id] != null) who += ` Rapport with Yash: ${['none yet', 'warming', 'friendly, volunteers help', 'would risk something'][S.rap[id]]}.`;

@@ -8,32 +8,6 @@ function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(
 function todayOf(S, id) { /* her state for this day (story) or this lab scene: a different one each time (17 states, step 7: no repeat for 17 days or lab runs) */
   const L = (G.days || []).length; if (!L || !G.romance.includes(id) || S.lab) return ''; /* r2.6.1: in the lab the opening sets the mood */
   const t = S.lab ? (S.lab.run || 0) : S.clock.day; return G.days[(hash((S.lab ? 'lab' : S.seed) + '|' + id + '|day') + t * 7) % L]; }
-function habitBlock(entries) { /* one scene: who said or did what ({id|narr: [lines]}), and the faces she showed */
-  const b = { t: {}, md: {} }; const named = (x) => G.romance.find((id) => new RegExp('\\b' + firstName(id) + '\\b', 'i').test(x));
-  for (const e of entries) { for (const l of scriptLines(e.prose)) { const all = ((l.words || '') + ' ' + (l.action || '')).trim(); if (!all) continue;
-      const who = l.kind === 'speech' && l.who && l.who !== 'npc' ? l.who : l.kind === 'thought' ? 'yash' : l.kind === 'narr' ? (named(all) || 'narr') : null; if (!who) continue;
-      for (const part of [l.words, l.action]) for (const seg of String(part || '').split(/[.!?…—;:]+/)) if (seg.trim().length > 2) (b.t[who] = b.t[who] || []).push(seg.trim().slice(0, 120)); } /* a phrase never runs across a sentence, or from her words into her action */
-    for (const [id, m] of e.md || []) { const o = b.md[id] = b.md[id] || {}; o[m] = (o[m] || 0) + 1; } }
-  return b; }
-function habitScenes(S) { /* the last eight finished scenes (lab: earlier lab scenes on this device) and the scene in progress; read backwards, never the whole log */
-  const blocks = []; let cur = []; let open = !!(S.scene && S.scene.open); let current = null, cur0 = [];
-  for (let i = S.log.length - 1; i >= 0 && blocks.length < 8; i--) { const e = S.log[i];
-    if (e.kind === 'scene' && e.prose) cur.unshift(e);
-    else if (['status', 'interlude', 'montage'].includes(e.kind)) { if (cur.length) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); } cur = []; open = false; } }
-  if (cur.length && blocks.length < 8) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); }
-  const past = ((S.lab && S.lab.past) || []).map((p) => ({ t: p.t || {}, md: p.md || {} })).concat(blocks).slice(-8); return { past, current, now: current ? cur0.filter((e) => (e.n ?? 0) >= (S.scene.since || 0)) : [] }; } /* r3.3.0: only this room's turns */
-/* r3.3.0: the intra-scene phrase guard. Any 2–4-word phrase (speech, action, thought or narration) in two or more of this scene's turns,
-   and a filler word (wait, mm, okay…) in three, is named back to the writer. Pure counting over the scene's own pages; no model call. */
-const RSTOP = new Set('the a an and or but to of in on at for with her his you your i me my it is was be are this that he she they we as so not no do just then there here from toward towards into onto over under up down out off back about like still again what how all one can will would could have has had got get him them their its our us who if when too very really more some by than been being were did does dont don im its youre thats theres let lets now'.split(' ')), RFILL = /^(wait|mm+|hm+|okay|um+|ah+|oh|nn+|sorry|well)$/;
-function sceneRepeats(now) { const turns = (now || []).slice(-6).map((e) => norm(String(e.prose || '').replace(/^\s*\{\w+\}\s*/gm, ' ').replace(/[*~♪]/g, ' '))); if (turns.length < 2) return [];
-  const seen = {}, fill = {}; for (const t of turns) { const w = t.split(' ').filter(Boolean); const g = new Set(), f = new Set(); for (let n = 2; n <= 4; n++) for (let i = 0; i + n <= w.length; i++) { const p = w.slice(i, i + n); if (p.filter((x) => !RSTOP.has(x) && x.length >= 3).length < 2) continue; /* r3.3.0 (owner): a phrase counts only with two real words in it ("toward the", "like it" never do) */ g.add(p.join(' ')); } for (const x of w) if (RFILL.test(x)) f.add(x); g.forEach((k) => (seen[k] = (seen[k] || 0) + 1)); f.forEach((k) => (fill[k] = (fill[k] || 0) + 1)); }
-  const rep = Object.keys(seen).filter((k) => seen[k] >= 2).sort((a, b) => b.split(' ').length - a.split(' ').length || seen[b] - seen[a]); const out = []; for (const k of rep) if (!out.some((o) => o.includes(k))) out.push(k);
-  return [...out.slice(0, 8), ...Object.keys(fill).filter((k) => fill[k] >= 3)].slice(0, 10); }
-function habits(S) { /* r3.3.0 (owner): one repeat guard: phrases repeated inside this scene; the cross-scene word and face bans (LATELY REPEATED) were deleted */
-  const rep = sceneRepeats(habitScenes(S).now); return rep.length ? 'USED THIS SCENE (say it another way or leave it out; never repeat these): ' + rep.map((x) => '"' + x + '"').join('; ') + '.' : ''; }
-function labPast(S) { /* this lab scene's lines for the device's memory of earlier lab scenes (kept by the page, never in a story save) */
-  if (!S || !S.lab) return null; const b = habitBlock(S.log.filter((e) => e.kind === 'scene' && e.prose)); const t = {}; for (const [k, v] of Object.entries(b.t)) t[k] = v.slice(-20).map((x) => x.slice(0, 120));
-  return Object.keys(t).length ? { s: S.seed, t, md: b.md } : null; }
 function extraFor(label) { const l = String(label || ''); if (!l || G.crowdNo.test(l)) return null; const hit = G.crowd.find(([, re]) => re.test(l)); return hit ? hit[0] : null; }
 function extraSprite(S, ex, mood) {
   const A = ex && G.sprites && G.sprites[ex]; if (!A || S.scene.heat >= 1 || S.scene.held || minorNear(S)) return null; const poses = (A.outfits || {}).o1 || [];
@@ -62,10 +36,10 @@ function soundBank(S, women, said) { /* r3.2.1 (owner: "a library of sexual soun
   { const last = ([...S.log].reverse().find((x) => x.kind === 'scene' && x.prose) || {}).prose || ''; if (keysOn.has('suck') && (G.soundsDeep.test(said || '') || /\bgl[ck]|\bthroat\b/i.test(last))) keysOn.add('gag'); if (keysOn.has('licked') && !/\b(lick|eat|face|tongue|mouth on her|sit on)/i.test(said || '') && (S.scene.acts || []).includes('B') && /\bsuck|cock|blow/i.test(said || '')) keysOn.delete('licked'); }
   if (placeHold(S).lvl >= 2) keysOn.add('muffled'); keysOn.add('peak'); keysOn.add('him'); if (keysOn.size < 4) keysOn.add('wet');
   const order = Object.keys(G.sounds).filter((k) => keysOn.has(k)); return order.length ? '\nSOUNDS (shapes for what is being done now, inside her quotes; mix and vary, never the same few, never a list): ' + order.map((k) => G.sounds[k]).join('; ') + '.' : ''; }
-function thisTurn(S, women, intimate, heat) { const bits = women.length ? ['her feelings and sounds as her own lines, never narrated; narration short'] : []; /* r3.3.0: no woman here, no line about her */ if (heat) bits.push(G.txt.rawLine);
-  if (intimate) { const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; bits.push('voice ' + (vh.short || vh.name)); bits.push('"don\'t stop" is one phrase, never "Don\'t. Stop."'); /* r3.2.1 (day-20 trail): read last, where it holds */ if (ph.near) bits.push(ph.used >= ph.near ? 'no near-miss left' : 'near-miss left: ' + (ph.near - ph.used)); for (const w of women) { const u = voiceUsed(S, w); if (u.length) bits.push(firstName(w) + ' said last turn: ' + u.join(', ') + ' (use others)'); const sd = soundsUsed(S, w); if (sd.length) bits.push(firstName(w) + "'s sounds last turn: " + sd.join(', ') + ' (new shapes now)'); }
-    const left = labLeft(S, women, heat); if (left.length) bits.push('not yet tonight: ' + left.join('; ') + ' (one option may lead there)'); }
-  return bits.length ? 'THIS TURN: ' + bits.join('; ') + '.' : ''; }
+function freshNow(S, women, heat) { /* the intimate turn's only live notes not said elsewhere: sounds she used last turn, and what nobody has played yet tonight */
+  const bits = []; for (const w of women) { const sd = soundsUsed(S, w); if (sd.length) bits.push(firstName(w) + "'s sounds last turn: " + sd.join(', ') + ' (new shapes now)'); }
+  const left = labLeft(S, women, heat); if (left.length) bits.push('not yet tonight: ' + left.join('; ') + ' (one option may lead there)');
+  return bits.length ? '\nFRESH: ' + bits.join('; ') + '.' : ''; }
 /* r3.2.2 (owner: card-echo tracking as telemetry only): runs of 4+ words from a person's card (who she is, how she talks, her fear, her samples)
    that turn up in this turn's lines. Debug trail only: never a reject, never a retry, never sent to the writer. */
 function cardEcho(S, prose, ids) { const out = []; const grams = (t, n = 4) => { const w = norm(String(t || '')).split(' ').filter(Boolean); const g = new Set(); for (let i = 0; i + n <= w.length; i++) g.add(w.slice(i, i + n).join(' ')); return g; };

@@ -26,16 +26,16 @@ const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.
 
 /* H heat profile */
 { const S = roam(60, 1320); S.flags.freeRoam = false; scene(S, 'PL-RES-304', ['airi']); const p = text(E.buildPrompt(S, 'scene', { choice: 'Pull her closer' }));
-  ok(/HEAT \(this scene is charged/.test(p) && p.includes(G.txt.rawLine), 'H1 a charged story turn gets the heat profile');
+  ok(/HEAT \(this scene is charged/.test(p) && /INTIMATE WRITING/.test(p), 'H1 a charged story turn gets the heat profile');
   ok(/VOICE NOW:/.test(p) && /HER VOICE IN BED/.test(p) && /DESIRE NOTES/.test(p), 'H1 VOICE NOW, her bed voice and her desire notes kept');
   ok(!/^PHONE: /m.test(p) && !/^HOMES: /m.test(p) && !/^PACE /m.test(p), 'H1 phone numbers, homes and pacing wait');
-  ok(!/OTHERS PRESENT/.test(p) && !/Yash, Airi and Yash/.test(p) && /here now: Airi and Yash/.test(p), 'H3 Yash is not listed as someone else present (fixed)');
+  ok(!/Yash, Airi and Yash/.test(p) && /Here now: Airi and Yash/.test(p) && !/^Yash \(/m.test(p), 'H3 Yash is not listed as someone else present (fixed)');
   ok(/GATE PACKET/.test(p) && /SAFETY CORE|SAFETY/.test(p), 'H1 safety core and gate packet never trimmed');
   const Q = roam(60, 900); Q.flags.freeRoam = false; Q.rel.airi.bond = 10; Q.rel.airi.interlude = false; scene(Q, 'PL-LIB', ['airi'], 0); ok(!/HEAT \(this scene/.test(text(E.buildPrompt(Q, 'scene', { choice: 'Say hi' }))), 'H1 not on an ordinary turn');
   const V = roam(60, 1320); V.flags.freeRoam = false; V.today.violence = true; scene(V, 'PL-RES-304', ['airi']); ok(!/HEAT \(this scene/.test(text(E.buildPrompt(V, 'scene', { choice: 'x' }))), 'H1 never after violence');
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); ok(!/HEAT \(this scene/.test(text(E.buildPrompt(L, 'scene', { choice: 'x' }))), 'H1 the Lab keeps its own'); }
 { const S = roam(60, 1100); S.flags.freeRoam = false; scene(S, 'PL-TAM-CAFE', ['mio', 'sumire']); const p = text(E.buildPrompt(S, 'scene', { choice: 'Under the counter' }));
-  ok(/HEAT \(this scene/.test(p) && /OTHERS PRESENT/.test(p) && /VOICE NOW:.*PLACE/.test(p), 'H2 stealth: heat profile with someone nearby, VOICE NOW keeps the place\'s restraint'); }
+  ok(/HEAT \(this scene/.test(p) && /Here now: [^\n]*, [^\n]* and Yash/.test(p) && /VOICE NOW:.*PLACE/.test(p), 'H2 stealth: heat profile with someone nearby, VOICE NOW keeps the place\'s restraint'); }
 { const r = require('child_process').execFileSync(process.execPath, [path.resolve(__dirname, '../tools/measure-sections.js'), path.resolve(process.argv[2] || 'dist/engine.cjs')], { encoding: 'utf8' });
   const sz = (k) => +((new RegExp('^' + k + ': (\\d+) chars', 'm').exec(r) || [])[1] || 0); ok(sz('story_heat') > 0 && sz('story_heat') <= 24500, 'H4 story_heat within its ceiling (r3.2.1: 24,500)', sz('story_heat')); ok(sz('story_group3') > 0 && sz('story_group3') <= 29000, 'H4 story_group3 within 29,000 (r3.2.1)', sz('story_group3'));
   const w = ['airi', 'mio', 'kaede', 'saki']; const S = roam(); S.today.grpWith = w.slice(); close(S, w); scene(S, 'PL-HOTEL', w); ok(text(E.buildPrompt(S, 'scene', { choice: 'x' })).length <= 30500, 'H4 four women under 30,500 (short cards; r3.2.1)'); }

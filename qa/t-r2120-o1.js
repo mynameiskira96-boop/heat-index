@@ -10,21 +10,21 @@ const P = (S, kind = 'scene') => E.buildPrompt(S, kind, { choice: 'x' }).prompt;
 /* B1 the format contract carries one bad-vs-good pair, two lines, and the rule */
 { const p = P(lab(['mio'])); const lines = p.split('\n'); const i = lines.findIndex((l) => /^\s+Not: /.test(l));
   const pair = lines.filter((l) => /^Not: .* Write: \{her id:want\} \*[^*]+\* "[^"]+"$/.test(l)); ok(pair.length === 1, 'B1 one Not/Write pair (r3.3.0: one line in SCRIPT FORMAT), Write = a short action + her spoken line', lines.filter((l) => /Not:/.test(l)));
-  ok(/a plain line is narration: what happens or is seen, never a feeling or a sound/.test(p) && /her sounds stay inside her quotes/.test(p), 'B1 the rule: feelings and sounds are hers, never narrated');
-  ok(/Narration is short: what happens or what Yash sees/.test(p), 'B1 what narration says lives in VOICE too'); }
+  ok(/a plain line is narration \(what happens or is seen, never a feeling or a sound\)/.test(p) && /her sounds stay inside her quotes/.test(p), 'B1 the rule: feelings and sounds are hers, never narrated');
+  ok(/Narration is short \(what happens, what Yash sees\)/.test(p), 'B1 what narration says lives in VOICE too'); }
 
 /* B2 THIS TURN is the last section of every scene prompt (Lab and story), once; never in hubs or texts */
 { for (const [nm, S] of [['lab solo', lab(['mio'])], ['lab group', lab(['airi', 'mio', 'saki'])], ['story', story()]]) { const p = P(S); const last = p.trim().split('\n\n').pop();
-    ok(/^THIS TURN: her feelings and sounds as her own lines, never narrated; narration short/.test(last), 'B2 last section in ' + nm, last.slice(0, 120)); ok((p.match(/THIS TURN:/g) || []).length === 1, 'B2 once in ' + nm); }
+    ok(/^PLAYER (chose|typed)/.test(last) && /Write the next turn\.$/.test(last), 'B2 r4.0: the player\'s move is the last section in ' + nm, last.slice(0, 120)); ok(!/THIS TURN:/.test(p), 'B2 r4.0: no THIS TURN section in ' + nm); }
   const H = story(); H.scene.kind = 'hub'; ok(!/THIS TURN:/.test(P(H, 'hub')), 'B2 not in a hub prompt');
   const T = story(); const th = E.chatThread(T, 'airi'); th.m.push({ f: 'yash', t: 'hi', d: 9, min: 900 }); const cp = E.chatPrompt(T, 'airi', 'reply'); ok(!/THIS TURN:/.test(typeof cp === 'string' ? cp : cp.prompt), 'B2 not in a text reply'); }
 
 /* B3 in an intimate scene the recap names the place's voice level, the near-miss left and her bed words from last turn */
-{ const S = lab(['airi', 'mio']); const t = E.thisTurn(S, ['airi', 'mio'], true); ok(/voice (semi-)?public: /.test(t), 'B3 voice level named', t); ok(/near-miss left: 1/.test(t), 'B3 near-miss left (library allows one)', t);
-  S.scene.near = 1; ok(/no near-miss left/.test(E.thisTurn(S, ['airi', 'mio'], true)), 'B3 used up');
-  const F = lab(['mio'], 'PL-TAM-FLAT'); ok(!/near-miss/.test(E.thisTurn(F, ['mio'], true)), 'B3 a private flat has no near-miss line');
-  ok(E.thisTurn(story(), ['airi'], false) === 'THIS TURN: her feelings and sounds as her own lines, never narrated; narration short.', 'B3 an ordinary scene keeps it to the one line');
-  const tok = E.tok ? E.tok(E.thisTurn(S, ['airi', 'mio'], true)) : Math.round(E.thisTurn(S, ['airi', 'mio'], true).length / 4); ok(tok <= 130, 'B3 the recap stays short (r2.13.1: up to 130 tokens with her sounds and what is still open tonight)', tok); }
+{ const S = lab(['airi', 'mio']); const t = E.voiceNow(S, ''); ok(/PLACE \((semi-)?public\): /.test(t), 'B3 voice level named (VOICE NOW)', t); ok(/At most one near-miss this scene/.test(t), 'B3 near-miss left (library allows one)', t);
+  S.scene.near = 1; ok(/Near-miss used: nobody comes close again/.test(E.voiceNow(S, '')), 'B3 used up');
+  const F = lab(['mio'], 'PL-TAM-FLAT'); ok(!/near-miss/i.test(E.voiceNow(F, '')), 'B3 a private flat has no near-miss line');
+  ok(E.freshNow(story(), ['airi'], false) === '', 'B3 an ordinary scene gets no recap (r4.0: THIS TURN deleted)');
+  const tok = E.tok ? E.tok(E.freshNow(S, ['airi', 'mio'], true)) : Math.round(E.freshNow(S, ['airi', 'mio'], true).length / 4); ok(tok <= 130, 'B3 the recap stays short (her sounds and what is still open tonight)', tok); }
 
 /* B4 the counter (diagnostic): speech vs narration, and narration that tells a sound or a feeling */
 { const a = E.dialogueStats('She moans, her voice breaking as it builds.\n{mio:want} "Ah— nn— there—"\nYou kiss her neck.\nHer breath hitches.');

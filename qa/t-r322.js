@@ -29,7 +29,7 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 
 /* N3 the writer is told the phone fact in NOW (the heat profile drops PHONE, never NOW) and how to record a swap */
 { const S = welcome(); const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
-  ok(/Phone: Yash does not have Airi's number yet; if they swap numbers on the page, add @NUMBER airi/.test(section(p, 'NOW')), 'N3 NOW carries her phone state', section(p, 'NOW').slice(-300));
+  ok(/Yash does not have Airi's number: no texts between them until they swap numbers on the page \(then @NUMBER id/.test(section(p, 'STATE')), 'N3 STATE carries her phone state (r4.0: was NOW)', section(p, 'STATE').slice(-300));
   ok(/@NUMBER id "the line where they swap numbers"/.test(p), 'N3 the format lists @NUMBER');
   const hint = G.fixHints.find(([re]) => re.test('TEXT Yash has no number for airi')); ok(hint && /add @NUMBER airi/.test('TEXT Yash has no number for airi'.replace(hint[0], hint[1])), 'N3 a retry note asks to add the swap, not to delete the text'); }
 
@@ -74,16 +74,16 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 { const bad = /chosen on purpose|quiet and exact|romantic without being naive|never by default/i;
   for (const id of G.romance) { const c = G.chars[id]; ok(c.talk && !c.samples && c.never && c.fear && c.fear.tell, 'K1 ' + id + ': how she talks, no sample lines (r3.3.0), what she never does, her tell'); ok(!bad.test([c.card, c.core, c.talk, c.fear.text].join(' ')), 'K1 ' + id + ': no profile phrases to quote'); }
   ok(!/funnier when nervous|blurts, never composes/.test(G.chars.yash.card) && /three rails/.test(G.chars.yash.card), 'K1 Yash: three rails, no trait list');
-  const S = welcome(0); let p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(/Airi Takahashi[^\n]*Look: 160 cm/.test(p) && /YASH:[^\n]*Look: 178 cm/.test(p), 'K1 turn 0: her look and his');
+  const S = welcome(0); let p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(/Airi Takahashi[^\n]*Look: 160 cm/.test(p) && /Yash:[^\n]*Look: 178 cm/.test(p), 'K1 turn 0: her look and his');
   ok(/HOW SHE TALKS: Long quick sentences/.test(p) && !/Her rhythm/.test(p) && /She never: neat one-liners/.test(p), 'K1 the card carries how she talks, no sample lines');
-  ok(/when it is touched she gets more polite than the moment needs[^.]*; she never says it aloud/.test(p), 'K1 her fear is a behaviour with a taboo');
+  ok(/Fear \([^)]*never said aloud\): [^;]*; touched, she gets more polite than the moment needs/.test(p), 'K1 her fear is a behaviour with a taboo');
   S.scene.turn = 1; p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(!/Look: 160 cm/.test(p) && !/Look: 178 cm/.test(p), 'K1 turn 1+: no look (it was recycled as decoration)');
   const st = stage(welcome(), R(2)); ok(st.result.ok, 'K1 an echo never fails a turn (telemetry only)'); }
 
 /* P1 the modes no longer contradict each other; the anti-AI rule and the pacing */
 { const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
   ok(/his ~ thoughts are first person/.test(section(p, 'NOW')) && /6–12 script lines of quick back-and-forth/.test(section(p, 'NOW')), 'P1 thoughts first person (NOW said "you"); 6–12 lines');
-  ok(/1\) Talk like people/.test(p) && /2\) Subtext/.test(p) && /3\) Vary the shape/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (r3.4.0: VOICE is six rules, one against the same shape every turn)');
+  ok(/VOICE: Talk like people/.test(p) && /never explained/.test(p) && /Vary the shape/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (VOICE: one rule against the same shape every turn)');
   ok(!/@CHRONICLE/.test(p) && /@MEM who=id,id \[kind=promise\|concern\|moment\] "a dry fact, ≤12 words/.test(p), 'P1 no diary line for the writer; memory is a fact');
   const I = welcome(); E.closeScene(I); const pi = P(E.buildPrompt(I, 'interlude', { who: 'airi' })); ok(!/Mostly dialogue/.test(pi) && !/third person past/.test(pi), 'P1 the interlude has its own voice'); }
 

@@ -98,12 +98,10 @@ function labSetup(o0) {
 function labRandom(o) { const L = GAME.lab, pick = (a) => a[Math.floor(Math.random() * a.length)]; const n = Math.random() < 0.55 ? 1 : Math.random() < 0.7 ? 2 : 3; o.women = GAME.romance.slice().sort(() => Math.random() - 0.5).slice(0, n);
   o.stage = o.women.length > 1 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.outfit = null; }
 async function trailExport() { const t = IO.trailGet(); if (!t.length) return { ok: false }; const lastLab = /SCENE LAB \(a standalone scene/.test((t[t.length - 1] || {}).prompt || ''); /* r3.0.0: named from the trail itself (it was named from the open save, so a lab trail exported from a story save said "day…") */ return IO.download('heat-index-trail-' + (lastLab || (S && S.lab) ? 'lab' : 'day' + (S ? S.clock.day : '')) + '.json', JSON.stringify({ format: 'HEATINDEX-TRAIL', game: GAME.id, build: APPV, at: new Date().toISOString(), entries: t }, null, 1)); }
-function labMem(o) { /* r2.4.2: the lab remembers its earlier scenes on this device (what was said, for habits) and counts them (her "today"); never in a story save */
-  let past = [], run = 0; try { past = JSON.parse(IO.local.getItem('hi:lab:past') || '[]'); if (!Array.isArray(past)) past = []; run = parseInt(IO.local.getItem('hi:lab:run') || '0', 10) || 0; } catch (e) { past = []; }
-  try { const prev = IO.labLoad(); const lp = prev ? E.labPast(prev) : null; if (lp && !past.some((p) => p && p.s === lp.s)) past.push(lp); } catch (e) {}
-  past = past.filter((p) => p && p.t).slice(-6); run += 1;
-  try { IO.local.setItem('hi:lab:past', JSON.stringify(past)); IO.local.setItem('hi:lab:run', String(run)); } catch (e) {}
-  return Object.assign({}, o, { run, past }); }
+function labMem(o) { /* the lab counts its scenes on this device (her "today"); never in a story save */
+  let run = 0; try { run = parseInt(IO.local.getItem('hi:lab:run') || '0', 10) || 0; } catch (e) {} run += 1;
+  try { IO.local.setItem('hi:lab:run', String(run)); } catch (e) {}
+  return Object.assign({}, o, { run }); }
 async function labStart(o) {
   if (E.labWhy(o)) return; try { IO.local.setItem('hi:lab:last', JSON.stringify(o)); } catch (e) {}
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }

@@ -37,18 +37,18 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(!/@CLOCK/.test(of) && !/MENU hub/.test(of) && !/In hubs append/.test(of) && !/not in hubs/.test(of), 'A2 story scene: no hub-only text and no @CLOCK');
     ok(/An option that goes somewhere ends \{go:PLACE-CODE\}/.test(of), 'A2 the scene rule for going somewhere stays');
     ok(!/Under each fork or beat option/.test(of) && !/  > /.test(of), 'A3 r3.3.0: no option previews in any turn');
-    ok(/@TIME n(  |\n|$)/.test(of) && !/scenes: minutes this turn took/.test(of) && /Time: end the machine lines with @TIME/.test(sc), 'B1 @TIME explained once (NOW), contract says "@TIME n"');
+    ok((sc.match(/minutes this turn took/g) || []).length === 1 && !/Time: end the machine lines with @TIME/.test(sc), 'B1 r4.0: @TIME explained once, in its own tag line');
     const ht = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/Under each fork or beat option/.test(ht) && !/@CLOCK/.test(ht), 'A3 a charged story turn: no reaction-preview rule');
     const lab = P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' }));
-    ok(!/@CLOCK/.test(lab) && !/In hubs append/.test(lab) && !/MENU hub/.test(lab) && /@TIME n \(scenes: minutes this turn took\)/.test(lab), 'A2 Lab: no @CLOCK or hub text; Lab keeps its own @TIME line');
+    ok(!/@CLOCK/.test(lab) && !/In hubs append/.test(lab) && !/MENU hub/.test(lab) && /@TIME n \(minutes this turn took\)/.test(lab), 'A2 Lab: no @CLOCK or hub text; Lab keeps its own @TIME line');
     const S = story(['airi']); S.rel.airi.met = true; const il = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
     ok(!/@CLOCK/.test(il), 'A5 interlude: @CLOCK no longer offered (it was never applied there)'); }
   /* A4/B2/B6/B7 one statement each */
   { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'SCRIPT FORMAT'); const vo = section(sc, 'VOICE');
     ok((sc.match(/blurts, never composes/gi) || []).length <= 1, 'A4 "he blurts, never composes" never twice (r3.2.2: his card is three rails now)');
     ok((of.match(/mummy/g) || []).length === 1, 'B2 family ids once in OUTPUT FORMAT');
-    ok(/a plain line is narration/.test(of) && /Narration is short: what happens or what Yash sees/.test(vo), 'B6 what narration says lives in VOICE');
+    ok(/a plain line is narration/.test(of) && /Narration is short \(what happens, what Yash sees\)/.test(vo), 'B6 what narration says lives in VOICE');
     ok(!/ Tags: \[Story\] \[Romance\]/.test(of) && /\[Story\] the plot; \[Text\] texting someone\./.test(of), 'B7 option tags listed once, [Text] kept');
     const lab = section(P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/\[Text\]/.test(lab) && /\[Story\] the plot\./.test(lab), 'B7 Lab: no [Text] tag'); }

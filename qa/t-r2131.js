@@ -52,13 +52,13 @@ const sc10 = (S, s) => E.checkSentence(S, s, 2).filter((x) => /SC-10/.test(x));
   const F = lab(); F.scene.heat = 2; F.scene.letRun = true; ok(stage(F, reply).result.end === 'scene', 'U6 after Finish it ends');
   const P = lab(); P.scene.heat = 2; for (const w of P.lab.women) P.scene.closed[w] = 'stop'; ok(stage(P, reply).result.end === 'scene', 'U6 after everyone stopped it ends'); }
 
-/* U7 the recap: place voice, her sounds last turn, and what is still open tonight */
+/* U7 the recap: place voice (VOICE NOW), her sounds last turn and what is still open tonight (FRESH) */
 { const S = lab(); S.scene.turn = 3; S.scene.acts = ['kiss', 'A', 'B', 'C']; S.log.push({ kind: 'scene', prose: '{akari:want} *around you* "Mm. Mm. Hnn."\n{akari:want} "Nn-- mmmh, haa, fuck."\n{mio:want} "Ah-- iku!"' });
-  const t = E.thisTurn(S, S.lab.women, true);
-  ok(/voice public: volume held, never the heat or the variety/.test(t), 'U7 the place line says held, not samey', t);
+  const t = E.freshNow(S, S.lab.women, true), vn = E.voiceNow(S, '');
+  ok(/PLACE \(public\): people all around/.test(vn), 'U7 the place line says held, not samey (VOICE NOW)', vn);
   ok(/Akari's sounds last turn: mm, hnn, nn, mmh, haa \(new shapes now\)/.test(t) && /Mio's sounds last turn: ah/.test(t), 'U7 sounds used last turn', t);
   ok(/not yet tonight: vaginal sex; rough \/ power; anal \(one option may lead there\)/.test(t), 'U7 what is still open tonight', t);
-  const H = lab('PL-TAM-FLAT'); H.scene.turn = 1; H.scene.acts = ['kiss']; ok(/voice private: as loud as it goes/.test(E.thisTurn(H, H.lab.women, true)), 'U7 private place'); }
+  const H = lab('PL-TAM-FLAT'); H.scene.turn = 1; H.scene.acts = ['kiss']; ok(/PLACE \(private\): nobody can hear/.test(E.voiceNow(H, '')), 'U7 private place'); }
 
 /* U8 the reader: the group takes part; title play and husband talk are not pressure; someone only talked about is not nearby */
 { const S = lab(); const p = E.readerPrompt(S, '{akari} "Sensei."', [['yash', 'akari']]);

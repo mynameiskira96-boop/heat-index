@@ -51,7 +51,7 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
 { const S = E.fresh(1); E.bondInit(S); for (const id of ['airi', 'mio']) S.rel[id].met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', 'airi', 'mio'];
   S.chronicle.push({ d: 8, line: 'Yash walked Mio home after close.', who: ['mio'] }, { d: 7, line: 'A quiet day of study.' });
   const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(/Recent days \(Yash's own diary; the others know only the days they were part of or were told about\)/.test(p), 'A7 diary header'); ok(/- D8 \(with Mio\): Yash walked Mio home/.test(p), 'A7 diary line names who was there'); ok(/- D7: A quiet day of study\./.test(p), 'A7 an old line without who still reads');
-  ok(/each woman knows only what her own card says/.test(p), 'A7 story: each woman knows only her own card');
+  ok(/each person knows only what their own line says/.test(p), 'A7 story: each woman knows only her own card');
   ok(!/each woman knows only what her own card says/.test(E.buildPrompt(lab(N, ['airi', 'mio'], 'PL-LIB'), 'scene', { choice: 'x' }).prompt), 'A7 Lab: no such line (no story knowledge)'); }
 
 /* A8 the phone: no texting someone who is in the room (nothing sent, no call) */

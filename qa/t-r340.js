@@ -46,13 +46,13 @@ const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===
 /* ---------- M2 the Director ---------- */
 const sceneAt = (who, o = {}) => { const S = E.fresh(1); E.bondInit(S); S.seed = o.seed || 'r340'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) { S.rel[w].met = true; if (o.bond != null) { S.rel[w].bond = o.bond; E.syncRel ? E.syncRel(S, w) : 0; } } E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 0; if (o.burn) S.set.burn = o.burn; return S; };
 const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
-/* D1 a family call: three turns, Mummy's side of the day, no REST or PACE */
+/* D1 a family call: Mummy's side of the day, no REST, PACE or turn budget */
 { const S = room(); S.scene.turn = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Heart] Call home and tell Mummy what you ate' }));
   const b = sect(p, 'BEAT (');
-  ok(/Turn 1 of about 3/.test(b), 'D1 a call home is budgeted at three turns', b.slice(0, 200));
+  ok(!/Turn \d+ of about/.test(b) && /When the scene's point has landed, end it/.test(b), 'D1 r4.0: no turn budget; land the point', b.slice(0, 200));
   ok(/Mummy \(on the call\): /.test(b), 'D1 Mummy brings today\'s facet', b);
   ok(!/REST THESE|PACE \(/.test(p), 'D1 REST THESE and PACE are gone');
-  const S3 = room(); S3.scene.turn = 2; ok(/This is the last turn/.test(sect(P(E.buildPrompt(S3, 'scene', { choice: 'Call Mummy' })), 'BEAT (')), 'D1 turn three is told to land it'); }
+  const S3 = room(); S3.scene.turn = 2; ok(!/This is the last turn/.test(sect(P(E.buildPrompt(S3, 'scene', { choice: 'Call Mummy' })), 'BEAT (')), 'D1 r4.0: turn three carries no guillotine'); }
 /* D2 facets: stable within a day, rotate across days, every side person has some */
 { const S = room(); const a = E.facetOf(S, 'mummy'), b = E.facetOf(S, 'mummy'); S.clock.day = 2; const c = E.facetOf(S, 'mummy');
   ok(a && a === b && a !== c, 'D2 the facet holds for the day and changes the next', [a, c]);
