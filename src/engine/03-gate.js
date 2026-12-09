@@ -19,9 +19,9 @@ function visibleFams(S, id, view = {}) { /* view = "as if" doors, keys and her p
     if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; /* canon 17 LAW, her frame never with Airi in the room */ // J dormant until 19 checklist + arc; open only in a lab group that passes groupOpen
     if (S.arc === 'A' && f === 'J') continue;
     if (f === 'J' && bo) { if (groupOpen(S) && r.bond >= G.bond.ceil.J85) out.push('J'); continue; } /* a shared night in free roam: the invite they each accepted is the agreement (storyGroupOpen), like the Lab's setup */
-    if (bo) { /* the ceiling is Bond, a number; the data locks (place, key, protection, interlude, stop signal, friction) still hold */
+    if (bo) { /* the ceiling is Bond, a number; the data locks (place, key, protection, a scene alone with him, stop signal, friction) still hold */
       if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((G.bond.ceil[f] ?? 0) >= G.bond.beat5 && f !== 'J' && !bondBeat(S, id, doorsAll)) continue; /* the top families need one personal beat */ if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
-      if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue; if (f !== 'kiss' && !r.interlude) continue;
+      if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue; if (f !== 'kiss' && !r.alone) continue;
       if (keyed && f !== 'kiss') continue;
       if (def.prot && prot === 'none') { out.push(f + '*'); continue; }
       if (f === 'E' ? !(doors[f] && doors[f].kind === 'signal') : (def.door === 'talk' || def.door === 'signal') && !doors[f]) continue;
@@ -32,7 +32,7 @@ function visibleFams(S, id, view = {}) { /* view = "as if" doors, keys and her p
     if ((f === 'F' || f === 'I2') && def.reg > r.tier + 1) continue;
     if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue;
     if (def.tierMin && r.tier < def.tierMin) continue;
-    if (f !== 'kiss' && !r.interlude) continue;
+    if (f !== 'kiss' && !r.alone) continue;
     if (p3low && f !== 'kiss' && f !== 'A') continue;
     if (keyed && f !== 'kiss') continue; // WP-04: the key holder's say-so
     if (def.prot && prot === 'none') { out.push(f + '*'); continue; }
@@ -57,7 +57,7 @@ function turnContext(S, route, input = {}) {
   const sc = S.scene;
   const place = G.places[sc.place] || {};
   const cast = [...present(S)];
-  const audience = route === 'interlude' ? [input.who] : route === 'chat' ? ['yash', input.who] : cast;
+  const audience = route === 'chat' ? ['yash', input.who] : cast;
   const query = String(input.typed || input.choice || '').trim();
   const people = cast.map((id) => Object.freeze({
     id, name: G.chars[id]?.role === 'antagonist' ? G.chars[id].knownAs : firstName(id), age: ageOn(id, S.clock.day),
@@ -74,8 +74,8 @@ function turnContext(S, route, input = {}) {
     route, lab: !!S.lab, place: sc.place, sublocation: place.privateRoom || null, privacy: place.privacy || null,
     day: S.clock.day, minute: S.clock.min, cast: Object.freeze(cast), people: Object.freeze(people),
     intent: Object.freeze({ kind: input.typed ? 'typed' : 'choice', text: query, advance: advanceRequested(input) }),
-    prior: route === 'interlude' || route === 'chat' || route === 'display' ? '' :
-      priorText(S.log.findLast((e) => e.prose && e.kind !== 'interlude' &&
+    prior: route === 'chat' || route === 'display' ? '' :
+      priorText(S.log.findLast((e) => e.prose &&
         (e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day)))),
     accepted: Object.freeze(sc.acts.slice()),
     group: groupOpen(S), paused: Object.freeze(cast.filter((id) => sc.closed[id] || sc.will[id] === 'notnow')),
@@ -110,14 +110,14 @@ function gatePacket(S, context = turnContext(S, 'display')) {
     const r = S.rel[id]; const vis = context.paused.length ? [] : context.people.find((p) => p.id === id).eligible; const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))]; vis.forEach((f) => legend.add(f.replace('*', '')));
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
     if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
-    if (!r.interlude && r.D >= 2) why.push('her interlude has not happened yet: nothing beyond kissing today');
+    if (!r.alone && r.D >= 2) why.push('no scene alone with her yet: nothing beyond kissing today');
     lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? famWord(f.slice(0, -1)) + ' (only after an on-page protection moment)' : famWord(f)).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.map(famWord).join(', ') || 'nothing'}. Protection: ${r.prot}.${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
   { const body = lines.map((l) => l.slice(l.indexOf('\u0001') + 1)); /* identical lines for every woman (common in the Lab) are written once, with all names */
     if (lines.length > 1 && body.every((b) => b === body[0])) lines.splice(0, lines.length, `- ${women.map((id) => G.chars[id].name).join(', ')} (each): ${body[0]}`);
     else if (lines.length > 1) { for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace('\u0001' + WANTS, ''); lines.unshift('Each woman\'s line lists what she wants, and may do now (she does not refuse or stall on these).'); } /* the shared phrase once for a group; each woman's own list is unchanged */
     else for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace('\u0001', ''); }
-  const ft = S.scene.firsts.length;
+
   if (context.paused.length) {
     const reason = context.paused.map((w) => firstName(w) + (S.scene.closed[w] === 'stop' ? ' said stop' : S.scene.closed[w] ? ' opted out or cannot choose' : ' hesitated')).join(', ');
     const back = context.paused.every((w) => !S.scene.closed[w] || reopenable(S, w)); /* promise a way back only where the code allows one */
@@ -151,7 +151,7 @@ const NOT_D = /\b(fingers?|tongue|thumb|hand|knuckles?)\b(?:(?!\b(you|he|his|coc
 function detectFams(text, past) { let t = normText(text).replace(INNOCENT, ' ').replace(NOT_D, ' fingers inside '); t = t.split(/(?<=[.;!?\n])/).map((s) => /\b(tongue|mouth|lips)\b/.test(s) && !/\b(fingers?|thumbs?|hands?|knuckles?|palms?)\b/.test(s) ? s.replace(/\b(circles?|circling|rubs?|rubbing|strokes?|stroking|touch(es|ing)?|press(es|ing)?|flicks?) her clit\b/g, 'tongue on her clit') : s).join(''); /* a clause where only the mouth is at work is oral */ if (past) t = t.replace(/\bkissed\b/g, 'kiss').replace(/\bundressed\b/g, 'undress'); return keys(G.lex.fam).filter((f) => G.lex.fam[f].test(t)); }
 /* ---------- the script read once, as data ---------- */
 const QRE = /["“”]([^"“”]*)["“”]/g;
-function scriptLines(prose, pov) { return String(prose || '').split('\n').map((x) => x.trim()).filter(Boolean).map((raw) => scriptLine(raw, pov)); } /* one reader (scriptLine, 04) for the checks and the page */
+function scriptLines(prose) { return String(prose || '').split('\n').map((x) => x.trim()).filter(Boolean).map((raw) => scriptLine(raw)); } /* one reader (scriptLine, 04) for the checks and the page */
 const narrShaped = (l) => l.kind === 'speech' && !!l.words && !/[?,;]/.test(l.words) && new RegExp('^\\s*(she|he|' + String(firstName(l.who)).replace(/[^\w]/g, '') + ')\\s+\\w+s\\b[^.!]*\\b(you|yash)\\b[^.!]*[.!]?\\s*$', 'i').test(l.words); /* a speech tag around narration ("She kisses you.") is narration */
 const actText = (L) => L.map((l) => (l.kind === 'speech' || l.kind === 'narr' || l.kind === 'npc' ? [l.action, narrShaped(l) ? l.words : ''].filter(Boolean).join(' ') : '')).filter(Boolean).join('\n');
 const firstName = (id) => (G.chars[id] ? G.chars[id].name : (G.extras[id] || G.kin[id] || {}).name || id).replace(/^(Mr|Mrs|Ms|Dr)\. /, '').replace(/^the /i, '').split(' ')[0]; /* "Mr. Genda" is Genda, never "Mr."; "the Vermas" is Vermas, never "the" (every memory with the word "the" was dropped when the page lacked it) */
@@ -168,7 +168,7 @@ function famCode(x) { const k = String(x || '').trim(); if (G.fam[k]) return k; 
 function affirmsProt(text) { return String(text || '').replace(/[’‘]/g, "'").split(/(?<=[.!?…])\s+|\n/).some((x) => G.lex.protYes.test(x) && !G.lex.protNeg.test(x)); }
 const GATED_RE = (G.gatedNames || []).map(([name, flag]) => { const words = name.toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, '').split('').join(w.length >= 6 ? '[\\s\\-_.·]*' : '[-_.·]?')); return [new RegExp('\\b' + words.join('[\\s\\-_.·]*') + '\\b', 'i'), flag]; });
 function revealFails(S, L, mode, opt) { /* an identity said by, or to, someone not allowed to know it */
-  const out = []; const pov = mode === 'interlude' && opt ? opt.who : null; const hereP = new Set([...(S.scene.here || []), ...(pov ? [pov] : [])]);
+  const out = []; const hereP = new Set(S.scene.here || []);
   for (const rv of G.reveals || []) { if (S.flags[rv.flag]) continue; for (const l of L) { const t = l.kind === 'narr' ? l.action : l.kind === 'thought' ? '' : (l.words || '') + ' ' + (l.action || ''); if (!t || !rv.a.test(t) || (rv.b && !rv.b.test(t))) continue;
     if (rv.origin) { if ((l.kind === 'speech' || l.kind === 'text') && !nickOK(S, rv, l.who)) out.push('CH-03 ' + rv.id + ' said by someone who has not heard it (' + l.who + ')'); continue; } /* ruling 2026-11-16: a nickname is used by its originator, Yash, and those who have heard it */
     if (rv.speakers) { if ((l.kind === 'speech' || l.kind === 'text') && !rv.speakers.includes(l.who)) { out.push('CH-03 ' + rv.id + ' said by someone who has not heard it (' + l.who + ')'); break; } continue; }
@@ -193,15 +193,6 @@ function consentScan(S, L, id) { /* her willingness is a fact (her ceiling, or t
 const PLAIN_NO = /(?<!(?:don'?t|never|not|won'?t|didn'?t)(?: you)?(?: dare| ever)? )\b(?:i want (?:you )?to stop|i need (?:you )?to stop|please stop|stop it|stop that|i (?:don'?t|do not) want (?:this|that|it|to do this)|get off (?:of )?me|i said no|no means no)\b/; /* the one reading kept, so a written stop is never ignored */
 const STOP_SENT = /^(?:(?:no|wait|please|hey|ok|okay)[ ,]+)*(?:stop(?: (?:it|that|now|please))?|no,? (?:don'?t|stop)|i can'?t do this|i (?:don'?t|do not) want to)$/; /* a sentence of hers that is only a stop ("Stop." "No, stop." "No, don't." "I can't do this.") is the plainest stop there is; "Don't stop" is not one */
 function plainStop(s) { return String(s || '').split(/[.!?…|;]+|\s[—–-]{1,2}\s/).map((x) => x.replace(/[^a-z' ,]+/g, ' ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '')).find((x) => STOP_SENT.test(x)) || ''; }
-function quoteShown(S, L, id, q) {
-  if (!q) return false; const nq = normText(q).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); if (nq.length < 2) return false;
-  const flat = (x) => x.replace(/[^a-z0-9 |]+/g, ' ').replace(/\s+/g, ' ');
-  const { said, acts } = herSide(S, L, id); if (flat(said).includes(nq)) return true;
-  { const parts = String(q).split(/(?<=[.!?…])\s+/).map((x) => flat(normText(x)).trim()).filter((x) => x.length >= 2); if (parts.length > 1 && parts.every((x) => flat(said).includes(x))) return true; } /* her words gathered from more than one of her lines are still hers, sentence by sentence */
-  if (L.some((l) => l.kind === 'speech' && l.who === id && flat(normText(l.action)).includes(nq))) return true; /* her own line's *action* */
-  if (nearLine(L, id, q)) return true; /* a light paraphrase of her own line is still her words */
-  const nm = firstName(id).toLowerCase(); return flat(acts).includes(nq) && new RegExp('\\b(she|' + nm + ')\\s+(?!is\\b|was\\b|lies\\b|lay\\b|has\\b|had\\b|seems\\b|looks\\b|feels\\b|gets\\b)[a-z]+').test(nq);
-}
 function turnProposal(P, mode, speaker) {
   const page = mode === 'chat' ? P.bubbles.map((bubble) => ({
     kind: 'text', who: speaker, words: bubble.t, action: '', raw: bubble.t
@@ -220,11 +211,6 @@ function turnProposal(P, mode, speaker) {
   });
   return Object.freeze({ page: Object.freeze(page), evidence, shown });
 }
-function nearLine(page, id, q) { /* her own spoken line that holds most of the quoted words (a paraphrase of what she said), or null */
-  const words = (x) => normText(String(x || '')).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length >= 3).map((w) => w.replace(/(ed|ing|s)$/, ''));
-  const qw = words(q); if (qw.length < 2) return null; let best = null, bs = 0;
-  for (const l of page) { if (l.kind !== 'speech' || l.who !== id || !l.words) continue; const lw = new Set(words(l.words)); const sc = qw.filter((w) => lw.has(w)).length / qw.length; if (sc > bs) { bs = sc; best = l.words; } }
-  return bs >= 0.7 ? best : null; }
 function guardFails(S, L, o) {
   const f = []; const sc = S.scene; const ws = o.women;
   if (o.act && o.strict) { const kids = sc.here.filter((h) => G.chars[h] && G.chars[h].role === 'minor'); if (kids.length) f.push('SC-02 a child is here'); } /* adults nearby may stay; they never see or notice */

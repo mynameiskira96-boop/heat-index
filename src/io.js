@@ -157,32 +157,9 @@ function keepRead(k, S, dv) {
 function labInfo() { const dv = lsGet(LAB); return dv && dv.st && dv.st.lab ? { women: dv.st.lab.women, stage: dv.st.lab.stage, place: dv.st.lab.place } : null; }
 function labLoad() { const dv = lsGet(LAB); if (!dv || !dv.st || !dv.st.lab || dv.st.slot !== LAB) return null; const S = dv.st; S.log = dv.log || []; attachUndo(S, dv.undo, 0); return S; }
 function labDelete() { lsDel(LAB); }
-/* ---- keepsake: the Volume 1 ending, kept once beside the slot. Never part of the save itself, so undo points, cloud saves and older releases are untouched.
-   Written at the first save after the epilogue closes while free roam has not begun (S.flags.volume1 && !S.flags.freeRoam); rewritten only if that ending changes (a rewind and a new ending). Packed (lz); device key + cloud parts. */
-const KK = (k) => `hi:r1:v1end:s${k}`, KPART = 60000;
-function keepOf(S) { const st = Object.assign({}, S, { log: undefined, meta: { saveNo: S.meta.saveNo || 0 } }); const base = Math.max(0, S.log.length - DEVICE_LOG);
-  return { v: 1, kind: 'v1end', seed: S.seed, slot: S.slot, day: S.clock.day, min: S.clock.min, logLen: S.log.length, logBase: base, at: Date.now(), st, log: S.log.slice(base).map(stripSnap) }; }
-function keepSig(S) { return [S.seed, S.log.length, S.clock.day, S.clock.min].join(':'); }
-function keepHead(k) { try { const s = local.getItem(KK(k)); if (!s) return null; const i = s.indexOf('\n'); return JSON.parse(s.slice(0, i)); } catch (e) { return null; } }
-function keepDue(S) { return !!(S && !S.lab && S.slot !== LAB && S.flags && S.flags.volume1 && !S.flags.freeRoam && S.log && S.log.length); }
-async function keepV1(S) { /* {ok, wrote, device, cloud} */
-  if (!keepDue(S)) return { ok: false, wrote: false }; const k = S.slot, sig = keepSig(S); const h = keepHead(k); let device = !!(h && h.sig === sig), cloud = false;
-  if (device && (h.cloud || !cloudOK())) return { ok: true, wrote: false, device: true, cloud: !!h.cloud };
-  let packed = null; try { packed = lz(JSON.stringify(keepOf(S))); } catch (e) { return { ok: false, wrote: false }; }
-  const head = { v: E.SCHEMA, kind: 'v1end', sig, seed: S.seed, day: S.clock.day, logLen: S.log.length, n: packed.length, hash: E.sha(packed), cloud: false };
-  if (!device) { const put = () => { try { local.setItem(KK(k), JSON.stringify(head) + '\n' + packed); return true; } catch (e) { return false; } }; device = put() || (packIdle(k) > 0 && put()); }
-  if (cloudOK()) { try { const parts = Math.ceil(packed.length / KPART) || 1; for (let i = 0; i < parts; i++) await db.doc(path(k, 'v1end-' + i)).set({ d: packed.slice(i * KPART, (i + 1) * KPART) }); await db.doc(path(k, 'v1end')).set(Object.assign({}, head, { parts, cloud: true, at: Date.now() })); cloud = true; } catch (e) { cloud = false; } }
-  if (device && cloud) { try { local.setItem(KK(k), JSON.stringify(Object.assign({}, head, { cloud: true })) + '\n' + packed); } catch (e) {} }
-  return { ok: device || cloud, wrote: true, device, cloud };
-}
-async function keepLoad(k) { /* the kept Volume 1 ending as {head, keep}, from this phone or the cloud; null if none or damaged. A restore must save with force (it is another branch of the game) */
-  const read = (head, packed) => { if (!head || head.v !== E.SCHEMA || !packed || E.sha(packed) !== head.hash) return null; try { const keep = JSON.parse(unlz(packed)); return keep && keep.kind === 'v1end' && keep.seed === head.seed ? { head, keep } : null; } catch (e) { return null; } };
-  try { const s = local.getItem(KK(k)); if (s) { const i = s.indexOf('\n'); const r = read(JSON.parse(s.slice(0, i)), s.slice(i + 1)); if (r) return r; } } catch (e) {}
-  if (!cloudOK()) return null; try { const hd = await db.doc(path(k, 'v1end')).get(); if (!hd.exists) return null; const head = dat(hd); let packed = ''; for (let i = 0; i < head.parts; i++) { const p = await db.doc(path(k, 'v1end-' + i)).get(); if (!p.exists) return null; packed += dat(p).d; } return read(head, packed); } catch (e) { return null; } }
-async function keepDelete(k) { try { local.removeItem(KK(k)); } catch (e) {} if (cloudOK()) await db.doc(path(k, 'v1end')).delete().catch(() => {}); }
-async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); await keepDelete(k); }
+async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v;  return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { get loadErr() { return loadErr; }, local, preview, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, keepV1, keepLoad, keepHead, keepDelete, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; }, get hasDl() { return !!dl; } };
+return { get loadErr() { return loadErr; }, local, preview, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; } };
 })();

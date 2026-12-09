@@ -36,17 +36,6 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 /* T1 every option resolves to one handler before it is shown (trail call 6: "[Text] Write Airi…" {go:PL-GATE}) */
 { const S2 = welcome(); const Pp = E.parseReply(R(0)); E.typeOptions(S2, Pp, 'scene'); ok(Pp.menu.opts.every((o) => o.type === 'act'), 'T1 scene options continue the scene (act)', Pp.menu.opts.map((o) => o.type)); }
 
-/* I1 the interlude (trail call 5 + the screenshot): her own place, her own frame, no Yash scene note, and no invented text from him */
-{ const S = welcome(); const st = stage(S, R(2)); E.commitTurn(S, st); E.closeScene(S); S.clock.min = 736;
-  const pp = E.povPlace(S, 'airi'); ok(pp.code && pp.code !== 'PL-GATE' && G.places[pp.code], 'I1 her place comes from her own day, not Yash\'s', pp);
-  const p = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
-  ok(/TODAY WITH YASH \(what really happened; nothing else did\): texts from Yash to her today: none/.test(p), 'I1 the committed facts with Yash are given');
-  ok(/Voice: present tense, close on her/.test(p) && !/third person past/.test(p), 'I1 present tense, no novel voice');
-  ok(!/WHERE THINGS STAND/.test(p) && !/VOICE \(visual novel, not a novel\)/.test(p), 'I1 no Yash scene note and no scene VOICE block (the two contradictions)');
-  const Pp = E.parseReply(R(4)); const st2 = E.stageTurn(S, Pp, 'interlude', { who: 'airi' }); ok(st2.result.ok && !/phone buzzed/i.test(Pp.prose) && /No message yet/.test(Pp.prose), 'I1 the invented buzz is cut, "No message yet" stays', st2.result.dropped);
-  ok(st2.result.dropped.some((d) => /interlude: 1 line/.test(d)), 'I1 the cut is noted', st2.result.dropped);
-  const S2 = welcome(); E.chatThread(S2, 'airi').m.push({ d: 2, min: 735, f: 'yash', t: 'Hi, it\'s Yash' }); S2.knows['num:airi'] = ['yash', 'airi']; const P2 = E.parseReply(R(4)); E.stageTurn(S2, P2, 'interlude', { who: 'airi' }); ok(/phone buzzed/i.test(P2.prose), 'I1 a text he really sent may arrive'); }
-
 /* M1 an event moves only where its data allows (A-04: to Economics 1) */
 { const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(/This scene may move to Economics Building 1 \(PL-ECON1\): when they get there, write @MOVE PL-ECON1/.test(p), 'M1 the writer is told the allowed move');
   const st = stage(S, '{airi:happy} "This way."\n\nYou walk the lane together.\n\n@MOVE PL-ECON1\n\n{airi:happy} "Economics 1. Told you."\n\n===\n@HEAT 0\n@TIME 6\n===\nMENU open');

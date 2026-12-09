@@ -16,7 +16,7 @@ const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const pk = (S, a, b) => (S.bond[a + '|' + b] != null ? a + '|' + b : b + '|' + a);
 /* a charged story turn (the measure tool's story_heat / story_group shapes) */
 const heat = (who, grp, place) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't311'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
-  for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, interlude: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = pk(S, who[i], who[j]); S.bond[k] = 3; S.pairX[k] = 0; }
+  for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, alone: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = pk(S, who[i], who[j]); S.bond[k] = 3; S.pairX[k] = 0; }
   E.openScene(S, { place: place || (grp ? 'PL-HOTEL' : 'PL-RES-304') }); Object.assign(S.scene, { here: ['yash', ...who], heat: 2, turn: 3, open: true, kind: 'scene' }); return S; };
 const story = (who, place) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't311s'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.open = true; S.scene.kind = 'scene'; return S; };
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
@@ -95,10 +95,7 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     E.threadsOf(S).mio.wait = true; const J = JSON.stringify(S);
     ok(!('msgs' in S) && !('chats' in S) && !('msgs' in E.snapshot(S)), 'B11 no second phone store in the save or the undo points');
     const back = E.load(JSON.parse(J)); ok(JSON.stringify(back.phone.threads) === JSON.stringify(S.phone.threads) && back.phone.threads.mio.wait === true && E.inbox(back).length === E.inbox(S).length, 'B11 a save opens with every text and thread state');
-    const K = JSON.parse(J); Object.assign(K, { slot: 3, flags: { volume1: true }, flow: 'volumeEnd', meta: { saveNo: 9 } }); for (let i = 0; i < 30; i++) K.log.push({ kind: 'scene', d: 80, text: 'page ' + i });
-    const kr = await IO.keepV1(K); const kl = await IO.keepLoad(3); const ks = kl && kl.keep && kl.keep.st;
-    ok(kr.wrote && ks && !('msgs' in ks) && JSON.stringify(ks.phone.threads) === JSON.stringify(S.phone.threads), 'B11 the keepsake carries the phone', kr);
-    ok(kl.head.n > 0 && kl.head.n * 2 < JSON.stringify(K).length, 'B11 keepsake stays packed', kl.head.n); }
+  }
   /* B14 one owner for how long a timed plan holds her */
   { const p = { day: 5, at: 1200, where: 'PL-RES-304', who: 'airi', what: 'invite' }; const sp = E.planSpan(p);
     ok(G.cal.planStay === 150 && sp[1] - sp[0] === 150, 'B14 a timed plan (an invite) holds her G.cal.planStay = 150 minutes', sp);

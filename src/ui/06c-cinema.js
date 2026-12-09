@@ -1,5 +1,5 @@
 /* "Cinema moments" and "Phone & map".
-   One module for the moments around the stage: foley and the heartbeat, @NEAR, the interlude shift, choice chips,
+   One module for the moments around the stage: foley and the heartbeat, @NEAR, choice chips,
    the voice bar, the multi close-up strip, the text banner and invite ticket, the map's sky, rings and route arc, and the card queue (one full-screen card at a time).
    It only READS the world and the turn on record; it decides no fact and writes nothing to the save (its own switches live on the device). */
 const CIN = (() => {
@@ -38,9 +38,8 @@ const CIN = (() => {
     if (navigator.vibrate && mo()) try { navigator.vibrate([12, 280, 12, 280, 12]); } catch (e) {}
     setTimeout(() => r.classList.remove('freeze'), 1500); }
   const NEARWORD = /\b(footsteps?|door|someone|voices?|hold still|freeze|froze|knock|stairs|hallway|latch|shh+)\b/i; let nearSeen = { n: -1, c: 0 }; const nearDone = new WeakSet();
-  /* ---------- per page: interlude shift and @NEAR (the time flips on the scene card itself) ---------- */
+  /* ---------- per page: @NEAR (the time flips on the scene card itself) ---------- */
   function page(r, e, paras, i) { if (!r || !e) return;
-    const inter = e.kind === 'interlude'; if (r.classList.contains('inter') !== inter) { r.classList.toggle('inter', inter); if (inter) { const who = (/INTERLUDE\s*[—-]\s*(\w+)/.exec(e.prose || '') || [])[1]; layer(r, 'cngrain'); layer(r, 'cnwarm'); const lb = layer(r, 'cnilabel'); lb.textContent = 'Interlude' + (who ? ' · ' + who.charAt(0) + who.slice(1).toLowerCase() : ''); FX.rustle(); } }
     const last = [...S.log].reverse().find((x) => x.kind === 'scene'); const sc = S.scene || {};
     if (nearSeen.n !== sc.n) nearSeen = { n: sc.n, c: sc.near || 0 };
     if (e === last && (sc.near || 0) > nearSeen.c && !nearDone.has(e)) { const q = paras && paras[i]; const hit = q && NEARWORD.test(q.raw || ''); const lastPage = !paras || i >= paras.length - 1;

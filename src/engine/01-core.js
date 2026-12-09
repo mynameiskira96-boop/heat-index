@@ -18,7 +18,6 @@ function arcOf(day) { const a = G.cal.arcs.find((x) => day >= x.from && day <= x
 function slotOf(min) { const m = min % 1800; for (const k of G.cal.slotOrder) { const [a, b] = G.cal.slots[k]; if (m >= a && m < b) return k; } return min < 360 ? 'N' : 'N'; }
 function hhmm(min) { const m = ((min % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`; }
 function hm24(min) { const m = ((min % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
-function parseClock(s, cur) { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); if (!m) return null; let v = (+m[1]) * 60 + (+m[2]); while (v < cur - 120) v += 1440; return v; }
 const isHoliday = (day) => !!G.cal.holidays[day];
 const isWeekday = (day) => { const d = dow(day); return d >= 1 && d <= 5 && !isHoliday(day); };
 const classDay = (day) => isWeekday(day) && day >= G.cal.classFrom && !(G.cal.summerBreak && day >= G.cal.summerBreak.from); /* Yash's class days (none in the summer break) */
@@ -28,7 +27,7 @@ function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; cons
 /* one save schema; a save of any other schema is cleared on load, never migrated. 34, a new game */
 const SCHEMA = 34;
 function fresh(slot, set) {
-  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, tbArc: null, gestureScene: -9, focusDay: -99, interlude: false, status: 'unmet' }; });
+  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, tbArc: null, gestureScene: -9, focusDay: -99, alone: false, status: 'unmet' }; });
   const rap = {}; G.allies.forEach((id) => { rap[id] = 0; });
   const bond = {}, pairX = {}; keys(G.pairs).forEach((k) => { bond[k] = G.pairs[k][0]; pairX[k] = G.pairs[k][2]; });
   return { v: SCHEMA, appv: APPV, game: G.id, slot: slot || 1, seed: String(Date.now() % 1e9) + Math.floor(Math.random() * 1e6),
@@ -39,8 +38,8 @@ function fresh(slot, set) {
     yash: { energy: 5, lastArea: null, standing: 3, purse: G.cal.income, exposure: 0, lateStreak: 0, studyDay: -99, cashShifts: 0, shiftDays: [], course: { n: 0, last: null, slip: null, review: null } },
     plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], arcSummary: {}, knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [], clues: [],
     props: { dabba: G.dabba, folder: 'Raghav\'s survival folder (phone): orientation help' }, flags: {}, quests: {},
-    eventsDone: [], interludeQueue: [], tone: [], fresh: [], textureUsed: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
-    flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, week: null, worldQueue: [], focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', packs: 'off', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
+    eventsDone: [], tone: [], fresh: [], textureUsed: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
+    flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, week: null, focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', packs: 'off', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
     log: [], meta: { saveNo: 0, device: '', created: Date.now(), chunks: [] } };
 }
 const EXACT = new Set(['props', 'knows']); /* lists of things Yash has or knows are taken as saved; a dropped folder is not handed back by the defaults */

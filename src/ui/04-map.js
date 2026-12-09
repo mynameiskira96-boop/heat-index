@@ -184,8 +184,6 @@ function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const 
 function next() { return REC.act('next', [], () => next_()); }
 async function next_() {
   if (busy || chatBusy) return;
-  if (S.interludeQueue.length) { const who = S.interludeQueue[0]; S.flow = 'menu'; return runTurn('interlude', { who }); }
-  if (S.worldQueue && S.worldQueue.length) { const key = S.worldQueue[0]; return runTurn('interlude', { who: key.split('-')[0], world: true, about: key }); }
   if (E.mapMode(S)) return showMap(); /* after the day's written opening, free time is the map at the real clock */
   const r = E.nextSlot(S);
   sayBridge(); /* the jump is said, never silent */
@@ -196,8 +194,7 @@ async function next_() {
 function arcContinue(pace) { return REC.act('arcContinue', [pace], () => arcContinue_(pace)); }
 function arcContinue_(pace) {
   if (busy || chatBusy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
-  if (!S.flags.a24Interlude) { S.flags.a24Interlude = true; S.worldQueue.push('mio-a24'); }
-  persist(); if (S.worldQueue.length) return next(); showFlow();
+  persist(); showFlow();
 }
 function nextDay() { return REC.act('nextDay', [], () => nextDay_()); }
 async function nextDay_() {
@@ -246,7 +243,6 @@ async function montageGo_(plan, picks) {
   addEntry({ kind: 'note', text: `Skipping ahead: ${E.fmtDate(m.from)} to ${E.fmtDate(m.to)}.` }); m.notes.forEach((n) => addEntry({ kind: 'note', text: n }));
   for (const x of E.inbox(S).filter((y) => !y.shown)) { x.shown = true; addEntry({ kind: 'msg', from: x.f, text: x.t }); }
   drawBar(); drawTabs();
-  if (plan.days.length >= 3) return runTurn('montage', { plan: m, choice: 'skip ahead' });
   S.flow = 'dayEnd'; showFlow(); persist();
 }
 function sayBridge() { if (!S.today || !S.today.bridge) return; addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* a clock jump or a plan set aside by a story event is said at once */

@@ -18,7 +18,7 @@ function labState(o, set) {
   S.lab = { v: 1, women: ws, stage: o.stage, place: o.place, season: L.seasons[o.season] ? o.season : 'spring', time: L.times[o.time] ? o.time : 'E', opening: L.openings[o.opening] ? o.opening : 'already', outfit: L.outfits[o.outfit] || o.outfit === 'o5' ? o.outfit : null, group: ws.length > 1, run: Number.isInteger(o.run) && o.run >= 0 ? o.run : 0 }; /* which lab scene this is on the device (her "today") */
   S.arc = 'F'; S.clock = { day: L.seasons[S.lab.season][0], min: L.times[S.lab.time][0] }; S.today = Object.assign(S.today, { day: S.clock.day });
   S.knows = { 'nick:chai-boy': ws.includes('mio') ? ws.slice() : [] }; S.props = {};
-  for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', T: st.T, D: st.D, R: st.R, X: st.X, tier: st.tier, prot: st.prot /* protection is never assumed in the lab either; the stage says what they already use */, interlude: true, lastSeen: S.clock.day, stance: S.lab.group ? 'S3' : 'S0' });
+  for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', T: st.T, D: st.D, R: st.R, X: st.X, tier: st.tier, prot: st.prot /* protection is never assumed in the lab either; the stage says what they already use */, alone: true, lastSeen: S.clock.day, stance: S.lab.group ? 'S3' : 'S0' });
     S.knows['num:' + w] = ['yash']; const home = keys(G.homes || {}).find((c) => G.homes[c] === w); if (home) S.knows['home:' + w] = ['yash'];
     for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, tier: st.tier, prot: st.prot, lab: true }); /* no place: never makes this place "new" */
     for (const f of st.talk) { S.doors[w] = S.doors[w] || {}; S.doors[w][f] = { kind: 'talk', scene: 0, turn: 0, quote: 'talked about before (lab setup)' }; S.doors[w][f + '~talk'] = S.doors[w][f]; } }
@@ -36,9 +36,9 @@ function labSection(S) {
   if (lb.group && groupOpen(S) && !groupWaiting(S).length) out.push(G.txt.labGroup.replace('{N}', String(lb.women.length)) + '\n' + G.txt.groupPlay); /* rivalry and play between them */
   return out.join('\n'); }
 function pairOf(a, b) { return G.pairs[a + '|' + b] ? a + '|' + b : b + '|' + a; }
-function storyGroupReady(S, who) { /* a shared night outside the Lab, by arithmetic. Free roam only for now (Volume 1's story stays locked; Volume 2 adds the Harem Ladder). Every woman: Bond 85+, friction under 40, her interlude done; every pair: pair bond 2+, pair tension 1 or less */
+function storyGroupReady(S, who) { /* a shared night outside the Lab, by arithmetic. Free roam only for now (Volume 1's story stays locked; Volume 2 adds the Harem Ladder). Every woman: Bond 85+, friction under 40, a scene alone with him; every pair: pair bond 2+, pair tension 1 or less */
   if (S.lab || !S.flags || !S.flags.freeRoam) return 'shared nights open after Volume 1'; const ws = [...new Set(who || [])]; if (ws.length < 2 || ws.length > LAB_MAX) return 'two to four women';
-  for (const w of ws) { const r = S.rel[w]; if (!G.romance.includes(w) || !r || !r.met || !bondOn(S, w)) return 'not someone for this'; if (r.bond < G.bond.ceil.J85) return firstName(w) + ' isn\u2019t that close to you yet'; if ((r.fric || 0) >= G.bond.kissOnlyAt) return 'things are sore with ' + firstName(w); if (!r.interlude) return firstName(w) + ' isn\u2019t there with you yet'; }
+  for (const w of ws) { const r = S.rel[w]; if (!G.romance.includes(w) || !r || !r.met || !bondOn(S, w)) return 'not someone for this'; if (r.bond < G.bond.ceil.J85) return firstName(w) + ' isn\u2019t that close to you yet'; if ((r.fric || 0) >= G.bond.kissOnlyAt) return 'things are sore with ' + firstName(w); if (!r.alone) return firstName(w) + ' isn\u2019t there with you yet'; }
   for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = pairOf(ws[i], ws[j]); if ((S.bond[k] || 0) < 2) return firstName(ws[i]) + ' and ' + firstName(ws[j]) + ' aren\u2019t close enough'; if ((S.pairX[k] || 0) > 1) return 'there\u2019s tension between ' + firstName(ws[i]) + ' and ' + firstName(ws[j]); }
   return null; }
 function storyWomen(S) { return S.scene.here.filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); }
@@ -122,7 +122,6 @@ function tick(S, out) {
     if (e.hidden && e.quest && !(S.quests[e.quest[0]] >= e.quest[1])) S.quests[e.quest[0]] = e.quest[1];
   }
   associationClock(S, out.notes);
-  for (const id of G.romance) { const r = S.rel[id]; if (r.met && !r.interlude && r.D >= 2 && r.T >= 1 && !S.interludeQueue.includes(id)) S.interludeQueue.push(id); }
 }
 
 /* ---------- weekly pace and montage ---------- */

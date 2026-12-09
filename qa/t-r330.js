@@ -78,7 +78,7 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     ok(E.effortFor(S, 'scene', { choice: '[Wit] Tease her about the soup' }) === 'low', 'F1 Smart: flirty lunch at heat 1 stays low (the writer\'s @HEAT 1 never raises it)');
     ok(E.effortFor(S, 'scene', { choice: '[Romance] Kiss her' }) === 'medium', 'F1 Smart: a first-time act goes medium');
     S.scene.here.push('mio'); S.rel.mio.met = true; ok(E.effortFor(S, 'scene', { choice: 'x' }) === 'medium', 'F1 Smart: two women go medium'); S.scene.here.pop();
-    ok(E.effortFor(S, 'interlude', {}) === 'medium' && E.effortFor(S, 'hub', {}) === 'low', 'F1 interlude medium, hub low');
+    ok(E.effortFor(S, 'heatpass', {}) === 'medium', 'F1 a heat pass is medium');
     S.set.effort = 'fast'; ok(E.effortFor(S, 'scene', { choice: '[Romance] Kiss her' }) === 'low', 'F2 Fast is always low'); S.set.effort = 'rich'; ok(E.effortFor(S, 'scene', { choice: 'x' }) === 'medium', 'F2 Rich: scenes medium'); }
 
   /* Q the quick reader reads only a physical act, heat 2 or a real risk cue */

@@ -1,6 +1,6 @@
 /* ---------- zero-call helpers (motif rest, extras, how Yash comes across, strengths, scholarship letters) ---------- */
 function restMotifs(S) { /* two of the last four turns, or today's texts from other people, count; each sender once (Mummy, Raghav and Airi asked "have you eaten" on one day) */
-  const turns = S.log.filter((x) => x.prose && x.kind !== 'interlude').slice(-4); const texts = textsToday(S);
+  const turns = S.log.filter((x) => x.prose).slice(-4); const texts = textsToday(S);
   return G.motifs.filter(([, re]) => turns.filter((t) => re.test(t.prose)).length + new Set(texts.filter((x) => re.test(x.t)).map((x) => x.who)).size >= 2).map(([name]) => name); }
 function restedIn(S, e) { const rm = new Set(restMotifs(S)); if (!rm.size) return false; const t = (e.t || []).join(' '); return G.motifs.some(([name, re]) => rm.has(name) && re.test(t)); } /* a ready-made opener does not repeat a rested motif */
 function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(threadsOf(S))) for (const m of th.m || []) if (m.d === S.clock.day && m.f !== 'yash' && m.f !== 'sys') out.push({ who: m.who || m.f || tid, t: String(m.t || '') }); /* inbox entries are in the threads */ return out; }
@@ -71,10 +71,10 @@ function needsReader(S, r, kind) { /* the quick reader reads a turn with a physi
   if (kind === 'heatpass') return true; if (kind !== 'scene' || !r || !S.scene.here.some((h) => G.romance.includes(h))) return false;
   const others = S.scene.here.filter((h) => h !== 'yash' && !G.romance.includes(h)).length > 0 || S.scene.here.filter((h) => G.romance.includes(h)).length >= 2; const drank = Object.values(S.today.drinks || {}).some((n) => n > 0);
   return r.acted > 0 || r.turnHeat >= 2 || !!r.cue || (r.turnHeat >= 1 && (others || drank)); }
-/* Effort is routed by the engine from facts, never by the writer's @HEAT. Smart: medium for an interlude, two or more women, a fixed story event,
+/* Effort is routed by the engine from facts, never by the writer's @HEAT. Smart: medium for two or more women, a fixed story event,
    a scene where an act has already happened or sexual content is on the page, or a chosen move toward something she has not done with him; low otherwise. */
-function effortFor(S, kind, action) { const e = (S.set || {}).effort || 'smart'; if (!['scene', 'interlude', 'heatpass'].includes(kind) || e === 'fast') return 'low'; if (e === 'rich') return 'medium';
-  if (kind === 'interlude' || kind === 'heatpass') return 'medium'; const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h)); const ev = sc.event ? evById(sc.event) : null;
+function effortFor(S, kind, action) { const e = (S.set || {}).effort || 'smart'; if (!['scene', 'heatpass'].includes(kind) || e === 'fast') return 'low'; if (e === 'rich') return 'medium';
+  if (kind === 'heatpass') return 'medium'; const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h)); const ev = sc.event ? evById(sc.event) : null;
   if (ws.length >= 2 || (ev && (ev.force || ev.epilogue)) || (sc.acts || []).length || sc.heat >= 2) return 'medium';
   const fs = optFams(String((action && action.choice) || '')); return ws.some((w) => fs.some((f) => !doneFam(S, w, f))) ? 'medium' : 'low'; }
 const READER_LIMIT = 6500;
@@ -171,7 +171,6 @@ function spriteFor(S, id, mood) { // -> {src, kind: 'pose'|'close', outfit, pose
   for (const n of [1, 2]) if (poses.includes(n)) return { src: `${G.artDir}${id}-${fit}-p${n}.webp`, kind: 'pose', outfit: fit, pose: n, mood };
   return closeFor(S, id, mood); }
 function closeFor(S, id, mood, chatCap) { if (!hasSprites(id)) return null; const A = G.sprites[id]; mood = moodGate(S, id, mood, chatCap); const n = CLOSE[mood] || 1; const k = A.close.includes(n) ? n : A.close.includes(1) ? 1 : null; return k ? { src: `${G.artDir}${id}-e${k}.webp`, kind: 'close', mood } : null; }
-const BG_VARIANTS = ['night', 'beach', 'summer', 'autumn', 'winter'];
 function bgFor(S, code, min, day) { // photo background: the place's best variant for the date and hour, and a light tint
   const k0 = String(code || '').replace(/^PL-/, '').toLowerCase(); const k = G.bgs[k0] ? k0 : String((G.bgAs || {})[code] || '').replace(/^PL-/, '').toLowerCase(); const v = G.bgs[k]; if (!v) return null; /* a new place borrows a near picture until its own art exists (G.bgAs) */
   const mo = dateOf(day).getUTCMonth() + 1, m = ((min % 1440) + 1440) % 1440, night = m >= 1140 || m < 300, F = G.fitRules;
@@ -210,8 +209,7 @@ function shotFor(S, id, text, mood, prev) { // VN framing of her picture: 'full'
 function closeBeatOK(S, mood) { return ['flustered', 'crying', 'surprised'].includes(mood) && !minorNear(S); }
 /* ---------- "Close": intimate cutaways, full screen from Yash's eyes. At most one per accepted turn and IC_MAX per scene, chosen
    here from what the turn committed (its acts, her yes, the room); the page only shows the choice. A picture in her After Dark set needs
-   o5Gate on top of icGate; the soft kiss close-up (her E close-up, no outfit) needs icGate, heat 1 and a kiss. Never in texts or
-   interludes; the setting turns it off. ---------- */
+   o5Gate on top of icGate; the soft kiss close-up (her E close-up, no outfit) needs icGate, heat 1 and a kiss. Never in texts; the setting turns it off. ---------- */
 const IC_MAX = 5; const IC_ACT = ['E', 'D', 'F', 'B', 'Ctoy', 'C', 'I1', 'I2', 'H', 'A', 'kiss']; const IC_NEXT = { kiss: ['open'], open: ['kiss', 'heat'], heat: ['open'], peak: ['heat'], after: [] };
 function icGroup(S) { const sc = S.scene; return !!S.lab && groupOpen(S) && sc.here.filter((x) => x !== 'yash').every((x) => ['yes', 'diff'].includes(sc.will[x])); } /* an agreed lab group (every 19 §3 item groupOpen holds: private, nobody else, no child near, sober, no violence, nobody stopped) where every woman here has said yes this scene may show one woman's POV cutaway */
 function icGate(S, w) { const sc = S.scene; return !!w && G.romance.includes(w) && !!S.rel[w] && S.rel[w].met && sc.here.includes(w) && (sc.here.every((x) => x === 'yash' || x === w) || icGroup(S)) && !minorNear(S) && !sc.violence && !S.today.violence && !drunk(S, w) && !drunk(S, 'yash') && ['yes', 'diff'].includes(sc.will[w]) && S.set.cg !== false; }

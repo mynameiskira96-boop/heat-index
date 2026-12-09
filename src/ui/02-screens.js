@@ -74,7 +74,7 @@ async function cont(slot) { if (opening) return; opening = true; newEpoch(); con
   try { const s = await IO.loadSlot(slot); if (epoch !== my) return;
     if (!s) return card('Couldn\'t load', 'This save couldn\'t be read' + (IO.loadErr ? ' (' + errText(IO.loadErr) + ')' : '') + '. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn');
     step = 'opening the game'; wmUndo = []; S = E.load(s); REC.attach(S);
-    step = 'drawing the screen'; closeCard(); render(); resume(); keepNow(); /* a save already at the Volume 1 ending keeps its copy now */
+    step = 'drawing the screen'; closeCard(); render(); resume();
   } catch (e) { if (epoch === my) card('Couldn\'t open this game', 'Something went wrong while ' + step + ': ' + errText(e) + '. Your save has not been changed. Please send Claude a screenshot of this message.', [['OK', () => { closeCard(); title(); }]], 'warn'); }
   finally { clearTimeout(slow); opening = false; } }
 /* ---------- "Scene Lab" ---------- */
@@ -179,8 +179,7 @@ function entryEl(e, i) {
   if (isOpener(e)) frag.append(sceneHead(e, i));
   const d = h('article', { class: 'turn ' + e.kind });
   if (e.kind === 'montage') d.append(h('div', { class: 'mhead' }, ic('cal'), `${E.fmtDate(e.from || e.d)} to ${E.fmtDate(e.to || e.d)}`));
-  if (e.kind === 'interlude') { const who = (/◇\s*INTERLUDE\s*[—-]\s*(\w+)/.exec(e.prose || '') || [])[1]; const id = who && idByFirst(who); if (id) d.style.setProperty('--c', colorOf(id)); }
-  if (e.choice && e.kind !== 'interlude' && !isOpener(e) && !/^begin/.test(e.choice)) { const o = parseOpt(e.choice); d.append(h('div', { class: 'you' }, h('span', {}, ic(TAGICON[o.tag.toLowerCase()] || 'chat'), o.text))); }
+  if (e.choice && !isOpener(e) && !/^begin/.test(e.choice)) { const o = parseOpt(e.choice); d.append(h('div', { class: 'you' }, h('span', {}, ic(TAGICON[o.tag.toLowerCase()] || 'chat'), o.text))); }
   const p = h('div', { class: 'prose' }); p.innerHTML = fmtProse(e.prose, e.md); d.append(p); frag.append(d); return frag;
 }
 function addEntry(e) { S.log.push(e); if (e.prose) vnPlay(e); }

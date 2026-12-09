@@ -64,7 +64,7 @@ function applyLeverage(S) { for (const id of S.scene.here.filter((h) => G.romanc
 
 /* ---------- prompt builder (budgeted sections; flat with save length) ---------- */
 const tok = (s) => Math.ceil((s || '').length / 3.8);
-const BUDGET = { scene: 8250, intimate: 10500, interlude: 4350, montage: 4950 }; /* intimate 9350 → 10500 */
+const BUDGET = { scene: 8250, intimate: 10500 };
 function boundsText(S, id) { const b = S.bounds[id] || []; const st = b.filter((x) => /^STOP:/.test(x)).map((x) => x.slice(5).trim().slice(0, 40)); return [...st.map((x) => 'STOP: ' + x), ...b.filter((x) => !/^STOP:/.test(x)).slice(-6).map((x) => x.slice(0, 140))].join('; '); } /* every stop signal, each short */ /* every stop word, the latest six others */
 function todayLine(S, id) { const d = todayOf(S, id); const tr = !S.lab && G.romance.includes(id) ? dayTrail(S, id) : []; const en = !S.lab && S.scene.open && (S.today.ended || {})[id]; return (d ? ` TODAY: ${d}.` : '') + (tr.length ? ` Her day so far (her own life; it comes up only if it fits): ${tr.join('; ')}.` : '') + (en === 'stop' ? ' Earlier today with Yash she said stop: it still sits with her; nothing physical unless she brings it back herself.' : en === 'intimate' ? ' Earlier today they were intimate: it is still with both of them.' : ''); } /* what TODAY means is said once, in VOICE */
 function inPlay(S, fams, said) { /* the open families this turn is about: named in the player's move; else the scene's last two; on the first turn the start of it */
@@ -101,22 +101,22 @@ function aroundLine(S, intimate) { const sc = S.scene; const p = G.places[sc.pla
 function memorySection(S, presentIds, kind, query) {
   const who = new Set(presentIds); const open0 = S.mem.filter((m) => m.thread === 'open' && m.who.some((w) => who.has(w))); const open = open0.length > 3 ? [open0[0], ...open0.slice(-2)] : open0; /* a fixed budget so a year of play costs what a week does */ /* the oldest open promises stay in view, not only the newest */
   const known = laneMem(S.mem.filter((m) => m.thread !== 'open' && m.who.some((w) => who.has(w) && w !== 'yash')), presentIds, query, 4); /* promises, concerns and firsts stay beside the newest */
-  const recent = S.mem.filter((m) => m.who.includes(kind === 'interlude' ? presentIds[0] : 'yash')).slice(-3);
+  const recent = S.mem.filter((m) => m.who.includes('yash')).slice(-3);
   const seen = new Set(); const fmt = (m) => { if (seen.has(m.id)) return null; seen.add(m.id); return `- D${m.d}: ${m.text}${m.who.length < 6 ? ' [known to: ' + m.who.join(', ') + ']' : ''}`; };
   const parts = [];
-  if (kind !== 'interlude' && S.arcSummary && keys(S.arcSummary).length) parts.push('Earlier arcs: ' + keys(S.arcSummary).map((k) => `Arc ${k}: ${S.arcSummary[k]}`).join(' '));
-  const ch = kind === 'interlude' ? [] : S.chronicle.slice(-3); /* Yash's diary is not her knowledge */ if (ch.length) parts.push('Recent days (Yash\'s own diary; the others know only the days they were part of or were told about):\n' + ch.map((c) => `- D${c.d}${c.who && c.who.length ? ' (with ' + c.who.map(firstName).join(', ') + ')' : ''}: ${c.line}`).join('\n'));
+  if (S.arcSummary && keys(S.arcSummary).length) parts.push('Earlier arcs: ' + keys(S.arcSummary).map((k) => `Arc ${k}: ${S.arcSummary[k]}`).join(' '));
+  const ch = S.chronicle.slice(-3); if (ch.length) parts.push('Recent days (Yash\'s own diary; the others know only the days they were part of or were told about):\n' + ch.map((c) => `- D${c.d}${c.who && c.who.length ? ' (with ' + c.who.map(firstName).join(', ') + ')' : ''}: ${c.line}`).join('\n'));
   const o = open.map((m) => { const x = fmt(m); return x && x.replace(/^- /, `- [${m.id}] `); }).filter(Boolean), k = known.map(fmt).filter(Boolean), r = recent.map(fmt).filter(Boolean);
   const firsts = presentIds.filter((id) => G.romance.includes(id) && S.rel[id] && S.rel[id].met).map((id) => { const seen = new Set(); const fs = ledgerFor(S, id).filter((l) => !seen.has(l.fam) && seen.add(l.fam)).map((l) => `${l.fam === 'kiss' ? 'first kiss' : 'first ' + ((G.fam[l.fam] || {}).name || l.fam).split(/[,/]/)[0].trim()} D${l.d}${l.place && G.places[l.place] ? ' (' + G.places[l.place].name + ')' : ''}`); return fs.length ? `${firstName(id)}: ${fs.join(', ')}` : ''; }).filter(Boolean); if (firsts.length) parts.push('Firsts (never contradict): ' + firsts.join('; '));
   if (o.length) parts.push('Open threads' + (open0.length > 3 ? ` (${open0.length}; oldest and newest shown)` : '') + ' (when one is settled on the page: @MEM thread=close:ID "how it settled"):\n' + o.join('\n')); if (k.length) parts.push('What people present know:\n' + k.join('\n')); if (r.length) parts.push('Recent (Yash\'s memory; anyone else knows a fact only if [known to] names them):\n' + r.join('\n'));
-  { const aw = awareLines(S, presentIds.filter((x) => x !== 'yash'), kind === 'interlude' ? presentIds[0] : null); { const nk = nickLines(S, presentIds); if (nk.length) parts.push('NICKNAMES:\n' + nk.map((x) => '- ' + x).join('\n')); } if (aw.length) parts.push('WHO KNOWS ABOUT WHOM (exact; anyone not listed as knowing does not know; nobody acts on more):\n' + aw.map((x) => '- ' + x).join('\n')); } /* the knowledge registry */
+  { const aw = awareLines(S, presentIds.filter((x) => x !== 'yash')); { const nk = nickLines(S, presentIds); if (nk.length) parts.push('NICKNAMES:\n' + nk.map((x) => '- ' + x).join('\n')); } if (aw.length) parts.push('WHO KNOWS ABOUT WHOM (exact; anyone not listed as knowing does not know; nobody acts on more):\n' + aw.map((x) => '- ' + x).join('\n')); } /* the knowledge registry */
   return parts.join('\n');
 }
 const FAM_RE = /\b(mummy|papa|dadi|diya|family|parivaar|jaipur|mother|father|grandmother|sister|call home|dabba|letter)\b/i;
 function familyNow(S, action) { /* family facts, their texts and Jaipur time only when the family is part of this moment */ if (S.lab) return false; const ev = S.scene.event ? evById(S.scene.event) : null; const a = action || {}; const th = threadsOf(S)[G.chat.family];
   return FAM_RE.test([(ev || {}).brief, a.choice, a.typed].join(' ')) || !!(th && th.m.some((x) => x.d === S.clock.day && x.f !== 'yash')); }
 function peopleSection(S, ids, fam) {
-  const last = (S.log.findLast((x) => x.prose && x.kind !== 'interlude') || {}).prose || ''; const here = new Set(ids); const ppl = personAges(S);
+  const last = (S.log.findLast((x) => x.prose) || {}).prose || ''; const here = new Set(ids); const ppl = personAges(S);
   const named = Object.keys(G.chars).filter((id) => !here.has(id) && id !== 'yash' && id !== 'vermas' && G.chars[id].role !== 'antagonist' && G.chars[id].role !== 'minor' && ageOn(id, S.clock.day) != null && (last.includes('{' + id + '}') || (ppl[id] && ppl[id].re.test(last)))).slice(0, 8);
   const ex = Object.values(G.extras).filter((x) => !x.of && new RegExp('\\b' + x.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] + '\\b').test(last + ' ' + ids.map((i) => (G.chars[i] || {}).card || '').join(' ')));
   if (!fam && !named.length && !ex.length) return '';
@@ -133,7 +133,6 @@ function phoneSection(S, fam) { // texts known to people present vs Yash's priva
 /* (prompt rebuild): the script format and the output contract are assembled from data (G.txt.out) by this turn's conditions.
    Every tag appears once, only where it can apply; nothing is cut out of a template afterwards (labContract, turnContract and LAB_DROP are gone). */
 function scriptFor(S, kind, who) { const fam = ', npc; ' + G.txt.familyIds;
-  if (kind === 'interlude') return G.txt.script.replace('{IDS}', who + fam);
   if (S.lab) return G.txt.script.replace('{IDS}', ['yash', ...S.lab.women, 'npc'].join(', ') + ' (npc for anyone else)');
   const ids = [...new Set(['yash', ...S.scene.here, ...regularsNow(S, S.scene.place).map((r) => r[0]), ...G.romance.filter((h) => S.rel[h].met), ...G.chat.allies])].filter((id) => G.chars[id] && G.chars[id].role !== 'minor' && G.chars[id].role !== 'antagonist'); /* ids of people who can appear here, not the whole cast */
   return G.txt.script.replace('{IDS}', ids.join(', ') + fam); }
@@ -154,11 +153,7 @@ function contractFor(S, kind, intimate) {
     return `REPLY: Write the supper discussion one beat per line. Format speech as {id} "words" on its own line. Use these speaker IDs: ${speakers}. Include at least one neighbor speaking. Follow the prose with ===, @HEAT 0, ===, and MENU open each on its own line. Keep the room and time. End on what someone asks or considers. The game supplies the choices and records the decision in the next beat. Do not write that anything was signed or posted, that the list changed hands, or that anybody made a new commitment.`;
   }
   return outContract(S, kind, intimate); }
-function povPlace(S, who) { const d = S.clock.day, m = S.clock.min; const r = where(who, d, m, S, { noScene: true }) || {}; const home = keys(G.homes || {}).find((c) => G.homes[c] === who) || null; const code = r.place && G.places[r.place] ? r.place : home; return { code, desc: r.desc || '', name: code ? (G.places[code] || {}).name : '' }; } /* an interlude happens where her own day puts her, and the stage shows that place (it showed Yash's last place) */
-function yashToday(S, who) { const d = S.clock.day; const th = threadsOf(S)[who]; const m = th ? th.m.filter((x) => x.d === d && x.f !== 'sys') : []; const sent = m.filter((x) => x.f === 'yash').length, got = m.filter((x) => x.f === who).length; return { sent, got }; }
-function povFrame(S, who) { const d = S.clock.day, m = S.clock.min; const pp = povPlace(S, who); const yt = yashToday(S, who); return `NOW: Day ${d}, ${fmtDate(d)} 2026, ${hm24(m)}, Arc ${S.arc}. ${G.cal.weather[dateOf(d).getUTCMonth() + 1] || ''}. Tokyo sky right now: ${skyNow(S, d, m)} (rain only when the sky says so). This is ${firstName(who)}'s own time, away from Yash. Place: ${pp.name || 'where her day puts her'}${pp.desc ? ' (' + pp.desc + ')' : ''}: the scene stays there. Length: 8–12 script lines. Voice: present tense, close on her.\nTODAY WITH YASH (what really happened; nothing else did): texts from Yash to her today: ${yt.sent || 'none'}; from her to him: ${yt.got || 'none'}; calls: none. Yash is not here and does nothing during this interlude: no message, call or visit from him arrives in it.`; } /* an interlude gets her frame, not Yash's place, voice or scene length; her place and the committed facts with Yash */
-function povFacts(S, who) { const th = threadsOf(S)[who]; const tx = th ? th.m.filter((x) => x.f !== 'sys').slice(-4).map((x) => `${x.f === 'yash' ? 'Yash' : firstName(who)}: "${String(x.t).slice(0, 140)}"`) : []; const pl = S.plans.filter((p) => p.who === who).map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`); return `FACTS (hers only; Yash's other texts and errands are not hers to know): Plans with Yash: ${pl.join('; ') || 'none'}.${tx.length ? ' Her last texts with Yash: ' + tx.join(' · ') : ''}`; }
-function frameSection(S, kind, who, fam) { if (kind === 'interlude' && who) return povFrame(S, who); const d = S.clock.day, m = S.clock.min; const p = G.places[S.scene.place] || {}; const mov = (!p.privateRoom && S.scene.heat < 2 && !(S.scene.acts || []).length); /* place codes only where moving is a real choice */ const cues = constraintCues(S);
+function frameSection(S, kind, fam) { const d = S.clock.day, m = S.clock.min; const p = G.places[S.scene.place] || {}; const mov = (!p.privateRoom && S.scene.heat < 2 && !(S.scene.acts || []).length); /* place codes only where moving is a real choice */ const cues = constraintCues(S);
   return `NOW: ${S.lab ? '' : 'Day ' + d + ', '}${fmtDate(d)} 2026, ${hm24(m)}${S.lab ? '' : ' (' + slotOf(m) + ' slot), Arc ' + S.arc}. Place: ${p.name || S.scene.place}${(() => { const md = placeMood(S.scene.place, d, m); return md ? ' [' + md.level + ': ' + md.what + ']' : ''; })()}${happeningsOn(S, d, S.scene.place).map((h) => ' (today: ' + h.label + ')').join('')}${p.texture && !p.privateRoom && (!S.scene.turn || (S.scene.moved || {}).at === S.scene.turn) ? ' (' + p.texture + ')' : ''}. ${G.cal.weather[dateOf(d).getUTCMonth() + 1] && !p.privateRoom && (!S.scene.turn || (S.scene.moved || {}).at === S.scene.turn) ? G.cal.weather[dateOf(d).getUTCMonth() + 1] + '. ' : ''}Sky right now: ${skyNow(S, d, m)} (rain only when the sky says so).${S.lab || !fam ? '' : ' Jaipur (family): ' + hm24(m - 210 < 0 ? m + 1230 : m - 210) + '.'}${S.lab ? ' Stay in this place unless the player moves; about ' + G.cal.turnMin + ' minutes a turn.' : ''}${S.lab || !mov ? '' : ' Nearby place codes: ' + (keys(G.places).filter((c) => (G.places[c].area === p.area || G.places[c].area === 'any') && c !== S.scene.place && placeOpen(c, d, m) && !G.places[c].key && (!G.places[c].privacy || G.places[c].privacy === 'P3' || c === G.cal.home)).slice(0, 8).join(', ') || 'none') + '.'} ${energyOf(S) <= WD().energy.tired ? 'Yash is tired (low energy): slower, yawning, a shorter fuse. ' : ''}Length: ${S.scene.heat >= 2 ? 'up to 24 script lines' : '6–12 script lines of quick back-and-forth (up to 16 for a first meeting or a turning point)'}, never padded. Voice: ${S.set.voice === '3p' ? 'close third person past' : 'second person present (narration calls Yash "you", never "Yash" or "he"; his ~ thoughts are first person)'}.${S.scene.held ? ' This moment is HELD: time slows, no interruptions, prefer Beats and Opens.' : ''}${cues ? ' CUES: ' + cues : ''}`; }
 function constraintCues(S) { const m = S.clock.min % 1440, out = []; const p = G.places[S.scene.place] || {}; if (S.lab) return ''; /* the lab has no calendar and nobody arrives unasked: no last train, curfew round or closing time (privacy is the gate packet's and placeIntimateOK's) */
   if (p.guestCurfew || /PL-RES/.test(S.scene.place)) { if (m >= 1230 && m < 1260) out.push('Genda\'s 9 p.m. round is close: cue it (a flashlight beam, slippers) before it interrupts; no guests after 21:00.'); if (m >= 1350 && m < 1380) out.push('Genda\'s 11 p.m. round is close: cue it first.'); }
@@ -247,7 +242,7 @@ function directorLines(S, kind) { /* the page's fixed facts for this scene: its 
   if (decisionsOf(S, ev) && !S.flags[decideFlag(ev)] && kind === 'scene') out.push('Show the decision facing Yash. The game provides the choices. Do not choose for him or end the scene yet.');
   if (ev && ev.closesArc) out.push('This scene closes Arc A. After the decision is made and its first consequence lands, end the scene with @END scene.');
   if (S.flags.a24 && G.a24.window && S.clock.day >= G.a24.window[0] && S.clock.day <= G.a24.window[1] && kind === 'scene') out.push('AFTER THE CLOSING TABLE (fixed by the page; it comes up when it fits, never as a briefing): ' + (G.a24[S.flags.a24] || G.a24.none));
-  const bd = G.romance.filter((id) => S.rel[id].met && ageOn(id, S.clock.day) !== ageOn(id, S.clock.day - 1)); if (bd.length && kind !== 'interlude') out.push('Today is ' + bd.map((id) => `${G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}'s birthday (${ageOn(id, S.clock.day)})`).join(' and ') + ': a real fact of her day, whatever she makes of it.');
+  const bd = G.romance.filter((id) => S.rel[id].met && ageOn(id, S.clock.day) !== ageOn(id, S.clock.day - 1)); if (bd.length) out.push('Today is ' + bd.map((id) => `${G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}'s birthday (${ageOn(id, S.clock.day)})`).join(' and ') + ': a real fact of her day, whatever she makes of it.');
   if (S.flags.secondMarker && sc.here.includes('akari') && /ECON1/.test(sc.place) && kind === 'scene') out.push('Akari has set a second marker: Rika marks any of Yash\'s assessed work, on Akari\'s terms. If work is marked here, the page shows it plainly.');
   if (sc.lastOfDay && kind === 'scene') out.push('This is the day\'s last scene: when it closes write @END day.');
   return out;
@@ -262,27 +257,6 @@ function promptResult(sections, cap, optional, metadata) {
   const prompt = sections.join('\n\n');
   return { ...metadata, prompt, tokens: tok(prompt), over: tok(prompt) > cap, trimmed, selected: sections.filter(Boolean).map((part) => part.split(/[:\n]/, 1)[0].slice(0, 45)) };
 }
-function montagePrompt(S, m, note) {
-  const sec = [G.txt.role, G.txt.safety, G.txt.montage, G.txt.voiceMontage]; /* its own voice (the scene VOICE said "mostly dialogue", the montage "no scene of dialogue") */
-  sec.push(`DAYS: ${fmtDate(m.from)} to ${fmtDate(m.to)} 2026 (${m.to - m.from + 1} days), Arc ${S.arc}. ${G.cal.weather[dateOf(m.from).getUTCMonth() + 1] || ''} Voice: ${S.set.voice === '3p' ? 'close third person past' : 'second person present'}.`);
-  sec.push('YASH: ' + G.chars.yash.card);
-  const met = G.romance.filter((id) => S.rel[id].met);
-  if (met.length) sec.push('PEOPLE IN HIS LIFE (their weeks go on without him; only what Yash could see or hear):\n' + met.map((id) => { const r = S.rel[id]; return `- ${G.chars[id].name}: trust: ${G.statWords.T[r.T]}; tension: ${G.statWords.X[r.X]}.`; }).join('\n'));
-  const allowed = met.filter((id) => ledgerFor(S, id).length && S.rel[id].tier >= 1);
-  sec.push('INTIMACY IN THESE DAYS: ' + (allowed.length ? 'may be mentioned briefly and offscreen, nothing new, only with: ' + allowed.map((id) => G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]).join(', ') + '. With anyone else nothing romantic happens.' : 'none. Nothing romantic or sexual happens in these days.'));
-  const FD = { study: () => 'evenings in the library stacks', meals: () => 'shifts at Tamayura for meals', cash: () => 'paid shifts at Tamayura', companion: (f) => `time with ${G.chars[f.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} (${{ T: 'something shared that builds trust', R: 'something she comes to respect in him', D: 'a charged moment that stays a moment' }[f.stat]})`, investigate: () => 'asking around about land registries; a lead to follow up', rest: () => 'sleep, and cooking at home', family: () => 'a long video call home' };
-  sec.push('HIS FOCUS (show as lived moments, never as results): ' + (m.picks.length ? m.picks.map((f) => FD[f.k](f)).join('; ') : 'nothing in particular: classes, errands, the week') + '. Weekday mornings are classes.');
-  const reg = m.msgs.map((x) => `${x.f}: "${x.t}"`); if (reg.length) sec.push('WHAT HAPPENED REGARDLESS (messages he got):\n' + reg.join('\n'));
-  if (m.picks.some((f) => f.k === 'family')) sec.push('FAMILY: Papa says all is well a little too often; Diya notices things; Mummy asks about his plate.');
-  { const st = stateSection(S, 'montage', {}, false, true); if (st) sec.push(st); }
-  const ch = S.chronicle.slice(-6); if (ch.length) sec.push('RECENT DAYS:\n' + ch.map((c) => `- D${c.d}: ${c.line}`).join('\n'));
-
-  if (note) sec.push(note);
-  sec.push('Write the MONTAGE now.');
-  return promptResult(sec, BUDGET.montage, ['RECENT DAYS', 'VOICE', 'PEOPLE IN HIS LIFE'], { kind: 'montage', intimate: false, context: turnContext(S, 'montage') });
-}
-/* the full SAFETY CORE (sexual rules) goes to the writer only when a romance woman is part of this turn: she is here, it is her own
-   interlude, the Lab, a heat pass, or the story brings her in this turn (arrivals). Every other turn (Yash alone, family, friends, a world interlude) gets the short core. The code checks are the same either way. */
 function castSection(S, kind, context, women, intimate, heat, fam) { const sc = S.scene, out = [];
   out.push('Yash: ' + (heat ? '' : (S.lab ? G.lab.yashWho : G.chars.yash.card) + lookOf(S, G.chars.yash)) + (intimate ? (heat ? '' : ' ') + 'DESIRE NOTES: ' + G.chars.yash.desire : '')); /* a heat turn, like her heat card, leaves his everyday facts out */
   for (const w of women.slice(0, LAB_MAX)) out.push((heat ? heatCard(S, w, women.length >= 3) : card(S, w, intimate, context.intent.text)) + (intimate && (S.lab || heat || sc.heat >= 2) && G.lab.voice[w] ? ' HER VOICE IN BED (canon): ' + G.lab.voice[w] + (() => { const u = voiceUsed(S, w); return u.length ? ' Said last turn (reach for others now): ' + u.join(', ') + '.' : ''; })() : ''));
@@ -292,9 +266,8 @@ function castSection(S, kind, context, women, intimate, heat, fam) { const sc = 
   if (!S.lab) { const pp = peopleSection(S, sc.here, fam); if (pp) out.push(pp); }
   const note = [women.length ? 'TODAY is her own state: shown, never announced' : '', women.length >= 2 && !S.lab ? 'each person knows only what their own line says' : ''].filter(Boolean).join('; ');
   return 'CAST' + (note ? ' (' + note + ')' : '') + ':\n' + out.join('\n'); }
-function safetyFor(S, kind, action) { return S.lab || kind === 'heatpass' || (kind === 'interlude' && !action.world) || [...S.scene.here, ...arrivals(S)].some((h) => G.romance.includes(h)) ? G.txt.safety : G.txt.safetyShort; }
+function safetyFor(S, kind, action) { return S.lab || kind === 'heatpass' || [...S.scene.here, ...arrivals(S)].some((h) => G.romance.includes(h)) ? G.txt.safety : G.txt.safetyShort; }
 function buildPrompt(S, kind, action = {}) {
-  if (kind === 'montage') return montagePrompt(S, action.plan, action.note);
   const context = turnContext(S, kind, action);
   const sc = S.scene; const women = context.cast.filter((h) => G.romance.includes(h) && S.rel[h].met);
   /* (prompt rebuild; master design §0.2 "any charged story turn"): the intimate profile needs something beyond a kiss open AND a charged moment
@@ -307,32 +280,26 @@ function buildPrompt(S, kind, action = {}) {
   const sec = [];
   /* CORE: who writes, the safety core, the format with its rules, the voice */
   sec.push(G.txt.role); sec.push(safetyFor(S, kind, action));
-  sec.push(kind === 'interlude' ? scriptFor(S, kind, action.who) + '\n' + (action.world ? G.txt.world : G.txt.interlude) : contractFor(S, kind, intimate));
-  sec.push(kind === 'interlude' ? G.txt.voiceInterlude : G.txt.voice);
+  sec.push(contractFor(S, kind, intimate));
+  sec.push(G.txt.voice);
   /* NOW */
   const fam = familyNow(S, action);
-  sec.push(frameSection(S, kind, action.who, fam) + (kind === 'interlude' ? '' : ' ' + visibleBrief(context, intimate)) + (kind === 'scene' && sc.turn === 0 ? aroundLine(S, intimate) : ''));
+  sec.push(frameSection(S, kind, fam) + ' ' + visibleBrief(context, intimate) + (kind === 'scene' && sc.turn === 0 ? aroundLine(S, intimate) : ''));
   /* INTIMATE, only when charged */
   if (intimate) sec.push(G.txt.intim + '\n' + voiceNow(S, context.intent.text) + soundBank(S, women, context.intent.text) + freshNow(S, women, heat) + (heat ? '\n' + G.txt.storyHeat + (women.length >= 2 && groupOpen(S) ? '\n' + G.txt.groupPlay : '') : ''));
   /* CAST */
-  if (kind === 'interlude') sec.push('POV: ' + card(S, action.who, false));
-  else {
-    if (S.lab) sec.push(labSection(S));
-    sec.push(castSection(S, kind, context, women, intimate, heat, fam));
-    const gp = gatePacket(S, context); if (gp) sec.push(gp);
-    if (intimate) { const fams = [...new Set(context.people.flatMap((p) => context.paused.length ? [] : p.eligible).map((f) => f.replace('*', '')))]; const pal = paletteText(S, fams, context.intent.text); if (pal) sec.push(pal); }
-  }
+  if (S.lab) sec.push(labSection(S));
+  sec.push(castSection(S, kind, context, women, intimate, heat, fam));
+  const gp = gatePacket(S, context); if (gp) sec.push(gp);
+  if (intimate) { const fams = [...new Set(context.people.flatMap((p) => context.paused.length ? [] : p.eligible).map((f) => f.replace('*', '')))]; const pal = paletteText(S, fams, context.intent.text); if (pal) sec.push(pal); }
   /* STATE, BEAT, MEMORY */
-  if (!S.lab) { const st = kind === 'interlude' ? povFacts(S, action.who) : stateSection(S, kind, action, heat, fam); if (st) sec.push(st); }
-  else { const st = stateSection(S, kind, action, heat, fam); if (st) sec.push(st); }
+  { const st = stateSection(S, kind, action, heat, fam); if (st) sec.push(st); }
   { const bt = beatSection(S, kind, action); if (bt) sec.push(bt); }
-  const mem = S.lab ? '' : memorySection(S, kind === 'interlude' ? [action.who] : ['yash', ...sc.here], kind, [action && (action.choice || action.typed), sc.event && (evById(sc.event) || {}).title].filter(Boolean).join(' ')); if (mem) sec.push('MEMORY (never contradict; only the people in [known to] know a fact; nobody else refers to it unless the page shows them finding out):\n' + mem);
+  const mem = S.lab ? '' : memorySection(S, ['yash', ...sc.here], kind, [action && (action.choice || action.typed), sc.event && (evById(sc.event) || {}).title].filter(Boolean).join(' ')); if (mem) sec.push('MEMORY (never contradict; only the people in [known to] know a fact; nobody else refers to it unless the page shows them finding out):\n' + mem);
   /* LAST TURN, then what to write */
   if (context.prior) { const lim = 2400, ls = context.prior.split('\n'); let out = []; for (let i = ls.length - 1, n = 0; i >= 0 && n + ls[i].length < lim; i--) { out.unshift(ls[i]); n += ls[i].length + 1; }
-    sec.push('LAST TURN (continue from here, no recap)' + (kind !== 'interlude' && sc.state && sc.turn ? '. Where things stood (your own note; keep it true unless this turn changes it): ' + sc.state : '') + ':\n' + (kind === 'heatpass' ? context.prior : out.join('\n'))); } /* whole lines, never cut mid-word */
+    sec.push('LAST TURN (continue from here, no recap)' + (sc.state && sc.turn ? '. Where things stood (your own note; keep it true unless this turn changes it): ' + sc.state : '') + ':\n' + (kind === 'heatpass' ? context.prior : out.join('\n'))); } /* whole lines, never cut mid-word */
   if (kind === 'heatpass') sec.push('HEAT PASS: rewrite the LAST TURN fuller and more vivid with exactly the same events, same acts, same outcome. Repeat the same machine lines; no new act, no stat moves, same menu.');
-  else if (kind === 'interlude' && action.world) sec.push(`Write ◇ INTERLUDE for ${G.chars[action.who].name}: ${(G.worldAbout || {})[action.about || action.who] || 'something in her own life Yash did not see'}; ends on an image.`);
-  else if (kind === 'interlude') sec.push(`Write ◇ INTERLUDE for ${G.chars[action.who].name}: a few minutes of her own day (someone she's with, something she's doing), and what she makes of Yash so far, in her own words and thoughts; end on a small action.`);
   else sec.push('PLAYER ' + (context.intent.kind === 'typed' ? `typed: "${context.intent.text}" (only Yash speaks or acts for himself)` : 'chose: ' + (context.intent.text || 'begin the scene')) + (action.note ? '\n' + action.note : '') + '\nWrite the next turn.');
   return promptResult(sec, BUDGET[k] || 8000, [],
     { kind: k, intimate, context });

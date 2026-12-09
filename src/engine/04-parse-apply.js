@@ -71,11 +71,11 @@ function spokenLine(o, text) { const body0 = String(text || '').replace(/\{\w+(?
   { const said = body.replace(/\*/g, ' ').replace(/\s+/g, ' ').trim(); const nm = G.chars[o.who] ? firstName(o.who).replace(/[^\w]/g, '') : '';
     if (said && !/["“”]/.test(body) && !new RegExp('^(she|he|they|you|your|it|the|her|his' + (nm ? '|' + nm : '') + ')\\b', 'i').test(said)) o.words = [o.words, said].filter(Boolean).join(' '); } /* unquoted words the page shows as speech are words; narration-shaped text ("she pulls him close") stays action only */
   return Object.assign(o, { act, body }); }
-function scriptLine(raw, pov) { raw = String(raw || '').trim(); let m;
+function scriptLine(raw) { raw = String(raw || '').trim(); let m;
   if ((m = /^\{npc\}\s*([^|"]*)\|\s*(.*)$/.exec(raw))) return spokenLine({ kind: 'npc', who: 'npc', label: m[1].trim(), raw }, m[2]);
   if ((m = /^\{(\w+)\}\s*(.*)$/.exec(raw))) return spokenLine({ kind: 'speech', who: m[1].toLowerCase(), raw }, m[2]);
   if ((m = /^(>>|<<)\s*(\w+)\s*:\s*(.*)$/.exec(raw))) return { kind: 'text', dir: m[1] === '>>' ? 'in' : 'out', who: m[1] === '>>' ? m[2].toLowerCase() : 'yash', to: m[1] === '<<' ? m[2].toLowerCase() : 'yash', words: m[3], action: '', raw };
-  if (/^~/.test(raw)) return { kind: 'thought', who: pov || 'yash', words: raw.replace(/^~\s*/, ''), action: '', raw };
+  if (/^~/.test(raw)) return { kind: 'thought', who: 'yash', words: raw.replace(/^~\s*/, ''), action: '', raw };
   const n = { kind: 'narr', who: null, words: '', action: raw, raw }; if (/^♪/.test(raw)) return Object.assign(n, { sound: true, body: raw.replace(/^♪\s*/, '') });
   return /^\*[^*]+\*$/.test(raw) ? Object.assign(n, { actOnly: true, act: raw.slice(1, -1) }) : n; } /* a line that is only *an action* is drawn as an action */
 /* every option the writer offers resolves to exactly one handler before it is shown:
@@ -139,23 +139,6 @@ function workShift(S, k, code) { /* one work resolver for map and scene: at Tama
   S.flags.tamWorked = true; if ((S.today.acts || {}).work) return { ok: false, why: 'once a day' }; if (shiftsThisWeek(S) >= WD().pay.perWeek) return { ok: false, why: 'shifts this week' }; const note = shiftPay(S, k); /* one shift a day, paid every time */
   S.today.acts = Object.assign({}, S.today.acts, { work: 1 }); return { ok: true, note }; }
 const UNREALIZED = /\b(no|not|never|if|maybe|might|could|would|will|tomorrow|hope|plan to|going to)\b|n['’]t\b|['’]ll\b/i;
-function claimEvidence(proposal, quote, options = {}) {
-  const { audience, actors, match, verb, completed, narration } = options;
-  if (quote && !proposal.shown(quote, audience)) return false;
-  const lines = quote ? proposal.evidence(quote) : proposal.page.map((line) => ({ line }));
-  return lines.some(({ line }) => {
-    if (narration ? line.kind !== 'narr' : !['narr', 'speech'].includes(line.kind)) return false;
-    return [line.action, line.words].filter(Boolean).some((body) => {
-      if (quote && !holder([body], quote)) return false;
-      return (body.match(/[^.!?;]+[.!?;]*/g) || []).some((clause) =>
-        (!quote || Boolean(holder([clause], quote))) &&
-        (!actors || actors.some((id) => line.who ? line.who === id :
-          G.chars[id].name.split(/\s+/).filter((word) => word.length > 2 && !/^(grandma|coach|professor)$/i.test(word))
-            .some((word) => holder([clause], word)))) &&
-        (!match || match.test(clause)) && (!verb || verb.test(clause)) && (!completed || !(/[?]/.test(clause) || UNREALIZED.test(clause))));
-    });
-  });
-}
 /* places by code or by name; homes; where in a turn the place changes */
 function resolvePlace(arg) { const a = String(arg || '').trim().replace(/^["']|["']$/g, ''); if (!a || /^here$/i.test(a)) return null; const c0 = a.split(/\s+/)[0]; if (G.places[c0]) return c0; const up = c0.toUpperCase(); if (G.places[up]) return up; if (G.places['PL-' + up]) return 'PL-' + up;
   const words = a.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !/^(the|that|this|with|room|place|floor|building|tokyo)$/.test(w)); if (!words.length) return null;

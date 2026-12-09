@@ -82,7 +82,7 @@ function moreSheet() {
       seg('Narration', 'voice', [['2p', 'You'], ['3p', 'He']], 'Yash as "you" or as "he".'),
       row('Pace', 'Play every day, or plan a week and skip ahead.', [['day', 'Daily'], ['week', 'Weekly']], (v) => S.pace === v, (v) => { setPace(v); moreSheet(); }),
       seg('Writer', 'writer', [['light', 'Fast'], ['balanced', 'Standard'], ['best', 'Best']], 'Best writes richer scenes but takes longer.'),
-      row('Effort', 'How hard the Standard writer thinks. Smart thinks harder only on charged, shared, interlude and big story turns; Rich on every story turn (slower, uses more of your limit).', [['fast', 'Fast'], ['smart', 'Smart'], ['rich', 'Rich']], (v) => (S.set.effort || 'smart') === v, (v) => setOpt('effort', v))), /* unset = Smart (a new game stays the same as 's) */
+      row('Effort', 'How hard the Standard writer thinks. Smart thinks harder only on charged, shared and big story turns; Rich on every story turn (slower, uses more of your limit).', [['fast', 'Fast'], ['smart', 'Smart'], ['rich', 'Rich']], (v) => (S.set.effort || 'smart') === v, (v) => setOpt('effort', v))), /* unset = Smart (a new game stays the same as 's) */
     grp('eye', 'Screen',
       seg('Text size', 'text', [['S', 'Small'], ['M', 'Medium'], ['L', 'Large']]),
       seg('Option values', 'deltas', [[true, 'Show'], [false, 'Hide']], 'What each choice adds, under it.'),

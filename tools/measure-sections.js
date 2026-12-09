@@ -7,7 +7,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const enginePath = path.resolve(args.find((a) => !a.startsWith('--') && a !== flag('--json') && a !== flag('--base')) || 'dist/engine.cjs');
-const CEIL = { prologue_solo: 8000, interlude: 8500, story_solo_d122: 14500, story_solo: 13500, story_duo: 17000, lab_solo: 22500, lab_group: 30000, phone_reply: 6500, story_heat: 19500, story_group3: 24500, story_group4: 26500, phone_invite: 7000 }; // r4.0: each archetype's size after the prompt reshape plus about 8%, so creep fails this check
+const CEIL = { prologue_solo: 8000, story_solo_d122: 14500, story_solo: 13500, story_duo: 17000, lab_solo: 22500, lab_group: 30000, phone_reply: 6500, story_heat: 19500, story_group3: 24500, story_group4: 26500, phone_invite: 7000 }; // r4.0: each archetype's size after the prompt reshape plus about 8%, so creep fails this check
 
 function archetypes(E) {
   const story = (who) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; if (E.socialWeek) E.socialWeek(S); E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };
@@ -19,7 +19,7 @@ function archetypes(E) {
   out.lab_solo = text(E.buildPrompt(lab(['mio']), 'scene', { choice: 'Kiss her slowly' }));
   out.lab_group = text(E.buildPrompt(lab(['airi', 'mio', 'saki']), 'scene', { choice: 'Kiss her slowly' }));
   const heat = (who, grp) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
-    for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, interlude: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = E.pairKey ? E.pairKey(who[i], who[j]) : (S.bond[who[i] + '|' + who[j]] != null ? who[i] + '|' + who[j] : who[j] + '|' + who[i]); S.bond[k] = 3; S.pairX[k] = 0; }
+    for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, alone: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = E.pairKey ? E.pairKey(who[i], who[j]) : (S.bond[who[i] + '|' + who[j]] != null ? who[i] + '|' + who[j] : who[j] + '|' + who[i]); S.bond[k] = 3; S.pairX[k] = 0; }
     E.openScene(S, { place: grp ? 'PL-HOTEL' : 'PL-RES-304' }); Object.assign(S.scene, { here: ['yash', ...who], heat: 2, turn: 3, open: true, kind: 'scene' }); return S; };
   out.story_heat = text(E.buildPrompt(heat(['airi']), 'scene', { choice: 'Pull her closer' }));
   out.story_group3 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede'], true), 'scene', { choice: 'Pull them both closer' }));
@@ -29,7 +29,6 @@ function archetypes(E) {
     const note = 'THE PAGE (decided, not yours to change): Yash just invited her together with Mio Suzuki to The Residence Hongo-Tachibana, Room 304 now; she said yes and will be there about 21:30; it is a night for all of them, and she wants that. Reply in her own voice, short: yes, the when and where. Nothing physical happens by text; stay inside the heat cap.';
     out.phone_invite = text(E.chatPrompt(S, 'airi', 'reply', note)); }
   { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; out.prologue_solo = text(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' })); } /* r3.3.0: Day 1, Yash alone */
-  { const S = story(['airi']); S.rel.airi.bond = 30; E.closeScene(S); out.interlude = text(E.buildPrompt(S, 'interlude', { who: 'airi' })); }
   /* r3.4.0: the hub is the engine's own screen (no prompt) */
   { const S = story(['airi']); S.clock.day = 122; /* r3.3.0: a late-year save: a year of memory, diary and open promises; the prompt must stay flat */
     for (let i = 0; i < 300; i++) S.mem.push({ id: 'm' + i, d: 1 + (i % 120), scene: i, text: 'Airi said the library closes early on Fridays now, fact ' + i, who: ['yash', 'airi'], thread: i % 9 === 0 ? 'open' : undefined, kind: i % 9 === 0 ? 'promise' : 'moment' });
