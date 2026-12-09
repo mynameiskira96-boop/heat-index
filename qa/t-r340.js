@@ -73,15 +73,6 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
   ok(!at((S) => { S.scene.here.push('rin'); }), 'D4 never with a child near');
   { const S = sceneAt(['mio'], { bond: 60, turn: 1, burn: 'Hot' }); S.scene.here.push('koji'); let line = ''; for (let t = 0; t < 6 && !line; t++) { S.scene.turn = t; const b = sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT ('); line = (b.match(/Mio MAKES THE MOVE[^\n]*/) || [''])[0]; }
     ok(/only what nobody else sees/.test(line) && /gate line/.test(line), 'D4 with others there: only what nobody sees, and the gate decides how far', line); } }
-/* D5 the engine hub: no model call, only facts */
-{ const S = room(); S.clock.min = 1037; E.openHub(S); const h = E.hubScript(S); const Pp = E.parseReply(h); E.repair(S, Pp);
-  ok(E.buildPrompt(S, 'hub', {}).local, 'D5 a hub has no prompt');
-  ok(Pp.menu.kind === 'hub' && Pp.menu.opts.length >= 3 && Pp.menu.opts.length <= 6, 'D5 three to six options', Pp.menu.opts.length);
-  ok(/A-02R/.test(h) && /Still ahead today: 7:00 p\.m\.: Raghav/.test(h), 'D5 the dinner leads, and the day ahead is said', h);
-  ok(!/\[Heat\]|\{yash|\{raghav/.test(h), 'D5 nobody speaks and nothing charged is offered');
-  const st = E.stageTurn(S, Pp, 'hub', { choice: 'open the hub' }); ok(st.result.ok, 'D5 the hub passes every check', st.result.fails);
-  const S2 = room(); S2.clock.day = 9; S2.clock.min = 800; S2.rel.mio.met = true; S2.knows['num:mio'] = ['yash', 'mio']; E.openHub(S2); const h2 = E.hubScript(S2);
-  ok(/Find Mio at|Message Mio/.test(h2), 'D5 a met woman is findable or textable from the hub', h2); }
 /* D6 phone: side people bring their day */
 { const S = room(); S.knows['num:raghav'] = ['yash', 'raghav']; E.chatThread(S, 'raghav').m.push({ d: 1, min: 1154, f: 'yash', t: 'hey' });
   ok(/ON THEIR MIND TODAY[^\n]*/.test(P(E.chatPrompt(S, 'raghav', 'reply'))), 'D6 Raghav\'s texts carry today\'s facet'); }
@@ -89,9 +80,7 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
 /* ---------- M3 content ---------- */
 /* C1 data hygiene: every pack belongs to someone real, every place exists */
 ok(G.romance.every((id) => G.rituals[id] && G.rituals[id].length && G.noticeHer[id] && G.noticeHer[id].length >= 8) && G.noticeMode.length === 3 && G.noticeHim.length >= 8, 'C1 all six have rituals and eight noticed details; three registers');
-ok(G.glimpses.every(([id, a, b, t]) => G.romance.includes(id) && a <= b && t), 'C1 glimpses name a romance woman and a window');
-ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || []), ...G.hubRoutines.map((r) => r.go).filter((g) => g !== 'here')].every((c) => G.places[c]), 'C1 every place in the packs exists');
-ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G.chars[id].entrance); return !ev || b <= Math.max(ev.to, ev.from + 30); }), 'C1 no glimpse runs long past her entrance window');
+ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || [])].every((c) => G.places[c]), 'C1 every place in the packs exists');
 /* C2 a ritual only where her own day puts her */
 { let S, rit = '', found = false; for (let d = 9; d <= 15 && !found; d++) for (let m = 480; m < 1380 && !found; m += 30) { S = sceneAt(['mio'], { day: d, min: m, bond: 20, place: 'PL-TAM-CAFE' }); const w = E.mapWhere(S, 'mio'); if (w.place === 'PL-TAM-CAFE') { rit = E.ritualOf(S, 'mio'); found = !!rit; } }
   ok(found && G.rituals.mio.some((x) => x[1] === rit), 'C2 Mio at Tamayura by her schedule: the early ritual', rit);
@@ -112,8 +101,7 @@ ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G
   const S = sceneAt([], { day: 12, min: 600, place: 'PL-LIB', seed: 'c4x' }); let any = false; for (let k = 0; k < 30; k++) { S.scene.n = k; const t = E.situationOf(S); if (t && !/closing/.test(t)) any = true; } ok(!any, 'C4 the woman-only happenings need a woman there'); }
 /* C5 rivalry and glimpses */
 { const S = sceneAt(['airi', 'mio'], { bond: 30 }); ok(/BETWEEN THEM: Airi and Mio/.test(sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT (')), 'C5 two women: the rivalry line');
-  const H = room(); H.clock.min = 900; E.openHub(H); ok(/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 day 1: a glimpse of a woman not yet met', E.hubScript(H));
-  H.rel.airi.met = true; H.rel.mio.met = true; ok(!/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 never once she is met'); }
+}
 
 /* ---------- M4 the page ---------- */
 /* U2 finished activities leave the HERE screen; blocked ones stay */

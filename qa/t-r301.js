@@ -50,9 +50,6 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
   ok(mk(1079).includes('night-rota'), 'D1 rota at 17:59 on the 23rd'); ok(!mk(1080).includes('night-rota'), 'D1 no rota from 18:00 on the 23rd', mk(1080));
   ok(mk(1380).includes('warn-tora') && !mk(1400).includes('warn-tora'), 'D1 a warning counts until 23:20'); }
 
-/* H1 B-12 always makes the hub's six */
-{ const S = world(78, 360); for (const id of G.romance) S.rel[id].bond = 60; S.eventsDone.push('A-22', 'B-PRI', 'B-03'); Object.assign(S.rap, { hiro: 1, sumire: 1, ihara: 1 }); Object.assign(S.quests, { 'Q-SAKI-2': 1, 'Q-HARUKA-1': 2, 'Q-KAEDE-2': 1 });
-  E.openHub(S); const hooks = E.hubScript(S).split('\n').filter((l) => /\{ev:/.test(l)).map((l) => '- ' + /\{ev:([^}]+)\}/.exec(l)[1]); ok(hooks.length <= 3 && /^- B-12/.test(hooks[0] || ''), 'H1 B-12 first of at most three (engine hub, r3.4.0)', hooks.map((h) => h.slice(0, 14))); }
 
 /* R1 free roam to 31 July: the story stays as the epilogue left it */
 { const S = world(85, 1250); ok(!E.startRoam(S), 'R1 not before the volume ends'); S.flags.volume1 = true; ok(E.lastDay(S) === 85 && E.startRoam(S) && S.flags.freeRoam && E.lastDay(S) === 122, 'R1 roam to day 122');

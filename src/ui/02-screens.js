@@ -143,15 +143,14 @@ function drawBar() {
   document.documentElement.style.setProperty('--fs', { S: '16px', M: '18px', L: '20px' }[S.set.text] || '18px');
   requestAnimationFrame(() => document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px')); document.body.classList.toggle('nomotion', S.set.motion === false);
 }
-const isOpener = (e) => e && (e.kind === 'scene' || e.kind === 'hub') && /^(begin the scene|open the hub)$/.test(e.choice || '');
+const isOpener = (e) => e && e.kind === 'scene' && /^begin the scene$/.test(e.choice || '');
 function sceneMeta(i) {
   for (let j = i + 1; j < S.log.length; j++) { const x = S.log[j]; if (x.kind === 'status') { const pl = (x.text.split('\n')[0].split(' | ')[1] || '').trim(); return { place: pl, code: placeByName(pl), live: false }; } if (isOpener(x)) break; }
   const p = GAME.places[S.scene.place]; return { place: p ? p.name : '', code: S.scene.place, title: S.scene.title, live: true };
 }
 function sceneHead(e, i) {
-  const hub = e.kind === 'hub'; const m = hub ? { place: 'Free time' } : sceneMeta(i);
-  const code = hub ? (i >= S.log.length - 1 ? S.scene.place : null) : m.code;
-  return h('div', { class: 'scenehead' + (code ? ' has-art' : '') }, code ? artEl(code, e.min || 0, e.d || S.clock.day) : null, h('div', { class: 'when' }, ic(phaseIcon(e.min || 0)), `Day ${e.d}, ${E.fmtDate(e.d)}, ${E.hhmm(e.min || 0)}`), h('h2', {}, hub ? 'What now?' : (m.place || 'A new scene')), m.title ? h('div', { class: 'ttl' }, m.title) : null);
+  const m = sceneMeta(i); const code = m.code;
+  return h('div', { class: 'scenehead' + (code ? ' has-art' : '') }, code ? artEl(code, e.min || 0, e.d || S.clock.day) : null, h('div', { class: 'when' }, ic(phaseIcon(e.min || 0)), `Day ${e.d}, ${E.fmtDate(e.d)}, ${E.hhmm(e.min || 0)}`), h('h2', {}, m.place || 'A new scene'), m.title ? h('div', { class: 'ttl' }, m.title) : null);
 }
 function wrapCard(text) {
   const lines = text.split('\n'); const head = lines[0].split(' | '); const tail = lines.find((l) => /^Purse /.test(l)) || '';

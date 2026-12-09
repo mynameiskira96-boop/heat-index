@@ -72,16 +72,9 @@ const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.
   ok(S.mem.filter((m) => /Do not copy them/.test(m.text)).length === 1, 'R7 one memory of the keys', S.mem.map((m) => m.text)); }
 
 /* R8 the first evening: the dinner is a real hook, the plan comes only from the dinner, and resting a nag never blocks the brief */
-{ const S = day1(1020); E.openScene(S, { kind: 'hub', place: 'PL-RES-LOBBY' }); S.scene.hubEvent = 'A-02';
-  const ph = E.hubScript(S);
-  ok(/Raghav's welcome dinner at Delhi Darbar[^\n]*\{ev:A-02R\}/.test(ph), 'R8 the hub offers the dinner (engine hub, r3.4.0)', ph);
-  ok(!/Hiro texts/.test(ph), 'R8 Hiro (not met until day 2) does not text on day 1');
-  ok(!/\?\s*\n===/.test(ph), 'R8 the hub never ends on a question');
-  E.hubChosen(S); ok(!S.plans.some((p) => p.who === 'raghav'), 'R8 any hub tap (the trail: "call home") adds no plan with Raghav', S.plans);
-  const S2 = day1(1080); E.openScene(S2, { event: 'A-02R' }); S2.scene.turn = 2; E.closeScene(S2);
+{ const S2 = day1(1080); E.openScene(S2, { event: 'A-02R' }); S2.scene.turn = 2; E.closeScene(S2);
   ok(S2.plans.some((p) => p.who === 'raghav' && p.day === 19 && p.where === 'PL-RES-KITCH'), 'R8 the dinner sets the plan to cook for Raghav', S2.plans);
-  const S3 = day1(760); S3.log.push({ prose: 'Mummy: have you eaten?', kind: 'scene' }, { prose: '{ihara:tender} "Eat something, sleep early."', kind: 'scene' }); E.openScene(S3, { kind: 'hub', place: 'PL-RES-LOBBY' }); S3.scene.hubEvent = 'A-02';
-  ok(E.buildPrompt(S3, 'hub', { choice: 'open the hub' }).local, 'R8 the hub writes no prompt, so no nag can reach it (r3.4.0)'); }
+}
 
 /* R9 the cast rule in the contract allows the arrivals SITUATION names */
 ok(/nobody arrives or leaves unless SITUATION says so/.test(G.txt.contract || JSON.stringify(G.txt)), 'R9 contract: arrivals only as SITUATION names them');

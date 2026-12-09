@@ -122,7 +122,7 @@ function timePasses(S, from, out, o = {}) { /* r2.9.1 Clock (ARCHITECTURE-WORLD)
 function mapAdvance(S, mins, notes) {
   const from = S.clock.min; S.clock.min += mins; const out = { notes }; timePasses(S, from, out);
   const nx = mapNext(S); if (nx === 'sleep') nightClose(S); /* r2.1.7 (R-06): falling asleep on the map closes the night like Sleep */ return { ok: true, notes: out.notes.filter(Boolean), next: nx }; }
-function mapNext(S) { if (forcedEvent(S) || (S.clock.min >= 1590 && requiredHandoff(S))) return 'forced'; if (S.clock.min >= 1590) return 'sleep'; if (dueEvents(S, slotOf(S.clock.min)).some((e) => e.hub && !e.force)) return 'hub'; return 'map'; }
+function mapNext(S) { if (forcedEvent(S) || (S.clock.min >= 1590 && requiredHandoff(S))) return 'forced'; if (S.clock.min >= 1590) return 'sleep'; return 'map'; }
 function mapMode(S) { return !!S.today.hubWritten && mapNext(S) === 'map'; }
 function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 'Unknown place.' }; if (homeShut(S, code, [])) return { ok: false, why: 'You don\'t know where she lives yet.' }; const t = travelTo(S, code); if (t.no) return { ok: false, why: t.no }; if (t.how === 'here') return { ok: true, notes: [], next: mapNext(S) };
   if (o.door) { const d = spotDoor(S, code, { min: S.clock.min + t.mins }); if (!d.ok) return { ok: false, why: d.why || 'Not now.' }; }

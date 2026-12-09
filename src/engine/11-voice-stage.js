@@ -19,7 +19,7 @@ function habitScenes(S) { /* the last eight finished scenes (lab: earlier lab sc
   const blocks = []; let cur = []; let open = !!(S.scene && S.scene.open); let current = null, cur0 = [];
   for (let i = S.log.length - 1; i >= 0 && blocks.length < 8; i--) { const e = S.log[i];
     if (e.kind === 'scene' && e.prose) cur.unshift(e);
-    else if (['status', 'hub', 'interlude', 'montage'].includes(e.kind)) { if (cur.length) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); } cur = []; open = false; } }
+    else if (['status', 'interlude', 'montage'].includes(e.kind)) { if (cur.length) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); } cur = []; open = false; } }
   if (cur.length && blocks.length < 8) { if (open && !current && !blocks.length) { current = habitBlock(cur); cur0 = cur.slice(); } else blocks.unshift(habitBlock(cur)); }
   const past = ((S.lab && S.lab.past) || []).map((p) => ({ t: p.t || {}, md: p.md || {} })).concat(blocks).slice(-8); return { past, current, now: current ? cur0.filter((e) => (e.n ?? 0) >= (S.scene.since || 0)) : [] }; } /* r3.3.0: only this room's turns */
 /* r3.3.0: the intra-scene phrase guard. Any 2–4-word phrase (speech, action, thought or narration) in two or more of this scene's turns,
@@ -83,7 +83,7 @@ function voiceNow(S, choice) { /* r2.3.13: where her voice and her talk stand th
   const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; const near = ph.near ? (ph.used >= ph.near ? ' Near-miss used: nobody comes close again this scene.' : ` At most ${ph.near === 1 ? 'one near-miss' : ph.near + ' near-misses'} this scene (mark it @NEAR); otherwise nobody comes close.`) : '';
   return `VOICE NOW: sounds ${G.voiceSound[snd]}; talk ${talk}, in her own words and register. Climb from here; ease off only when she or the player changes the mood. PLACE (${vh.name}): ${vh.how}.${near}`; }
 function persona(S) { // how Yash comes across, from the player's last 40 choices; derived, never stored
-  const ch = S.log.filter((e) => e.choice && !/^(begin the scene|open the hub|heat pass)$/.test(e.choice)).slice(-40).map((e) => e.choice); if (ch.length < 6) return [];
+  const ch = S.log.filter((e) => e.choice && !/^(begin the scene|heat pass)$/.test(e.choice)).slice(-40).map((e) => e.choice); if (ch.length < 6) return [];
   const out = []; for (const [pos, neg, r] of G.persona) { let v = 0; for (const c of ch) { const tg = ((/^\[(\w+)\]/.exec(c) || [])[1] || '').toLowerCase(); v += (r.tags[tg] || 0); if (r.plus.test(c)) v += 1; if (r.minus.test(c)) v -= 1; }
     const lim = Math.max(3, Math.round(ch.length / 5)); if (v >= lim) out.push(pos); else if (v <= -lim) out.push(neg); } return out; }
 function scholarshipMail(S) {
@@ -99,8 +99,8 @@ function needsReader(S, r, kind) { /* r3.3.0 (owner: "not on plain lunch banter"
   return r.acted > 0 || r.turnHeat >= 2 || !!r.cue || (r.turnHeat >= 1 && (others || drank)); }
 /* r3.3.0 (owner): Effort is routed by the engine from facts, never by the writer's @HEAT. Smart: medium for an interlude, two or more women, a fixed story event,
    a scene where an act has already happened or sexual content is on the page, or a chosen move toward something she has not done with him; low otherwise. */
-function effortFor(S, kind, action) { const e = (S.set || {}).effort || 'smart'; if (!['scene', 'interlude', 'hub', 'heatpass'].includes(kind) || e === 'fast') return 'low'; if (e === 'rich') return kind === 'hub' ? 'low' : 'medium';
-  if (kind === 'interlude' || kind === 'heatpass') return 'medium'; if (kind === 'hub') return 'low'; const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h)); const ev = sc.event ? evById(sc.event) : null;
+function effortFor(S, kind, action) { const e = (S.set || {}).effort || 'smart'; if (!['scene', 'interlude', 'heatpass'].includes(kind) || e === 'fast') return 'low'; if (e === 'rich') return 'medium';
+  if (kind === 'interlude' || kind === 'heatpass') return 'medium'; const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h)); const ev = sc.event ? evById(sc.event) : null;
   if (ws.length >= 2 || (ev && (ev.force || ev.epilogue)) || (sc.acts || []).length || sc.heat >= 2) return 'medium';
   const fs = optFams(String((action && action.choice) || '')); return ws.some((w) => fs.some((f) => !doneFam(S, w, f))) ? 'medium' : 'low'; }
 const READER_LIMIT = 6500;

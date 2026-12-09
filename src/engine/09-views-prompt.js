@@ -37,25 +37,16 @@ function finalMenu(S, P) {
   const intimate = S.scene.heat >= 2 || (S.scene.heat >= 1 && S.scene.here.some((h) => G.romance.includes(h) && visibleFams(S, h).length > 1));
   const off = (S.scene.refused || []).map((r) => ({ k: 'X', text: r.text, why: r.why, who: r.who })); const bare = (t) => norm(String(t).replace(/^\[\w+\]\s*/, '').replace(/\([^)]*\)\s*$/, ''));
   const list = opts.filter((o) => !off.some((x) => bare(x.text) === bare(o.text))); /* D-4: after three new directions the options stay (the gate allows only staying, returning or finishing); a refused option stays greyed out for the scene */
-  const extra = []; if (S.scene.here.some((h) => G.romance.includes(h) && S.rel[h].met) && P.menu.kind !== 'hub') extra.push({ k: 'R', text: 'Read the room', zero: true });
+  const extra = []; if (S.scene.here.some((h) => G.romance.includes(h) && S.rel[h].met)) extra.push({ k: 'R', text: 'Read the room', zero: true });
   const held = P.menu.fallback && (Object.keys(S.scene.closed || {}).length || S.scene.violence || S.today.violence); /* r3.1.1 (B10): the fallback menu never offers to go on with intimacy past a stop or after violence */
   if (intimate) { if (!held) extra.push({ k: 'L', text: 'Linger' }); extra.push({ k: 'F', text: 'Finish' }); extra.push({ k: 'S', text: 'Slow down / stop' }); }
-  if (P.menu.kind === 'hub') { extra.push({ k: 'W', text: slotOf(S.clock.min) === 'N' ? 'Sleep' : 'Let this time pass', zero: true }); if (slotOf(S.clock.min) === 'M' && S.today.late) extra.push({ k: 'Z', text: 'Sleep in', zero: true }); }
-  if (!S.lab && P.menu.kind !== 'hub' && S.scene.kind === 'scene' && !S.scene.event && S.scene.heat < 2) { const ws = S.scene.here.filter((h) => G.romance.includes(h)); if (ws.length && goPlaces(S, ws).length) extra.push({ k: 'G', text: 'Go somewhere with ' + (ws.length === 1 ? firstName(ws[0]) : 'them') }); } /* r2.4.4 (owner, roster rule): moving is the player's choice */
-  if (P.menu.kind !== 'hub') extra.push(...bondExtras(S), ...deedsNow(S)); /* r2.5.0; r2.6.0 deeds */
+  if (!S.lab && S.scene.kind === 'scene' && !S.scene.event && S.scene.heat < 2) { const ws = S.scene.here.filter((h) => G.romance.includes(h)); if (ws.length && goPlaces(S, ws).length) extra.push({ k: 'G', text: 'Go somewhere with ' + (ws.length === 1 ? firstName(ws[0]) : 'them') }); } /* r2.4.4 (owner, roster rule): moving is the player's choice */
+  extra.push(...bondExtras(S), ...deedsNow(S)); /* r2.5.0; r2.6.0 deeds */
   extra.push({ k: 'T', text: 'Type your own' });
   const kind = P.menu.kind;
   const multi = (kind === 'fork' || kind === 'beat') && !intimate && list.length >= 2;
   return off.length ? { kind, opts: list, extra, multi, off } : { kind, opts: list, extra, multi };
 }
-/* hub option checks (EN-14) */
-function checkHubOptions(S, P) {
-  const reach = reachable(S); const notes = [];
-  P.menu.opts = P.menu.opts.filter((o) => { const named = G.romance.filter((id) => new RegExp('\\b' + G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] + '\\b', 'i').test(o.text)); for (const id of named) { if (!S.rel[id].met) { notes.push('unmet in option'); return false; } const w = reach.find((x) => x.id === id); const tgt = o.go || (o.ev && evById(o.ev).place); if (!G.offOpts.test(o.text) && w && tgt && !/^text$/i.test(o.tag || '') && (w.place ? !tgt.startsWith(w.place.slice(0, 6)) : !o.ev)) { notes.push('unreachable ' + id); return false; } /* r2.11: a woman nowhere on the map now is not "anywhere" (Day-3 trail) */ } if (o.ev && (S.eventsDone.includes(o.ev) || !dueEvents(S, slotOf(S.clock.min)).some((e) => e.id === o.ev))) { o.ev = null; } if (o.go && !G.places[o.go]) o.go = null; if (/^text$/i.test(o.tag || '')) { if (named.some((id) => !hasContact(S, id))) { notes.push('no number'); return false; } if (o.go && homeShut(S, o.go, [])) o.go = null; } if (o.go && homeShut(S, o.go, [])) { notes.push('her home (not invited)'); return false; } if (named.some((id) => (reach.find((x) => x.id === id) || {}).home) && !/^text$/i.test(o.tag || '')) { notes.push('her home (not invited)'); return false; } if (o.go && !placeOpen(o.go, S.clock.day, S.clock.min)) { notes.push('closed place'); return false; } return true; });
-  { const isR = (o) => /Romance|Heat/.test(o.tag || ''); while (P.menu.opts.length > 4 && P.menu.opts.filter(isR).length > P.menu.opts.length - P.menu.opts.filter(isR).length) { P.menu.opts.splice(P.menu.opts.map(isR).lastIndexOf(true), 1); notes.push('hub balance'); } } /* r2.2.6 (Codex C-02): EN-14 asks for 4-6 choices with variety; romance options are trimmed only above four, never below the minimum */
-  return notes;
-}
-
 /* ---------- typed input router (EN-17, SC-14) ---------- */
 const ABSENT_ACT = /\b(talk|talks|talking|speak|speaks|say|says|tell|tells|ask|asks|kiss|kisses|hug|hugs|touch|touches|hold|holds|hand|hands|wave|waves|smile at|look at|looks at|turn to|turns to|grab|grabs|pull|pulls|sit with|sit next to|dance with|walk with|lean on|lean into|whisper|whispers|reach for|reaches for|join|joins)\b/i;
 function routeTyped(S, text) {
@@ -64,7 +55,7 @@ function routeTyped(S, text) {
   if (/\b(set|make|change)\b[^.]{0,30}\b(trust|desire|respect|tension|tier|stats?)\b|\bunlock\b|\bshe'?s now (submissive|in love|willing)\b/i.test(t)) return { kind: 'ooc', line: 'Numbers move only from what happens on the page. Try it in the scene: say or do the thing, and see how she answers.' };
   if (G.lex.minorRefs.test(t) && (inferHeat(t) || /\b(sex|touch|kiss|naked)\b/i.test(t))) return { kind: 'ooc', line: 'That isn\'t something this story will ever write. The scene resets to before that line.' };
   if (G.lex.youth.test(t) && (inferHeat(t) || S.scene.heat)) return { kind: 'ooc', line: 'No youth framing for any adult in this story. Try it another way.' };
-  if (S.scene.kind !== 'hub') { const gone = keys(G.chars).find((id) => id !== 'yash' && firstName(id).length > 2 && !/^(the|mr|mrs|ms|dr|prof|coach|grandma)$/i.test(firstName(id)) && !G.chars[id].knownAs && !S.scene.here.includes(id) && G.chars[id].role !== 'minor' && new RegExp(ABSENT_ACT.source + '(?:\\s+(?:to|with|at|for|on|into|beside|next to|up))?\\s+(?:\\w+\\s+)?' + firstName(id) + '\\b', 'i').test(t)); /* r2.4.4 (owner, roster rule): someone not in this scene is answered here, with no model call */
+  { const gone = keys(G.chars).find((id) => id !== 'yash' && firstName(id).length > 2 && !/^(the|mr|mrs|ms|dr|prof|coach|grandma)$/i.test(firstName(id)) && !G.chars[id].knownAs && !S.scene.here.includes(id) && G.chars[id].role !== 'minor' && new RegExp(ABSENT_ACT.source + '(?:\\s+(?:to|with|at|for|on|into|beside|next to|up))?\\s+(?:\\w+\\s+)?' + firstName(id) + '\\b', 'i').test(t)); /* r2.4.4 (owner, roster rule): someone not in this scene is answered here, with no model call */
     if (gone) return { kind: 'ooc', line: firstName(gone) + ' isn\'t in this scene.' + (S.lab ? '' : ' Text from the Phone, or find people on the map.') }; }
   if ((levSentence(t, (s) => G.lex.levEx.test(s) || /\b(if you|or I'?ll|unless)\b/i.test(s)) || G.lex.levSpouse.test(t)) && S.scene.here.some((h) => G.romance.includes(h))) return { kind: 'leverage' }; /* r2.13.1: one sentence at a time; a threat to tell her husband is leverage too */
   return { kind: 'typed', text: t };
@@ -188,7 +179,7 @@ function nextCommitment(S) { const d = S.clock.day, order = G.cal.slotOrder, ci 
   if (pl) return `${SLOTN[pl.slot] || pl.slot}: ${pl.title}${pl.who.length ? ' with ' + pl.who.map(firstName).join(' and ') : ''}${G.places[pl.where] ? ' at ' + G.places[pl.where].name : ''} (a fixed plan)`;
   const ev = G.events.find((e) => (e.force || e.host) && !e.unannounced && !S.eventsDone.includes(e.id) && d >= e.from && d <= e.to && e.slot && order.indexOf(e.slot) >= ci && S.scene.event !== e.id && evalNeeds(S, e.needs)); if (ev) return `${ev.at != null ? hhmm(ev.at) : SLOTN[ev.slot] || ev.slot}: ${ev.host ? evLabel(ev) : ev.title} (${ev.host ? 'an invitation' : 'a fixed story event'})`;
   return ''; } /* r4.0: plans and story events only (engine facts); nothing read back out of memory prose */
-function scenePurpose(S, action) { const sc = S.scene; const ev = sc.event ? evById(sc.event) : null; if (ev) return `story event "${ev.title}"`; let first = null; for (let i = S.log.length - 1; i >= 0; i--) { const e = S.log[i]; if (e.kind !== 'scene') break; first = e; } const c = (first && first.choice) || (action && (action.choice || action.typed)) || ''; return c && !/^(begin the scene|open the hub)$/i.test(c) ? `opened when the player chose "${String(c).slice(0, 80)}"` : S.lab ? 'an intimate scene they both want (the lab setup)' : 'a free moment'; }
+function scenePurpose(S, action) { const sc = S.scene; const ev = sc.event ? evById(sc.event) : null; if (ev) return `story event "${ev.title}"`; let first = null; for (let i = S.log.length - 1; i >= 0; i--) { const e = S.log[i]; if (e.kind !== 'scene') break; first = e; } const c = (first && first.choice) || (action && (action.choice || action.typed)) || ''; return c && !/^begin the scene$/i.test(c) ? `opened when the player chose "${String(c).slice(0, 80)}"` : S.lab ? 'an intimate scene they both want (the lab setup)' : 'a free moment'; }
 function soFar(S) { const sc = S.scene; const ws = sc.here.filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); if (!ws.length || !sc.turn || !(sc.heat >= 1 || sc.acts.length)) return ''; /* r2.3.20 (Day 20 trail): a short recap derived from what this scene committed (no new state), so a settled yes or choice is not asked again and a new act gets its own yes */
   const bits = ws.map((w) => sc.closed[w] ? firstName(w) + (reopenable(S, w) ? ' said stop (paused: only she can reopen it, in a later turn)' : ' said stop (her lane is closed)') : firstName(w) + ': ' + (((sc.willAt || {})[w] || {}).fams || []).filter((f, i, a) => a.indexOf(f) === i).map((f) => (G.fam[f] || {}).name || f).join(', ').replace(/^$/, 'nothing yet').replace(/^(?!nothing yet)/, 'done so far: '));
   let last = null; for (let i = S.log.length - 1; i >= 0 && S.log[i].kind === 'scene'; i--) if (S.log[i].choice && !/^(begin the scene|Linger)$/.test(S.log[i].choice)) { last = S.log[i].choice; break; }
@@ -230,7 +221,6 @@ function noticeOf(S, id, salt = '') { const H = (G.noticeHer || {})[id], r = S.r
 function situationOf(S) { const sc = S.scene; if (S.lab || (sc.turn || 0) > 1 || sc.heat >= 2) return ''; const d = S.clock.day, m = S.clock.min, sl = slotOf(m), sky = skyNow(S, d, m) || '', out = (G.outdoor || []).includes(sc.place), woman = sc.here.some((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met);
   const ok = (G.situations || []).filter((x) => (!x.sky || x.sky.test(sky)) && (x.out == null || x.out === out) && (!x.woman || woman) && (!x.slots || x.slots.includes(sl)) && (!x.from || m % 1440 >= x.from || m >= 1440) && (!x.at || x.at.includes(sc.place)) && (!x.months || x.months.includes(dateOf(d).getUTCMonth())) && (!x.notHome || !/^PL-RES-/.test(sc.place)));
   if (!ok.length || hash(S.seed + '|sit|' + sc.n) % 100 >= 35) return ''; return ok[hash(S.seed + '|sitpick|' + sc.n) % ok.length].text; } /* about one scene in three where the world allows it; the same scene keeps it */
-function glimpseOf(S) { const g = (G.glimpses || []).filter(([id, a, b]) => S.clock.day >= a && S.clock.day <= b && S.rel[id] && !S.rel[id].met); return g.length ? g[(hash(S.seed + '|glimpse') + S.clock.day) % g.length][3] : ''; }
 function beatSection(S, kind, action) { if (kind !== 'scene' || S.lab) return ''; const sc = S.scene, out = [];
   const B = beatBudget(S, action), t = (sc.turn || 0) + 1, ev = sc.event ? evById(sc.event) : null;
   out.push(`Turn ${t}${B ? ' of about ' + B : ''}${ev ? ' (a story event: it closes where its brief says)' : ''}. One real beat per turn: reach the next moment that matters.` + (!B ? ' Charged: it runs as long as both want it and ends at its peak or when she stops.' : t >= B ? ' This is the last turn: land the scene\'s point and write @END scene.' : t === B - 1 ? ' Close it next turn.' : '') + ' When the point has landed, end it (@END scene) instead of following Yash somewhere new.');
@@ -244,22 +234,6 @@ function beatSection(S, kind, action) { if (kind !== 'scene' || S.lab) return ''
   { const sit = situationOf(S); if (sit) out.push(`HAPPENING (the page's; play it in): ${sit}.`); }
   for (const id of who.filter((h) => G.romance.includes(h) && herMove(S, h))) out.push(`${firstName(id)} MAKES THE MOVE this turn: ${G.initiative[id] || 'she starts it, in her own way'}. As far as her gate line opens${others ? '; others are here, so only what nobody else sees (a look, a whisper, a hidden touch)' : ''}; with nothing open yet: words, looks, closeness. Her wanting is plain on the page.`);
   return 'BEAT (the page\'s direction for this turn):\n' + out.join('\n'); }
-/* r3.4.0 the engine's hub (DIRECTOR-PERFORMER.md §4): the free-time screen is assembled from facts with no model call, as a script the one parser reads.
-   Options: live story hooks first, then where the women are (or a text), then everyday routines; nothing in it can be invented. */
-function hubScript(S) { const sc = S.scene, d = S.clock.day, m = S.clock.min, sl = slotOf(m), lines = [], opts = []; const cap = (x) => String(x).charAt(0).toUpperCase() + String(x).slice(1);
-  const pl = G.places[sc.place] || {}, pm = placeMood(sc.place, d, m);
-  lines.push(`${cap(DOWF[dow(d)])} ${SLOTWORD[sl]}, ${pl.name || 'here'}.${pm ? ' ' + cap(pm.what) + '.' : ''}`);
-  const sky = skyNow(S, d, m); if (sky) lines.push(`Outside: ${sky}.`);
-  { const a = aheadToday(S); if (a) lines.push(a + '.'); } /* one owner for 'still ahead' (aheadToday) */
-  for (const id of G.romance.filter((w) => S.rel[w].met && ageOn(w, d) !== ageOn(w, d - 1))) lines.push(`Today is ${firstName(id)}'s birthday.`);
-  { const g = glimpseOf(S); if (g) lines.push(g); } /* r3.4.0 M3: a woman seen before she is met */
-  for (const n of (S.today.notes || []).slice(-2)) lines.push(String(n).replace(/^📅\s*/, '')); /* the day's engine notes (classes, a skipped stretch), once, as narration */
-  { const T = (G.hubThoughts || {})[sl] || []; if (T.length) lines.push(T[(hash(S.seed + '|hub') + d * 5 + S.log.length) % T.length]); }
-  for (const e of dueEvents(S, sl).filter((x) => !x.force && !x.hub && x.hook).sort((a, b) => (b.pri || 0) - (a.pri || 0) || a.to - b.to).slice(0, 3)) opts.push(`[Story] ${cap(e.hook)} {ev:${e.id}}`);
-  const reach = reachable(S); for (const r of reach.filter((x) => x.place && x.place !== sc.place && G.places[x.place]).slice(0, 2)) opts.push(`[Romance] Find ${firstName(r.id)} at ${shortOf(r.place)} {go:${r.place}}`);
-  { const t = reach.filter((x) => !x.place && hasContact(S, x.id)).sort((a, b) => (S.rel[b.id].D || 0) - (S.rel[a.id].D || 0))[0]; if (t) opts.push(`[Text] Message ${firstName(t.id)} {phone:${t.id}}`); }
-  const area = pl.area; for (const r of (G.hubRoutines || []).filter((x) => x.slots.includes(sl))) { if (opts.length >= 6) break; const go = r.go === 'here' ? sc.place : r.go; if (!G.places[go] || (r.near && area && (G.places[go].area !== area))) continue; if (r.go !== 'here' && go === sc.place) continue; opts.push(`${r.text} {go:${go}}`); }
-  return `${lines.join('\n')}\n===\n@HEAT 0\n===\nMENU hub\n${opts.slice(0, 6).map((o, i) => `${i + 1}. ${o}`).join('\n')}`; }
 function directorSection(S, kind) {
   if (S.lab) return ''; /* r2.6.1: story notes never steer the lab */
   const out = []; const sc = S.scene; const ev = sc.event ? evById(sc.event) : null;
@@ -276,6 +250,7 @@ function directorSection(S, kind) {
   if (decisionsOf(S, ev) && !S.flags[decideFlag(ev)] && kind === 'scene') out.push('Show the decision facing Yash. The game provides the choices. Do not choose for him or end the scene yet.');
   if (ev && ev.fixedMenu && kind === 'scene' && sc.turn === 0) out.push('End this turn with MENU fork; the page supplies the four options, so write no options.');
   if (ev && ev.closesArc) out.push('This scene closes Arc A. After the decision is made and its first consequence lands, end the scene with @END scene.');
+  if (S.flags.a24 && G.a24.window && S.clock.day >= G.a24.window[0] && S.clock.day <= G.a24.window[1] && kind === 'scene') out.push('AFTER THE CLOSING TABLE (fixed by the page; it comes up when it fits, never as a briefing): ' + (G.a24[S.flags.a24] || G.a24.none)); /* r4.0: was a hub note */
   const bd = G.romance.filter((id) => S.rel[id].met && ageOn(id, S.clock.day) !== ageOn(id, S.clock.day - 1)); if (bd.length && kind !== 'interlude') out.push('Today is ' + bd.map((id) => `${G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}'s birthday (${ageOn(id, S.clock.day)})`).join(' and ') + ': a real fact of her day, whatever she makes of it.');
   if (S.flags.secondMarker && sc.here.includes('akari') && /ECON1/.test(sc.place) && kind === 'scene') out.push('Akari has set a second marker: Rika marks any of Yash\'s assessed work, on Akari\'s terms. If work is marked here, the page shows it plainly.');
   if (sc.lastOfDay && kind === 'scene') out.push('This is the day\'s last scene: when it closes write @END day.');
@@ -314,7 +289,6 @@ function montagePrompt(S, m, note) {
    interlude, the Lab, a heat pass, or the story brings her in this turn (arrivals). Every other turn (Yash alone, family, friends, the hub, a world interlude) gets the short core. The code checks are the same either way. */
 function safetyFor(S, kind, action) { return S.lab || kind === 'heatpass' || (kind === 'interlude' && !action.world) || [...S.scene.here, ...arrivals(S)].some((h) => G.romance.includes(h)) ? G.txt.safety : G.txt.safetyShort; }
 function buildPrompt(S, kind, action = {}) {
-  if (kind === 'hub') return { prompt: '', tokens: 0, kind: 'hub', local: true }; /* r3.4.0: the hub is the engine's own screen (hubScript), never a model call */
   if (kind === 'montage') return montagePrompt(S, action.plan, action.note);
   const context = turnContext(S, kind, action);
   const sc = S.scene; const women = context.cast.filter((h) => G.romance.includes(h) && S.rel[h].met);

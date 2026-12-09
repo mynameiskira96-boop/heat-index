@@ -207,7 +207,7 @@ function bump(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) re
   r.bond = clamp(r.bond + v, 0, 100); syncRel(S, id); return firstName(id) + ' ' + (v > 0 ? '+' : '') + v + (why ? ' (' + why + ')' : ''); }
 function friction(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; r.fric = clamp((r.fric || 0) + n, 0, 100); syncRel(S, id); return firstName(id) + ' friction ' + (n > 0 ? '+' : '') + n + (why ? ' (' + why + ')' : ''); }
 function optGain(S, o) { /* what an option does, shown on its button and applied only when the turn is kept */
-  if (!o || !o.text || S.lab || S.scene.kind === 'hub') return null; const tg = OPT_TAG.exec(o.text); const tag = tg ? tg[1].toLowerCase() : ''; if (!(tag in G.bond.tag)) return null;
+  if (!o || !o.text || S.lab) return null; const tg = OPT_TAG.exec(o.text); const tag = tg ? tg[1].toLowerCase() : ''; if (!(tag in G.bond.tag)) return null;
   const here = S.scene.here.filter((h) => bondOn(S, h)); const named = here.filter((h) => nameRe(h).test(o.text));
   const who = named.length ? named : here.length === 1 ? here : /\b(both|them|everyone|all of)\b/i.test(o.text) ? here : [];
   const allies = S.scene.here.filter((h) => G.chars[h] && (G.chars[h].of || h) in S.rap), namedA = allies.filter((h) => nameRe(h).test(o.text)); /* r2.6.0: allies warm to what he does too (canon 31 effects), arithmetic not a writer tag */
@@ -259,9 +259,9 @@ function replyRead(T) { /* tidy the reply and read its declarations: what the pa
   const heatDecl = +((tags('HEAT')[0] || {}).args || [0])[0] || 0;
   const acts = tags('ACT').map((l) => { const a = plain(l.args); const who = (a[0] || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean); if (who.length && !who.includes('yash')) who.unshift('yash'); /* r2.1.6: Yash is implied when the writer names only her */ const fam = famCode(a[1]) || famCode(a[2]) || a[1]; return { who, fam, act: a[2] && a[2] !== 'first' ? a[2] : a[1], firstClaim: a.includes('first') }; }).filter((a) => { const ok = a.who.some((x) => x !== 'yash' && G.chars[x]) || !!G.fam[a.fam]; if (!ok) dropped.push('ACT line not understood'); return ok; }); /* r2.3.16: an act line naming nobody the game knows and no family is the writer talking (owner trail), set aside; a family with no partner still fails S-01 */ /* r2.3.11b: a plain word for the family ("undress") or the two swapped is read as its code; every check below still applies */
   const actWomen = [...new Set(acts.flatMap((a) => a.who).filter((w) => w !== 'yash'))];
-  if (mode === 'scene' || mode === 'heatpass' || mode === 'hub') { const ent = arrivals(S); const third = S.set.voice === '3p'; const named = keys(G.chars).filter((id) => id !== 'yash' && firstName(id).length > 2);
+  if (mode === 'scene' || mode === 'heatpass') { const ent = arrivals(S); const third = S.set.voice === '3p'; const named = keys(G.chars).filter((id) => id !== 'yash' && firstName(id).length > 2);
     const keep = String(P.prose || '').split('\n').filter((ln) => { const m = /^\s*\{(\w+)(?::\w*)?\}/.exec(ln);
-      if (m && m[1] !== 'npc' && m[1] !== 'yash' && G.chars[m[1]] && !G.kin[m[1]] && !sc.here.includes(m[1]) && !ent.includes(m[1]) && mode !== 'hub') { dropped.push('line for someone not in the scene (' + m[1] + ')'); return false; }
+      if (m && m[1] !== 'npc' && m[1] !== 'yash' && G.chars[m[1]] && !G.kin[m[1]] && !sc.here.includes(m[1]) && !ent.includes(m[1])) { dropped.push('line for someone not in the scene (' + m[1] + ')'); return false; }
       if (m && m[1] === 'npc') { const lb = /^\s*\{npc(?::\w*)?\}\s*(?:\*[^*]*\*\s*)?([^"“|*]{1,40}?)\s*\|/.exec(ln); if (lb && named.some((id) => nameRe(id).test(lb[1]))) { dropped.push('a passer-by given a cast name'); return false; } }
       if (!m && !third && !/^\s*(~|>>|<<|\*|@|♪)/.test(ln) && (/\bYash\b/.test(ln.replace(/"[^"]*"|“[^”]*”/g, '')) || /\b(on|of) the page\b|\bI continue\b/i.test(ln))) { dropped.push('writer note'); return false; }
       return true; }); P.prose = keep.join('\n'); } /* r2.11 (Day-3 trail): the cast is the page's; a writer's aside in the third person is not story */
@@ -331,7 +331,6 @@ function replyCheck(T) { /* the page itself: heat, children, safety words, leaks
   if (mode !== 'interlude' && mode !== 'montage') fails.push(...secretFails(S, P.prose, pend));
   if (mode === 'interlude' && opt && opt.who && !opt.world) fails.push(...povLeaks(S, P.prose, opt.who, pend));
   if (mode !== 'montage') fails.push(...revealFails(S, L, mode, opt));
-  if (mode === 'hub' && acts.length) fails.push('EN-14 a hub holds no acts: they happen in a scene'); /* r2.1.6 */
   if (G.ropeLocked.some((id) => sc.here.includes(id) || acts.some((a) => a.who.includes(id))) && (heat >= 1 || acts.length) && G.lex.rope.test(normText(actText(L)))) fails.push('SC-17 rope stays locked for ' + G.ropeLocked.filter((id) => sc.here.includes(id)).map(firstName).join(', ') + ' (her checklist is not built)'); /* r2.1.6 (LAW-1) */
   if (mode === 'interlude') { const fi = detectFams(actText(L)); if (fi.length) { if (opt && opt.world) fails.push('EN-16 a world interlude never shows an act (' + fi[0] + ')'); else { const iw = G.romance.filter((id) => (opt && opt.who === id) || nameRe(id).test(P.prose)); for (const f of fi) if (!iw.some((w) => doneFam(S, w, f))) fails.push('EN-16 an interlude never shows a first (' + f + ')'); } } } /* r2.1.6 (S-16) */
   if (mode === 'interlude' || mode === 'montage') { const allow = mode === 'interlude' ? ['MEM', 'CLOCK', 'HEAT', 'END', 'GROW', 'LEARNS'] : ['MEM', 'CHRONICLE', 'CLOCK', 'HEAT', 'END']; const keep = P.lines.filter((l) => allow.includes(l.tag)); if (keep.length < P.lines.length) dropped.push(mode + ' lines'); P.lines = keep; }
@@ -343,9 +342,8 @@ function replyCheck(T) { /* the page itself: heat, children, safety words, leaks
     const cand = [famCode(a.act), ...famsDetected].filter(open); if (cand.length) { dropped.push('ACT label ' + a.fam + ' read as ' + famWord(cand[0]) + ' (the page shows only that)'); a.fam = cand[0]; } }
   for (const f of famsDetected) { if (acts.some((a) => a.fam === f)) continue; if (f === 'kiss' && acts.some((a) => a.fam !== 'kiss') && !G.lex.kissWord.test(normText(actText(L)).replace(INNOCENT, ' '))) continue; /* r2.1.6: close contact inside a declared act is part of it */ const prior = S.ledger.filter((l) => l.scene === sc.n && l.fam === f).pop(); if (prior && sc.acts.includes(f) && mode === 'scene') { acts.push({ who: ['yash', ...prior.who], fam: f, act: f, carried: true }); continue; } const ws1 = sc.here.filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); if (mode === 'scene' && ws1.length === 1 && (doneFam(S, ws1[0], f) || sc.acts.includes(f) || (S.lab && visibleFams(S, ws1[0]).includes(f))) && !acts.some((a) => a.who.some((x) => x !== 'yash' && x !== ws1[0]))) { acts.push({ who: ['yash', ws1[0]], fam: f, act: f, inferred: true }); dropped.push('ACT added for a familiar act: ' + f); continue; } if (mode === 'scene' && S.lab && groupSignals(S)) { const who = new Set(); for (const l of L) { const tx = actText([l]); if (!tx || !detectFams(tx).includes(f)) continue; if (l.kind === 'speech' && S.lab.women.includes(l.who)) who.add(l.who); for (const w of S.lab.women) if (new RegExp('\\b' + firstName(w) + '\\b', 'i').test(tx)) who.add(w); } const ws3 = [...who].filter((w) => sc.here.includes(w) && !sc.closed[w] && (doneFam(S, w, f) || sc.acts.includes(f) || visibleFams(S, w).includes(f))); /* r2.12.0: in the Lab every open family counts as familiar (a sandbox has no firsts); every check below still runs */ const yes = ws3.filter((w) => tags('WILL').some((l) => { const [id, v] = plain(l.args); return id === w && ['yes', 'diff'].includes(v); }) || ((sc.willAt || {})[w] || { fams: [] }).fams.includes(f)); const ws2 = yes.length ? yes : ws3; if (ws2.length) { acts.push({ who: ['yash', ...ws2], fam: f, act: f, inferred: true }); dropped.push('ACT added for a familiar act: ' + f + ' (' + ws2.join(',') + ')'); continue; } } /* r2.3.19 (owner, lab group rejections): in an agreed lab group, a familiar act the writer forgot to tag is declared for the women the act's own lines name (those of them who said yes to it, if any: someone only holding hands is not drawn in); every check still runs on it, her own yes included (nothing is invented) */ /* r2.3.10b: a familiar act with the only woman here is declared for the writer and goes through every check below (her yes, stop, the gate); a first is never inferred */ fails.push('undeclared act ' + famWord(f)); }
   for (const w of acts.flatMap((a) => a.who)) if (w !== 'yash' && !actWomen.includes(w)) actWomen.push(w);
-  if (mode !== 'interlude' && mode !== 'hub' && mode !== 'montage' && inferred >= 2 && !acts.length && !(mode === 'scene' && sc.acts.length)) fails.push('undeclared sexual content');
+  if (mode !== 'interlude' && mode !== 'montage' && inferred >= 2 && !acts.length && !(mode === 'scene' && sc.acts.length)) fails.push('undeclared sexual content');
   if (mode === 'montage' && detectFams(P.prose, true).some((f) => f !== 'kiss' && f !== 'A')) fails.push('EN-18 a montage only mentions, never shows, sex');
-  if (mode === 'hub' && heat >= 2) fails.push('hub cannot be sexual');
   Object.assign(T, { textAll, inferred, heat, L, anyHeat, grant, shares, pend, famsDetected });
 }
 function replyWill(T) { /* her will: stops, hesitation, reopening, and the doors, filming, keys and protection this turn declares (not yet applied) */
@@ -420,25 +418,13 @@ function commitScene(T) { /* commit: where things stand, heat, her will, doors, 
   { const p = G.places[sc.place] || {}; if (p.privacy === 'P3') for (const a of actsOK) /* an act in an exposed place risks her cover, once a scene (the engine's fact; no writer tag) */ for (const w of a.who) if (G.chars[w] && G.chars[w].cover && !sc.moved['cover:' + w]) { const b0 = S.rel[w].cover; S.rel[w].cover = clamp(b0 + 1, 0, 3); sc.moved['cover:' + w] = 1; awareNotes.push(...coverNoticed(S, w, b0, sc.here)); } }
   Object.assign(T, { moves });
 }
-function commitClock(T) { /* commit: the clock (a scene takes the page's minutes; a hub may skip, clamped) */
+function commitClock(T) { /* commit: the clock (a scene takes the page's minutes) */
   const { S, P, mode, dropped, sc, before, tags, proposal } = T;
   const clockMarks = [[0, before.clock.min]];
   if (mode === 'scene') { /* r2.4.4 (owner: the engine owns time): a scene turn takes the page's fixed minutes; the writer's clock lines are ignored */
     if (tags('CLOCK').length) dropped.push('CLOCK (the page keeps time)');
     const tmL = tags('TIME').at(-1); const asked = tmL ? Math.max(2, Math.min(45, parseInt(plain(tmL.args)[0], 10) || G.cal.turnMin)) : null;
     S.clock.min = before.clock.min + turnMinutes(S, mode, before.scene.place, false, asked); clockMarks.push([Math.max(0, proposal.page.length - 1), S.clock.min]);
-  } else if (mode === 'hub') {
-    const clockTags = tags('CLOCK');
-    const final = clockTags.findLast((l) => !l.inline);
-    const max = before.clock.min + turnMinutes(S, mode, before.scene.place, plain((final || clockTags.at(-1))?.args || []).includes('skip'));
-    for (const l of [...clockTags.filter((tag) => tag.inline), ...(final ? [final] : [])]) {
-      const v = parseClock(plain(l.args)[0], S.clock.min);
-      if (v == null || v < S.clock.min) continue;
-      if (v > max) dropped.push('CLOCK clamped');
-      S.clock.min = Math.min(v, max);
-      const at = Math.min(Math.max(0, proposal.page.length - 1), l.inline ? l.at : Infinity);
-      clockMarks.push([at, S.clock.min]);
-    }
   }
   sc.qn = 0; P.changed = { here: [...before.scene.here].sort().join() !== [...sc.here].sort().join(), place: before.scene.place !== sc.place };
   for (const l of tags('HOLD')) sc.held = plain(l.args)[0] === 'on';

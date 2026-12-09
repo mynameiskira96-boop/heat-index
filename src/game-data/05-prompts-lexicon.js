@@ -128,7 +128,7 @@ G.worldAbout = {
   'mio-a24': 'the night of 30 April after the Closing Table emptied: what she does with her hands, Sumire, the cat, the offer that lapsed, and what she now knows from the papers on the felt; nothing about who is behind it beyond what she saw',
   haruka: 'back in the ninth-floor office after the May Festival: something from her own day and what she made of the scholarship student with a clean outside mind; nothing romantic'
 };
-G.a24 = {
+G.a24 = { window: [31, 34], /* r4.0: the days the notice is a scene fact (was the B-01 hub) */
   police: 'Yash took it to the police: Ume-san\'s detective card got a polite "we will look into it" and nothing since. This week a utilities-audit notice is taped to Tamayura\'s shutter.',
   okabe: 'Yash went to Prof. Okabe, politely: a warm written reply ("a family matter; come and talk"), and the same week a printed reminder of clause 14 under every Residence door.',
   quiet: 'Yash kept it quiet and kept looking: nobody outside the table knows. The arcade gets a rent-increase letter anyway, as if on a schedule.',

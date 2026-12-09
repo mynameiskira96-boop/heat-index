@@ -83,8 +83,6 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.seed = 'r331'; const lab = P(E.buildPrompt(L, 'scene', { choice: 'Kiss her slowly' })), lt = tagsOf(lab);
   ok(!/@MEM|@MSG|@SENT|@SHOW|@PLAN|@VIOLENCE|@GROW|@LEARNS|@NUMBER/.test(lt) && /@DOOR/.test(lt) && /@TIME n \(scenes: minutes this turn took\)/.test(lt), 'R4 Lab: no story tags; its own @TIME; charged tags', lt.slice(0, 300));
   ok(/Ids: yash, mio, npc \(npc for anyone else\)\./.test(lab) && !/mummy/.test(lab) && !/\[Text\]|\{phone:id\}/.test(lab), 'R4 Lab: its ids, no family, no texting');
-  const H = scene([]); E.closeScene(H); const hb = E.buildPrompt(H, 'hub', {});
-  ok(hb.local && !hb.prompt, 'R4 hub: the engine\'s own screen, no prompt (r3.4.0)');
   const pi = P(E.buildPrompt(scene(['airi']), 'interlude', { who: 'airi' })); ok(/Ids: airi, npc; family on a call/.test(pi), 'R4 interlude ids unchanged'); }
 /* R5 continuity by profile: the Lab gets SITUATION only; a long scene's note is in PACE */
 { const S = scene(['airi'], { turn: 7 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));

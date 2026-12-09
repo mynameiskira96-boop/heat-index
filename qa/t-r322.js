@@ -34,13 +34,7 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
   const hint = G.fixHints.find(([re]) => re.test('TEXT Yash has no number for airi')); ok(hint && /add @NUMBER airi/.test('TEXT Yash has no number for airi'.replace(hint[0], hint[1])), 'N3 a retry note asks to add the swap, not to delete the text'); }
 
 /* T1 every option resolves to one handler before it is shown (trail call 6: "[Text] Write Airi…" {go:PL-GATE}) */
-{ const S = welcome(); E.closeScene(S); S.clock.min = 1020; E.openHub(S);
-  const hub = (t) => { const Pp = E.parseReply(t); const n = E.typeOptions(S, Pp, 'hub'); return { o: Pp.menu.opts, n }; };
-  let r = hub(R(5)); ok(!r.o.some((o) => /Write Airi/.test(o.text)) && r.n.some((x) => /no number for airi/.test(x)), 'T1 no number: the text option is not offered', r.n);
-  ok(r.o.every((o) => o.type === 'go' && o.go), 'T1 every other hub option is a go with a place', r.o.map((o) => [o.type, o.go]));
-  S.knows['num:airi'] = ['yash', 'airi']; r = hub(R(5)); const tx = r.o.find((o) => /Write Airi/.test(o.text)); ok(tx && tx.type === 'phone' && tx.who === 'airi' && !tx.go, 'T1 with her number: the text option opens her chat, no place', tx);
-  r = hub('A.\n===\n@HEAT 0\n===\nMENU hub\n1. [Text] Message Airi {phone:airi}\n2. [Slice] Stay here a while\n3. [Slice] Go nowhere {go:PL-NOWHERE}\n4. [Story] Something {ev:NOPE}'); ok(r.o[0].type === 'phone' && r.o[1].type === 'go' && r.o[1].go === S.scene.place && r.o.length === 3 && r.o[2].type === 'go', 'T1 {phone:id}; an untargeted hub option is "here"; an unknown place is dropped; an unknown event falls back', r.o.map((o) => [o.type, o.go, o.ev]));
-  const S2 = welcome(); const Pp = E.parseReply(R(0)); E.typeOptions(S2, Pp, 'scene'); ok(Pp.menu.opts.every((o) => o.type === 'act'), 'T1 scene options continue the scene (act)', Pp.menu.opts.map((o) => o.type)); }
+{ const S2 = welcome(); const Pp = E.parseReply(R(0)); E.typeOptions(S2, Pp, 'scene'); ok(Pp.menu.opts.every((o) => o.type === 'act'), 'T1 scene options continue the scene (act)', Pp.menu.opts.map((o) => o.type)); }
 
 /* I1 the interlude (trail call 5 + the screenshot): her own place, her own frame, no Yash scene note, and no invented text from him */
 { const S = welcome(); const st = stage(S, R(2)); E.commitTurn(S, st); E.closeScene(S); S.clock.min = 736;
@@ -62,9 +56,9 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 
 /* C1 the clock cliff (12:16 → 17:00): a scene ending with most of its slot left opens the hub now; a long jump is said in one line */
 { const S = welcome(); E.closeScene(S); S.eventsDone.push('A-03', 'A-04'); S.clock.min = 736; S.today.played = ['M', 'A']; const r = E.nextSlot(S);
-  ok(r === 'hub' && S.clock.min === 736, 'C1 the afternoon stays playable: the hub opens at 12:16', [r, S.clock.min]);
+  ok(r === 'free' && S.clock.min === 736, 'C1 the afternoon stays playable: free time opens at 12:16', [r, S.clock.min]);
   const T = welcome(); E.closeScene(T); T.eventsDone.push('A-03', 'A-04'); T.clock.min = 990; T.today.played = ['M', 'A']; const r2 = E.nextSlot(T);
-  ok(r2 === 'hub' && T.clock.min === 1020 && !T.today.bridge, 'C1 near the end of a slot: on to the next (under an hour, no line)', [r2, T.clock.min, T.today.bridge]);
+  ok(r2 === 'free' && T.clock.min === 1020 && !T.today.bridge, 'C1 near the end of a slot: on to the next (under an hour, no line)', [r2, T.clock.min, T.today.bridge]);
   const U = welcome(); E.closeScene(U); U.eventsDone.push('A-03', 'A-04'); U.clock.min = 900; U.today.hubWritten = true; U.today.played = ['M', 'A']; E.nextSlot(U);
   ok(/^15:00–17:00 · the rest of the afternoon/.test(U.today.bridge || ''), 'C1 a jump of an hour or more is said', U.today.bridge); }
 
@@ -91,8 +85,6 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
   ok(/his ~ thoughts are first person/.test(section(p, 'NOW')) && /6–12 script lines of quick back-and-forth/.test(section(p, 'NOW')), 'P1 thoughts first person (NOW said "you"); 6–12 lines');
   ok(/1\) Talk like people/.test(p) && /2\) Subtext/.test(p) && /3\) Vary the shape/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (r3.4.0: VOICE is six rules, one against the same shape every turn)');
   ok(!/@CHRONICLE/.test(p) && /@MEM who=id,id \[kind=promise\|concern\|moment\] "a dry fact, ≤12 words/.test(p), 'P1 no diary line for the writer; memory is a fact');
-  const H = welcome(); E.closeScene(H); H.clock.min = 1020; E.openHub(H); const ph = E.hubScript(H);
-  ok(/\nMENU hub\n1\. /.test(ph) && !/\{yash|\{airi/.test(ph), 'P1 the hub is the engine\'s own screen: narration and options, nobody speaks (r3.4.0)', ph);
   const I = welcome(); E.closeScene(I); const pi = P(E.buildPrompt(I, 'interlude', { who: 'airi' })); ok(!/Mostly dialogue/.test(pi) && !/third person past/.test(pi), 'P1 the interlude has its own voice'); }
 
 /* D1 the diary is the engine's: built from what the page committed, never stitched quotes */

@@ -467,12 +467,3 @@ G.situations = [
   { id: 'closing', at: ['PL-LIB'], from: 1230, text: 'the lights blink: ten minutes to closing, and nobody wants to be first to pack up' },
   { id: 'laundry', at: ['PL-RES-LAUNDRY'], text: 'the dryer has died mid-cycle; whoever is waiting is waiting together' },
 ];
-/* Glimpses: a woman seen, not met, before her own entrance (the engine's hub, zero calls). [who, from day, to day, line] */
-G.glimpses = [
-  ['airi', 1, 1, 'By the Akamon, a student in a cardigan is taping up welcome-desk posters and losing to the wind.'],
-  ['mio', 1, 8, 'A flyer pinned in the lobby: TAMAYURA, Asagaya Pearl Center. Coffee by day, a bar by night. Somebody has written "the curry!!" on it in pen.'],
-  ['akari', 2, 5, 'Fourth floor of Econ 1: one red door among the grey ones. The nameplate says FUJISAWA.'],
-  ['saki', 2, 17, 'At dawn from the bridge: one runner alone on the track, taking the hurdles like they owe her money.'],
-  ['kaede', 3, 20, 'A Yanaka side street, a paper lantern: NAKAMURA. A woman in a dark kimono sweeps the step and does not look up.'],
-  ['haruka', 2, 21, 'In the Admin Tower lobby, a framed portrait of the Principal, half-smiling, as if she knows something about the photographer.'],
-];

@@ -50,7 +50,7 @@ function slotStart(k) { return G.cal.slots[k][0]; }
 function dueEvents(S, slot, day = S.clock.day) {
   const state = day === S.clock.day ? S : { ...S, clock: { ...S.clock, day } };
   const keptSlots = new Set((S.planLog || []).filter((x) => x.outcome === 'kept' && x.day === day).map((x) => x.slot));
-  return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to && !(e.slot && !e.force && !e.hub && keptSlots.has(e.slot)) &&
+  return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to && !(e.slot && !e.force && keptSlots.has(e.slot)) &&
     (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs) && (!e.fee || e.force || canPay(S, e.fee)) && /* r2.9.1: an event with a cost is offered only when he can pay it (EN-17) */
     (!e.associationInvite || associationInvited(state)));
 }
@@ -69,7 +69,7 @@ function mapEvents(S, day = S.clock.day) {
 }
 function placeEvents(S, code = S.scene.place) { /* r2.10.1 (owner: "encounters accessible at the appropriate points"): a story scene that is due at this spot right now, found by being there. The hub still offers it too; travel hooks stay mapEvents. The women it needs must be in the same neighbourhood by their own routines (a scene never summons her across town) */
   if (S.lab || !code || S.clock.day > G.cal.playableTo || !placeOpen(code, S.clock.day, S.clock.min)) return []; const sl = slotOf(S.clock.min); const area = placeArea(code); const near = (c) => !!c && placeArea(c) === area;
-  return dueEvents(S, sl).filter((e) => !e.force && !e.hub && !e.mapHook && e.place === code && evCast(e).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
+  return dueEvents(S, sl).filter((e) => !e.force && !e.mapHook && e.place === code && evCast(e).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
 function storyEvents(S) { return [...mapEvents(S), ...placeEvents(S)]; } /* every story scene the free map can start now: travel hooks and scenes due where he stands */
 function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot) && !(e.interrupt && e.at && S.clock.min < e.at)); } /* r3.0.1: an interrupting fixed point (the fire) waits for its minute; the evening before it is free */
 /* r3.0.1 free roam (owner 2026-12-02): after the Volume 1 epilogue the world runs on to G.cal.roamTo with no new story; the story fields stay as the epilogue left them (Volume 2 starts from this save) */
@@ -80,7 +80,7 @@ function nextSlot(S) {
   if (forcedEvent(S)) return 'forced'; /* r2.2.5 (Codex D-N4): a scene that ends just past a slot boundary (A-03 at 12:10) still opens that slot's due forced event (A-04) before moving on */
   const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1; const m0 = S.clock.min;
   if (!S.today.played.includes(cur) && !S.today.hubWritten && S.clock.min === slotStart(cur)) i--; /* r2.1.7 (R-07, EN-02): a new day opens its own first slot (weekend and holiday mornings are open) */
-  else if (!S.today.hubWritten && G.cal.slots[cur] && G.cal.slots[cur][1] - (S.clock.min % 1800) >= (G.cal.bridgeMin || 90) && !(cur === 'M' && classDay(S.clock.day)) && S.today.played.length < G.cal.maxPlayedSlots && !planDue(S) && !requiredHandoff(S) && !forcedAhead(S)) return 'hub'; /* r3.2.2 (day-2 trail: 12:16 jumped to 17:00): a scene that ends with most of its slot left opens the day's hub right now; the free map follows */
+  else if (!S.today.hubWritten && G.cal.slots[cur] && G.cal.slots[cur][1] - (S.clock.min % 1800) >= (G.cal.bridgeMin || 90) && !(cur === 'M' && classDay(S.clock.day)) && S.today.played.length < G.cal.maxPlayedSlots && !planDue(S) && !requiredHandoff(S) && !forcedAhead(S)) return 'free'; /* r3.2.2 (day-2 trail: 12:16 jumped to 17:00): a scene that ends with most of its slot left opens the day's hub right now; the free map follows */
   while (i < order.length) { const k = order[i]; S.clock.min = Math.max(S.clock.min, slotStart(k));
     if (k === 'M' && classDay(S.clock.day) && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
     if (S.today.played.length >= G.cal.maxPlayedSlots && !forcedEvent(S) && !planDue(S)) { i++; continue; }
@@ -92,7 +92,7 @@ function nextSlot(S) {
     return 'forced';
   }
   const f = forcedEvent(S); bridgeNote(S, m0, f);
-  return f ? 'forced' : 'hub';
+  return f ? 'forced' : 'free'; /* r4.0: a new slot opens free time on the map (freeTime); there is no hub screen */
 }
 /* r3.2.2 (owner: "never silently erase an afternoon"): a jump of an hour or more says what filled it, in one line the page shows and the next hub folds in */
 /* r3.2.2 (owner: "the daily diary is 100% engine-owned"): one line per day from committed facts only (people met, scenes played and where, numbers swapped,
@@ -258,8 +258,8 @@ function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) r
 /* r3.3.0 (owner): a move to a new place starts the scene afresh there: turn 0, the clock and place it begins from, no stale note; who is with him and what has already happened between them stay */
 function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.forks = 0; sc.decisions = 0; sc.state = ''; sc.moved.at = 0; sc.since = S.log.length; } /* r3.3.0: a move is a new room: the turn count, pacing and the phrase guard start again (since = first log entry of the new room); acts and stops carry on, it is the same encounter */
 /* r3.3.0: the one owner of an evening. A dated story event (one day, one slot, not a hub) owns its slot: no plan can be made on it, a plan already there is set aside when the event opens, and a plan kept in a slot means that slot's optional events have passed. */
-function slotEvent(S, day, slot) { return dueEvents(S, slot, day).find((e) => e.slot === slot && !e.hub && (e.force || e.from === e.to)) || null; }
-function supersedePlans(S, ev) { if (!ev || !ev.slot || ev.hub) return [];
+function slotEvent(S, day, slot) { return dueEvents(S, slot, day).find((e) => e.slot === slot && (e.force || e.from === e.to)) || null; }
+function supersedePlans(S, ev) { if (!ev || !ev.slot) return [];
   for (const m of S.mem) if (m.thread === 'open' && m.d === S.clock.day && m.who.every((w) => w === 'yash' || (ev.who || []).includes(w))) { m.thread = 'closed'; m.closedBy = ev.id; } /* the event is the meal or meet-up they promised today: the promise is kept by it */
   const gone = S.plans.filter((p) => p.day === S.clock.day && p.slot === ev.slot); for (const p of gone) logPlan(S, p, 'superseded'); S.plans = S.plans.filter((p) => !gone.includes(p)); return gone.map((p) => p.what + ' set aside: ' + ev.title + ' took the ' + SLOTWORD[ev.slot]); }
 function openScene(S, o) {

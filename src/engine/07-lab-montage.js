@@ -55,9 +55,7 @@ function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can kn
   if (S.scene.violence || S.today.violence || drunk(S, 'yash')) return false;
   return lb.women.every((w) => !drunk(S, w) && !sc.closed[w]); } /* r2.6.1 (owner): the setup is their agreement; the room checks (nobody else, no child near, sober, no violence, nobody stopped) still hold; r2.6.3: any place */
 function groupSignals(S) { return groupOpen(S); } /* r2.3.19 (owner, lab rejections): the lab setup is the group's agreement (history they lived, like every other setup fact), so nobody re-proves it with a tag each scene; current willingness is still each woman's own yes for what she does (SC-12), her stop closes the group (groupOpen: sc.closed), and the reader checks for anyone unwilling */
-function openHub(S) { const prev = S.scene; S.scene = Object.assign(clone(prev), { kind: 'hub', here: [], heat: 0, held: false, firsts: [], closed: {}, will: {}, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, event: null, frame: null, startMin: S.clock.min, turn: 0, forks: 0, decisions: 0, letRun: false, violence: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {}, state: '', near: 0 });
-  const hubEv = dueEvents(S, slotOf(S.clock.min)).find((e) => e.hub); S.scene.hubEvent = hubEv ? hubEv.id : null; S.today.hubWritten = true; S.mapOn = false; return S.scene; }
-function hubChosen(S) { const id = S.scene.hubEvent; if (!id || S.eventsDone.includes(id)) return; const ev = evById(id); S.eventsDone.push(id); if (ev.plan) eventPlan(S, ev); }
+function freeTime(S) { S.today.hubWritten = true; S.mapOn = true; } /* r4.0: a new slot is free time on the map (the field keeps its saved name: 'today's free time has opened'); there is no hub screen or hub event */
 function eventPlan(S, ev) { if (S.plans.length >= ((G.planPolicy.event || {}).cap || 3) || S.plans.some((p) => p.id === 'p-' + ev.id)) return null; const p = Object.assign({ id: 'p-' + ev.id, notice: false }, ev.plan); S.plans.push(p); return p; } /* r2.9: a story event's plan is canon (trusted), but goes through one door with the same cap */
 function planKept(S, plan) {
   const sc = S.scene;
@@ -147,7 +145,7 @@ function weekChoices(S, day) {
     if ((w === 1 || w === 4) && S.rel.akari.met) why.push('seminar');
     if (w === 3 && S.rel.airi.met) why.push("Airi's literature club");
     if ((w === 2 || w === 4) && S.rel.saki.met) why.push('Saki coaches in the evening');
-    if (G.events.some((e) => !S.eventsDone.includes(e.id) && e.from <= d && e.to >= d && e.slot !== 'M' && !e.hub && evalNeeds(Object.assign({}, S, { clock: { day: d, min: 720 } }), e.needs))) why.push('something is going on');
+    if (G.events.some((e) => !S.eventsDone.includes(e.id) && e.from <= d && e.to >= d && e.slot !== 'M' && evalNeeds(Object.assign({}, S, { clock: { day: d, min: 720 } }), e.needs))) why.push('something is going on');
     out.push({ day: d, dow: w, why }); }
   const score = (c) => c.why.reduce((n, y) => n + (/going on/.test(y) ? 3 : /seminar/.test(y) ? 1 : 2), 0);
   return out.sort((a, b) => score(b) - score(a) || a.day - b.day);

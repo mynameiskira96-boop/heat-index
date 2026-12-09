@@ -27,8 +27,7 @@ async function runTurn(kind, action, retry) {
   if (busy || chatBusy) return; busy = true; const T = ticket(); setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; }
   S.pending = { kind, action }; IO.deviceSave(S);
   const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(E.threadsOf(S)).map(([k, v]) => [k, v.m.length]));
-  const local = kind === 'hub'; /* r3.4.0: the hub is the engine's own screen (E.hubScript): no prompt, no model call */
-  const bp = local ? { prompt: '', tokens: 0, kind } : E.buildPrompt(S, kind, action);
+  const bp = E.buildPrompt(S, kind, action);
   if (bp.over) { busy = false; S.pending = null; persist(); return card('This turn can\'t be written', 'Everything she has asked you to respect no longer fits in one request, and none of it is ever cut. Undo, or start a new scene.', [['OK', () => { closeCard(); showFlow(); }]], 'warn'); } /* r2.2.1 (Codex N-10) */
   let revealed = 0, aborted = null; ctl = new AbortController();
   const myCtl = ctl;
@@ -39,11 +38,11 @@ async function runTurn(kind, action, retry) {
     const ends = cutAtSentence(prose); const done = /\n\s*={3,}/.test(text) ? [...ends, prose.length] : ends; /* every finished sentence is checked while it streams; a rule break stops the turn (nothing streams to the screen in VN) */
     while (revealed < done.length) { const from = revealed ? done[revealed - 1] : 0; const sent = prose.slice(from, done[revealed]); const heat = Math.max(S.scene.heat, E.inferHeat(prose.slice(0, done[revealed]))); const f = E.checkSentence(S, sent, heat); if (f.length) { aborted = f; myCtl.abort(); return; } revealed++; } };
   let res;
-  const tier = writerTier(kind); const effort = local ? null : E.effortFor(S, kind, action); if (local) res = { text: E.hubScript(S) }; else try { res = await write(bp.prompt, { onText, signal: ctl.signal, tier, effort, kind, cut: Object.assign(cutOf(kind, retry), { effort }) }); }
+  const tier = writerTier(kind); const effort = E.effortFor(S, kind, action); try { res = await write(bp.prompt, { onText, signal: ctl.signal, tier, effort, kind, cut: Object.assign(cutOf(kind, retry), { effort }) }); }
   catch (e) { if (!live(T)) return; busy = false; const code = e && e.code; if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) { IO.trailNote({ outcome: 'stopped while writing', fails: aborted }, kind); return contentFail(kind, action, aborted, retry, snapBefore); } return platformFail(e, kind, action); }
   if (!live(T)) return; /* a stale reply: the game or its generation changed while it was written */
-  if (!local) { E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry); }
-  const P = E.parseReply(res.text); const notes = E.repair(S, P); { const cut = E.rosterTrim(S, P, kind); if (cut.length && Array.isArray(notes)) notes.push(...cut); } /* r2.4.4: the cast is fixed; an absent person's line is taken out */ if (kind === 'hub') E.checkHubOptions(S, P); if (kind === 'hub' || kind === 'scene') { const tn = E.typeOptions(S, P, kind); if (tn.length && Array.isArray(notes)) notes.push(...tn); } /* r3.2.2: every option resolves to one handler before it is shown */
+  E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry);
+  const P = E.parseReply(res.text); const notes = E.repair(S, P); { const cut = E.rosterTrim(S, P, kind); if (cut.length && Array.isArray(notes)) notes.push(...cut); } /* r2.4.4: the cast is fixed; an absent person's line is taken out */ if (kind === 'scene') { const tn = E.typeOptions(S, P, kind); if (tn.length && Array.isArray(notes)) notes.push(...tn); } /* r3.2.2: every option resolves to one handler before it is shown */
   if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); delete lastE.md; delete lastE.pl; delete lastE.ic; S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
   let staged;
   try { staged = E.stageTurn(S, P, kind, { world: !!action.world, who: action.who, choice: action.choice || action.typed, typed: action.typed, decision: action.decision, gain: action.gain, prot: action.prot, talk: action.talk, mend: action.mend, tell: action.tell, deed: action.deed }); }
@@ -85,7 +84,7 @@ async function runTurn(kind, action, retry) {
     extra: [{ k: 'T', text: 'Type your own' }]
   };
   if (ev && ev.fixedMenu && !S.flags['fixed:' + ev.id]) fm = { kind: 'fork', opts: ev.fixedMenu.map(([, t], i) => ({ k: String(i + 1), text: t, fixed: ev.id })), extra: [] }; /* r3.3.0: the event's own opening choices, flavour only (knacks deleted) */
-  const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: kind === 'hub' ? 'hub' : 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, 0); if (pl) entry.pl = pl; if (r.ic) entry.ic = [r.ic.line, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* r2.3.15: this turn's own intensity, 0 included */ } /* r2.2.9: the cutaway starts on its beat */ /* r2.2.3: the picture changes on the beat where Yash arrives, not for the whole turn */
+  const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, 0); if (pl) entry.pl = pl; if (r.ic) entry.ic = [r.ic.line, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* r2.3.15: this turn's own intensity, 0 included */ } /* r2.2.9: the cutaway starts on its beat */ /* r2.2.3: the picture changes on the beat where Yash arrives, not for the whole turn */
   entry.loc = r.placeFrom;
   if (ev?.associationInvite) entry.source = ev.id;
   if (r.clockMarks.length > 1) {
@@ -104,7 +103,7 @@ function phoneCard(lenBefore, prose) {
   for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.t)) continue; const it = items.find((x) => x.id === m.f); if (it) { it.n++; it.t = m.t; } else items.push({ id: m.f, n: 1, who: null, t: m.t }); }
   if (!items.length) return; addEntry({ kind: 'phone', d: S.clock.day, min: S.clock.min, items }); const last = items[items.length - 1]; banner(last.id, last.who, last.t); drawTabs(); }
 function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
-function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; if (kind === 'hub') return w === 'light' ? 'light' : 'balanced'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
+function writerTier(kind) { const w = S.set.writer || 'balanced'; if (kind === 'montage') return 'quick'; return w; } /* r2.0.16 (owner D-1): the story on the chosen writer; summaries on quick */
 const READER_UNCLEAR = 'SECOND READER: the safety check gave no clear answer';
 async function secondRead(prose, T, state = T.S, participants) {
   /* r2.3.5 (Codex R234-F6): the reader belongs to the turn that asked for it: its own game, ticket and controller. Usage is counted on that game;
@@ -154,11 +153,6 @@ function endScene(kind) {
 function vnMap() { /* r2.11: the map from anywhere: a hub opens free time at the same clock; a scene asks before you walk away (a story scene plays out first) */
   if (busy || chatBusy || !S) return; const sc = S.scene; const inScene = sc.kind === 'scene' && sc.open;
   if (S.mapOn && wmPeek && !inScene) return mapBack();
-  if (menu && menu.kind === 'hub' && sc.kind === 'hub') { E.hubChosen(S); return showMap(); }
   if (inScene && !S.lab) { if (sc.event) return toast('This story scene plays out first.'); return card('Leave this scene?', 'You walk away; the moment ends here. You can find them again on the map.', [['Leave', () => { closeCard(); leaveScene(); }], ['Stay', closeCard]], 'pin'); }
   if (E.mapMode(S)) return showMap(); toast('The map opens once the morning is set.'); }
 function leaveScene() { turnBase = E.snapshot(S); addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · You leave.` }); endScene('scene'); if (S.flow === 'closed') next(); }
-function hubWalk(o, sc) { /* r2.11 (Day-3 trail): a hub move to a place with nobody he knows there is a walk on the map (no writer call), through the one door */
-  if (!(menu && menu.kind === 'hub' && sc.kind === 'hub') || o.ev || !o.go || o.k) return false; const tr = E.travelTo(S, o.go); if (tr.no) return false;
-  if (E.occupants(S, o.go, { min: S.clock.min + (tr.mins || 0) }).some((x) => x.known && !x.prop)) return false;
-  E.hubChosen(S); showMap_(); mapOp(['go', o.go]); return true; }

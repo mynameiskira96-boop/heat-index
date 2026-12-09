@@ -40,7 +40,6 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(/@TIME n(  |\n|$)/.test(of) && !/scenes: minutes this turn took/.test(of) && /Time: end the machine lines with @TIME/.test(sc), 'B1 @TIME explained once (NOW), contract says "@TIME n"');
     const ht = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/Under each fork or beat option/.test(ht) && !/@CLOCK/.test(ht), 'A3 a charged story turn: no reaction-preview rule');
-    ok(E.buildPrompt(story(['airi']), 'hub', {}).local, 'A2 hubs are the engine\'s own screen (r3.4.0)');
     const lab = P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' }));
     ok(!/@CLOCK/.test(lab) && !/In hubs append/.test(lab) && !/MENU hub/.test(lab) && /@TIME n \(scenes: minutes this turn took\)/.test(lab), 'A2 Lab: no @CLOCK or hub text; Lab keeps its own @TIME line');
     const S = story(['airi']); S.rel.airi.met = true; const il = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
@@ -72,9 +71,7 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     const L = E.labState({ women: ['airi', 'mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {});
     const r2 = E.readerPrompt(L, '"Closer," she says.', [['yash', 'airi']], L); ok(/Taking part: [^\n]*Mio/.test(r2) && /Proposed participants by action: [^\n]*Airi/.test(r2), 'B8 different lists: both lines', r2.slice(0, 300)); }
   /* B9 @PLACE is dropped everywhere (hubs too); homeLearn still fires */
-  { const S = story([]); S.scene.kind = 'hub'; S.scene.here = []; const before = S.scene.place;
-    const r = stage(S, 'The morning is grey.\nYou check your phone.\n===\n@HEAT 0\n@PLACE PL-LIB\n===\nMENU hub\n1. [Slice] Go to the library {go:PL-LIB}\n2. [Slice] Stay in {go:PL-RES-304}', 'hub');
-    ok(r.result.ok && r.draft.scene.place === before && r.result.dropped.some((d) => /^PLACE/.test(d)), 'B9 hub: @PLACE dropped, the place is unchanged', [r.result.dropped, r.draft.scene.place]);
+  {
     const home = Object.keys(G.places).find((c) => E.homeOwner(c) === 'airi'); const H = story(['airi'], home); H.rel.airi.bond = 50; H.knows = {};
     const h = stage(H, '{airi:happy} "Come in, shoes off."\nShe hangs your coat by the door.\n===\n@HEAT 0\n@TIME 5\n@STATE "Airi\'s flat, by the door."\n===\nMENU beat\n1. [Heart] Ask about the flat (warm)\n2. [Slice] Help her with the kettle (calm)');
     ok(h.result.ok && ((h.draft.knows || {})['home:airi'] || []).includes('yash'), 'B9 homeLearn: with her at her home, he knows the way', [home, h.result.fails, (h.draft.knows || {})]);

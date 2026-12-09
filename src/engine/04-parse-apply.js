@@ -10,7 +10,7 @@ function parseReply(raw) {
   prose = normalizeScript(prose); /* r3.3.0: one format for every mode; dialects are read here, once */
   const lines = []; const placeAt = []; { /* r2.2.3: a machine line the writer put inside the script is taken out of the story and applied; an @PLACE there also marks the beat where Yash arrives */ const keep = []; let cut = 0; for (const l of prose.split('\n')) { const m = /^\s*@([A-Z]+)\b\s*(.*)$/.exec(l); if (!m) { keep.push(l); continue; } cut++; const at = keep.filter((x) => x.trim()).length; if (m[1] === 'PLACE') placeAt.push({ line: at, arg: m[2].trim() }); lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()), inline: true, at }); } if (cut) prose = keep.join('\n'); if (noSep) { const tot = keep.filter((x) => x.trim()).length; for (const l of lines) if (l.at >= tot) { delete l.inline; delete l.at; } for (let k = placeAt.length - 1; k >= 0; k--) if (placeAt[k].line >= tot) placeAt.splice(k, 1); } }
   for (const l of mach.split('\n')) { const m = /^\s*@([A-Z]+)\s*(.*)$/.exec(l); if (m) lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()) }); }
-  const menu = { kind: 'open', opts: [] }; const mk = /MENU\s+(fork|beat|open|hub)/i.exec(menuTxt); if (mk) menu.kind = mk[1].toLowerCase(); else menu.repaired = true;
+  const menu = { kind: 'open', opts: [] }; const mk = /MENU\s+(fork|beat|open)/i.exec(menuTxt); if (mk) menu.kind = mk[1].toLowerCase(); else menu.repaired = true;
   for (const l of menuTxt.split('\n')) { const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(l); if (!m) continue; let t = m[2].trim(); const o = { tag: null, go: null, ev: null };
     t = t.replace(/\{go:([A-Z0-9-]+)\}/g, (_, x) => { o.go = x; return ''; }).replace(/\{ev:([A-Za-z0-9-]+)\}/g, (_, x) => { o.ev = x; return ''; }).replace(/\{(phone|invite):\s*([a-z]+)\}/gi, (_, k, x) => { o[k.toLowerCase()] = x.toLowerCase(); return ''; }).replace(/\{[a-z]+(?::[^}]*)?\}/gi, '').trim(); /* any other brace tag is never shown on a button */ /* r3.2.2: {phone:id} opens her chat; {invite:id} the invite sheet */
     const tg = /^\[(\w+)\]/.exec(t); if (tg) o.tag = tg[1]; o.text = t; menu.opts.push(o); }
@@ -88,7 +88,6 @@ function typeOptions(S, P, kind) { const notes = []; const sc = S.scene; const t
     if (o.invite) { if (!textable(o.invite)) { notes.push('option dropped (cannot invite ' + o.invite + ')'); return false; } o.type = 'invite'; o.who = o.invite; o.go = null; return true; }
     if (o.ev) { if (G.events.some((e) => e.id === o.ev)) { o.type = 'ev'; return true; } o.ev = null; }
     if (o.go) { if (G.places[o.go]) { o.type = 'go'; return true; } notes.push('option dropped (unknown place ' + o.go + ')'); return false; }
-    if (kind === 'hub') { o.type = 'go'; o.go = sc.place; return true; } /* a hub option with no target is a scene right here, said explicitly */
     o.type = /^(wait|let time pass)\b/i.test(t.replace(/^\[\w+\]\s*/, '')) ? 'pass' : 'act'; return true; });
   return notes; }
 function splitArgs(s) { const out = []; let rest = String(s || ''); /* r3.2.1 (day-1 trail): the quoted text runs to the last quote mark on the line, so a quote inside it ("Not "later"") no longer cuts it short (a memory was kept as "Reply when you see this. Not") */
@@ -123,7 +122,7 @@ function repair(S, P) {
   for (const [id, re, side] of G.lex.sides) if (S.scene.here.includes(id) || id === 'yash') P.prose = P.prose.replace(re, (all, a, wrong, b) => { notes.push('side fixed ' + id); return a + (wrong[0] === wrong[0].toUpperCase() ? side[0].toUpperCase() + side.slice(1) : side) + b; });
   if (P.menu.kind === 'fork' && !S.scene.held && S.scene.forks >= (S.scene.short ? 1 : 3)) { P.menu.kind = 'beat'; P.menu.opts = P.menu.opts.slice(0, 3); notes.push('fork cap'); }
   if (P.menu.kind === 'fork' && S.scene.held) P.menu.kind = 'beat';
-  if (P.menu.kind === 'hub') P.menu.opts = P.menu.opts.slice(0, 6); else if (P.menu.kind === 'fork') P.menu.opts = P.menu.opts.slice(0, 5); else if (P.menu.kind === 'beat') P.menu.opts = P.menu.opts.slice(0, 3);
+  if (P.menu.kind === 'fork') P.menu.opts = P.menu.opts.slice(0, 5); else if (P.menu.kind === 'beat') P.menu.opts = P.menu.opts.slice(0, 3);
   P.menu.opts = P.menu.opts.filter((o) => { if (G.lex.nextLevel.test(o.text) || /\d+\s*(trust|desire|respect)|\(\+|requires/i.test(o.text)) { notes.push('option stripped'); return false; } return true; });
   if (P.menu.kind === 'open') P.menu.opts = [];
   return notes;
@@ -132,7 +131,7 @@ function repair(S, P) {
 /* ---------- apply (the only place state changes) ---------- */
 function present(S) { return new Set(['yash', ...S.scene.here]); }
 function turnMinutes(S, mode, placeBefore, skip, asked) {
-  if (mode === 'hub' || skip) return 180; if (asked != null) { if (!placeBefore || placeBefore === S.scene.place) return asked; } else if (S.scene.held) return G.cal.turnMin;
+  if (skip) return 180; if (asked != null) { if (!placeBefore || placeBefore === S.scene.place) return asked; } else if (S.scene.held) return G.cal.turnMin;
   const base = asked != null ? asked : G.cal.turnMin + 10 * Math.min(2, S.scene.qn || 0); /* r2.11: @TIME from the writer (2–45 minutes); otherwise the page's default */ if (!placeBefore || placeBefore === S.scene.place) return base;
   const rt = route(S, placeBefore, S.scene.place); return base + (rt.no ? 40 : Math.max(5, rt.mins)); } /* r2.9: the same route as the map */
 function workShift(S, k, code) { /* r2.1.7 (R-05): one work resolver for map and scene: at Tamayura while it is open, once a day, the map's weekly wages; permission changes Exposure only */

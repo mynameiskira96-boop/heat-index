@@ -148,7 +148,6 @@ function mapAfter(r) {
     E.openScene(S, { event: ev.id }); sayBridge();
     return runTurn('scene', { choice: 'begin the scene' });
   }
-  if (r.next === 'hub') { mapClose(); S.mapOn = false; wmUndo = []; E.openHub(S); return runTurn('hub', { choice: 'open the hub' }); }
   drawMap(); persist(); }
 function mapUndoLast() { return REC.act('mapUndo', [], () => mapUndoLast_()); }
 function mapUndoLast_() { if (busy || chatBusy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
@@ -192,8 +191,7 @@ async function next_() {
   sayBridge(); /* r3.2.2: the jump is said, never silent */
   if (r === 'dayEnd') { S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
   if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); sayBridge(); return runTurn('scene', { choice: 'begin the scene' }); }
-  if (E.mapMode(S)) return showMap();
-  E.openHub(S); return runTurn('hub', { choice: 'open the hub' });
+  E.freeTime(S); return showMap(); /* r4.0: a new slot is free time on the map */
 }
 function arcContinue(pace) { return REC.act('arcContinue', [pace], () => arcContinue_(pace)); }
 function arcContinue_(pace) {
@@ -253,8 +251,8 @@ async function montageGo_(plan, picks) {
 }
 function sayBridge() { if (!S.today || !S.today.bridge) return; addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* r3.3.0: a clock jump or a plan set aside by a story event is said at once */
 async function nextDayGo() { if (busy || chatBusy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* r2.0.13: the morning's news shows in VN too */ S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* r2.2.2: a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); } if (E.associationProtected(S, S.clock.day) && !E.dueEvents(S).some((e) => e.hub && !e.force)) {
-    if (E.nextSlot(S) === 'hub') {
-      S.today.hubWritten = true;
+    if (E.nextSlot(S) === 'free') {
+      E.freeTime(S);
       return showMap();
     }
   }
@@ -271,11 +269,10 @@ function choose_(o) {
       loc: S.scene.place, source: S.association.result.id, prose: result.prose, choice: o.text, heat: 0 });
     return endScene('scene');
   }
-  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (o.type === 'phone' && o.who && !/^[A-Z]$/.test(o.k || '')) { lastPick = null; return threadView(o.who); } if (o.type === 'invite' && o.who) { lastPick = null; return inviteSheet(o.who, 'map'); } /* r3.2.2: a typed option goes straight to its handler: her chat or the invite sheet, no model call */ if (hubWalk(o, sc)) return; if (vn) vnWriting();
+  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (o.type === 'phone' && o.who && !/^[A-Z]$/.test(o.k || '')) { lastPick = null; return threadView(o.who); } if (o.type === 'invite' && o.who) { lastPick = null; return inviteSheet(o.who, 'map'); } /* r3.2.2: a typed option goes straight to its handler: her chat or the invite sheet, no model call */ if (vn) vnWriting();
   if (o.k === 'R') return readRoomSheet();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
-  if (menu && menu.kind === 'hub' && sc.kind === 'hub') { E.hubChosen(S); E.openScene(S, { event: o.ev || null, place: o.go || (o.ev ? null : sc.place) }); return runTurn('scene', { choice: o.text }); }
   if (o.k === 'G') return goSheet();
   if (o.k === 'N' && o.who) return planSheet(o.who, true);
   if (o.k === 'D' && o.deed) { sc.turn++; return runTurn('scene', { choice: o.text, deed: o.deed, note: E.deedNote(S, o.deed) }); } /* r2.6.0: a clue or quest step is the player's tap */
@@ -351,17 +348,16 @@ function sendTyped_(text) { if (busy || chatBusy) return; lastPick = String(text
   const sc = S.scene;
   if (r.kind === 'leverage') { E.applyLeverage(S); sc.turn++; return runTurn('scene', { typed: text, note: 'This is leverage. She reacts like a person: goes cold, or leaves. No intimacy follows this scene.' }); }
   { const it = E.intentOf(S, r.text); if (it) { const out = typedIntent(it, r.text); if (out !== undefined) return out; } } /* r2.9: a typed command goes through the same actions as a tap */
-  if (sc.kind === 'hub') { E.hubChosen(S); E.openScene(S, { place: sc.place }); return runTurn('scene', { typed: r.text }); }
   sc.turn++; return runTurn('scene', { typed: r.text });
 }
 function typedIntent(it, text) { /* r2.9 (ARCHITECTURE-WORLD §2.5): returns undefined to let the line go to the writer as usual */
   const sc = S.scene, here = (ids) => (ids || []).filter(Boolean).some((id) => sc.here.includes(id));
-  if (it.type === 'go') { if (sc.kind === 'hub') { const r = E.act(S, { type: 'go', place: it.place, src: 'typed' }); if (!r.ok) { toast('Not now: ' + r.why); return showFlow(); } E.hubChosen(S); E.openScene(S, { place: it.place }); persist(); return runTurn('scene', { typed: text, note: `Yash went to ${GAME.places[it.place].name} (the page moved him there). Open on arrival.` }); }
+  if (it.type === 'go') {
     if (it.place === sc.place) return undefined; return goTo(it.place, it.who, text); }
   if (it.type === 'cancel') { if (!it.id) { toast('No plan like that to call off.'); return showFlow(); } const pl = it.plan; E.act(S, it); persist(); toast('Called off: ' + pl.what + ', ' + E.fmtDate(pl.day));
     if (sc.kind === 'scene' && here([pl.who, ...(pl.also || [])])) { sc.turn++; return runTurn('scene', { typed: text, note: `Yash just called off the plan "${pl.what}" (${E.fmtDate(pl.day)}); the page has removed it from his calendar. Whoever it was with reacts as herself.` }); } return showFlow(); }
   if (it.type === 'text') { if (!E.hasContact(S, it.who)) { toast('You don\'t have ' + nameOf(it.who) + '\'s number.'); return showFlow(); } showFlow(); openId = it.who; phoneSheet(); setTimeout(() => { const ta = $('.chatin'); if (ta && it.draft) { ta.value = it.draft; ta.focus(); } }, 60); return null; }
-  if (it.type === 'propose') { if (sc.kind === 'hub') return undefined; sc.turn++; return runTurn('scene', { typed: text, note: `YASH PROPOSES TO MEET: ${E.fmtDate(it.day)}${it.at != null ? ' ' + E.hhmm(it.at) : ''}${it.place ? ' at ' + GAME.places[it.place].name : ''}. She answers as herself. If they agree on the page, write @PLAN for it.` }); }
+  if (it.type === 'propose') { sc.turn++; return runTurn('scene', { typed: text, note: `YASH PROPOSES TO MEET: ${E.fmtDate(it.day)}${it.at != null ? ' ' + E.hhmm(it.at) : ''}${it.place ? ' at ' + GAME.places[it.place].name : ''}. She answers as herself. If they agree on the page, write @PLAN for it.` }); }
   return undefined; }
 function back() { return REC.act('back', [], () => back_()); }
 function back_() {

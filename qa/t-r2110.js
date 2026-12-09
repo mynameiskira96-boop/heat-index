@@ -38,10 +38,7 @@ const ids = [...new Set([...Object.keys(G.life), ...Object.keys(G.routine), ...O
 /* D1 Day-3 trail: Friday 06:00, Airi met. She is not on the map; the hub may not send him to find her; at 10:30 she is in Econ 1 */
 { const S = newS(); S.clock.day = 3; S.clock.min = 360; S.rel.airi.met = true; const r = E.reachable(S).find((x) => x.id === 'airi');
   ok(r && r.place === null && r.next && r.next.place, 'D1 Airi off the map at 06:00 with a next place', r);
-  const menu = { opts: [{ text: '[Romance] Head to the lecture hall and find Airi', tag: 'Romance', go: 'PL-ECON1' }, { text: '[Slice] Make chai', tag: 'Slice', go: 'PL-RES-KITCH' }] };
-  const P1 = { menu }; E.checkHubOptions(S, P1); const kept = P1.menu.opts; const res = kept; ok(!kept.some((o) => /find Airi/.test(o.text)), 'D1 "find Airi" dropped at 06:00', res);
-  S.clock.min = 640; const m2 = { opts: [{ text: '[Romance] Find Airi at Econ 1', tag: 'Romance', go: 'PL-ECON1' }, { text: '[Slice] Make chai', tag: 'Slice', go: 'PL-RES-KITCH' }] }; const P2 = { menu: m2 }; E.checkHubOptions(S, P2); const k2 = P2.menu.opts; const r2 = k2;
-  ok(E.where('airi', 3, 640, S).place === 'PL-ECON1', 'D1 Friday 10:40 Airi is in Econ 1 (the elective)'); ok(k2.some((o) => /Airi/.test(o.text)), 'D1 kept when she is there', r2); }
+  ok(E.where('airi', 3, 640, S).place === 'PL-ECON1', 'D1 Friday 10:40 Airi is in Econ 1 (the elective)');}
 /* D2 roster and writer notes: the trail's turns, with Airi absent */
 if (trail) { const S = newS(); S.clock.day = 3; S.clock.min = 400; S.rel.airi.met = true; E.openScene(S, { place: 'PL-ECON1' }); S.scene.here = ['yash'];
   const rep4 = trail.entries.find((e) => e.reply && /Yash steps to the corner himself/.test(e.reply)); const rep5 = trail.entries.find((e) => e.reply && /\{airi:/.test(e.reply));

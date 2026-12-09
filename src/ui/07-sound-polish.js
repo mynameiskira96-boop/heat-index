@@ -19,7 +19,7 @@ document.addEventListener('pointerdown', () => MUS.unlock(), { capture: true, pa
 document.addEventListener('visibilitychange', () => MUS.hide(document.hidden));
 function musicCue() { /* the page decides from what is on record; the writer never picks music */
   if (!S || document.body.dataset.screen === 'title') return 'title'; const sc = S.scene, m = S.clock.min % 1440, night = m >= 1110 || m < 300, mo = E.dateOf ? E.dateOf(S.clock.day).getUTCMonth() + 1 : 4;
-  const e = [...S.log].reverse().find((x) => x.kind === 'scene' || x.kind === 'hub'); const motif = ART.motifOf(sc.place), here = sc.here || [];
+  const e = [...S.log].reverse().find((x) => x.kind === 'scene'); const motif = ART.motifOf(sc.place), here = sc.here || [];
   if (sc.kind === 'scene' && e && e.kind === 'scene') { const hx = e.hx != null ? e.hx : e.heat >= 2 ? 2 : 0; if (hx >= 2) return 'intimate'; if (sc.violence) return 'tension';
     const md = (e.md || []).map((x) => x[1]); const n = (re) => md.filter((x) => re.test(x)).length; if (md.length && n(/^(sad|crying)$/) * 2 >= md.length) return 'sad'; if (md.length && n(/^(upset|angry|annoyed)$/) * 2 >= md.length) return 'tension';
     if ((hx >= 1 || S.tone[S.tone.length - 1] === 'charged') && here.some((h) => GAME.romance.includes(h))) return 'romance'; }
