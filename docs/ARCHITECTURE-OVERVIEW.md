@@ -10,10 +10,10 @@ Numbers in this document were measured from the live page (r3.0.1, sha256 `47440
 
 - **What:** an adult interactive romance / visual novel set in Tokyo (Apr 2026 – Apr 2027). One player (the owner) on an iPhone, inside the Claude app.
 - **How:** the whole game is **one self-contained HTML page** plus its own art files. Each scene turn is **written live by Claude** through the Claude app's artifact model access. **No server, no API keys, no paid services.**
-- **The central design rule:** **the engine owns facts, the AI only writes words.** Claude proposes prose, options and tagged change requests. Code decides what is true and what is allowed, checks every word before it shows, and applies changes through one function.
+- **The central design rule:** **the engine owns facts, the AI only writes words.** Claude writes the scene's lines, its options and the few tags the safety and heat gates read. Code decides what is true and what is allowed, paces the story (beats), checks every word before it shows, and applies changes through one function.
 - **Two modes:** **Story** (Volume 1 complete: 1 Apr – 24 Jun 2026, ending with the fire, the morning after and an epilogue from state; then free roam to 31 Jul; a simulated living city) and **Scene Lab** (a sandbox: pick women, place, time; no story, never saved to the cloud).
 - **Main strengths:** deterministic continuity, safety enforced in code, cheap (the world runs with zero AI calls), data-driven extension, exact rewind.
-- **Main risks:** a 1.2 MB single-file page (now built from domain-split source in the GitHub repo, byte for byte), brittle text-pattern safety checks that cause costly retries, growing prompt size, and one tester on one device.
+- **Main risks:** a 1.06 MB single-file page (now built from domain-split source in the GitHub repo, byte for byte), brittle text-pattern safety checks that cause costly retries, growing prompt size, and one tester on one device.
 
 ---
 
@@ -80,7 +80,7 @@ The engine never names a character or place in code; names live in `G`. The engi
 ## 3. Platform layer (IO)
 
 - **Capabilities** requested at start: `sample` (model), `db` (cloud documents), `user` (id), `downloads` (export). Missing capabilities degrade gracefully (no cloud → device saves only).
-- **Model tiers** (player setting "Writer"): Light = `quick` tier; **Standard (default) = Sonnet 5.5 at low effort**; Best = `complex` tier. Texts, montage and the safety reader always use `quick`. Streaming with `onText`; abort via signal; no caching (`cache:false`) so rewind stays exact.
+- **Model tiers** (player setting "Writer"): Light = `quick` tier; **Standard (default) = Sonnet 5.5 at low effort**; Best = `complex` tier. The safety reader always uses `quick`. Streaming with `onText`; abort via signal; no caching (`cache:false`) so rewind stays exact.
 - **Device save:** after every choice, LZ-compressed JSON in `localStorage`; storage usage watched; warns before full and offers a backup.
 - **Cloud save:** `db` documents per slot. The log goes in chunks first, then a head document that points to them; each save carries a save number and a unique write id; a newer save on another device triggers a "Newer game on another device" card, never a silent overwrite. Undo points travel with it (oldest dropped if too big). **The Lab never reaches the cloud.**
 - **Backup:** full export/restore with validation (rejects damaged or foreign files).
@@ -115,21 +115,21 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 |---|---|
 | `seed` | per-playthrough seed; all randomness = `rr(key)` hash → exact replay/rewind |
 | `clock {day, min}`, `arc`, `pace` | time (minutes since 00:00, past 24:00 allowed for night) |
-| `scene` | current scene: place, roster `here[]`, heat, held/linger, forks, decisions, firsts, will, refused, close-ups, `near` (r2.11.2) … |
-| `today` | slots played, gains, drinks, mode, Late |
-| `rel[woman]` | met, T/D/R/X (0–5), tier, fear stage, sharing stance, protection, cover, interlude, status |
+| `scene` | current scene: place, roster `here[]`, event, `beat`/`beatPlayed` (r5.0), heat, held/linger, firsts, will, refused, close-ups, `near` … |
+| `today` | slots played, gains, drinks, Late, the diary's facts (`got`: met, decisions, plans) |
+| `rel[woman]` | met, T/D/R/X (0–5), tier, fear stage, sharing stance, protection, cover, `alone` (a scene alone with her: the gate's "beyond kissing" milestone), status |
 | `rap`, `bond`, `pairX` | ally rapport; pair bonds and pair tension |
-| `yash` | energy, purse, standing, exposure, aptitudes, coursework, shifts |
+| `yash` | energy, standing, exposure, aptitudes, coursework, shifts (no money since r5.0) |
 | `plans[]` | calendar plans (who, when, where, source, moved) |
 | `doors`, `bounds`, `keys`, `ledger`, `last3` | intimacy doors opened, boundaries, place keys, intimacy ledger |
-| `mem[]`, `knows`, `aware`, `chronicle`, `arcSummary` | append-only memory with **who knows it**; per-character knowledge |
-| `clues`, `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden) |
-| `phone` (+ `msgs`, `chats`: saved empty since r3.1.1, with `lh` over them so r3.0.2 keeps the phone) | phone: one store since r2.13.0 |
+| `mem[]`, `knows`, `aware`, `chronicle` | the page's memory (dates, firsts) with **who knows it**; per-character knowledge; the diary. The writer writes no memory (r5.0) |
+| `clues`, `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden); a decision is a flag (`dec:<event>`, or the event's `decideFlag`) |
+| `phone` | the story's messages, read-only (no two-way chat since r5.0); numbers are a rule (`G.chat.contact`: her trust, or a story step) |
 | `social` | this week's women's outings |
 | `log[]` | turns (choice, prose, options, tags, snapshot for the last ~12) |
 | `usage`, `set`, `meta` | counters, settings (voice 2p/3p, dial, Burn, writer tier, motion…), save metadata |
 
-**One schema:** a save stamped with any other schema is cleared on load, never migrated (owner: past saves do not matter; schema 34 since r4.0). Rewind snapshot = whole state minus log/settings/meta (never a hand-kept list). Everything the platform returns is frozen: copy before changing.
+**One schema:** a save stamped with any other schema is cleared on load, never migrated (owner: past saves do not matter; schema 35 since r5.0). Rewind snapshot = whole state minus log/settings/meta (never a hand-kept list). Everything the platform returns is frozen: copy before changing.
 
 ---
 
@@ -148,7 +148,7 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
                 │  every finished sentence → checkSentence()
                 │  hit → abort stream, nothing refused ever shows
                 ▼
- 5 PARSE      parseReply(): prose ═══ machine lines ═══ MENU
+ 5 PARSE      parseReply(): prose ═══ machine lines ═══ options
                 │  repair format slips locally (no new call)
                 ▼
  6 STAGE      stageTurn(): apply to a DRAFT COPY of S
@@ -161,7 +161,8 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
               fail → redraftNote() names the exact problem → 1 auto retry
               fail again → card: "Try again" / "Choose differently"
                 ▼
- 9 COMMIT     apply, clock += @TIME, log, memory, plans, save (device+cloud)
+ 9 COMMIT     apply; the clock moves by the beat's minutes (or the page's turn);
+              the next beat (its cast and place) or the scene's end; log, save
                 ▼
 10 DRAW       VN stage, sprites, close-ups, options with visible deltas
 ```
@@ -169,28 +170,28 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 ### 6.1 Prompt sections (in order)
 Nine sections, one home per rule (r4.0): **CORE** (role, safety core, script format with the machine tags and RULES, VOICE) · **NOW** (time, place, its hour and crowd, sky, length, cast and outfits; who is around on a scene's first turn) · **INTIMATE** (only when charged: intimate writing, VOICE NOW, sounds, what is fresh tonight, HEAT) · **CAST** (Yash, each woman's card, between the women, others present and arriving, canon ages) · **GATE PACKET** (what is open right now, from the math) and **PALETTE** (only when intimate) · **STATE** (the page's facts: who is here, the scene, what is next, phone, homes, plans, texts) · **BEAT** (wants, noticing, her move, a happening; the event brief and fixed outcomes) · **MEMORY** · **LAST TURN** (with the writer's own @STATE note) · the player's move, last. No turn counts; options grow from the last lines.
 
-Prompt size is capped and must not grow with save length; it is measured each release. Current (r4.0): a plain story scene ≈ 12k characters (~3k tokens), a charged one ≈ 18k, a four-woman night ≈ 24k, a Lab group turn ≈ 28k; each archetype has a ceiling about 8% above that in `tools/measure-sections.js`.
+Prompt size is capped and must not grow with save length; it is measured each release. Current (r5.0): a plain story scene ≈ 11k characters (~2.8k tokens), a story event ≈ 10.6k, a charged one ≈ 16.5k, a four-woman night ≈ 23k, a Lab group turn ≈ 27k; each archetype has a ceiling about 8% above that in `tools/measure-sections.js`.
 
-### 6.2 Writer output contract
+### 6.2 Writer output contract (r5.0: the writer writes words; the page owns every fact)
 ```
-[speaker-tagged prose, VN style]
+[speaker-tagged script, VN style]
 ===
-@MACHINE lines
+@MACHINE lines (only what the safety and heat gates read)
 ===
-MENU
-[3–4 options, the player's next move ≤12 words, tagged; the engine shows each option's Bond gain, then adds its own lettered options]
+[3–4 options, the player's next move ≤12 words, tagged; none on a decision beat, a last beat or a Finish]
 ```
-**Machine tags the engine understands:** `@HEAT`, `@TIME` (minutes this turn), `@STATE` (scene state), `@ACT` (an act word from her gate line), `@MEM` (a promise, a secret told or a real change), `@MSG`/`@SENT` (texts on the page), `@NUMBER` (numbers swapped on the page), `@PLAN` (a meet-up agreed on the page), `@TONE`, `@HOLD`, `@NEAR` (a near-miss), `@KEY` (owner's permission for a home), `@DOOR`, `@REC`, `@PROT`. GROW, LEARNS, SHOW, CHRONICLE and UNPLAN were deleted in r4.0 (never used in 138 real replies); who knows about a romance moves only through what people witness or are told by the player.
-**The writer may restrict only:** `@STOP`, `@BOUND`, `@DRINK`, `@VIOLENCE`, `@END`. It can never grant itself permission; grant-like tags are filtered.
-**Never a machine line:** who is present (the engine sets the roster at scene/slot change — the "roster rule").
+**Machine tags:** `@HEAT` (always), `@ACT`, `@STOP`, `@DRINK`, `@NEAR` (a woman here), `@DOOR`, `@BOUND`, `@REC`, `@KEY`, `@PROT` (charged), `@VIOLENCE` (story). Any other @ line (the old `@TIME`, `@STATE`, `@MEM`, `@PLAN`, `@NUMBER`, `@MSG`, `@END`, `@MOVE`…) is not read; a grant-like tag is filtered. Options are plain text: a place or phone code in one is stripped.
+**The page owns:** time (a beat's `mins`, or the page's turn), place and cast (beats; the player's Go somewhere), the scene's end (the last beat, Say goodbye, her day, Finish, every woman stopped in the Lab), plans (the plan sheet), numbers (a rule), memory and the diary.
+
+### 6.2.1 Story events are beats
+Each event in `04-events.js` has a `brief` (its situation, sent every turn) and ordered `beats` (a string, or `{ t, enter, exit, at, mins, decide }`). One beat a turn: the prompt carries only this turn's beat ("STORY BEAT k of n"); after it is played the engine applies the next beat's entrances, exits and place, or ends the scene after the last beat. While the scene is intimate the story waits; Finish lands the moment and the next beat follows. `decisions: [id, label, needs, fact]` are offered alone after the `decide` beat; the choice is a flag, a diary line, a "Decided earlier" fact in later scenes (people present first, three at most) and a line in her notebook. A free scene (no event) runs until the player taps Say goodbye or a woman here has to go (her schedule; never during intimacy). `qa/validate-game.js` checks every beat: known people, real places, one decide beat that is not the last, no format words, no movement without `at`.
 
 ### 6.3 The gate (stage on a draft copy)
 - **Roster first:** lines from people not in the scene, passers-by given a cast name, and third-person writer notes are stripped (never a reason to refuse).
 - **Who / ceiling:** which intimacy "families" the text shows (`detectFams`, normalised text, negation handling) vs. what each woman's math allows now.
 - **Stops:** `plainStop` / `STOP_SENT` detect a plain stop sentence (with narrow negation guards like "don't you dare stop"); `@STOP`; the player's Stop button; asleep/drunk.
 - **Safety and canon checks** (§12) on prose, options, **every machine line**, and the stream.
-- **Memory:** `@MEM` → `memFix` (repair loose quotes) → `memoryClaim` (accepted only with evidence on the page; stored with who witnessed it).
-- **Plans:** `@PLAN` → `propose` → `planCheck` (shared rules + per-source policy, max three open plans).
+- **Plans:** only the player's tap (`E.act` plan → `planCheck`, max three open plans); a typed proposal opens the plan sheet.
 - A draft refused by its own stop doesn't also report cascading group-rule failures (r2.11.1).
 
 ### 6.4 The safety reader
@@ -208,7 +209,7 @@ One automatic redraft with a specific note (quotes the words read as a stop, say
 - **Bond points and milestones:** progress is arithmetic from deeds the engine sees; the **intimacy ceiling** rises only at milestones. **No scene text or phone message can move the numbers.**
 - Options show what they would change before the player picks.
 - Institutional firewall: grades, scholarship, housing never depend on romance stats.
-- Player resources: energy, purse (¥25,000 monthly), standing (coursework, Late), exposure, aptitudes.
+- Player resources: energy, standing (coursework, Late), exposure, aptitudes. Shifts trade rapport against Exposure before the work permit (no money since r5.0).
 
 ---
 
@@ -236,7 +237,7 @@ Design: **one owner per fact, one door per change.**
    ┌──────────┼───────────────┬────────────┬──────────┐
  Presence  Calendar        Movement      Phone     Activities
  (who/where)(plans)       (routes,time) (messages) (study, work…)
-   + Places (spotDoor) · Clock (timePasses) · Money · Standing · Rapport
+   + Places (spotDoor) · Clock (timePasses) · Standing · Rapport
               │
  views (map, HERE, Who's where, calendar, phone, prompt) only READ
 ```
@@ -246,10 +247,10 @@ Design: **one owner per fact, one door per change.**
 | Presence | `where(id, day, min, S)`, `occupants`, `reachable` (+ next findable), `knownNow`, `lifeAt`, `dayTrail`, `socialWeek`/`socialItems`, `placeMood`, `lifeCheck` | who is where, when; outings |
 | Places | `spotDoor`, `spotsOf`, `entryOf`, `pinOpen` | may he walk in (hours, host, key, home known, appointment) |
 | Calendar | `agenda`, `propose`, `planCheck`, `planMoves`, `cancel` | plans and what's on a day |
-| Movement | `route` (Yash: minutes, fare, taxi, last trains), `travelMins` (others), shared `areaLeg` | travel |
+| Movement | `route` (Yash: minutes and how), `travelMins` (others), shared `areaLeg` | travel |
 | Clock | `timePasses` (energy, hunger, Late, slot tick, morning texts) | time passing |
-| Money / Standing / Rapport | `pay`/`earn`/`canPay`, `setStanding`, `rapport` | resources |
-| Phone | `post(S, thread, from, text)` | the only message writer |
+| Standing / Rapport | `setStanding`, `rapport` | resources |
+| Phone | `post(S, from, text)`; `hasContact` (numbers by rule) | the only message writer; the phone is read-only |
 | Actions | `act` with `go`, `do`, `talk`, `endDay`, `plan`, `cancel`; `intentOf` for typed commands | every change |
 
 - **Whole days:** `G.life[id]` lines `[days, from, to, place, what, opts]` cover 06:00–30:00 with seeded variety (`alt`), holidays, travel shown as "on the way to …".
@@ -283,7 +284,7 @@ Design: **one owner per fact, one door per change.**
 - **Violent events** set the day's no-intimacy lock (SC-13); the gate tells the writer in one plain line.
 - Fixed points happen on their date whether Yash is there or not.
 - **The spine (mystery) is author-only:** never in a prompt as text; clues are flags set only through listed routes; names gated until shown.
-- Interludes (her POV) before her first intimate scene.
+- A scene alone with her (the engine's `alone` milestone) comes before anything beyond kissing.
 
 ---
 
@@ -325,18 +326,18 @@ Design: **one owner per fact, one door per change.**
 
 | Activity | Model calls |
 |---|---|
-| Map, travel, schedules, Who's where, calendar, plan moves, outings | 0 |
+| Map, travel, schedules, Who's where, calendar, plan moves, outings, the phone, weekly skips | 0 |
+| Writer check (More, on request) | 5 calls |
 | A scene turn | 1 (Standard = Sonnet 5.5, low effort) |
 | Charged turn | +1 small reader call (quick tier) |
 | Refused draft | +1 full call (retry) |
-| Phone text replies, montage | 1 quick-tier call |
 
 Biggest variable cost: **retries from false refusals** and **prompt size** (~6k tokens for a lab group turn).
 
 ---
 
 ## 15. How it got here (design history in one breath)
-Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/data split, per-character knowledge, whole-state rewind) → r2.4 over-engineering (three systems guessing who is present, false refusals) → owner's critique → **roster rule** and **facts-first redesign** (r2.4.4–r2.6) → consent as arithmetic, every place open (r2.6–r2.8) → **world modules** with one owner per fact (r2.9) → place tree (r2.10) → **living world** (r2.11.0) → lab trail fixes (r2.11.1) → voice by place (r2.11.2) → repo rebuilt as the source (r2.11.3) → phone store unified, living world polish (r2.12–r2.13) → intimacy pass (r2.13.1) → **Volume 1 complete (r3.0.0)** → the world after the fire and free roam (r3.0.1).
+Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/data split, per-character knowledge, whole-state rewind) → r2.4 over-engineering (three systems guessing who is present, false refusals) → owner's critique → **roster rule** and **facts-first redesign** (r2.4.4–r2.6) → consent as arithmetic, every place open (r2.6–r2.8) → **world modules** with one owner per fact (r2.9) → place tree (r2.10) → **living world** (r2.11.0) → lab trail fixes (r2.11.1) → voice by place (r2.11.2) → repo rebuilt as the source (r2.11.3) → phone store unified, living world polish (r2.12–r2.13) → intimacy pass (r2.13.1) → **Volume 1 complete (r3.0.0)** → the world after the fire and free roam (r3.0.1) → r4.0 subtract (hubs, unused tags) → **r5.0 small core**: phone chats, interludes, montage prose, money and trains deleted; the writer writes only scene lines, options and the safety and heat tags; story events are beats with decisions the engine records; a real-writer check in the page.
 
 ---
 

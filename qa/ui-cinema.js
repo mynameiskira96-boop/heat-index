@@ -42,7 +42,7 @@ const NEAR = '{airi:shy} *Footsteps in the hallway. She goes still against the s
       S.scene.place = 'PL-RES-304'; UI.dayCardShow('morning'); const hadDay = !!document.querySelector('.dayov');
       await new Promise((k) => setTimeout(k, 600)); S.scene.n++; const e = [...S.log].reverse().find((x) => x.kind === 'scene'); UI.vnPlay(e, true); const cardWaited = !document.querySelector('.vn .vcard');
       await new Promise((k) => setTimeout(k, 4800)); /* the day card ends, the scene card plays */
-      UI.dayCardShow('night'); UI.CIN.ticket('PL-MARU', 1290, 24000, ['airi']); const ticketWaited = !document.querySelector('.cnticket'); UI.banner('mio', null, 'You up?'); const bannerWaited = !document.querySelector('.banner');
+      UI.dayCardShow('night'); UI.CIN.ticket('PL-MARU', 1290, ['airi']); const ticketWaited = !document.querySelector('.cnticket'); UI.banner('mio', null, 'You up?'); const bannerWaited = !document.querySelector('.banner');
       await new Promise((k) => setTimeout(k, 12500)); clearInterval(t); document.querySelectorAll('.banner').forEach((x) => x.remove());
       const order = []; for (const x of seen) if (x && order[order.length - 1] !== x) order.push(x);
       return { hadDay, cardWaited, ticketWaited, bannerWaited, order, bad: [...new Set(bad)] }; });

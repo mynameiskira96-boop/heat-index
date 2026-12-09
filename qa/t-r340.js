@@ -19,28 +19,11 @@ const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===
   const S2 = room(); S2.clock.day = 2; S2.clock.min = 600; ok(!E.mapEvents(S2).some((e) => e.id === 'A-02R'), 'H4 gone once its window closes');
   ok(G.events.filter((e) => e.host).every((e) => G.chars[e.host] && e.hook), 'H5 every host is a known person and every hosted event has a hook'); }
 
-/* K known from start, C chat memory naming the texter */
-{ const S = room(); S.clock.min = 1154; S.rap.raghav = S.rap.raghav ?? 0; S.knows['num:raghav'] = ['yash', 'raghav']; E.chatThread(S, 'raghav').m.push({ d: 1, min: 1154, f: 'yash', t: 'We are going now?' });
-  const p = P(E.chatPrompt(S, 'raghav', 'reply'));
-  ok(/since before Japan/.test(p), 'K1 Raghav knows Yash from before Japan', (p.match(/YOU ARE TEXTING AS:[^\n]*/) || [''])[0]);
-  ok(/Delhi Darbar[^\n]*he set this up/.test(p), 'K2 his own dinner is in what he knows', (p.match(/WHAT SHE KNOWS[\s\S]{0,400}/) || [''])[0]);
-  ok(!/only what is in this chat/.test(p), 'K3 not "only what is in this chat"');
-  const r = E.applyChat(S, 'raghav', E.parseChat ? E.parseChat('seven. delhi darbar. don\'t be late\n===\n@MEM "Raghav said seven at Delhi Darbar."\n@MOOD neutral\n===\nQUICK\n1. On my way.\n2. Five minutes.\n3. Coming.') : null);
-  if (r && r.notes) ok(!r.notes.some((n) => /not on this page/.test(n)), 'C1 a chat memory naming the texter is kept', r.notes); }
 
-/* M memory budget */
-{ const S = room(); S.scene.here = ['yash', 'raghav']; S.rap.raghav = 1;
-  const mem = (q) => '{raghav:neutral} "Fine."\n===\n@HEAT 0\n@MEM who=yash,raghav kind=moment "' + q + '"\n@TIME 2\n===\nMENU open';
-  const go = (q) => { const st = stage(S, mem(q)); E.commitTurn(S, st); S.scene.turn++; return st.result.dropped; };
-  go('Raghav paid for dinner and refused to discuss it.'); const d2 = go('Raghav asked whether Yash read the lease back.');
-  ok(S.mem.filter((m) => !m.engine).length === 2, 'M1 a second memory in a later turn of the same scene is kept', d2);
-  const st = stage(S, mem('Raghav admitted he hates the fluorescent lights.').replace('MENU open', 'MENU open').replace('@TIME 2', '@MEM who=yash,raghav kind=moment "Raghav keeps a spare key under the mat."\n@TIME 2')); E.commitTurn(S, st);
-  ok(S.mem.filter((m) => !m.engine).length === 3 && st.result.dropped.some((x) => /one memory a turn/.test(x)), 'M2 one a turn', st.result.dropped); S.scene.turn++;
-  const d4 = go('Raghav said his thesis is due in June.'); ok(S.mem.filter((m) => !m.engine).length === 3 && d4.some((x) => /three a scene/.test(x)), 'M3 three a scene', d4); }
 
 /* the contract */
 { const S = room(); const p = P(E.buildPrompt ? E.buildPrompt(S, 'scene', { choice: 'x' }) : '');
-  if (p) { ok(!/\{promise:/.test(p), 'X1 no promise verb (r4.0)'); ok(!/No laugh in the last three/.test(p), 'X2 the laugh note is gone'); ok(/at most one a turn/.test(p), 'X3 MEM says one a turn'); } }
+  if (p) { ok(!/\{promise:/.test(p), 'X1 no promise verb (r4.0)'); ok(!/No laugh in the last three/.test(p), 'X2 the laugh note is gone'); ok(!/@MEM/.test(p), 'X3 r5.0: no writer memory'); } }
 
 
 /* ---------- M2 the Director ---------- */
@@ -49,7 +32,7 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
 /* D1 a family call: Mummy's side of the day, no REST, PACE or turn budget */
 { const S = room(); S.scene.turn = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Heart] Call home and tell Mummy what you ate' }));
   const b = sect(p, 'BEAT (');
-  ok(!/Turn \d+ of about/.test(b) && /When the scene's point has landed, end it/.test(b), 'D1 r4.0: no turn budget; land the point', b.slice(0, 200));
+  ok(!/Turn \d+ of about/.test(b) && /The scene stays here; the player decides when it ends/.test(b), 'D1 r5.0: no turn budget; the player ends a free scene', b.slice(0, 200));
   ok(/Mummy \(on the call\): /.test(b), 'D1 Mummy brings today\'s facet', b);
   ok(!/REST THESE|PACE \(/.test(p), 'D1 REST THESE and PACE are gone');
   const S3 = room(); S3.scene.turn = 2; ok(!/This is the last turn/.test(sect(P(E.buildPrompt(S3, 'scene', { choice: 'Call Mummy' })), 'BEAT (')), 'D1 r4.0: turn three carries no guillotine'); }
@@ -73,9 +56,6 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
   ok(!at((S) => { S.scene.here.push('rin'); }), 'D4 never with a child near');
   { const S = sceneAt(['mio'], { bond: 60, turn: 1, burn: 'Hot' }); S.scene.here.push('koji'); let line = ''; for (let t = 0; t < 6 && !line; t++) { S.scene.turn = t; const b = sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT ('); line = (b.match(/Mio MAKES THE MOVE[^\n]*/) || [''])[0]; }
     ok(/only what nobody else sees/.test(line) && /gate line/.test(line), 'D4 with others there: only what nobody sees, and the gate decides how far', line); } }
-/* D6 phone: side people bring their day */
-{ const S = room(); S.knows['num:raghav'] = ['yash', 'raghav']; E.chatThread(S, 'raghav').m.push({ d: 1, min: 1154, f: 'yash', t: 'hey' });
-  ok(/ON THEIR MIND TODAY[^\n]*/.test(P(E.chatPrompt(S, 'raghav', 'reply'))), 'D6 Raghav\'s texts carry today\'s facet'); }
 
 /* ---------- M3 content ---------- */
 /* C1 data hygiene: every pack belongs to someone real, every place exists */

@@ -19,14 +19,14 @@ function labState(o, set) {
   S.arc = 'F'; S.clock = { day: L.seasons[S.lab.season][0], min: L.times[S.lab.time][0] }; S.today = Object.assign(S.today, { day: S.clock.day });
   S.knows = { 'nick:chai-boy': ws.includes('mio') ? ws.slice() : [] }; S.props = {};
   for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', T: st.T, D: st.D, R: st.R, X: st.X, tier: st.tier, prot: st.prot /* protection is never assumed in the lab either; the stage says what they already use */, alone: true, lastSeen: S.clock.day, stance: S.lab.group ? 'S3' : 'S0' });
-    S.knows['num:' + w] = ['yash']; const home = keys(G.homes || {}).find((c) => G.homes[c] === w); if (home) S.knows['home:' + w] = ['yash'];
+    const home = keys(G.homes || {}).find((c) => G.homes[c] === w); if (home) S.knows['home:' + w] = ['yash'];
     for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, tier: st.tier, prot: st.prot, lab: true }); /* no place: never makes this place "new" */
     for (const f of st.talk) { S.doors[w] = S.doors[w] || {}; S.doors[w][f] = { kind: 'talk', scene: 0, turn: 0, quote: 'talked about before (lab setup)' }; S.doors[w][f + '~talk'] = S.doors[w][f]; } }
   for (const [x, f] of L.knowsWhen || []) if (x.every((w) => ws.includes(w))) S.flags[f] = true;
   if (S.lab.group) { for (const k of labPairs(ws)) { S.bond[k] = o.stage === 'deep' ? 4 : 3; S.pairX[k] = 1; }
     for (const x of ws) for (const y of ws) if (x !== y) (S.aware['rom:' + x] = S.aware['rom:' + x] || {})[y] = { s: 'knows', how: 'seeded', by: 'lab', d: S.clock.day, scene: 0, hit: true, seen: true }; }
   const pl = G.places[o.place]; if (pl.key) S.keys[o.place] = { by: pl.key, d: S.clock.day, q: 'lab setup' }; /* the setup gives them the place */
-  openScene(S, { kind: 'scene', place: o.place, here: ws.slice(), title: 'Scene Lab' }); S.scene.lastOfDay = false; S.today.played = []; S.today.slotScenes = {};
+  openScene(S, { kind: 'scene', place: o.place, here: ws.slice(), title: 'Scene Lab' }); S.today.played = []; S.today.slotScenes = {};
   { const fit = S.lab.outfit || (L.openingFit || {})[S.lab.opening]; if (fit) for (const w of ws) S.scene.fit[w] = fit; } /* the outfit is a fact; art falls back where her pictures don't exist */
   for (const w of ws) S.scene.will[w] = 'yes'; /* in the lab they want this by setup */
   S.flow = 'menu'; return S; }
@@ -74,7 +74,7 @@ function closeScene(S) {
   { const dl = decisionsOf(S, ev); if (dl && !dl.some(([id]) => id === S.flags[decideFlag(ev)])) return out; }
   sc.open = false;
   if (!S.lab) for (const id of sc.here.filter((h) => G.romance.includes(h))) { const how = sc.closed[id] ? 'stop' : S.ledger.some((l) => l.scene === sc.n && l.who.includes(id)) ? 'intimate' : null; if (how) { S.today.ended = S.today.ended || {}; S.today.ended[id] = how; } } /* how today's last scene with her ended, from the page's own records (additive; cleared with the day) */
-  if (ev) { S.eventsDone.push(ev.id); for (const f of ev.sets || []) { if (G.clues[f]) { if (!S.clues.includes(f)) S.clues.push(f); } else S.flags[f] = true; } if (ev.quest && sc.moved.eventQuest && !(S.quests[ev.quest[0]] >= ev.quest[1])) { S.quests[ev.quest[0]] = ev.quest[1]; sc.qsteps.push(`◆ ${ev.quest[0]} step ${ev.quest[1]}`); const qo = G.questOutcomes[ev.quest[0]]; if (qo && ev.quest[1] === qo.step - 1 && !S.flags['qout:' + ev.quest[0]]) { S.flags['qout:' + ev.quest[0]] = wakeOutcome(S); S.quests[ev.quest[0]] = qo.step; sc.qsteps.push(`◆ ${ev.quest[0]}: ${S.flags['qout:' + ev.quest[0]]}`); } } if (sc.moved.eventQuest || ev.questOnPlay) for (const [qid, qn] of ev.alsoQuest || []) if (!S.lab && (S.quests[qid] || 0) < qn) { S.quests[qid] = qn; sc.qsteps.push(`◆ ${qid} step ${qn}`); } /* the event is the step; the outcome is arithmetic (wakeOutcome) */ if (ev.fee && sc.turn > 0 && pay(S, ev.fee)) { out.notes.push('¥' + ev.fee.toLocaleString('en')); } /* a fixed cost, charged by the page */ if (ev.plan) eventPlan(S, ev); if (ev.after && !S.worldQueue.includes(ev.after)) S.worldQueue.push(ev.after); }
+  if (ev) { S.eventsDone.push(ev.id); for (const f of ev.sets || []) { if (G.clues[f]) { if (!S.clues.includes(f)) S.clues.push(f); } else S.flags[f] = true; } if (ev.quest && sc.moved.eventQuest && !(S.quests[ev.quest[0]] >= ev.quest[1])) { S.quests[ev.quest[0]] = ev.quest[1]; sc.qsteps.push(`◆ ${ev.quest[0]} step ${ev.quest[1]}`); const qo = G.questOutcomes[ev.quest[0]]; if (qo && ev.quest[1] === qo.step - 1 && !S.flags['qout:' + ev.quest[0]]) { S.flags['qout:' + ev.quest[0]] = wakeOutcome(S); S.quests[ev.quest[0]] = qo.step; sc.qsteps.push(`◆ ${ev.quest[0]}: ${S.flags['qout:' + ev.quest[0]]}`); } } if (sc.moved.eventQuest || ev.questOnPlay) for (const [qid, qn] of ev.alsoQuest || []) if (!S.lab && (S.quests[qid] || 0) < qn) { S.quests[qid] = qn; sc.qsteps.push(`◆ ${qid} step ${qn}`); } /* the event is the step; the outcome is arithmetic (wakeOutcome) */ if (ev.plan) eventPlan(S, ev); }
   for (const plan of S.plans.filter((p) => p.id !== G.association.handoff.id && planKept(S, p))) {
     S.plans = S.plans.filter((p) => p !== plan);
     logPlan(S, plan, 'kept');
@@ -86,7 +86,7 @@ function closeScene(S) {
   if (!S.lab) for (const id of G.romance.filter((w) => G.chars[w].cover && S.rel[w])) { const pl = G.places[sc.place] || {}; if (S.ledger.some((l) => l.scene === sc.n && l.who.includes(id)) && pl.privacy !== 'P1' && S.rel[id].cover < 3) { S.rel[id].cover++; out.notes.push(firstName(id) + ': cover ' + S.rel[id].cover + '/3'); } } /* intimacy anywhere less than private raises her risk */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) out.notes.push(...questMilestones(S));
 
-  if (sc.kind === 'scene' && (sc.forks > 1 || sc.held)) S.today.slotFull = Object.assign({}, S.today.slotFull, { [slotOf(sc.startMin)]: true }); /* a full scene uses the whole slot */
+  if (sc.kind === 'scene' && (sc.turn >= 4 || sc.held)) S.today.slotFull = Object.assign({}, S.today.slotFull, { [slotOf(sc.startMin)]: true }); /* a full scene uses the whole slot */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { if (reviewDue(S) && sc.here.includes(G.warnings.from) && sc.place === G.warnings.place) { /* the review happens at the office, not in any scene with him */ const c = courseOf(S); c.review = S.clock.day; c.last = S.clock.day; setStanding(S, Math.max(1, S.yash.standing)); out.notes.push('Scholarship review done: Standing 1/5, on notice'); } }
   timePasses(S, sc.startMin, out, { late: true, tick: true }); /* one clock rule (was: hunger and tick here, the late rule copied, no late-evening cost in scenes) */
   out.status = statusLine(S); return out;

@@ -43,7 +43,17 @@ function epilogueFacts(S) { const out = [], fn = (id) => firstName(id);
   out.push('The seminar: ' + (S.yash.standing >= 4 ? 'going well' : S.yash.standing <= 1 ? 'a letter from the scholarship office in the drawer' : 'keeping up'));
   return out; }
 /* a page-made decision on any event. decisions: [id, label, needs?]; the choice is recorded in S.flags[decideFlag]. An option whose needs fail is not offered. */
-function decideFlag(ev) { return (ev && ev.decideFlag) || 'a24'; }
+function decideFlag(ev) { return (ev && ev.decideFlag) || 'dec:' + ((ev && ev.id) || ''); }
+/* beats: an event's ordered moments (data). One plays each turn; a beat may bring someone in (enter), send someone away (exit), move the scene (at), set its minutes (mins) or be the decision point (decide). */
+function beatsOf(ev) { return ev && Array.isArray(ev.beats) && ev.beats.length ? ev.beats.map((b) => (typeof b === 'string' ? { t: b } : b)) : null; }
+function decideAt(ev) { const bs = beatsOf(ev); return bs ? bs.findIndex((b) => b.decide) : -1; } /* the beat after which the page's decision is offered (-1: at once) */
+function beatNow(S) { const bs = beatsOf(evById(S.scene.event)); return bs ? bs[Math.min(S.scene.beat || 0, bs.length - 1)] : null; }
+function applyBeat(S, b) { const sc = S.scene; if (!b) return; if (b.enter) for (const id of b.enter) if (!sc.here.includes(id)) sc.here.push(id); if (b.exit) sc.here = sc.here.filter((h) => !b.exit.includes(h));
+  if (b.at && b.at !== sc.place && G.places[b.at]) { sc.place = b.at; S.yash.lastArea = placeArea(b.at); sc.moved.placeSince = S.clock.min; sc.moves.push('📍 ' + G.places[b.at].name); homeLearn(S, b.at, sc.here); } }
+function decidedFacts(S) { /* what Yash decided in earlier story scenes, as facts: the people here first, then the most recent; three at most */
+  const here = S.scene.here || [], out = [];
+  for (const e of G.events) { const k = e.decisions && S.flags[decideFlag(e)], d = k && e.decisions.find(([id]) => id === k); if (d && e.id !== S.scene.event) out.push({ t: d[3] || 'Yash chose: ' + d[1], near: evCast(e).some((w) => here.includes(w)) }); }
+  out.reverse(); return [...out.filter((x) => x.near), ...out.filter((x) => !x.near)].slice(0, 3).map((x) => x.t); }
 function decisionsOf(S, ev) { if (!ev || !ev.decisions) return null; const out = ev.decisions.filter((d) => !d[2] || evalNeeds(S, d[2])); return out.length ? out : null; }
 /* ---------- scheduler: slots, events, ticks ---------- */
 function slotStart(k) { return G.cal.slots[k][0]; }
@@ -95,12 +105,12 @@ function nextSlot(S) {
   return f ? 'forced' : 'free'; /* a new slot opens free time on the map (freeTime) */
 }
 /* a jump of an hour or more says what filled it, in one line the map shows */
-/* one line per day from committed facts only (people met, scenes played and where, numbers swapped,
+/* one line per day from committed facts only (people met, scenes played and where, decisions,
    plans made, firsts). Zero model calls; never a stitched quote. */
 function diaryLine(S) { const g = (S.today && S.today.got) || []; const nm = (id) => firstName(id); const out = [];
   for (const x of g) { if (x.k === 'met') out.push('Met ' + nm(x.w));
     else if (x.k === 'scene') { const t = x.ev ? (evById(x.ev) || {}).title : ''; const pl = (G.places[x.place] || {}).short || (G.places[x.place] || {}).name || ''; const w = (x.who || []).map(nm); out.push((t ? t + ' (' + pl + ')' : pl || 'Out') + (w.length ? ' with ' + w.join(', ') : '')); }
-    else if (x.k === 'num') out.push('Got ' + nm(x.w) + '\'s number');
+    else if (x.k === 'dec') out.push(x.t);
     else if (x.k === 'plan') out.push('Plan: ' + fmtDate(x.day) + (x.slot ? ' ' + (SLOTWORD[x.slot] || '') : '') + ' with ' + (x.who || []).map(nm).join(', '));
     else if (x.k === 'first') out.push((x.fam === 'kiss' ? 'First kiss' : 'First ' + ((G.fam[x.fam] || {}).name || x.fam).split(',')[0].toLowerCase()) + ' with ' + nm(x.w)); }
   return [...new Set(out)].join('. ').slice(0, 300) + (out.length ? '.' : ''); }
@@ -200,7 +210,7 @@ function startDay(S) {
   S.yash.lateStreak = prevLate ? S.yash.lateStreak + 1 : 0; const notes = [];
   if (S.yash.lateStreak >= 2) { setStanding(S, S.yash.standing - 1); S.yash.lateStreak = 0; notes.push('Standing ▼ (two late nights)'); }
   { const w = scholarshipMail(S); if (w) notes.push(w === 'standing' ? 'A letter from the scholarship office' : 'A reminder from the scholarship office'); }
-  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, mode: null, late: false, notes: S.today.notes.slice(-2), acts: {}, tired: false, freeOpen: false, slotScenes: {}, slotFull: {} };
+  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, late: false, notes: S.today.notes.slice(-2), acts: {}, tired: false, freeOpen: false, slotScenes: {}, slotFull: {} };
   socialWeek(S); /* the women's and their friends' outings for the rest of the week */
   S.yash.energy = (prevLate ? WD().energy.afterLate : WD().energy.start); S.mapOn = false; /* a night's sleep; a late night leaves him at 3; too little food yesterday, one less */
   for (const d of [S.clock.day, S.clock.day + 1]) for (const it of agenda(S, d).filter((x) => x.kind === 'plan' || (x.kind === 'event' && x.binding))) notes.push(`📅 ${d === S.clock.day ? 'Today' : 'Tomorrow'} ${agendaLine(it)}`); /* the morning reads the agenda */
@@ -225,19 +235,15 @@ function permCheck(S, notes) {
 }
 /* a story scene moves only when the player picks it. The people who come are fixed by that tap: the women
    named in the option (or the only woman here), never by what the next page says. Everyone else stays behind. */
-const evCast = (e) => [...(e.who || []), ...(e.arrives || [])]; /* everyone an event's data puts in the scene, now or later */
-function arrivals(S) { const ev = S.scene.event ? evById(S.scene.event) : null; if (!ev || S.lab) return []; return [...new Set([ev.enters, ...(ev.arrives || [])])].filter((id) => id && G.chars[id] && !S.scene.here.includes(id)); } /* the one list of who may still come in: her first meeting, or someone the brief has arrive; they join once the page shows them speak */
-function leavers(S) { const ev = S.scene.event ? evById(S.scene.event) : null; return ev && !S.lab && (S.scene.turn || 0) === 0 ? (ev.leaves || []).filter((id) => S.scene.here.includes(id)) : []; } /* who the brief has go during the opening turn */
+const evCast = (e) => [...(e.who || []), ...(beatsOf(e) || []).flatMap((b) => b.enter || [])]; /* everyone an event's data puts in the scene, at any beat */
 function rosterTrim(S, P, kind) { /* a named person who is not in this scene cannot speak in it; the line is taken out, never a reason to refuse the turn */
   if (!['scene', 'heatpass'].includes(kind) || !P || !P.prose) return [];
-  const en = arrivals(S); const cut = new Set();
-  const off = (ln) => { const m = /^\s*\{(\w+)(?::\w+)?\}/.exec(ln); return m && m[1] !== 'yash' && G.chars[m[1]] && !S.scene.here.includes(m[1]) && !en.includes(m[1]) ? m[1] : null; };
+  const cut = new Set();
+  const off = (ln) => { const m = /^\s*\{(\w+)(?::\w+)?\}/.exec(ln); return m && m[1] !== 'yash' && G.chars[m[1]] && !G.kin[m[1]] && !S.scene.here.includes(m[1]) ? m[1] : null; };
   const trim = (t) => t.split('\n').filter((ln) => { const id = off(ln); if (id) cut.add(id); return !id; }).join('\n');
   P.prose = trim(P.prose); if (P.styled) P.styled = trim(P.styled); if (cut.size && P.md) P.md = P.md.filter(([id]) => !cut.has(id));
   return [...cut].map((id) => 'line by ' + firstName(id) + ' removed (not in this scene)'); }
 function rosterAt(S, code) { /* who is in a story scene when it opens, from data only. occupants */ return occupants(S, code).filter((x) => !x.prop).map((x) => x.id); }
-function moveWho(S, text) { const here = S.scene.here.filter((h) => h !== 'yash' && G.chars[h]); const named = here.filter((h) => nameRe(h).test(text || ''));
-  if (named.length) return named; const ws = here.filter((h) => G.romance.includes(h)); return ws.length === 1 ? ws : []; }
 function moveWhy(S, code, who) { const p = G.places[code], sc = S.scene, m = S.clock.min % 1440;
   if (S.lab) return 'the lab stays where it was set up'; if (!p) return 'no such place'; if (code === sc.place) return 'already here'; if (sc.event) return 'finish this first';
   if (!placeOpen(code, S.clock.day, S.clock.min)) return 'closed now'; if (homeShut(S, code, who)) return 'her home: only with her';
@@ -249,28 +255,27 @@ function goPlaces(S, who) { /* the private places Yash can take the people with 
   return pool.filter((c) => !moveWhy(S, c, who) && (!who.length || !placeIntimateOK(S, c)))
     .sort((a, b) => (homes.includes(b) - homes.includes(a)) || (((G.places[b] || {}).area === area) - ((G.places[a] || {}).area === area))).slice(0, 6); }
 function sceneMove(S, code, who) { const why = moveWhy(S, code, who); if (why) return { ok: false, why };
-  const from = S.scene.place, rt = route(S, from, code); const travel = Math.max(rt.mins, 5); /* the map's route, fare included */
+  const from = S.scene.place, rt = route(S, from, code); const travel = Math.max(rt.mins, 5); /* the map's route */
   S.yash.lastArea = placeArea(code); S.clock.min += travel; S.scene.place = code; S.scene.here = S.scene.here.filter((h) => who.includes(h));
   S.scene.moved.placeSince = S.clock.min; homeLearn(S, code, S.scene.here); freshScene(S); return { ok: true, from, to: code, who: S.scene.here.slice(), travel }; }
 /* a move to a new place starts the scene afresh there: turn 0, the clock and place it begins from, no stale note; who is with him and what has already happened between them stay */
-function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.forks = 0; sc.decisions = 0; sc.state = ''; sc.moved.at = 0; sc.since = S.log.length; } /* a move is a new room: the turn count, pacing and the phrase guard start again (since = first log entry of the new room); acts and stops carry on, it is the same encounter */
+function freshScene(S) { const sc = S.scene; sc.turn = 0; sc.startMin = S.clock.min; sc.moved.at = 0; sc.since = S.log.length; } /* a move is a new room: the turn count, pacing and the phrase guard start again (since = first log entry of the new room); acts and stops carry on, it is the same encounter */
 /* the one owner of an evening. A dated story event (one day, one slot) owns its slot: no plan can be made on it, a plan already there is set aside when the event opens, and a plan kept in a slot means that slot's optional events have passed. */
 function slotEvent(S, day, slot) { return dueEvents(S, slot, day).find((e) => e.slot === slot && (e.force || e.from === e.to)) || null; }
 function supersedePlans(S, ev) { if (!ev || !ev.slot) return [];
-  for (const m of S.mem) if (m.thread === 'open' && m.d === S.clock.day && m.who.every((w) => w === 'yash' || (ev.who || []).includes(w))) { m.thread = 'closed'; m.closedBy = ev.id; } /* the event is the meal or meet-up they promised today: the promise is kept by it */
   const gone = S.plans.filter((p) => p.day === S.clock.day && p.slot === ev.slot); for (const p of gone) logPlan(S, p, 'superseded'); S.plans = S.plans.filter((p) => !gone.includes(p)); return gone.map((p) => p.what + ' set aside: ' + ev.title + ' took the ' + SLOTWORD[ev.slot]); }
 function openScene(S, o) {
   const prev = S.scene; const n = prev.n + 1; const ev = o.event ? evById(o.event) : null;
   if (ev && ev.interrupt && !S.flags['with:' + ev.id]) startCompany(S, ev, prev); /* who was with Yash when it started, and who calls */
-  S.scene = { n, turn: 0, kind: o.kind || 'scene', place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, easy: 0, qn: 0, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '', near: 0 };
+  S.scene = { n, turn: 0, kind: o.kind || 'scene', beat: 0, place: o.place || (ev && ev.place) || prev.place, here: ev ? ev.who.slice() : [...new Set([...(o.here || []), ...(S.lab ? [] : rosterAt(S, o.place || prev.place))])], heat: 0, held: false, startMin: S.clock.min, forks: 0, decisions: 0, letRun: false, qn: 0, firsts: [], closed: {}, will: {}, violence: false, event: ev ? ev.id : null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: true, title: o.title || (ev && ev.title) || '', fit: {}, willAt: {}, refused: [], ics: [], icPk: false, near: 0 };
   if (ev) { const gone = supersedePlans(S, ev); if (gone.length) { S.today.bridge = gone.join('; '); (S.today.notes = S.today.notes || []).push(S.today.bridge); } } /* said on the page like a clock jump */
   if (ev && ev.at && S.clock.min % 1440 < ev.at && S.clock.min < 1440) { S.clock.min = ev.at; S.scene.startMin = ev.at; } /* an event that keeps office hours starts at its own time */
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* a violent event closes intimacy for the rest of the day (the existing lock) */
   if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* a page-fixed outcome, computed once from the save */
+  if (ev) applyBeat(S, (beatsOf(ev) || [])[0]); /* the first beat's entrances and exits */
   if (ev && ev.enters && !S.rel[ev.enters].met) { (S.today.got = S.today.got || []).push({ k: 'met', w: ev.enters }); const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
   if (!ev?.associationInvite) for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* the same query as rosterAt */
-  const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); if (S.today.slotScenes[sl] >= 2) S.scene.short = true; /* the second scene in a slot is a short one */ S.mapOn = false;
-  if (S.scene.kind === 'scene' && sl === 'N') S.scene.lastOfDay = true; // A-12: the day's last scene closes the day (@END day; the engine writes the diary line); only a night scene is the last (an evening scene no longer closes the day at 6 p.m.)
+  const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); S.mapOn = false;
   markTam(S, S.scene.place); homeLearn(S, S.scene.place, S.scene.here);
   return S.scene;
 }

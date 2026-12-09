@@ -17,5 +17,5 @@ for (const m of s.matchAll(/function ((?:reply|commit)\w+)\(T\) \{[^\n]*\n  cons
   const miss = shared.filter((x) => used.has(x) && !unpacked.has(x) && !declared.has(x));
   const extra = [...unpacked].filter((x) => !used.has(x)); bad += extra.length;
   passes++; if (miss.length || extra.length) console.log('  FAIL', fn, 'uses', String([...used].filter((x) => shared.includes(x)).length).padStart(2), miss.length ? 'MISSING ' + miss.join(',') : 'ok', extra.length ? '(unpacked, unused: ' + extra.join(',') + ')' : ''); bad += miss.length; }
-if (passes !== 13) { console.log('  FAIL expected 13 passes, found', passes); bad++; }
+if (passes !== 12) { console.log('  FAIL expected 12 passes, found', passes); bad++; }
 console.log(`t-passes: ${passes} passes, ${bad ? 'FAILED' : 'every shared name unpacked or declared'}`); process.exitCode = bad ? 1 : 0;

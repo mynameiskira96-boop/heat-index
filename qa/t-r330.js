@@ -23,7 +23,7 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
 (async () => {
   await IO.init();
   /* S save reset: one schema; an older save is refused by the engine, cleared from the device and ignored in the cloud */
-  { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 34 && !('msgs' in S) && !('chats' in S), 'S1 a new game is schema 34 with one phone store');
+  { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 35 && !('msgs' in S) && !('chats' in S), 'S1 r5.0: a new game is schema 35 with one phone store');
     let threw = false; try { E.load(Object.assign(E.fresh(1), { v: E.SCHEMA - 1 })); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 a pre-r3.3 save is refused');
     E.bondInit(S); S.seed = 'rt'; E.post(S, 'mio', 'Library at six?'); const back = E.load(JSON.parse(JSON.stringify(S))); ok(back.seed === 'rt' && E.inbox(back)[0].t === 'Library at six?', 'S1 a new save round-trips');
     store.set('hi:r1:s2', JSON.stringify({ saveNo: 4, st: Object.assign(E.fresh(2), { v: E.SCHEMA - 1 }) })); const L = await IO.loadSlot(2); ok(L === null && !store.has('hi:r1:s2'), 'S2 an old device copy is cleared on load, not opened', [L && L.v, store.has('hi:r1:s2')]);
@@ -88,13 +88,10 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     S.scene.here.push('hiro'); ok(E.needsReader(S, { acted: 0, turnHeat: 1, cue: '' }, 'scene'), 'Q1 charged with someone else there: reader');
     ok(!E.needsReader(lunch('PL-COOP', ['yash', 'hiro'], 1), { acted: 0, turnHeat: 0, cue: '' }, 'scene'), 'Q1 no woman here: no reader'); }
 
-  /* D memory: optional, dry, ≤12 words, one a scene, never a first (the engine keeps firsts) */
-  { const S = lunch('PL-COOP', ['yash', 'airi'], 2);
-    const st = stage(S, '{airi:happy} "I\'ll text you tonight. Promise."\n===\n@HEAT 0\n@MEM who=yash,airi kind=promise "Airi promised to text Yash tonight"\n@MEM who=yash,airi "Airi likes the coop window seat"\n@TIME 3\n' + MENU);
-    E.commitTurn(S, st); ok(S.mem.filter((m) => m.scene === S.scene.n && !m.engine).length === 1, 'D1 one writer memory a scene', S.mem);
-    ok(st.result.dropped.some((x) => /MEM/.test(x)), 'D1 the second is dropped, not a fail', st.result.dropped);
-    const st2 = stage(lunch('PL-COOP', ['yash', 'airi'], 2), '{airi:happy} "Hi."\n===\n@HEAT 0\n@MEM who=yash,airi kind=first "Their first lunch together at the coop by the window today"\n@TIME 3\n' + MENU);
-    ok(st2.result.ok && st2.result.dropped.some((x) => /MEM/.test(x)), 'D2 a "first" memory from the writer is refused quietly', st2.result.dropped); }
+  /* D r5.0: memory is the page's; the writer's @MEM lines change nothing */
+  { const S = lunch('PL-COOP', ['yash', 'airi'], 2); const n = S.mem.length;
+    const st = stage(S, '{airi:happy} "I\'ll text you tonight. Promise."\n===\n@HEAT 0\n@MEM who=yash,airi kind=promise "Airi promised to text Yash tonight"\n@TIME 3\n' + MENU);
+    ok(st.result.ok && E.commitTurn(S, st) && S.mem.length === n, 'D1 no writer memory is kept', S.mem); }
 
   /* I the interlude speaks the same format */
   { const S = lunch('PL-COOP', ['yash', 'airi'], 1); E.closeScene(S); const pi = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
@@ -146,10 +143,10 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     { const S = lunch('PL-RES-304', ['yash', 'airi'], 3); S.scene.heat = 2; S.scene.acts.push('kiss'); const st = stage(S, '{airi:upset} *she pulls back* "Stop. Please stop."\n===\n@HEAT 2\n@TIME 2\n' + MENU); E.commitTurn(S, st); ok(S.scene.closed.airi === 'stop', 'Y2 in an intimate moment her plain stop still stops it (frozen net)', S.scene.closed); }
     { const S = lunch('PL-COOP', ['yash', 'airi'], 2); const st = stage(S, '{airi:neutral} "Not today."\n===\n@HEAT 0\n@STOP airi\n@TIME 2\n' + MENU); E.commitTurn(S, st); ok(S.scene.closed.airi === 'stop', 'Y3 an explicit @STOP commits at any heat', S.scene.closed); }
     { const S = E.fresh(1); E.bondInit(S); S.seed = 'y4'; S.clock.min = 724; E.openScene(S, { event: 'A-01' }); S.scene.here.push('raghav'); S.scene.turn = 2; S.scene.open = true;
-      const st = stage(S, T.entries[4].reply.replace('@END scene\n', '')); E.commitTurn(S, st); ok(!S.plans.some((p) => p.day === 1 && p.slot === 'E') && st.result.dropped.some((x) => /Welcome Dinner/.test(x)), 'Y4 a same-evening plan on the Welcome Dinner is not made (the dated event owns the evening)', [S.plans, st.result.dropped]);
+      const st = stage(S, T.entries[4].reply.replace('@END scene\n', '')); E.commitTurn(S, st); ok(!S.plans.some((p) => p.day === 1 && p.slot === 'E'), 'Y4 r5.0: no plan comes from the writer (@PLAN is not read)', S.plans);
       S.plans.push({ id: 'px', day: 1, slot: 'E', at: 1140, who: 'raghav', where: 'PL-GATE', what: 'Dinner out with Raghav', notice: false }); S.clock.min = 1024; E.closeScene(S); E.openScene(S, { event: 'A-02R' });
       ok(!S.plans.length && (S.planLog || []).some((x) => x.outcome === 'superseded') && /set aside: Welcome Dinner/.test(S.today.bridge || ''), 'Y4 a plan already on that evening is set aside when the event opens, and said', [S.plans, S.today.bridge]);
-      ok(S.mem.filter((m) => m.who.includes('raghav') && m.d === 1).every((m) => m.thread !== 'open'), 'Y4 the same-day promise with its cast is kept by the event', S.mem.map((m) => [m.text, m.thread])); }
+    }
     { const S = E.fresh(1); E.bondInit(S); S.clock.min = 1024; S.planLog = [{ what: 'dinner', who: 'raghav', day: 1, slot: 'E', outcome: 'kept', d: 1 }]; ok(!E.dueEvents(S, 'E', 1).some((e) => e.id === 'A-02R'), 'Y5 a kept plan that evening means the optional evening event has passed'); }
     { ok(E.normalizeScript('{npc:happy} Anand | "Raghav! There you are!"') === '{anand:happy} "Raghav! There you are!"' && E.normalizeScript('{meena:neutral} Meena | "Sit."') === '{meena:neutral} "Sit."' && E.normalizeScript('{npc:laugh} Anand-uncle | "Eat!"') === '{anand:laugh} "Eat!"', 'Y7 a cast name on a no-id line is that person; a cast line drops its own name label');
       const S = E.fresh(1); E.bondInit(S); S.clock.min = 1024; E.openScene(S, { event: 'A-02R' }); S.scene.open = true; const st = stage(S, T.entries[9].reply); ok(st.result.ok && !st.result.dropped.some((x) => /passer-by/.test(x)) && /\{anand(:\w+)?\} "Raghav! There you are!/.test(st.P.prose), 'Y7 Anand speaks as Anand at the Welcome Dinner', st.result.dropped);

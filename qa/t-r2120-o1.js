@@ -17,7 +17,7 @@ const P = (S, kind = 'scene') => E.buildPrompt(S, kind, { choice: 'x' }).prompt;
 { for (const [nm, S] of [['lab solo', lab(['mio'])], ['lab group', lab(['airi', 'mio', 'saki'])], ['story', story()]]) { const p = P(S); const last = p.trim().split('\n\n').pop();
     ok(/^PLAYER (chose|typed)/.test(last) && /Write the next turn\.$/.test(last), 'B2 r4.0: the player\'s move is the last section in ' + nm, last.slice(0, 120)); ok(!/THIS TURN:/.test(p), 'B2 r4.0: no THIS TURN section in ' + nm); }
   const H = story(); H.scene.kind = 'hub'; ok(!/THIS TURN:/.test(P(H, 'hub')), 'B2 not in a hub prompt');
-  const T = story(); const th = E.chatThread(T, 'airi'); th.m.push({ f: 'yash', t: 'hi', d: 9, min: 900 }); const cp = E.chatPrompt(T, 'airi', 'reply'); ok(!/THIS TURN:/.test(typeof cp === 'string' ? cp : cp.prompt), 'B2 not in a text reply'); }
+  }
 
 /* B3 in an intimate scene the recap names the place's voice level, the near-miss left and her bed words from last turn */
 { const S = lab(['airi', 'mio']); const t = E.voiceNow(S, ''); ok(/PLACE \((semi-)?public\): /.test(t), 'B3 voice level named (VOICE NOW)', t); ok(/At most one near-miss this scene/.test(t), 'B3 near-miss left (library allows one)', t);

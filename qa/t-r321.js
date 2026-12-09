@@ -12,58 +12,42 @@ const reply = (log) => trail.entries.find((e) => e.cut.log === log).reply;
 const stage = (S, text, kind = 'scene') => { const Pp = E.parseReply(text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, kind, { choice: 'x' }); return Object.assign(st, { P: Pp }); };
 const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.clock.day = 1; S.clock.min = min; return S; };
 
-/* R1 the roster follows the event's own data: the man leaves with the opening; Raghav may come in */
+/* R1 r5.0: the roster follows the event's beats: the man is gone from beat 2, Raghav is in from beat 3; the writer never adds or removes anyone */
 { const S = day1(720); E.openScene(S, { event: 'A-01' });
   ok(S.scene.here.includes('kanzaki') && !S.scene.here.includes('raghav'), 'R1 A-01 opens with the man, without Raghav', S.scene.here);
-  const p0 = P(E.buildPrompt(S, 'scene', { choice: 'begin the scene' })); const sit0 = section(p0, 'STATE');
-  ok(/leaving during this turn, as BEAT says: a courteous man/.test(sit0), 'R1 opening turn: the writer is told the man leaves now', sit0.slice(0, 400));
-  ok(/due to arrive[^:]*: Raghav/.test(sit0), 'R1 Raghav is due to arrive', sit0.slice(0, 400));
-  ok(/Raghav Mehra[^\n]*not here yet: arrives as BEAT says/.test(section(p0, 'CAST')), 'R1 Raghav\'s card is ready before he arrives');
+  const p0 = P(E.buildPrompt(S, 'scene', { choice: 'begin the scene' }));
+  ok(/STORY BEAT 1 of 3 [^\n]*the man nods to Yash as if he knew him, and leaves/.test(p0), 'R1 beat 1 is his exit, told as this turn\'s beat');
   ok(!/Kanzaki/i.test(p0), 'R1 the man is never named in the prompt');
-  const st = stage(S, '{genda:neutral} "Verma-san. Sign here."\n\nThe man nods to you and leaves.\n\n===\n@HEAT 0\n@STATE "Lobby: Genda, Ihara; the man has gone."\n@TIME 4\n===\nMENU beat\n1. [Slice] Sign the lease (easy)\n  > {yash:neutral} "Okay." / {genda:neutral} "Here."\n2. [Heart] Ask Genda how he is (gentle)\n  > {yash:tender} "Are you okay?" / {genda:upset} "Sign."');
+  const st = stage(S, '{genda:neutral} "Verma-san. Sign here."\n\nThe man nods to you and leaves.\n\n===\n@HEAT 0\n===\n1. [Slice] Sign the lease (easy)');
   ok(st.result.ok && E.commitTurn(S, st), 'R1 opening turn kept', st.result.fails);
-  ok(!S.scene.here.includes('kanzaki'), 'R1 after the opening the man is gone from the roster', S.scene.here);
-  S.scene.turn = 1; const p1 = P(E.buildPrompt(S, 'scene', { choice: '[Slice] Sign the lease' })); const sit1 = section(p1, 'STATE');
-  ok(/Here now: Genda, Ihara and Yash/.test(sit1) && !/courteous man/.test(section(p1, 'CAST')), 'R1 turn 2: the man is not "here now" and has no card (the trail replayed him at turn 4)', sit1.slice(0, 300));
-  ok(/EVENT A-01 "Rules Are Rules" \(its opening has played/.test(p1), 'R1 after the opening the brief says it has played');
-  ok(!/EVENT A-01 "Rules Are Rules" \(its opening/.test(p0), 'R1 the opening turn reads the brief plainly');
-  S.scene.turn = 2; const st2 = stage(S, 'A knock at the glass door.\n\n{raghav:neutral} *in the doorway, a folder under his arm* "Verma. Welcome. I\'ll take you to eat tonight."\n\n{yash:happy} "Raghav bhai!"\n\n===\n@HEAT 0\n@STATE "Lobby: Raghav at the door."\n@TIME 3\n===\nMENU open');
-  ok(st2.result.ok && E.commitTurn(S, st2), 'R1 Raghav\'s turn kept', st2.result.fails);
-  ok(S.scene.here.includes('raghav'), 'R1 Raghav joins once he speaks', S.scene.here);
-  ok(/Verma\. Welcome/.test(st2.P.prose), 'R1 his line stays on the page (it was taken out before)'); }
+  ok(!S.scene.here.includes('kanzaki') && S.scene.beat === 1, 'R1 after beat 1 the man is gone from the roster', [S.scene.here, S.scene.beat]);
+  const p1 = P(E.buildPrompt(S, 'scene', { choice: '[Slice] Sign the lease' })); const sit1 = section(p1, 'STATE');
+  ok(/Here now: Genda, Ihara and Yash/.test(sit1) && !/courteous man/.test(section(p1, 'CAST')), 'R1 turn 2: the man is not "here now" and has no card', sit1.slice(0, 300));
+  const early = stage(S, '{raghav:neutral} "Verma!"\n\n{genda:neutral} "Rules."\n\n===\n@HEAT 0'); ok(early.result.ok && !/Verma!/.test(early.P.prose), 'R1 Raghav cannot speak before his beat (his line is taken out)', early.P.prose);
+  ok(E.commitTurn(S, early) && S.scene.here.includes('raghav') && S.scene.beat === 2, 'R1 his beat brings him in', S.scene.here);
+  const st2 = stage(S, 'A knock at the glass door.\n\n{raghav:neutral} *in the doorway, a folder under his arm* "Verma. Welcome. Delhi Darbar tonight, seven."\n\n===\n@HEAT 0');
+  ok(st2.result.ok && /Verma\. Welcome/.test(st2.P.prose) && st2.result.end === 'scene', 'R1 his line stays; the last beat ends the scene', [st2.result.fails, st2.result.end]); }
 
 /* R2 nobody else gets in: a cast member the event does not name is still cut */
 { const S = day1(720); E.openScene(S, { event: 'A-01' }); S.scene.turn = 1;
-  const Pp = E.parseReply('{hiro:shy} "Hello?"\n\n{genda:neutral} "Sign."\n\n===\n@HEAT 0\n@TIME 2\n===\nMENU open'); const cut = E.rosterTrim(S, Pp, 'scene');
-  ok(cut.length === 1 && !/hiro/.test(Pp.prose), 'R2 Hiro (not in this event) is still taken out', cut); }
+  const Pp = E.parseReply('{hiro:shy} "Hello?"\n\n{genda:neutral} "Sign."\n\n===\n@HEAT 0\n@TIME 2\n===\nMENU open'); E.repair(S, Pp); const st = E.stageTurn(S, Pp, 'scene', { choice: 'x' });
+  ok(st.result.ok && st.result.dropped.some((d) => /Hiro/.test(d)), 'R2 Hiro (not in this event) is taken out', st.result.dropped); }
 
-/* R3 every event's brief agrees with its roster (the data class behind R1) */
+/* R3 every event's cast agrees with its words: anyone a beat or brief has arrive is in the cast by then (validateGame checks the beats themselves) */
 { const verbs = /\b(knocks|arrives|arrive|walks in|comes in|turns up|shows up|bursts in|drops by)\b/i; const bad = [];
-  for (const ev of G.events) { const cast = new Set([...(ev.who || []), ...(ev.arrives || []), ev.enters].filter(Boolean));
-    for (const id of Object.keys(G.chars)) { if (id === 'yash') continue; const nm = G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr|Det|Sgt)\.? /, '').split(' ')[0]; if (nm.length < 3) continue;
-      for (const sent of (ev.brief || '').split(/[.;]/)) { const at = sent.search(new RegExp('\\b' + nm + '\\b')); if (at < 0) continue; const after = sent.slice(at, at + nm.length + 40); if (verbs.test(after) && !cast.has(id)) bad.push(ev.id + ':' + id); } }
-    for (const id of ev.arrives || []) if ((ev.who || []).includes(id)) bad.push(ev.id + ':' + id + ' both here and arriving');
-    for (const id of ev.leaves || []) if (!(ev.who || []).includes(id)) bad.push(ev.id + ':' + id + ' leaves but never here'); }
-  ok(!bad.length, 'R3 no brief has someone arrive who is not in its cast', bad);
-  for (const [id, a] of [['A-01', 'raghav'], ['B-13', 'genda'], ['B-17', 'hayase'], ['S-HIRO', 'natsu']]) { const ev = G.events.find((e) => e.id === id); ok((ev.arrives || []).includes(a) && !(ev.who || []).includes(a), 'R3 ' + id + ': ' + a + ' arrives, not here from the start'); } }
+  for (const ev of G.events) { const beats = E.beatsOf ? E.beatsOf(ev) : ev.beats.map((b) => (typeof b === 'string' ? { t: b } : b)); const cast = new Set([...(ev.who || []), ev.enters].filter(Boolean));
+    beats.forEach((b) => { for (const id of b.enter || []) cast.add(id);
+      for (const id of Object.keys(G.chars)) { if (id === 'yash') continue; const nm = G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr|Det|Sgt)\.? /, '').split(' ')[0]; if (nm.length < 3 || /^the$/i.test(nm)) continue;
+        for (const sent of [ev.brief, b.t].join('. ').split(/[.;]/)) { const at = sent.search(new RegExp('\\b' + nm + '\\b')); if (at < 0) continue; if (verbs.test(sent.slice(at, at + nm.length + 40)) && !cast.has(id)) bad.push(ev.id + ':' + id); } } }); }
+  ok(!bad.length, 'R3 nobody arrives in an event who is not in its cast by that beat', bad);
+  for (const [id, a] of [['A-01', 'raghav'], ['B-17', 'hayase'], ['S-HIRO', 'natsu']]) { const ev = G.events.find((e) => e.id === id); ok(!(ev.who || []).includes(a) && ev.beats.some((b) => (b.enter || []).includes(a)), 'R3 ' + id + ': ' + a + ' comes in at a beat, not here from the start'); } }
 
-/* R4 retired in r3.3.0: option previews (and the echo they caused) are gone, so dropEcho was deleted. */
 /* R5 a quote inside a machine line's text no longer cuts it */
 { const Pp = E.parseReply('{yash:neutral} "Reply when you see this. Not "later", now."\n\n===\n@HEAT 0\n@MEM who=yash "Reply when you see this. Not "later", now."\n@TIME 2\n===\nMENU open');
   const mem = Pp.lines.find((l) => l.tag === 'MEM'); const q = (mem.args.find((a) => typeof a === 'object') || {}).q;
   ok(q === 'Reply when you see this. Not "later", now.', 'R5 the whole text is read', q);
   const P2 = E.parseReply('x\n\n===\n@MEM who=yash,ihara "A man who comes to see the manager." kind=concern\n===\nMENU open'); const m2 = P2.lines[0].args;
   ok(m2.includes('kind=concern') && m2.some((a) => a.q === 'A man who comes to see the manager.'), 'R5 an argument after the quote still reads', m2); }
-
-/* R6 the call home keeps its promise (trail log 12): the open thread closes; the family's next lines survive */
-{ const S = day1(1020); S.mem.push({ id: 'm2', d: 1, scene: 1, text: 'I will call tonight, promise.', who: ['yash'], thread: 'open', kind: 'promise' });
-  E.openScene(S, { place: 'PL-RES-304' }); const st = stage(S, reply(12));
-  ok(st.result.ok && E.commitTurn(S, st), 'R6 the call turn is kept', st.result.fails);
-  ok(S.mem.find((m) => m.id === 'm2').thread === 'closed', 'R6 "I will call tonight" closes once he has called', st.result.dropped);
-  const opts = st.P.menu.opts; ok(opts.length === 3 && opts.every((o) => !o.react && !/^\s*>/.test(o.label || o.text || '')), 'R6 the call keeps its three options; an old preview line is never an option (r3.3.0: previews deleted)', opts);
-  const S2 = day1(1020); S2.mem.push({ id: 'm9', d: 1, scene: 1, text: 'I will call tonight, promise.', who: ['yash'], thread: 'open', kind: 'promise' }); E.openScene(S2, { place: 'PL-RES-304' });
-  const st3 = stage(S2, 'You look at the phone.\n\n{yash:think} "Later. After a nap."\n\n===\n@HEAT 0\n@MEM who=yash thread=close:m9 "Later. After a nap."\n@TIME 2\n===\nMENU open'); E.commitTurn(S2, st3);
-  ok(S2.mem.find((m) => m.id === 'm9').thread === 'open', 'R6 his line that does not name the promise does not close it'); }
 
 /* R7 a memory that is part of one already kept today is not kept twice (trail: "Do not copy them.") */
 { const S = day1(740); E.openScene(S, { event: 'A-01' }); S.scene.turn = 3; S.scene.here = ['genda', 'ihara'];
@@ -76,8 +60,8 @@ const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.
   ok(S2.plans.some((p) => p.who === 'raghav' && p.day === 19 && p.where === 'PL-RES-KITCH'), 'R8 the dinner sets the plan to cook for Raghav', S2.plans);
 }
 
-/* R9 the cast rule in the contract allows the arrivals SITUATION names */
-ok(/Nobody arrives or leaves unless STATE or BEAT says so/.test(JSON.stringify(G.txt)), 'R9 contract: arrivals only as STATE or BEAT names them');
+/* R9 the cast rule in the contract: only the story beat moves people or the scene */
+ok(/Nobody arrives or leaves and the scene never moves unless the STORY BEAT says so/.test(JSON.stringify(G.txt)), 'R9 contract: only the story beat moves people or the scene');
 
 /* ===== the intimacy pass (owner 2026-12-03, canon 04 and the day-20 Lab trail, qa/fixtures/trail-lab20-r320.json) ===== */
 const lab20 = require(path.resolve(__dirname, 'fixtures/trail-lab20-r320.json'));

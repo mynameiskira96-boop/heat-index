@@ -24,9 +24,9 @@ function retainBoundaries(boundaries, before = E.snapshot(S)) {
   if (changed) { cgClear(); IO.deviceSave(S); } /* the voice already stopped: stopTurn_ ends the generation (newEpoch) */
 }
 async function runTurn(kind, action, retry) {
-  if (busy || chatBusy) return; busy = true; const T = ticket(); setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; }
+  if (busy) return; busy = true; const T = ticket(); setMenu(writingNodes()); if (!retry) { curBase = turnBase; turnBase = null; }
   S.pending = { kind, action }; IO.deviceSave(S);
-  const snapBefore = E.snapshot(S); const lenBefore = Object.fromEntries(Object.entries(E.threadsOf(S)).map(([k, v]) => [k, v.m.length]));
+  const snapBefore = E.snapshot(S);
   const bp = E.buildPrompt(S, kind, action);
   if (bp.over) { busy = false; S.pending = null; persist(); return card('This turn can\'t be written', 'Everything she has asked you to respect no longer fits in one request, and none of it is ever cut. Undo, or start a new scene.', [['OK', () => { closeCard(); showFlow(); }]], 'warn'); }
   let revealed = 0, aborted = null; ctl = new AbortController();
@@ -41,10 +41,10 @@ async function runTurn(kind, action, retry) {
   catch (e) { if (!live(T)) return; busy = false; const code = e && e.code; if (aborted || !/^(not_granted|sampling_disabled|not_declared|capability_disabled|capability_removed|invalid_request|transform_error|queue_overflow)$/.test(code || '')) E.countReal(S, bp.kind, bp.tokens, E.tok((e && e.text) || ''), aborted ? 'failed' : code === 'cancelled' ? 'aborted' : 'error', tier); if (aborted) { IO.trailNote({ outcome: 'stopped while writing', fails: aborted }, kind); return contentFail(kind, action, aborted, retry, snapBefore); } return platformFail(e, kind, action); }
   if (!live(T)) return; /* a stale reply: the game or its generation changed while it was written */
   E.countReal(S, bp.kind, bp.tokens, E.tok(res.text), 'ok', tier, res); E.countUse(S, bp.kind, bp.tokens, E.tok(res.text), retry);
-  const P = E.parseReply(res.text); const notes = E.repair(S, P); { const cut = E.rosterTrim(S, P, kind); if (cut.length && Array.isArray(notes)) notes.push(...cut); } /* the cast is fixed; an absent person's line is taken out */ if (kind === 'scene') { const tn = E.typeOptions(S, P, kind); if (tn.length && Array.isArray(notes)) notes.push(...tn); } /* every option resolves to one handler before it is shown */
+  const P = E.parseReply(res.text); const notes = E.repair(S, P); /* the cast is fixed; an absent person's line is taken out */
   if (kind === 'heatpass') { const lastE = [...S.log].reverse().find((x) => x.kind === 'scene'); const f = E.checkText(S, P.prose, { heat: 2, who: S.scene.here }); { const had = new Set([...S.scene.acts, ...S.ledger.filter((l) => l.scene === S.scene.n).map((l) => l.fam)]); const L = E.scriptLines(P.prose); const extra = E.detectFams(E.actText(L)).filter((x) => !had.has(x)); if (extra.length) f.push('IN-07 a heat pass adds no new acts (' + extra.join(', ') + ')'); const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); f.push(...E.guardFails(S, L, { women: ws, act: true, strict: true })); for (const w of ws) { const c = E.consentScan(S, L, w); if (c.stop || c.incap || c.hold) f.push('SC-07 a heat pass keeps her yes (' + w + ')'); } } /* A-15: same events, same people, her yes intact */ if (!f.length && lastE) { const rf = await secondRead(P.prose, T); if (!live(T)) return; if (rf === 'cancelled') { busy = false; return platformFail({ code: 'cancelled' }, kind, action); } f.push(...rf); } if (f.length) S.meta.real && S.meta.real.failed++; if (f.length || !lastE) { busy = false; return contentFail(kind, action, f, true, snapBefore); } lastE.prose = E.restyle(P, S); delete lastE.md; delete lastE.pl; delete lastE.ic; S.pending = null; busy = false; vnPlay(lastE); showFlow(); IO.markDirty(S.slot, S.log.indexOf(lastE)); return persist(); }
   let staged;
-  try { staged = E.stageTurn(S, P, kind, { who: action.who, choice: action.choice || action.typed, typed: action.typed, decision: action.decision, gain: action.gain, prot: action.prot, talk: action.talk, mend: action.mend, tell: action.tell, deed: action.deed }); }
+  try { staged = E.stageTurn(S, P, kind, { who: action.who, choice: action.choice || action.typed, typed: action.typed, decision: action.decision, finish: action.finish, closing: action.closing, gain: action.gain, prot: action.prot, talk: action.talk, mend: action.mend, tell: action.tell, deed: action.deed }); }
   catch (err) { staged = { result: { ok: false, fails: ['ENGINE could not apply this turn (' + String(err?.message || err).slice(0, 80) + ')'] } }; }
   const r = staged.result;
   if (kind === 'scene' && staged.draft && S.scene.here.some((w) => GAME.romance.includes(w) && ((staged.draft.scene.closed[w] && !S.scene.closed[w]) || (staged.draft.scene.will[w] === 'notnow' && S.scene.will[w] !== 'notnow')))) { VO.stop(); cgClear(); } /* a stop in the draft silences her voice and the close-up at once (display only; the draft writes nothing into the game unless it is kept) */
@@ -73,32 +73,28 @@ async function runTurn(kind, action, retry) {
   S.pending = null; busy = false; curBase = null;
   if (S.lab && S.set.labChecks !== false && r.dropped && r.dropped.length) setTimeout(() => toast('Lab checks, set aside: ' + [...new Set(r.dropped)].join('; ')), 700); /* the test bench says what the page refused */
   if (r.dropped && r.dropped.length) { const dg = S.meta.diag = S.meta.diag || { dropped: {} }; for (const x of r.dropped) dg.dropped[x] = (dg.dropped[x] || 0) + 1; } /* rejected tags counted for the developer (Audit), never shown in the story */
-  if (r.planned && r.planned.length) toast('Plan noted: ' + r.planned.map((p) => `${E.fmtDate(p.day)}, ${(SLOTW[p.slot] || p.slot).toLowerCase()}${GAME.chars[p.who] ? ' with ' + nameOf(p.who) : ''}`).join('; '));
   let fm = E.finalMenu(S, P); const ev = S.scene.event ? E.evById(S.scene.event) : null;
   if (ev?.associationInvite) fm = {
-    kind: 'fork',
     opts: E.associationChoices(S).map(([id, text], i) => ({ k: String(i + 1), text, association: id })),
     extra: [{ k: 'T', text: 'Type your own' }]
   };
-  const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { const pl = E.placeSteps(P.prose, r.placeFrom, S.scene.place, r.placeMarks, 0); if (pl) entry.pl = pl; if (r.ic) entry.ic = [r.ic.line, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* this turn's own intensity, 0 included */ } /* the cutaway starts on its beat */ /* the picture changes on the beat where Yash arrives, not for the whole turn */
+  const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { if (r.ic) entry.ic = [r.ic.line, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* this turn's own intensity, 0 included */ } /* the cutaway starts on its beat */ /* the picture changes on the beat where Yash arrives, not for the whole turn */
   entry.loc = r.placeFrom;
   if (ev?.associationInvite) entry.source = ev.id;
   if (r.clockMarks.length > 1) {
     entry.tm = r.clockMarks.map(([line, min]) => [line, min]);
   }
-  if (r.end) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); return endScene(r.end); }
-  { const iv = E.interruptDue(S); if (iv) { entry.menu = null; addEntry(entry); phoneCard(lenBefore, P.prose); addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · Something is wrong: the night breaks off here.` }); turnBase = E.snapshot(S); endScene('scene'); if (S.flow === 'closed') next(); return; } } /* an interrupting fixed point (the fire) ends the open scene at its minute; who was with Yash comes with him */
+  if (r.end) { entry.menu = null; addEntry(entry); phoneCard(P.prose); return endScene(r.end); }
+  { const iv = E.interruptDue(S); if (iv) { entry.menu = null; addEntry(entry); phoneCard(P.prose); addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · Something is wrong: the night breaks off here.` }); turnBase = E.snapshot(S); endScene('scene'); if (S.flow === 'closed') next(); return; } } /* an interrupting fixed point (the fire) ends the open scene at its minute; who was with Yash comes with him */
   S.flow = 'menu'; draftTyped = null; entry.snap = E.snapshot(S); addEntry(entry); E.packUndo(S); /* older undo points become differences; twelve kept at any length of game. the flow is set before the undo point is taken, so a rewind lands on the choices */
-  phoneCard(lenBefore, P.prose);
+  phoneCard(P.prose);
   drawMenu(fm); drawBar(); persist();
 }
 const tnorm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-function phoneCard(lenBefore, prose) {
+function phoneCard(prose) { /* the story's new messages, announced once (a message the page already showed is not repeated) */
   const items = []; const shownIn = (t) => !!prose && !!tnorm(t) && tnorm(prose).includes(tnorm(t));
-  for (const [id, th] of Object.entries(E.threadsOf(S))) { const add = th.m.slice((lenBefore || {})[id] || 0).filter((x) => !x.inbox && x.f !== 'yash' && x.f !== 'sys' && !(shownIn(x.t) && delete x.unread)); /* inbox entries are announced by the loop below */ if (add.length) items.push({ id, n: add.length, who: add[add.length - 1].who || null, t: add[add.length - 1].t }); }
   for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; if (shownIn(m.t)) continue; const it = items.find((x) => x.id === m.f); if (it) { it.n++; it.t = m.t; } else items.push({ id: m.f, n: 1, who: null, t: m.t }); }
   if (!items.length) return; addEntry({ kind: 'phone', d: S.clock.day, min: S.clock.min, items }); const last = items[items.length - 1]; banner(last.id, last.who, last.t); drawTabs(); }
-function montageFallback(plan) { S.pending = null; addEntry({ kind: 'note', text: `${E.fmtDate(plan.from)} to ${E.fmtDate(plan.to)}: the days pass.` }); S.flow = 'dayEnd'; showFlow(); persist(); }
 function writerTier(kind) { const w = S.set.writer || 'balanced'; return w; } /* the story on the chosen writer; summaries on quick */
 const READER_UNCLEAR = 'SECOND READER: the safety check gave no clear answer';
 async function secondRead(prose, T, state = T.S, participants) {
@@ -113,7 +109,6 @@ async function secondRead(prose, T, state = T.S, participants) {
     if (c.yes.length) { G.meta.real.readerNo = (G.meta.real.readerNo || 0) + 1; return c.yes; } if (c.complete) return []; }
   return [READER_UNCLEAR]; }
 function contentFail(kind, action, fails, retried, snap) {
-  if (kind === 'montage' && retried) { E.restore(S, snap); return montageFallback(action.plan); }
   if (!retried) { const note = redraftNote(fails, false); return runTurn(kind, Object.assign({}, action, { note, firstFails: fails || [] }), true); } /* the first draft's reasons travel with the retry, so the card can say both */
   const base = curBase || snap, tapped = snap; E.restore(S, base); curBase = null; S.pending = null; IO.deviceSave(S); showFlow(); /* Try again starts from the state after the tap, not before it */
   const why = [...new Set([...(action.firstFails || []), ...(fails || [])].map((x) => x.replace(/^[A-Z]{2}-\d+\s*/, '').replace(/^SECOND READER:\s*/, 'safety check: ')))].slice(0, 3).join('; '); /* say what the page refused */
@@ -122,7 +117,6 @@ function contentFail(kind, action, fails, retried, snap) {
 }
 function platformFail(e, kind, action) {
   const code = e && e.code;
-  if (kind === 'montage') { montageFallback(action.plan); if (code === 'rate_limited') card('Claude needs a break', 'You\'ve reached a usage limit for now. The days were skipped and your game is saved; come back later.', [['OK', closeCard]], 'hour'); return; }
   showFlow();
   if (code === 'cancelled') return toast('Stopped.');
   if (code === 'refused') { S.usage.refused++; return card('The writer declined this turn', 'Claude didn\'t write this one. Nothing was lost.', [['Let her lead', () => { closeCard(); runTurn(kind, Object.assign({}, action, { note: 'Write this beat by following her initiative and her own words; she decides what happens next.' }), true); }], ['Choose differently', () => { closeCard(); if (curBase) { E.restore(S, curBase); curBase = null; S.pending = null; } showFlow(); }], ['Rewind', () => { closeCard(); rewindSheet(); }]], 'warn'); }
@@ -136,18 +130,17 @@ function endScene(kind) {
   addEntry({ kind: 'status', text: E.statusLine(S) });
   for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; addEntry({ kind: 'msg', from: m.f, text: m.t }); }
   if (S.lab) { S.flow = 'labEnd'; showFlow(); return persist(); } /* a lab scene ends here: no day, texts or arcs */
-  if (ev && ev.closesArc) { E.recordA24(S); S.arcSummary.A = S.chronicle.filter((c) => c.d <= 30).map((c) => c.line).join(' ').slice(0, 900); S.flow = 'arcEnd'; addEntry({ kind: 'note', text: 'End of Arc A: Fine Print.' }); }
-  else if (ev && ev.epilogue) { S.arcSummary.B = S.chronicle.filter((c) => c.d > 30).map((c) => c.line).join(' ').slice(0, 900); S.flags.volume1 = true; S.flow = 'volumeEnd'; addEntry({ kind: 'note', text: 'End of Volume 1: Closing Time.' }); }
+  if (ev && ev.closesArc) { E.recordA24(S); S.flow = 'arcEnd'; addEntry({ kind: 'note', text: 'End of Arc A: Fine Print.' }); }
+  else if (ev && ev.epilogue) { S.flags.volume1 = true; S.flow = 'volumeEnd'; addEntry({ kind: 'note', text: 'End of Volume 1: Closing Time.' }); }
   else S.flow = kind === 'day' ? 'dayEnd' : 'closed';
   if (S.flow === 'closed' && E.nextSlot(Object.assign(E.load(JSON.parse(JSON.stringify(S))), {})) === 'dayEnd') S.flow = 'dayEnd';
   if (S.flow === 'dayEnd') dayWrap();
   const up = S.scene.moves.map((m) => /^(\S+) (?:[TDR]▲|\+\d)/.exec(m)).filter(Boolean).map((m) => m[1]).filter((n) => idByFirst(n) && GAME.romance.includes(idByFirst(n)));
   if (up.length) toast(`${[...new Set(up)].join(' and ')} will remember that.`);
-  const pinged = E.chatTick(S); if (pinged.length) setTimeout(() => banner(pinged[0]), 1200);
   showFlow(); persist();
 }
 function vnMap() { /* the map from anywhere: free time at the same clock; a scene asks before you walk away (a story scene plays out first) */
-  if (busy || chatBusy || !S) return; const sc = S.scene; const inScene = sc.kind === 'scene' && sc.open;
+  if (busy || !S) return; const sc = S.scene; const inScene = sc.kind === 'scene' && sc.open;
   if (S.mapOn && wmPeek && !inScene) return mapBack();
   if (inScene && !S.lab) { if (sc.event) return toast('This story scene plays out first.'); return card('Leave this scene?', 'You walk away; the moment ends here. You can find them again on the map.', [['Leave', () => { closeCard(); leaveScene(); }], ['Stay', closeCard]], 'pin'); }
   if (E.mapMode(S)) return showMap(); toast('The map opens once the morning is set.'); }

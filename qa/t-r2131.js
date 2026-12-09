@@ -5,7 +5,7 @@ const path = require('path'), fs = require('fs'); const N = require(path.resolve
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 500) : ''); } };
 const lab = (place = 'PL-FEST', women = ['airi', 'mio', 'akari']) => E.labState({ women, stage: 'deep', place, season: 'autumn', time: 'N', opening: 'invited' }, {});
-const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.repair(S, P); return E.stageTurn(S, P, 'scene', { choice: 'x' }); };
+const stage = (S, reply, opt = { choice: 'x' }) => { S.scene.turn++; const P = E.parseReply(reply); E.repair(S, P); return E.stageTurn(S, P, 'scene', opt); };
 const sc10 = (S, s) => E.checkSentence(S, s, 2).filter((x) => /SC-10/.test(x));
 
 /* U1 the unsafe-act list: harmless words pass, every real unsafe act still fails */
@@ -48,8 +48,8 @@ const sc10 = (S, s) => E.checkSentence(S, s, 2).filter((x) => /SC-10/.test(x));
 
 /* U6 the Lab ends only on Finish or a stop */
 { const reply = '{akari:afterglow} "That was... precisely what I wanted."\n{mio:tease} "Look at you."\n===\n@HEAT 2\n@TIME 10\n@STATE "Behind the stall, all four kneeling, spent."\n@END scene\n===\nMENU open';
-  const S = lab(); S.scene.heat = 2; const r = stage(S, reply).result; ok(!r.end && (r.dropped || []).some((x) => /only the player ends/.test(x)), 'U6 the writer cannot end a lab scene', [r.end, r.dropped]);
-  const F = lab(); F.scene.heat = 2; F.scene.letRun = true; ok(stage(F, reply).result.end === 'scene', 'U6 after Finish it ends');
+  const S = lab(); S.scene.heat = 2; const r = stage(S, reply).result; ok(!r.end, 'U6 the writer cannot end a lab scene (an @END line is not read)', [r.end, r.dropped]);
+  const F = lab(); F.scene.heat = 2; ok(stage(F, reply, { choice: 'Finish', finish: true }).result.end === 'scene', 'U6 after Finish it ends');
   const P = lab(); P.scene.heat = 2; for (const w of P.lab.women) P.scene.closed[w] = 'stop'; ok(stage(P, reply).result.end === 'scene', 'U6 after everyone stopped it ends'); }
 
 /* U7 the recap: place voice (VOICE NOW), her sounds last turn and what is still open tonight (FRESH) */
@@ -76,7 +76,7 @@ const sc10 = (S, s) => E.checkSentence(S, s, 2).filter((x) => /SC-10/.test(x));
 
 /* U10 the prompt says it once, consistently */
 { const S = lab(); S.scene.heat = 2; S.scene.turn = 2; S.scene.acts = ['kiss', 'A']; const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt;
-  ok(!/End the scene when it truly lands/.test(p) && /Only the player ends it \(Finish; never @END scene here\)/.test(p) && /\(the Scene Lab: only Finish\)/.test(p), 'U10 one rule for ending a lab scene');
+  ok(!/End the scene when it truly lands/.test(p) && /Only the player ends it \(Finish\)/.test(p) && !/@END/.test(p) && /The moment closes only when the player picks Finish\./.test(p), 'U10 one rule for ending an intimate moment');
   ok(/never words dropped as labels/.test(p) && /never says her card's description/.test(p) && /he talks too/.test(p), 'U10 real dirty talk, both ways');
   ok(/degradation she loves/.test(p) && /she never scolds or refuses it/.test(p), 'U10 degradation open where rough play is (r3.2.1: in her F line, full or short)');
   ok(!/never contempt/.test(p) && /Kazuya included/.test(p) && /he is never a threat and never there/.test(p), 'U10 Akari\'s card matches the owner rule');

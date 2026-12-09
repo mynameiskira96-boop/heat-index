@@ -119,6 +119,7 @@ function render() { applyUiArt(); if (S && !S.lab) E.socialWeek(S);
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
 }
+function threadUnread() { return S ? Object.values(E.threadsOf(S)).reduce((n, th) => n + (th.m || []).filter((x) => x.unread).length, 0) : 0; } /* the family's new messages (the rest is the inbox) */
 function unread() { if (!S) return 0; let seen = 0; try { seen = +IO.local.getItem('hi:seen:' + S.slot) || 0; } catch (e) {} return Math.max(0, E.inbox(S).filter((m) => m.f !== 'yash').length - seen); }
 function markRead() { try { IO.local.setItem('hi:seen:' + S.slot, String(E.inbox(S).filter((m) => m.f !== 'yash').length)); } catch (e) {} }
 function drawTabs() {
@@ -126,7 +127,7 @@ function drawTabs() {
 }
 function readPending() { if (!S || !vn || !vn.e || !vn.paras || busy) return false; const lp = [...S.log].reverse().find((x) => x.prose); return vn.e === lp && !lp.rd && vn.i < vn.paras.length - 1; } /* the newest turn is still being read */
 const afterRead = (fn) => (...a) => { if (readPending()) return toast('Read to the end of this turn first (or tap Skip).'); return fn(...a); }; /* what a turn changed (a number, a note, a goal) is not on the phone or in People before the page shows it */
-function fillTabs(t) { t.innerHTML = ''; const n = unread() + chatUnread();
+function fillTabs(t) { t.innerHTML = ''; const n = unread() + threadUnread();
   const tab = (key, icon, label, fn, extra) => h('button', { onclick: fn, 'data-tab': key, 'aria-label': label + (extra ? ` (${extra} new)` : '') }, ic(icon), label, extra ? h('span', { class: 'badge' }, String(extra)) : null);
   if (S.lab) return t.append(tab('people', 'people', 'People', afterRead(statusSheet)), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); /* the lab has no journal or phone */
   t.append(tab('people', 'people', 'People', afterRead(statusSheet)), tab('journal', 'journal', 'Journal', afterRead(journalSheet)), tab('map', 'mapi', 'Map', afterRead(vnMap)), tab('phone', 'phone', 'Phone', afterRead(phoneSheet), n), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); }
@@ -151,8 +152,8 @@ function sceneHead(e, i) {
   return h('div', { class: 'scenehead' + (code ? ' has-art' : '') }, code ? artEl(code, e.min || 0, e.d || S.clock.day) : null, h('div', { class: 'when' }, ic(phaseIcon(e.min || 0)), `Day ${e.d}, ${E.fmtDate(e.d)}, ${E.hhmm(e.min || 0)}`), h('h2', {}, m.place || 'A new scene'), m.title ? h('div', { class: 'ttl' }, m.title) : null);
 }
 function wrapCard(text) {
-  const lines = text.split('\n'); const head = lines[0].split(' | '); const tail = lines.find((l) => /^Purse /.test(l)) || '';
-  const mv = lines[1] && lines[1] !== '(no movement)' && !/^Purse /.test(lines[1]) ? lines[1].split(' · ') : [];
+  const lines = text.split('\n'); const head = lines[0].split(' | '); const tail = lines.find((l) => /^Standing /.test(l)) || '';
+  const mv = lines[1] && lines[1] !== '(no movement)' && !/^Standing /.test(lines[1]) ? lines[1].split(' · ') : [];
   const extras = lines.filter((l, k) => k > 1 && l !== tail).join(' · ').split(' · ').filter(Boolean);
   const rows = h('div', { class: 'chips' });
   for (const m of mv) {
@@ -161,10 +162,10 @@ function wrapCard(text) {
     else rows.append(h('span', { class: 'chip' }, m));
   }
   for (const x of extras) { const q = /^◆\s*(\S+) step (\d+)/.exec(x); if (q) { const own = (U.questOwner || {})[q[1]]; rows.append(h('span', { class: 'chip', style: `--c:${own ? colorOf(own) : 'var(--honey)'}` }, ic('quest'), (U.questTitles || {})[q[1]] || 'A thread moved')); } else rows.append(h('span', { class: 'chip', style: '--c:var(--honey)' }, ic('star'), x.replace(/^★\s*/, ''))); }
-  const st = /Purse (¥[\d,]+) · Standing (\d) · Exposure (\d)/.exec(tail);
+  const st = /Standing (\d) · Exposure (\d)/.exec(tail);
   return h('div', { class: 'wrap-card' }, h('div', { class: 'top' }, h('span', {}, h('b', {}, 'Scene wrap'), ' ', (head[1] || '').trim()), h('span', {}, (head[0].split(' · ')[2] || '').replace(/\s*\(.*\)/, ''))),
     mv.length || extras.length ? rows : h('div', { class: 'muted small' }, 'Nothing shifted between you and anyone this time.'),
-    st ? h('div', { class: 'stats' }, h('span', {}, 'Purse ', h('b', {}, st[1])), h('span', {}, 'Standing ', h('b', {}, st[2] + '/5')), h('span', {}, 'Exposure ', h('b', { style: +st[3] ? 'color:var(--warn)' : '' }, st[3] + '/3'))) : null);
+    st ? h('div', { class: 'stats' }, h('span', {}, 'Standing ', h('b', {}, st[1] + '/5')), h('span', {}, 'Exposure ', h('b', { style: +st[2] ? 'color:var(--warn)' : '' }, st[2] + '/3'))) : null);
 }
 function entryEl(e, i) {
   if (e.kind === 'status') return wrapCard(e.text);
@@ -192,24 +193,24 @@ function showFlow() {
   if (S.flow === 'closed') return setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
   if (S.flow === 'dayEnd') return setMenu([h('button', { class: 'primary wide', onclick: nextDay }, ic('rise'), 'Next day')]);
   if (S.flow === 'arcEnd') return setMenu([h('div', { class: 'note' }, 'Arc A, Fine Print, is complete. Next: Arc B, Closing Time (May and June).'), h('p', { class: 'muted small' }, 'From May the story can move a week at a time: weekends, holidays, fixed dates, plans and one weekday you pick are played; the other days pass in a short summary where you choose what Yash focuses on. You can change this any time in Menu.'), h('button', { class: 'primary wide', onclick: () => arcContinue('week') }, ic('cal'), 'Weekly (recommended)'), h('button', { class: 'wide', onclick: () => arcContinue('day') }, ic('rise'), 'Day by day')]);
-  if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release and carries on from this save. Until then you can keep living in the world to the end of July: the map, texts, free scenes and the summer, with no new main story.'), h('button', { class: 'primary wide', onclick: () => { keepNow(); if (E.startRoam(S)) { addEntry({ kind: 'note', text: 'Free roam: the world carries on to 31 July.' }); persist(); next(); } } }, 'Keep living (to 31 July)'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* free roam */
+  if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release and carries on from this save. Until then you can keep living in the world to the end of July: the map, texts, free scenes and the summer, with no new main story.'), h('button', { class: 'primary wide', onclick: () => { if (E.startRoam(S)) { addEntry({ kind: 'note', text: 'Free roam: the world carries on to 31 July.' }); persist(); next(); } } }, 'Keep living (to 31 July)'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* free roam */
   if (S.flow === 'releaseEnd') { if (S.clock.day + 1 <= (E.lastDay(S) || 1e9)) { S.flow = 'dayEnd'; return showFlow(); } return setMenu([h('div', { class: 'note' }, S.flags.freeRoam ? 'That is the end of free roam: the summer of Volume 1 ends on 31 July. Volume 2 carries on from this save in a later release.' : 'That is as far as this release goes. The rest arrives in the next release. Your game is saved and will carry on from here.'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); }
   if (last) drawMenu(last.menu); else setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
 }
-const XICON = { R: 'eye', T: 'type', L: 'wave', F: 'star', S: 'stop', W: 'hour', Z: 'bed', G: 'pin', M: 'heart', P: 'shield', K: 'spark', Y: 'people', N: 'cal', D: 'eye' };
+const XICON = { R: 'eye', T: 'type', L: 'wave', F: 'star', B: 'door', S: 'stop', W: 'hour', Z: 'bed', G: 'pin', M: 'heart', P: 'shield', K: 'spark', Y: 'people', N: 'cal', D: 'eye' };
 function drawMenu(m) {
   menu = m; const nodes = [];
-  if (m.kind === 'open' && !m.opts.length) nodes.push(h('p', { class: 'ask' }, 'Answer in your own words, or let the moment move.'));
+  if (!m.opts.length) nodes.push(h('p', { class: 'ask' }, 'Answer in your own words, or let the moment move.'));
   if (!m.multi) picks = null;
   m.opts.forEach((o) => { const p = parseOpt(o.text); const t = (p.tag || '').toLowerCase(); const sel = picks && picks.includes(o);
     const gains = S && S.set.deltas !== false && !S.lab ? E.gainParts(S, o) : []; /* what each option is worth, from the page's own table; as separate pills */
-    nodes.push(h('button', { class: 'opt' + (sel ? ' sel' : '') + (picks && !sel && (!multiOK(o) && picks.length || picks.some((x) => !multiOK(x))) ? ' dim' : ''), 'data-t': t, 'aria-pressed': picks ? String(!!sel) : null, onclick: (e) => (picks ? togglePick(o, e.currentTarget) : choose(o)) }, picks ? h('span', { class: 'pickn' }, sel ? String(picks.indexOf(o) + 1) : '') : null, h('span', { class: 'ic' }, ic(TAGICON[t] || (o.go ? 'pin' : o.ev ? 'star' : 'spark'))),
+    nodes.push(h('button', { class: 'opt' + (sel ? ' sel' : '') + (picks && !sel && (!multiOK(o) && picks.length || picks.some((x) => !multiOK(x))) ? ' dim' : ''), 'data-t': t, 'aria-pressed': picks ? String(!!sel) : null, onclick: (e) => (picks ? togglePick(o, e.currentTarget) : choose(o)) }, picks ? h('span', { class: 'pickn' }, sel ? String(picks.indexOf(o) + 1) : '') : null, h('span', { class: 'ic' }, ic(TAGICON[t] || 'spark')),
       h('span', { class: 'body' }, p.tag || p.tone ? h('span', { class: 'tag' }, p.tag, p.tone ? h('span', { class: 'tone' }, p.tone) : null) : null, h('span', { class: 'otext' }, p.text), gains.length ? h('span', { class: 'gain' }, gains.map((g) => h('i', { class: 'gp' + (g.up ? ' up' : ' zero') + (g.lvl ? ' lvl' : '') }, g.t + (g.why ? ' · ' + g.why : '')))) : null))); });
   (m.off || []).forEach((o) => { const p = parseOpt(o.text); nodes.push(h('button', { class: 'opt off', disabled: true, 'aria-disabled': 'true' }, h('span', { class: 'ic' }, ic('stop')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (GAME.chars[o.who] ? GAME.chars[o.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : 'She') + ' said no'), h('span', {}, p.text), h('span', { class: 'why' }, '“' + o.why + '”')))); }); /* D-4: refused for this scene */
   if (m.multi) { if (picks) nodes.push(h('div', { class: 'row' }, h('button', { onclick: () => { picks = null; drawMenu(m); } }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', disabled: picks.length ? null : true, onclick: choosePicks }, ic('play'), picks.length > 1 ? `Do these (${picks.length})` : picks.length ? 'Do this' : 'Pick up to three'))); }
   const ex = h('div', { class: 'extras' }); if (m.multi && !picks) ex.append(h('button', { class: 'x xs x-multi', onclick: () => { picks = []; drawMenu(m); try { if (!IO.local.getItem('hi:tip:multi')) { IO.local.setItem('hi:tip:multi', '1'); toast('Tap up to three, in the order Yash does them.'); } } catch (e) {} } }, ic('spark'), 'Several'));
   m.extra.forEach((o) => ex.append(h('button', { class: 'x x-' + o.k + (['T', 'R', 'W', 'Z'].includes(o.k) ? ' xs' : ''), onclick: () => choose(o) }, ic(XICON[o.k] || 'spark'), o.k === 'T' ? 'Type' : o.text))); nodes.push(ex);
-  if (m.kind === 'open' && !m.opts.length) nodes.push(h('button', { class: 'opt', onclick: () => choose({ k: 'go', text: 'Go on.' }) }, h('span', { class: 'ic' }, ic('play')), h('span', { class: 'body' }, 'Go on')));
+  if (!m.opts.length) nodes.push(h('button', { class: 'opt', onclick: () => choose({ k: 'go', text: 'Go on.' }) }, h('span', { class: 'ic' }, ic('play')), h('span', { class: 'body' }, 'Go on')));
   setMenu(nodes);
 }
 function writingNodes() { vnWriting(); return []; }

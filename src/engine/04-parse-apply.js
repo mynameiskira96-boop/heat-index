@@ -3,21 +3,20 @@ function parseReply(raw) {
   const txt = String(raw || '').replace(/\r/g, ''); let parts = txt.split(/\n\s*={3,}\s*\n/);
   const noSep = parts.length === 1; /* without separators the whole script stays story; its @ lines are taken out below (those after the last story line are the machine block) */
   let prose = parts[0] || '', mach = parts[1] || '', menuTxt = parts.slice(2).join('\n');
-  if (!menuTxt && /\nMENU\b/.test(mach)) { const i = mach.search(/\nMENU\b|^MENU\b/m); menuTxt = mach.slice(i); mach = mach.slice(0, i); }
-  if (!menuTxt && /\nMENU\b/.test(prose)) { const i = prose.search(/\nMENU\b/); menuTxt = prose.slice(i); prose = prose.slice(0, i); }
+  if (!menuTxt) { const i = mach.search(/^\s*1[.)]\s/m); if (i >= 0) { menuTxt = mach.slice(i); mach = mach.slice(0, i); } } /* options written straight after the machine lines */
+  if (!menuTxt && noSep) { const i = prose.search(/\n\s*1[.)]\s*\[\w+\]/); if (i >= 0) { menuTxt = prose.slice(i); prose = prose.slice(0, i); } } /* or straight after the script */
   prose = prose.replace(/^(\s*\{\w+(?::\w+)?\}\s*(?:\*[^*\n]*\*\s*)?)°([^°"\n]{1,300})°\s*$/gm, (all, pre, w) => pre + (w.length <= 40 ? '"°' + w + '°"' : '"' + w + '"')); /* a whisper written °like this° without quotes is still her quoted words */
   prose = prose.replace(/^\s*(?:Narration is [^\n]*|(?:Let me|I'll|I will) (?:write|continue|start)[^\n]*|Here(?:'s| is) (?:the |my )?(?:next |opening |first )?(?:turn|scene|reply|response|continuation|script)\b[^\n]*)\n/i, '').replace(/^(\s*)Narration:\s*/gm, '$1'); /* the writer's own aside and a literal "Narration:" label never reach the page */
   prose = normalizeScript(prose); /* one format for every mode; dialects are read here, once */
-  const lines = []; const placeAt = []; { /* a machine line the writer put inside the script is taken out of the story and applied; an @PLACE there also marks the beat where Yash arrives */ const keep = []; let cut = 0; for (const l of prose.split('\n')) { const m = /^\s*@([A-Z]+)\b\s*(.*)$/.exec(l); if (!m) { keep.push(l); continue; } cut++; const at = keep.filter((x) => x.trim()).length; if (m[1] === 'PLACE') placeAt.push({ line: at, arg: m[2].trim() }); lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()), inline: true, at }); } if (cut) prose = keep.join('\n'); if (noSep) { const tot = keep.filter((x) => x.trim()).length; for (const l of lines) if (l.at >= tot) { delete l.inline; delete l.at; } for (let k = placeAt.length - 1; k >= 0; k--) if (placeAt[k].line >= tot) placeAt.splice(k, 1); } }
+  const lines = []; { /* a machine line the writer put inside the script is taken out of the story and applied */ const keep = []; let cut = 0; for (const l of prose.split('\n')) { const m = /^\s*@([A-Z]+)\b\s*(.*)$/.exec(l); if (!m) { keep.push(l); continue; } cut++; const at = keep.filter((x) => x.trim()).length; lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()), inline: true, at }); } if (cut) prose = keep.join('\n'); if (noSep) { const tot = keep.filter((x) => x.trim()).length; for (const l of lines) if (l.at >= tot) { delete l.inline; delete l.at; } } }
   for (const l of mach.split('\n')) { const m = /^\s*@([A-Z]+)\s*(.*)$/.exec(l); if (m) lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()) }); }
-  const menu = { kind: 'open', opts: [] }; const mk = /MENU\s+(fork|beat|open)/i.exec(menuTxt); if (mk) menu.kind = mk[1].toLowerCase(); else menu.repaired = true;
-  for (const l of menuTxt.split('\n')) { const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(l); if (!m) continue; let t = m[2].trim(); const o = { tag: null, go: null, ev: null };
-    t = t.replace(/\{go:([A-Z0-9-]+)\}/g, (_, x) => { o.go = x; return ''; }).replace(/\{ev:([A-Za-z0-9-]+)\}/g, (_, x) => { o.ev = x; return ''; }).replace(/\{(phone|invite):\s*([a-z]+)\}/gi, (_, k, x) => { o[k.toLowerCase()] = x.toLowerCase(); return ''; }).replace(/\{[a-z]+(?::[^}]*)?\}/gi, '').trim(); /* any other brace tag is never shown on a button */ /* {phone:id} opens her chat; {invite:id} the invite sheet */
-    const tg = /^\[(\w+)\]/.exec(t); if (tg) o.tag = tg[1]; o.text = t; menu.opts.push(o); }
+  const menu = { opts: [] };
+  for (const l of menuTxt.split('\n')) { const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(l); if (!m) continue; const t = m[2].replace(/\{\w+:[^}]*\}/g, '').trim(); /* a place or phone code is the page's to add, never the writer's */
+    const tg = /^\[(\w+)\]/.exec(t); menu.opts.push({ tag: tg ? tg[1] : null, text: t }); }
   for (const l of lines) { l.raw = unmark(l.raw); l.args = splitArgs(l.raw); } for (const o of menu.opts) { o.text = unmark(o.text); if (o.tag == null) { const tg = /^\[(\w+)\]/.exec(o.text); if (tg) o.tag = tg[1]; } } /* /17: voice marks live only in her quoted words; every machine line and option, wherever it was found, is read clean */
   prose = kinNpc(prose); /* family written as a no-name extra is read as the family member */
   const sm = stripMoods(prose.trim()); const clean = unmark(sm.prose);
-  return { prose: clean, lines, menu, md: sm.md, placeAt, ...(clean !== sm.prose ? { styled: sm.prose } : {}) }; /* every check reads the clean text; the marks are kept only for the page */
+  return { prose: clean, lines, menu, md: sm.md, ...(clean !== sm.prose ? { styled: sm.prose } : {}) }; /* every check reads the clean text; the marks are kept only for the page */
 }
 /* ---------- the Bridge: ONE normalizer. Every mode's script passes through it once, here;
    the page and every check read only its canonical lines: {id:mood} "words" · {id:mood} *action* · ~ thought · plain narration · ♪ sound · >> / << texts. ---------- */
@@ -78,18 +77,6 @@ function scriptLine(raw) { raw = String(raw || '').trim(); let m;
   if (/^~/.test(raw)) return { kind: 'thought', who: 'yash', words: raw.replace(/^~\s*/, ''), action: '', raw };
   const n = { kind: 'narr', who: null, words: '', action: raw, raw }; if (/^♪/.test(raw)) return Object.assign(n, { sound: true, body: raw.replace(/^♪\s*/, '') });
   return /^\*[^*]+\*$/.test(raw) ? Object.assign(n, { actOnly: true, act: raw.slice(1, -1) }) : n; } /* a line that is only *an action* is drawn as an action */
-/* every option the writer offers resolves to exactly one handler before it is shown:
-   go (a place), ev (an event), phone (her chat, no model call), invite (the invite sheet), act (continue the scene), pass (let time pass).
-   An option that cannot resolve is dropped with a note, so nothing falls through to "stay where you are". */
-function typeOptions(S, P, kind) { const notes = []; const sc = S.scene; const textable = (id) => !!G.chars[id] && id !== 'yash' && !sc.here.includes(id) && hasContact(S, id) && (!G.romance.includes(id) || !!(S.rel[id] && S.rel[id].met));
-  const namedIn = (t) => keys(G.chars).filter((id) => id !== 'yash' && G.chars[id].role !== 'minor' && G.chars[id].role !== 'antagonist' && firstName(id).length > 2 && nameRe(id).test(t));
-  P.menu.opts = P.menu.opts.filter((o) => { const t = o.text || '';
-    if (o.phone || /^text$/i.test(o.tag || '')) { const who = o.phone || namedIn(t)[0] || null; if (!who || !textable(who)) { notes.push('option dropped (no number for ' + (who || 'anyone named') + ')'); return false; } o.type = 'phone'; o.who = who; o.go = null; o.ev = null; return true; }
-    if (o.invite) { if (!textable(o.invite)) { notes.push('option dropped (cannot invite ' + o.invite + ')'); return false; } o.type = 'invite'; o.who = o.invite; o.go = null; return true; }
-    if (o.ev) { if (G.events.some((e) => e.id === o.ev)) { o.type = 'ev'; return true; } o.ev = null; }
-    if (o.go) { if (G.places[o.go]) { o.type = 'go'; return true; } notes.push('option dropped (unknown place ' + o.go + ')'); return false; }
-    o.type = /^(wait|let time pass)\b/i.test(t.replace(/^\[\w+\]\s*/, '')) ? 'pass' : 'act'; return true; });
-  return notes; }
 function splitArgs(s) { const out = []; let rest = String(s || ''); /* the quoted text runs to the last quote mark on the line, so a quote inside it ("Not "later"") no longer cuts it short (a memory was kept as "Reply when you see this. Not") */
   for (;;) { rest = rest.replace(/^\s+/, ''); if (!rest) break;
     if (rest[0] === '"') { const end = rest.lastIndexOf('"'); if (end > 0) { out.push({ q: rest.slice(1, end) }); rest = rest.slice(end + 1); continue; } out.push(rest); break; }
@@ -120,11 +107,8 @@ function repair(S, P) {
   }).join('\n');
   for (const tag of P.lines) if (tag.inline) tag.at = offsets[tag.at];
   for (const [id, re, side] of G.lex.sides) if (S.scene.here.includes(id) || id === 'yash') P.prose = P.prose.replace(re, (all, a, wrong, b) => { notes.push('side fixed ' + id); return a + (wrong[0] === wrong[0].toUpperCase() ? side[0].toUpperCase() + side.slice(1) : side) + b; });
-  if (P.menu.kind === 'fork' && !S.scene.held && S.scene.forks >= (S.scene.short ? 1 : 3)) { P.menu.kind = 'beat'; P.menu.opts = P.menu.opts.slice(0, 3); notes.push('fork cap'); }
-  if (P.menu.kind === 'fork' && S.scene.held) P.menu.kind = 'beat';
-  if (P.menu.kind === 'fork') P.menu.opts = P.menu.opts.slice(0, 5); else if (P.menu.kind === 'beat') P.menu.opts = P.menu.opts.slice(0, 3);
+  P.menu.opts = P.menu.opts.slice(0, 4);
   P.menu.opts = P.menu.opts.filter((o) => { if (G.lex.nextLevel.test(o.text) || /\d+\s*(trust|desire|respect)|\(\+|requires/i.test(o.text)) { notes.push('option stripped'); return false; } return true; });
-  if (P.menu.kind === 'open') P.menu.opts = [];
   return notes;
 }
 
@@ -132,7 +116,7 @@ function repair(S, P) {
 function present(S) { return new Set(['yash', ...S.scene.here]); }
 function turnMinutes(S, mode, placeBefore, skip, asked) {
   if (skip) return 180; if (asked != null) { if (!placeBefore || placeBefore === S.scene.place) return asked; } else if (S.scene.held) return G.cal.turnMin;
-  const base = asked != null ? asked : G.cal.turnMin + 10 * Math.min(2, S.scene.qn || 0); /* @TIME from the writer (2–45 minutes); otherwise the page's default */ if (!placeBefore || placeBefore === S.scene.place) return base;
+  const base = asked != null ? asked : G.cal.turnMin + 10 * Math.min(2, S.scene.qn || 0); /* the story beat's own minutes; otherwise the page's default */ if (!placeBefore || placeBefore === S.scene.place) return base;
   const rt = route(S, placeBefore, S.scene.place); return base + Math.max(5, rt.mins); } /* the same route as the map */
 function workShift(S, code) { /* one work resolver for map and scene: at Tamayura while it is open, once a day, a few times a week */
   if (!/^PL-TAM-(CAFE|BAR)$/.test(code || '') || !placeOpen(code, S.clock.day, S.clock.min)) return { ok: false, why: 'only at Tamayura while open' };
@@ -140,6 +124,3 @@ function workShift(S, code) { /* one work resolver for map and scene: at Tamayur
   const note = shiftDone(S); S.today.acts = Object.assign({}, S.today.acts, { work: 1 }); return { ok: true, note }; }
 const UNREALIZED = /\b(no|not|never|if|maybe|might|could|would|will|tomorrow|hope|plan to|going to)\b|n['’]t\b|['’]ll\b/i;
 /* places by code or by name; homes; where in a turn the place changes */
-function resolvePlace(arg) { const a = String(arg || '').trim().replace(/^["']|["']$/g, ''); if (!a || /^here$/i.test(a)) return null; const c0 = a.split(/\s+/)[0]; if (G.places[c0]) return c0; const up = c0.toUpperCase(); if (G.places[up]) return up; if (G.places['PL-' + up]) return 'PL-' + up;
-  const words = a.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !/^(the|that|this|with|room|place|floor|building|tokyo)$/.test(w)); if (!words.length) return null;
-  const hits = keys(G.places).filter((c) => { const n = G.places[c].name.toLowerCase(); return words.every((w) => n.includes(w)); }); return hits.length === 1 ? hits[0] : null; }

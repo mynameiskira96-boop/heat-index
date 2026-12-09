@@ -50,10 +50,6 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
   ok(/each person knows only what their own line says/.test(p), 'A7 story: each woman knows only her own card');
   ok(!/each woman knows only what her own card says/.test(E.buildPrompt(lab(N, ['airi', 'mio'], 'PL-LIB'), 'scene', { choice: 'x' }).prompt), 'A7 Lab: no such line (no story knowledge)'); }
 
-/* A8 the phone: no texting someone who is in the room (nothing sent, no call) */
-{ const S = E.fresh(1); E.bondInit(S); S.rel.mio.met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.mapOn = false; S.scene.open = true; S.scene.kind = 'scene';
-  const before = (E.chatThread(S, 'mio').m || []).length; const r = E.chatSend(S, 'mio', 'hey'); ok(r.kind === 'here', 'A8 she is right here', r); ok(E.chatThread(S, 'mio').m.length === before, 'A8 nothing was sent');
-  S.scene.here = ['yash']; ok(E.chatSend(S, 'mio', 'hey').kind !== 'here', 'A8 once she is not here, texts work'); }
 
 /* A9 how today's last scene with her ended carries into her next scene that day (story only) */
 { const S = E.fresh(1); E.bondInit(S); S.rel.mio.met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; S.scene.kind = 'scene'; S.scene.closed.mio = 'Stop.';

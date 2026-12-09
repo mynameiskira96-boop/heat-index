@@ -25,21 +25,21 @@ function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; cons
 
 /* ---------- fresh state ---------- */
 /* one save schema; a save of any other schema is cleared on load, never migrated. 34, a new game */
-const SCHEMA = 34;
+const SCHEMA = 35;
 function fresh(slot, set) {
-  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, tbArc: null, gestureScene: -9, focusDay: -99, alone: false, status: 'unmet' }; });
+  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, focusDay: -99, alone: false, status: 'unmet' }; });
   const rap = {}; G.allies.forEach((id) => { rap[id] = 0; });
   const bond = {}, pairX = {}; keys(G.pairs).forEach((k) => { bond[k] = G.pairs[k][0]; pairX[k] = G.pairs[k][2]; });
   return { v: SCHEMA, appv: APPV, game: G.id, slot: slot || 1, seed: String(Date.now() % 1e9) + Math.floor(Math.random() * 1e6),
     clock: { day: 1, min: 420 }, arc: 'A', pace: 'day',
-    scene: { n: 0, turn: 0, kind: 'scene', place: 'PL-TRAIN', here: [], heat: 0, held: false, startMin: 420, forks: 0, decisions: 0, letRun: false, firsts: [], closed: {}, will: {}, pushes: {}, violence: false, event: null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, lastSlot: false, easy: 0, qn: 0, fit: {}, willAt: {}, refused: [], risk: {}, ics: [], icPk: false, state: '' },
-    today: { day: 1, played: [], gain: {}, drinks: {}, mystery: false, mode: null, late: false, notes: [] },
-    rel, rap, bond, pairX, earned: [],
+    scene: { n: 0, turn: 0, kind: 'scene', place: 'PL-TRAIN', here: [], heat: 0, held: false, startMin: 420, firsts: [], closed: {}, will: {}, violence: false, event: null, frame: null, moved: {}, moves: [], stars: [], qsteps: [], acts: [], open: false, qn: 0, fit: {}, willAt: {}, refused: [], ics: [], icPk: false },
+    today: { day: 1, played: [], gain: {}, drinks: {}, mystery: false, late: false, notes: [] },
+    rel, rap, bond, pairX,
     yash: { energy: 5, lastArea: null, standing: 3, exposure: 0, lateStreak: 0, studyDay: -99, cashShifts: 0, shiftDays: [], course: { n: 0, last: null, slip: null, review: null } },
-    plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], arcSummary: {}, knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [], clues: [],
+    plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [], clues: [],
     props: { dabba: G.dabba, folder: 'Raghav\'s survival folder (phone): orientation help' }, flags: {}, quests: {},
-    eventsDone: [], tone: [], fresh: [], textureUsed: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
-    flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, week: null, focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', packs: 'off', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
+    eventsDone: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
+    flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, week: null, focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
     log: [], meta: { saveNo: 0, device: '', created: Date.now(), chunks: [] } };
 }
 const EXACT = new Set(['props', 'knows']); /* lists of things Yash has or knows are taken as saved; a dropped folder is not handed back by the defaults */

@@ -27,7 +27,7 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
   ok(th.m.filter((x) => !x.inbox).length === 80 && th.m.some((x) => x.inbox && x.t === 'first page message'), 'P3 keepThread: last 80 chat messages, inbox kept', th.m.length);
   S.clock.day = 7; S.clock.min = 900; E.post(S, 'mio', 'unique-ping-7731');
   const tf = E.textsFor(S, 3).filter((x) => /unique-ping-7731/.test(x.t || x.text || '')); ok(tf.length === 1, 'P3 textsFor lists it once', tf);
-  const cp = E.chatPrompt(S, 'mio', 'reply'); const p = typeof cp === 'string' ? cp : cp.prompt; ok((p.match(/unique-ping-7731/g) || []).length === 1, 'P3 her chat prompt carries it once'); }
+  }
 
 /* S1 the scene lock: the scene's cast is where the scene is at this minute; her own day after */
 { const S = world(); S.clock.day = 9; S.clock.min = 840; E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'akari']; S.scene.open = true; S.scene.kind = 'scene';
@@ -50,14 +50,7 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
     const again = E.spottedOnWay(S, 'PL-RES-304', 'PL-JIMBOCHO'); ok(!again || again.id !== r.id, 'W2 not the same woman twice in a day', again);
     const T = world(N, 'spot'); T.clock.day = day; T.clock.min = m; ok(JSON.stringify(E.spottedOnWay(T, 'PL-RES-304', 'PL-JIMBOCHO')) === JSON.stringify(r), 'W2 seeded: same save, same moment, same result'); } }
 
-/* R1 why she texts first follows the data's order */
-{ const S = world(); S.clock.day = 8; S.clock.min = 1200; ok(JSON.stringify(G.chat.pingOrder) === '["plan","plannow","rough","news"]', 'R1 order is data', G.chat.pingOrder);
-  S.plans.push({ id: 'pp', who: 'haruka', day: 9, slot: 'E', at: 1140, where: 'PL-TAM-CAFE', what: 'meet', notice: false }); ok(E.pingWhy(S, 'haruka') === 'plan', 'R1 a plan tomorrow comes first');
-  S.plans[0].day = 12; ok(E.pingWhy(S, 'haruka') === 'plan', 'R1 any plan still counts (plannow)');
-  S.plans.length = 0; const why = E.pingWhy(S, 'haruka'); ok(['rough', 'news', 'thinking'].includes(why), 'R1 otherwise rough / news / thinking', why);
-  const roughDay = G.romance.map((id) => [id, E.pingWhy(S, id)]).filter((x) => x[1] === 'rough').length; ok(roughDay < G.romance.length, 'R1 not everyone had a rough day (threshold ' + G.chat.roughMins + ' min)', roughDay); }
 
-/* I1 retired in r3.3.0: scene tone cards (IN-01) deleted by the owner. */
 
 /* U1 the reading-mode typed box: the real textarea goes into the panel (r2.12.1 only cloned Cancel and Send) */
 { const src = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, 'utf8') : ''; ok(/classList\.add\('typing'\)/.test(src) && /getElementById\('typed'\)[^]{0,120}ch\.append\(ta\)/.test(src), 'U1 the page moves the typed box into the reading panel (the browser check is qa/ui-audit.js)');

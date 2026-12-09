@@ -87,7 +87,7 @@ const STG = (() => {
     const W2 = GAME.statWords || {}, romance = GAME.romance.includes(id);
     const desire = romance && r && W2.D ? W2.D[r.D] : '', pips = h('span', { class: 'ipips', 'aria-label': 'Heat ' + G + ' of 5' }, ...[1, 2, 3, 4, 5].map((k) => h('i', { class: k <= G ? 'f' : '' })));
     const btn = (label, icon, fn) => h('button', { class: 'ib', onclick: (ev) => { ev.stopPropagation(); inspectClose(); fn(); } }, ic(icon), label);
-    const btns = [btn('Profile', 'people', () => profileSheet(id))]; if (!S.lab && E.hasContact(S, id)) btns.push(btn('Chat', 'phone', () => afterRead(threadView)(id))); if (!S.lab && romance) btns.push(btn('Invite', 'heart', () => inviteSheet(id, 'chat')));
+    const btns = [btn('Profile', 'people', () => profileSheet(id))]; if (!S.lab && E.hasContact(S, id)) btns.push(btn('Texts', 'phone', () => afterRead(threadView)(id))); if (!S.lab && romance) btns.push(btn('Invite', 'heart', () => inviteSheet(id, 'chat')));
     const pill = h('div', { class: 'vinsp', style: `--c:${col}`, role: 'dialog', 'aria-label': nameOf(id), onclick: (ev) => ev.stopPropagation() }, h('div', { class: 'ih' }, h('b', {}, nameOf(id)), h('span', {}, sl.mood && sl.mood !== 'neutral' ? sl.mood : 'here'), romance ? pips : null), desire ? h('div', { class: 'id2' }, ((U.stat || {}).D || 'Desire') + ' · ' + desire) : null, h('div', { class: 'ibr' }, ...btns));
     inspectClose(true); insp = pill; stage.append(pill); const st0 = stage.getBoundingClientRect().top, top = (tapY != null ? tapY - st0 + 64 : R.top - st0 + R.height * 0.3); pill.style.top = Math.max(56, Math.min(top, (stage.clientHeight || 600) - 150)) + 'px'; /* below her face, never over it */
     inspT = setTimeout(() => inspectClose(), 5200); }

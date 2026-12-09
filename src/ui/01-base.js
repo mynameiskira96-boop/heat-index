@@ -5,7 +5,7 @@ const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let epoch = 0; /* every model request carries a ticket for the game and generation it was asked for; loading, a new game, the title, a rewind, a restore, a conflict choice or Stop starts a new generation, so an older reply changes nothing */
 const ticket = () => ({ S, e: epoch }); const live = (t) => !!t && t.S === S && t.e === epoch;
-function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; chatBusy = null; turnBase = null; curBase = null; }
+function newEpoch() { epoch++; VO.stop(); if (ctl) try { ctl.abort(); } catch (e) {} ctl = null; busy = false; turnBase = null; curBase = null; }
 function stopTurn() { return REC.act('stop', [], () => stopTurn_()); }
 function stopTurn_() { if (!busy) return;
   if (S?.scene.kind === 'scene' && (S.scene.heat >= 1 || E.advanceRequested(S.pending?.action) || Object.values(S.scene.will).some((v) => ['yes', 'diff'].includes(v)))) {
@@ -52,7 +52,7 @@ const U = GAME.ui || {};
 /* ---------- icons (inline SVG, stroke) ---------- */
 const ICONS = {
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>', down: '<path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
   wit: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   hands: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 5 16l-1.4-3a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
   nerve: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -95,7 +95,6 @@ const ICONS = {
   door: '<path d="M5 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M13.5 12h.01"/>',
   cake: '<path d="M4 21h16v-8H4zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0M12 13V9M12 6.5c-.8-1 .2-2.2 0-3.5 1.4 1 1.6 2.6 0 3.5z"/>',
   rain: '<path d="M7 15a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.5 3.5 0 0 1 17.5 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
-  send: '<path d="M4 12 20 4l-4 16-4-7zM12 13l8-9"/>',
   chev: '<path d="M15 5l-7 7 7 7"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
   mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',

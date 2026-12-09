@@ -1,4 +1,4 @@
-// Prompt size per section for every archetype, with ceilings. Zero model calls. r3.1.1: + story_group4 and phone_invite (lean audit); the Lab cases use a fixed seed (the sky depended on a random seed, ±6 chars).
+// Prompt size per section for every archetype, with ceilings. Zero model calls. r3.1.1: + story_group4 (lean audit); r5.0: phone cases gone with the chat, + story_event; the Lab cases use a fixed seed (the sky depended on a random seed, ±6 chars).
 // node tools/measure-sections.js [engine.cjs] [--json out.json] [--base old-engine.cjs]
 // Sections are the prompt's blank-line-separated blocks, named by their opening capitals (e.g. "WOMEN PRESENT").
 // Tokens are estimated as chars/4 (the same rule the page's own budget uses).
@@ -7,7 +7,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const enginePath = path.resolve(args.find((a) => !a.startsWith('--') && a !== flag('--json') && a !== flag('--base')) || 'dist/engine.cjs');
-const CEIL = { prologue_solo: 8000, story_solo_d122: 14500, story_solo: 13500, story_duo: 17000, lab_solo: 22500, lab_group: 30000, phone_reply: 6500, story_heat: 19500, story_group3: 24500, story_group4: 26500, phone_invite: 7000 }; // r4.0: each archetype's size after the prompt reshape plus about 8%, so creep fails this check
+const CEIL = { prologue_solo: 8000, story_solo_d122: 14500, story_solo: 13500, story_duo: 17000, lab_solo: 22500, lab_group: 30000, story_heat: 19500, story_group3: 24500, story_group4: 26500, story_event: 14000 }; // r4.0: each archetype's size after the prompt reshape plus about 8%, so creep fails this check
 
 function archetypes(E) {
   const story = (who) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; if (E.socialWeek) E.socialWeek(S); E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };
@@ -23,11 +23,8 @@ function archetypes(E) {
     E.openScene(S, { place: grp ? 'PL-HOTEL' : 'PL-RES-304' }); Object.assign(S.scene, { here: ['yash', ...who], heat: 2, turn: 3, open: true, kind: 'scene' }); return S; };
   out.story_heat = text(E.buildPrompt(heat(['airi']), 'scene', { choice: 'Pull her closer' }));
   out.story_group3 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede'], true), 'scene', { choice: 'Pull them both closer' }));
-  { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Free after class?', d: S.clock.day, min: S.clock.min }); out.phone_reply = text(E.chatPrompt(S, 'airi', 'reply')); }
+  { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 2; S.clock.min = 840; E.openScene(S, { event: 'A-04' }); S.scene.turn = 1; out.story_event = text(E.buildPrompt(S, 'scene', { choice: 'Thank her' })); } /* r5.0: a story event at its decide beat */
   out.story_group4 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede', 'saki'], true), 'scene', { choice: 'Pull them all closer' }));
-  { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Come over? Room 304.', d: S.clock.day, min: S.clock.min }); /* the note the invite sheet sends (src/ui/04-map.js), a two-woman night: its longest form */
-    const note = 'THE PAGE (decided, not yours to change): Yash just invited her together with Mio Suzuki to The Residence Hongo-Tachibana, Room 304 now; she said yes and will be there about 21:30; it is a night for all of them, and she wants that. Reply in her own voice, short: yes, the when and where. Nothing physical happens by text; stay inside the heat cap.';
-    out.phone_invite = text(E.chatPrompt(S, 'airi', 'reply', note)); }
   { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; out.prologue_solo = text(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' })); } /* r3.3.0: Day 1, Yash alone */
   /* r3.4.0: the hub is the engine's own screen (no prompt) */
   { const S = story(['airi']); S.clock.day = 122; /* r3.3.0: a late-year save: a year of memory, diary and open promises; the prompt must stay flat */

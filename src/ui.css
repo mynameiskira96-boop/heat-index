@@ -85,8 +85,6 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .prose p.chat.me{align-items:flex-end}
 .prose p.chat.me .bub{border-radius:18px 4px 18px 18px;background:#1f3550;border-color:#2e4f73}
 .prose .ih{font-family:var(--sans);font-size:var(--fs-xs);font-weight:700;color:var(--c,var(--honey));display:flex;gap:.4rem;align-items:center}
-.turn.interlude{background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--honey)) 10%,transparent),transparent);border:1px solid color-mix(in srgb,var(--c,var(--honey)) 35%,transparent);border-radius:var(--r-m);padding:.9rem 1rem .3rem}
-.turn.interlude .prose{font-style:italic}
 .wrap-card{margin:.6rem 0 1.4rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-m);padding:.85rem 1rem;display:flex;flex-direction:column;gap:.6rem}
 .wrap-card .top{display:flex;justify-content:space-between;gap:.6rem;font-size:var(--fs-sm);color:var(--muted)}
 .wrap-card .top b{color:var(--text)}
@@ -134,11 +132,6 @@ h1,h2,h3,h4{text-wrap:balance;margin:0}
 .x{font-size:var(--fs-sm);padding:.45rem .8rem;min-height:40px;border-radius:999px;background:transparent}
 .x-S{border-color:var(--warn);color:var(--warn)}
 .x-L{border-color:var(--t2)}
-.dots{display:inline-flex;gap:4px}
-.dots i{width:7px;height:7px;border-radius:50%;background:var(--honey);animation:dot 1.2s ease-in-out infinite}
-.dots i:nth-child(2){animation-delay:.15s}
-.dots i:nth-child(3){animation-delay:.3s}
-@keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
 textarea{width:100%;font:inherit;font-family:var(--serif);font-size:var(--fs-md);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--r-m);padding:.7rem .8rem}
 /* ---------- tab bar ---------- */
 .tabs{position:sticky;bottom:0;z-index:6;display:flex;justify-content:space-between;margin:0 -16px;padding:.35rem 8px calc(.35rem + env(safe-area-inset-bottom));background:rgba(20,15,23,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
@@ -293,14 +286,10 @@ svg.i.flip{transform:scaleX(-1)}
 .bub.me{align-self:flex-end;border-radius:18px 4px 18px 18px;background:#1f3550;border-color:#2e4f73}
 .bub .bt{text-align:right;font-size:var(--fs-xs);color:var(--muted);margin-top:.15rem}
 .bub .bwho{display:block;font-size:var(--fs-xs);font-weight:800;color:var(--c);}
-.typingb{padding:.65rem .9rem}
 .sysline{align-self:center;font-size:var(--fs-xs);color:var(--muted);font-style:italic;text-align:center;padding:.2rem .6rem}
 .seen{align-self:flex-end;font-size:var(--fs-xs);color:var(--muted)}
 .chatfoot{border-top:1px solid var(--line);padding:.55rem .7rem calc(.55rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.5rem;background:var(--ink)}
 .quick{display:flex;flex-wrap:wrap;gap:.4rem;padding-bottom:.1rem}
-.qr{flex:none;font-size:var(--fs-xs);min-height:34px;padding:.3rem .75rem;border-radius:999px;border-color:color-mix(in srgb,var(--c) 45%,var(--line));background:transparent;max-width:100%;white-space:normal;text-align:left;line-height:1.3}
-.chatin{font-family:var(--sans);font-size:var(--fs-md);border-radius:22px;padding:.55rem .9rem;resize:none;min-height:44px;flex:1}
-.sendb{width:44px;height:44px;padding:0;border-radius:50%}
 .banner{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:25;display:flex;gap:.6rem;align-items:center;background:var(--raise);border:1px solid color-mix(in srgb,var(--c) 50%,var(--line));border-radius:16px;padding:.5rem .8rem;width:min(92%,420px);justify-content:flex-start;box-shadow:0 12px 30px rgba(0,0,0,.45);animation:toast .3s var(--ease) both}
 .banner > span{flex:1;text-align:left}
 .pulse{display:flex;flex-direction:column;gap:.6rem}
@@ -620,7 +609,6 @@ svg.i.dn{transform:rotate(-90deg)}
 .vamb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .vstage .rainfx{display:none!important}
 .vprop{position:absolute;left:5%;bottom:22%;height:16%;width:auto;opacity:0;transition:opacity .8s;pointer-events:none;z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-.vprop.p2{height:10%}
 .vprop.on{opacity:1}
 .vn.rm .mp,.vn.rm .vlines,.vn.rm .vflash{display:none}
 .vcard{position:absolute;inset:0;z-index:12;pointer-events:none}
@@ -817,7 +805,7 @@ button.primary:active{box-shadow:0 4px 12px -8px rgba(255,176,56,.8),inset 0 2px
 .slot.full{border-color:rgba(255,195,90,.28)}
 .slot .num{box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 .slots > *{animation:sIn .55s var(--snap) both}.slots > :nth-child(2){animation-delay:.07s}.slots > :nth-child(3){animation-delay:.14s}.slots > :nth-child(4){animation-delay:.21s}
-body.nomotion :is(.hero .kimg.kb,.rain,.vopt,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.wmap .mcard,.slots > *,.rip,.vcard .lb),body.nomotion :is(.resume,.cardbox button.primary)::after,.vn.rm :is(.vopt){animation:none!important}
+body.nomotion :is(.hero .kimg.kb,.rain,.vopt,.badge,.sheet-in > *,.cardbox,.toast,.wrap-card .chip,.wmap .mpin .dot,.wmap .mpin .who i,.slots > *,.rip,.vcard .lb),body.nomotion :is(.resume,.cardbox button.primary)::after,.vn.rm :is(.vopt){animation:none!important}
 /* panel grain layers (art/ui-tex-grain.webp, generated; UI panels only) */
 .vchoices{background:var(--tex-grain,none) 0 0/128px,linear-gradient(180deg,rgba(18,13,20,.84),rgba(12,9,14,.97) 46px)}
 .vdock{background:var(--tex-grain,none) 0 0/128px,rgba(18,13,20,.74)}
@@ -867,8 +855,8 @@ body.nomotion :is(.hero .kimg.kb,.rain,.vopt,.badge,.sheet-in > *,.cardbox,.toas
 .wmap .mfr .frm{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .banner .env{flex:none;width:24px;height:24px;margin-left:-1.1rem;margin-top:1.1rem;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .chips .arr{width:16px;height:16px;object-fit:contain;vertical-align:-3px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
-:is(.wmap .mplan,.wmap .mico,.cardbox h3,.plog li) .ri2:not(.nf)>.ri{display:inline-block}
-:is(.wmap .mplan,.wmap .mico,.cardbox h3,.plog li) .ri2:not(.nf)>svg.i{display:none}
+:is(.wmap .mplan,.cardbox h3,.plog li) .ri2:not(.nf)>.ri{display:inline-block}
+:is(.wmap .mplan,.cardbox h3,.plog li) .ri2:not(.nf)>svg.i{display:none}
 
 .wmap .mplan .ri2>.ri{width:28px;height:28px}
 .cardbox h3{display:flex;align-items:center;gap:.5rem}.cardbox h3 .ri2>.ri{width:30px;height:30px}
@@ -1316,7 +1304,6 @@ body.nomotion .vcard .cnt{animation:none}
 .vrow{display:block}.vbody{min-width:0}
 .vhead{display:flex;align-items:center;gap:8px;margin:0 0 5px}
 .vname{display:inline-flex;align-items:center;font-size:var(--fs-xs);font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--c);padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 15%,transparent)}
-.vmoodtag{display:none}
 .vbox.k-speech .vtext{font-weight:500}
 .vtext .q{color:inherit}
 /* 2. vocalisations and breaths: her colour, italic; a line of only sound is larger */

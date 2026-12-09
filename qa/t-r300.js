@@ -67,9 +67,9 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
   ok(JSON.stringify(run(2, 2, false)) === '["spared",0]', 'I1 Genda at rapport 2 writes no findings'); ok(JSON.stringify(run(2, 0, true)) === '["clean",0]', 'I1 permitted work is not a finding'); }
 
 /* K1 the morning after: decisions offered only from what Yash saw; recorded in b17; the night's result recalled; no intimacy all day */
-{ const S = world(85, 480); scene(S, { event: 'B-17' }); const m = E.finalMenu(S, { menu: { kind: 'fork', opts: [] } }); ok(m.opts.length === 2 && m.opts.every((o) => o.decision), 'K1 two choices with nothing seen', m.opts.map((o) => o.decision));
-  const T = world(85, 480); T.clues.push('K-SHUTTERS', 'C06'); T.flags['fx:B-16'] = 'warned'; scene(T, { event: 'B-17' }); const n = E.finalMenu(T, { menu: { kind: 'fork', opts: [] } }); ok(n.opts.map((o) => o.decision).join() === 'saw,arcade,sheet,later', 'K1 four with both seen');
-  const p = E.buildPrompt(T, 'scene', { choice: 'begin the scene' }).prompt; ok(p.includes('LAST NIGHT (fixed by the page)') && p.includes('Show the decision facing Yash'), 'K1 recall and decision told');
+{ const S = world(85, 480); scene(S, { event: 'B-17' }); ok(!E.finalMenu(S, { menu: { opts: [] } }).opts.some((o) => o.decision), 'K1 r5.0: no decision before its beat has played'); S.scene.beat = 3; S.scene.beatPlayed = 2; const m = E.finalMenu(S, { menu: { opts: [] } }); ok(m.opts.length === 2 && m.opts.every((o) => o.decision), 'K1 two choices with nothing seen', m.opts.map((o) => o.decision));
+  const T = world(85, 480); T.clues.push('K-SHUTTERS', 'C06'); T.flags['fx:B-16'] = 'warned'; scene(T, { event: 'B-17' }); T.scene.beatPlayed = 2; const n = E.finalMenu(T, { menu: { opts: [] } }); ok(n.opts.map((o) => o.decision).join() === 'saw,arcade,sheet,later', 'K1 four with both seen');
+  T.scene.beat = 2; const p = E.buildPrompt(T, 'scene', { choice: 'x' }).prompt; ok(p.includes('LAST NIGHT (fixed by the page)') && p.includes('End on the decision facing Yash'), 'K1 recall and decision told at the decide beat');
   ok(T.today.violence && G.romance.every((w) => E.visibleFams(T, w).length === 0), 'K1 no intimacy the morning after');
   T.flags.b17 = 'saw'; const out = E.closeScene(T); ok(T.eventsDone.includes('B-17'), 'K1 closes once decided', out);
   const U = world(85, 480); scene(U, { event: 'B-17' }); E.closeScene(U); ok(!U.eventsDone.includes('B-17'), 'K1 never closes undecided'); }

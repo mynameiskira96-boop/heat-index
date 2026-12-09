@@ -9,6 +9,7 @@ const DAY2 = require(path.resolve(__dirname, 'fixtures/trail-day2c-r330.json'));
 let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const N = (s) => E.normalizeScript(s).split('\n');
+const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
 const scene = (who, o = {}) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r331'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 1; return S; };
 
 /* B1 pronouns: a second-person beat keeps other people's him/his; a third-person slip about Yash is turned */
@@ -36,9 +37,9 @@ ok(N('{airi:happy} "Hi~"')[0] === '{airi:happy} "Hi~"', 'B2 a ~ inside quotes is
   ok(E.visibleFams(S, 'airi').length > 1, 'B3 their last place no longer closes the gate', E.visibleFams(S, 'airi')); }
 ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
 
-/* B4 the night scene asks only for @END day; the diary is the engine's */
-{ const S = scene(['airi'], { min: 1320 }); S.scene.lastOfDay = true; const p = P(E.buildPrompt(S, 'scene', { choice: 'Walk her home' }));
-  ok(/write @END day\./.test(p) && !/@CHRONICLE/.test(p), 'B4 night scene: @END day, no @CHRONICLE'); }
+/* B4 r5.0: the page ends the day and keeps the diary; the writer is never asked to end anything */
+{ const S = scene(['airi'], { min: 1320 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'Walk her home' }));
+  ok(!/@END/.test(p) && !/@CHRONICLE/.test(p), 'B4 night scene: no @END, no @CHRONICLE'); }
 
 /* P1 the full safety core only when a romance woman is part of the turn */
 { const full = G.txt.safety.slice(0, 60), short = G.txt.safetyShort.slice(0, 60);
@@ -49,15 +50,10 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   const unmet = scene([]); unmet.scene.here.push('mio'); ok(P(E.buildPrompt(unmet, 'scene', { choice: 'Look up' })).includes(full), 'P1 a woman not yet met but here: full core');
   ok(/text from a woman Yash is seeing stays within/.test(G.txt.safetyShort), 'P1 short core covers her texts'); }
 
-/* P3 phone: family named only when the chat is about them */
-{ const S = scene(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'still up?', d: 9, min: 1380 });
-  ok(!/His family/.test(P(E.chatPrompt(S, 'airi', 'reply'))), 'P3 flirt text: no family roster');
-  th.m.push({ f: 'airi', t: 'how is your sister?', d: 9, min: 1381 }); ok(/His family, all adults/.test(P(E.chatPrompt(S, 'airi', 'reply'))), 'P3 family named when asked about'); }
-
 /* R1 prompt rebuild: a cold first meeting carries no sexual priming; pacing lives in PACE */
 { const S = scene(['airi'], { turn: 0 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'Sit next to her' }));
   ok(!/Not: She moans|Undressing is fine|risk is part of the heat|oral, grinding, sex|INTIMATE WRITING|HEAT \(this scene/.test(p), 'R1 cold first meeting: no example, undressing, public-heat note or intimate menu rule');
-  ok(/Do not invent new outfits/.test(p) && /BEAT \([^\n]*\n[^\n]*One real beat per turn/.test(p) && !/^PACING:|SCENE LENGTH|PACE \(/m.test(p), 'R1 outfits kept; pacing only in BEAT (r3.4.0)');
+  ok(/Do not invent new outfits/.test(p) && /One real beat per turn/.test(section(p, 'BEAT')) && !/^PACING:|SCENE LENGTH|PACE \(/m.test(p), 'R1 outfits kept; pacing only in BEAT (r3.4.0)');
   ok(!/IN-03|Recent intimate places/.test(p), 'R1 IN-03 retired: no recent-places line'); }
 /* R2 the intimate profile needs a charged moment: a plain lunch with a close partner is not written as sex; a charged move is */
 { const lunch = (heat, acts) => { const S = scene(['airi'], { day: 40, min: 760, place: 'PL-COOP', turn: 1 }); Object.assign(S.rel.airi, { bond: 72, alone: true }); E.syncRel(S, 'airi'); S.scene.heat = heat; S.scene.acts = acts; return S; };
@@ -79,14 +75,14 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
 /* R4 the contract is assembled from data: each tag once, only where it applies */
 { const tagsOf = (p) => (p.split('2) A line "==="')[1] || '').split('3) A line')[0];
   const story = P(E.buildPrompt(scene(['airi'], { turn: 1 }), 'scene', { choice: 'x' })), t = tagsOf(story);
-  ok(['@HEAT', '@TIME n', '@ACT', '@MEM', '@MSG', '@SENT', '@STATE', '@TONE', '@END'].every((k) => t.split(k).length === 2) && !/@CLOCK|@DOOR|@PROT/.test(t), 'R4 story scene: each tag once; no hub or charged tags', t.slice(0, 300));
+  ok(['@HEAT', '@ACT', '@VIOLENCE'].every((k) => t.split(k).length === 2) && !/@CLOCK|@DOOR|@PROT|@TIME|@MEM|@MSG|@SENT|@STATE|@TONE|@END|@PLAN|@NUMBER|@HOLD/.test(t), 'R4 r5.0 story scene: the safety and heat tags once; nothing the page owns', t.slice(0, 300));
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.seed = 'r331'; const lab = P(E.buildPrompt(L, 'scene', { choice: 'Kiss her slowly' })), lt = tagsOf(lab);
-  ok(!/@MEM|@MSG|@SENT|@SHOW|@PLAN|@VIOLENCE|@GROW|@LEARNS|@NUMBER/.test(lt) && /@DOOR/.test(lt) && /@TIME n \(minutes this turn took\)/.test(lt), 'R4 Lab: no story tags; its own @TIME; charged tags', lt.slice(0, 300));
+  ok(!/@MEM|@MSG|@SENT|@SHOW|@PLAN|@VIOLENCE|@GROW|@LEARNS|@NUMBER/.test(lt) && /@DOOR/.test(lt) && !/@TIME/.test(lt), 'R4 Lab: no story tags, no @TIME; charged tags', lt.slice(0, 300));
   ok(/Ids: yash, mio, npc \(npc for anyone else\)\./.test(lab) && !/mummy/.test(lab) && !/\[Text\]|\{phone:id\}/.test(lab), 'R4 Lab: its ids, no family, no texting');
   }
 /* R5 continuity by profile: the Lab gets SITUATION only; a long scene's note is in PACE */
 { const S = scene(['airi'], { turn: 7 }); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
-  ok(/BEAT \([^\n]*\n[^\n]*When the scene's point has landed, end it/.test(p) && !/Turn \d+ of about|This is the last turn/.test(p), 'R5 r4.0: BEAT asks to land the point, with no turn count (the turn budget cut A-01 off)', (p.match(/BEAT[^\n]*\n[^\n]*/) || [''])[0]);
+  ok(/The scene stays here; the player decides when it ends\./.test(section(p, 'BEAT')) && !/Turn \d+ of about|This is the last turn|@END/.test(p), 'R5 r5.0: a free scene runs until the player ends it; no turn count', section(p, 'BEAT').slice(-200));
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); const lp = P(E.buildPrompt(L, 'scene', { choice: 'x' }));
   ok(/STATE \(/.test(lp) && !/- (Phone|Played today already|Yash does not know where)/.test(lp) && !/^(PHONE|HOMES|PACE|TODAY SO FAR)\b/m.test(lp), 'R5 Lab: who is here only (STATE)'); }
 

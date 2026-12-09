@@ -28,31 +28,14 @@ const free = (S, id, day, src = 'text') => { for (let at = 600; at <= 1260; at +
   for (let day = 8; day <= 14 && !hit; day++) for (let m = 600; m < 1320 && !hit; m += 15) { const w = E.where('mio', day, m + 30, S, { noPlans: true }); if (w.state === 'busy' && w.place && w.place !== 'PL-LIB') hit = { day, m }; }
   ok(!!hit, 'L3 found a moment before one of her fixed things');
   S.clock.day = hit.day; S.clock.min = hit.m; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; S.scene.kind = 'scene';
-  const line = E.herNext(S, 'mio'); ok(/^Mio is due at .+ around .+: about \d+ min to get there, so she has \d+ min before she should go\. She brings it up in her own way and decides for herself: go, stay a little, or be late/.test(line), 'L3 the cue', line);
+  const line = E.herNext(S, 'mio'); ok(/^Mio is due at .+ around .+: about \d+ min to get there, so she has \d+ min before she goes\. She brings it up in her own way\.$/.test(line) || /^Mio has to leave now for .+: play her goodbye in this turn and write no options\.$/.test(line), 'L3 the cue', line);
   ok(E.buildPrompt(S, 'scene', { choice: 'x' }).prompt.includes(line), 'L3 in the scene prompt');
-  S.scene.heat = 1; ok(/Not in the middle of intimacy/.test(E.herNext(S, 'mio')), 'L3 never forced out of intimacy');
+  S.scene.heat = 2; ok(!E.mustGo(S), 'L3 never sent away in the middle of intimacy'); S.scene.heat = 0;
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); ok(!/is due at/.test(E.buildPrompt(L, 'scene', { choice: 'x' }).prompt), 'L3 never in the Lab');
   const P = world('withyash'); P.plans.push({ id: 'py', day: 9, slot: 'A', at: 900, who: 'airi', where: 'PL-LIB', what: 'study', notice: false }); P.clock.day = 9; P.clock.min = 840; E.openScene(P, { place: 'PL-TAM-CAFE' }); P.scene.here = ['yash', 'airi']; P.scene.open = true;
   ok(!/study \(plan\)/.test(E.herNext(P, 'airi')), 'L3 a plan with Yash is not "her" commitment (his NEXT line covers it)'); }
 
-/* L4 a meet-up agreed by text becomes a plan through the one door (sign-off #6) */
-{ const S = world('text'); S.clock.day = 8; S.clock.min = 1200; let id = null, d = null; for (const w of ['airi', 'saki', 'akari', 'haruka', 'mio']) { d = free(S, w, 9); if (d) { id = w; break; } }
-  ok(!!d, 'L4 found a free hour for someone tomorrow', id);
-  const th = E.chatThread(S, id); th.m.push({ d: 8, min: 1195, f: 'yash', t: 'Free tomorrow?' }); const hh = String(Math.floor(d.at / 60)).padStart(2, '0') + ':' + String(d.at % 60).padStart(2, '0');
-  const raw = (place) => `yes tomorrow works\n===\n@PLAN when="2026-04-09 ${hh}" where="${place}" "coffee"\n@MOOD smile\n===\nQUICK\n1. great\n2. see you\n3. deal`;
-  const r = E.applyChat(S, id, E.parseChat(raw((G.places[d.where] || {}).name || d.where), false)); ok(r.ok && S.plans.length === 1 && S.plans[0].src === 'text' && S.plans[0].where === d.where, 'L4 the plan is made (src text)', [r.notes, S.plans]);
-  const again = E.planCheck(S, Object.assign({}, d, { slot: d.slot }), 'text'); ok(/plan then/.test(again || ''), 'L4 never over another plan with her', again);
-  const S2 = world('text2'); S2.clock.day = 8; S2.clock.min = 1200; const th2 = E.chatThread(S2, id); th2.m.push({ d: 8, min: 1195, f: 'yash', t: 'hey' }); const r2 = E.applyChat(S2, id, E.parseChat(`sure\n===\n@PLAN when="2026-04-09 ${hh}" where="${(G.places[d.where] || {}).name}" "coffee"\n===\nQUICK\n1. a\n2. b\n3. c`, false));
-  ok(!S2.plans.length && r2.notes.some((x) => /the day is not said/.test(x)), 'L4 the day must be said in the texts', r2.notes);
-  const hid = G.fixedPoints.find(([, fd, v]) => v === 'H' && fd > 8); const H = world('fp'); H.clock.day = hid[1] - 1; ok(/already set for that day/.test(E.planCheck(H, Object.assign({}, d, { day: hid[1], spoken: 'tomorrow' }), 'text') || ''), 'L4 never on a hidden fixed point\'s day', hid);
-  const busy = (() => { for (let day = 9; day <= 14; day++) for (let at = 600; at < 1260; at += 30) { const w = E.where('mio', day, at, S, { noPlans: true }); if (w.state === 'busy' && w.place) return { day, at }; } })();
-  ok(/busy then|can't get there/.test(E.planCheck(world(), { who: ['mio'], day: busy.day, slot: busy.at < 720 ? 'M' : busy.at < 1020 ? 'A' : 'E', at: busy.at, where: 'PL-LIB', spoken: 'tomorrow' }, 'text') || ''), 'L4 not while she is busy');
-  { const S3 = world('trail'); let found = null; for (let day = 9; day <= 14 && !found; day++) for (let m = 660; m < 1320 && !found; m += 15) { const w = E.where('mio', day, m, S3, { noPlans: true }); const w2 = E.where('mio', day, m - 150, S3, { noPlans: true }); if (w.state === 'busy' && w.place && w2.state !== 'busy') found = { day, start: m }; }
-    if (found) { const at = found.start - 150; const why = E.planClash(S3, ['mio'], found.day, [at, at + 150], 'PL-PARK', { travel: true }); ok(/has to be at .+ by|can't get there/.test(why || ''), 'L4 trailing travel: she must reach her next fixed thing', [found, why]); } else ok(true, 'L4 trailing case not found in this week (skipped)'); }
-  ok(/@PLAN when="YYYY-MM-DD HH:MM" where="place name" "what"/.test(G.chat.txt), 'L4 the text format offers @PLAN');
-  ok(E.applyChat(world(), 'mio', E.parseChat('hi\n===\n@MOVE PL-LIB\n===\nQUICK\n1. a\n2. b\n3. c', false)).notes.some((x) => /dropped: MOVE/.test(x)), 'L4 texts still never move anything else'); }
 
-/* L5 retired in r3.3.0: the legacy phone stores and normalizePhone are gone (saves reset); the one store is tested in t-r2130 and t-r311. */
 
 /* L6 asset guard: today passes; a new file in the live artifact or an oversized new sheet fails the build */
 (async () => {

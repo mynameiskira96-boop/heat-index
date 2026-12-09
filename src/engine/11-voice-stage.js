@@ -1,9 +1,4 @@
 /* ---------- zero-call helpers (motif rest, extras, how Yash comes across, strengths, scholarship letters) ---------- */
-function restMotifs(S) { /* two of the last four turns, or today's texts from other people, count; each sender once (Mummy, Raghav and Airi asked "have you eaten" on one day) */
-  const turns = S.log.filter((x) => x.prose).slice(-4); const texts = textsToday(S);
-  return G.motifs.filter(([, re]) => turns.filter((t) => re.test(t.prose)).length + new Set(texts.filter((x) => re.test(x.t)).map((x) => x.who)).size >= 2).map(([name]) => name); }
-function restedIn(S, e) { const rm = new Set(restMotifs(S)); if (!rm.size) return false; const t = (e.t || []).join(' '); return G.motifs.some(([name, re]) => rm.has(name) && re.test(t)); } /* a ready-made opener does not repeat a rested motif */
-function textsToday(S) { const out = []; for (const [tid, th] of Object.entries(threadsOf(S))) for (const m of th.m || []) if (m.d === S.clock.day && m.f !== 'yash' && m.f !== 'sys') out.push({ who: m.who || m.f || tid, t: String(m.t || '') }); /* inbox entries are in the threads */ return out; }
 /* ---------- "Her own day". Zero calls, no save field. ---------- */
 function todayOf(S, id) { /* her state for this day (story) or this lab scene: a different one each time (17 states, step 7: no repeat for 17 days or lab runs) */
   const L = (G.days || []).length; if (!L || !G.romance.includes(id) || S.lab) return ''; /* in the lab the opening sets the mood */

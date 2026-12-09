@@ -1,7 +1,7 @@
 /* r2.13.0 prod-level data-flow audit: a zero-call 60-day Volume 1 run (from Day 1), asserting
    a) nobody in two places (where(), plans, outings, active scenes; occupants agree with where())
    b) no impossible travel chain (plans: arrival and on to her next fixed thing; days: nobody arrives before they could)
-   c) no witness / knowledge leak (memories, the diary, phone chats) into another woman's prompt
+   c) no witness / knowledge leak (memories, the diary) into another woman's prompt
    d) no minor on the map and no intimacy ever possible in a household with children, at any hour
    e) no broken or missing art reference (places by hour, cast, close-ups, UI art, asset-store addresses)
    f) prompt size across the five archetypes vs the r2.11.3 baseline (r2.11.2 page)
@@ -10,9 +10,9 @@
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
 const path = require('path'), fs = require('fs'); const { E, GAME: G } = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const ioSrc = fs.readFileSync(path.resolve(process.argv[3] || 'src/io.js'), 'utf8'); const lz = new Function(ioSrc.slice(ioSrc.indexOf('function lz(s)'), ioSrc.indexOf('\nfunction unlz')) + '\nreturn lz;')();
-const R = { a: [], b: [], c: [], d: [], e: [] }; const stat = { samples: 0, textPlans: 0, scenes: 0, mems: 0, chats: 0, posts: 0, moves: 0 };
+const R = { a: [], b: [], c: [], d: [], e: [] }; const stat = { samples: 0, textPlans: 0, scenes: 0, mems: 0, posts: 0, moves: 0 };
 let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648); const pick = (a) => a[Math.floor(rnd() * a.length)];
-const S = E.fresh(1); E.bondInit(S); S.seed = 'audit60'; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].T = 2; S.rel[id].D = 2; S.rel[id].bond = 30; S.knows['num:' + id] = ['yash']; }
+const S = E.fresh(1); E.bondInit(S); S.seed = 'audit60'; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].T = 2; S.rel[id].D = 2; S.rel[id].bond = 30; }
 const people = Object.keys(G.chars).filter((id) => id !== 'yash'); const places = Object.keys(G.places); const pubs = places.filter((c) => !G.places[c].household && !(G.homes || {})[c] && !/HOME|FLAT|1K|RES-30/.test(c));
 const minors = people.filter((id) => G.chars[id].role === 'minor');
 const reply = (w, line) => `{${w}:happy} *smiles* "${line}"\nYou laugh with her.\n{yash:happy} "Same time tomorrow?"\n===\n@HEAT 0\n@TIME 10\n@MEM "${line}"\n@STATE "Talking, at ease."\n===\nMENU fork\n1. [Heart] Ask about her week (warm)\n2. [Wit] Tease her a little (tease)\n3. [Slice] Walk her out (calm)`;
@@ -35,20 +35,17 @@ for (let day = 1; day <= (G.cal.roamTo || G.cal.playableTo || 60); day++) { /* r
   if (found) { const [w, at] = found; E.openScene(S, { place: at.place }); S.scene.here = ['yash', w]; S.scene.open = true; S.scene.kind = 'scene'; S.mapOn = false; sample(day, 1080);
     S.scene.turn++; const line = `D${day} ${G.chars[w].name.split(' ')[0]} says the ${pick(['tea', 'rain', 'train', 'book', 'shift'])} was ${pick(['awful', 'perfect', 'strange'])} today`; const P = E.parseReply(reply(w, line)); E.repair(S, P); const st = E.stageTurn(S, P, 'scene', { choice: 'x' });
     if (st.result.ok) { E.commitTurn(S, st); stat.scenes++; } else R.c.push([day, 'synthetic scene refused', st.result.fails]); E.closeScene(S); S.mapOn = true; }
-  /* the phone: a page message and a text exchange with a woman */
-  { const side = pick(people.filter((x) => !G.romance.includes(x) && !minors.includes(x) && G.chars[x].role !== 'antagonist')); E.post(S, side, `Day ${day} note from ${side}`); stat.posts++;
-    const w = pick(G.romance); S.clock.min = 1290; const th = E.chatThread(S, w); th.m.push({ d: day, min: 1288, f: 'yash', t: 'how was today?' }); const ln = `d${day} ${w} long day but ok`;
-    const r = E.applyChat(S, w, E.parseChat(`${ln}\n===\n@MEM "${ln}"\n@MOOD smile\n===\nQUICK\n1. a\n2. b\n3. c`, false)); if (r.ok) stat.chats++; }
+  /* the phone: a page message (r5.0: the phone is read-only, the story's messages only) */
+  { const side = pick(people.filter((x) => !G.romance.includes(x) && !minors.includes(x) && G.chars[x].role !== 'antagonist')); E.post(S, side, `Day ${day} note from ${side}`); stat.posts++; }
   /* a few map moves */
   for (let k = 0; k < 3; k++) { S.mapOn = true; S.clock.min = 600 + k * 180; const to = pick(pubs); const r = E.act(S, { type: 'go', place: to, src: 'tap' }); if (r && r.ok) stat.moves++; }
 }
 stat.mems = S.mem.length;
 
-/* c) knowledge: no memory without a woman among its witnesses reaches her card; no other woman's text reaches her chat unless Yash showed it */
+/* c) knowledge: no memory without a woman among its witnesses reaches her card or the diary */
 for (const w of G.romance) { const T = JSON.parse(JSON.stringify(S)); const L = E.load(T); L.clock.min = 900; E.openScene(L, { place: 'PL-LIB' }); L.scene.here = ['yash', w]; L.scene.open = true; L.scene.kind = 'scene'; const p = E.buildPrompt(L, 'scene', { choice: 'x' }).prompt;
   const nm = G.chars[w].name; const card = (p.split('\n').find((l) => l.startsWith(nm + ' (')) || ''); if (!card) R.c.push([w, 'no card found']); for (const m of L.mem) if (!m.who.includes(w) && m.text.length > 12 && card.includes(m.text.slice(0, 40))) R.c.push([w, 'her card holds a memory she did not witness', m.text.slice(0, 60), m.who]);
   const memSec = (p.split('MEMORY (exact')[1] || '').split('\n\n')[0]; for (const m of L.mem) if (!m.who.includes(w)) for (const l of memSec.split('\n').filter((x) => x.includes(m.text.slice(0, 30)))) { const k = /\[known to: ([^\]]*)\]/.exec(l); if (!k || new RegExp('\\b' + nm.split(' ')[0] + '\\b').test(k[1])) R.c.push([w, 'a memory line without its witnesses (or naming her)', l.slice(0, 90)]); }
-  const cp = E.chatPrompt(L, w, 'reply'); const ct = typeof cp === 'string' ? cp : cp.prompt; for (const [tid, th] of Object.entries(E.threadsOf(L))) if (tid !== w) for (const x of th.m) if (x.f !== 'yash' && x.t && x.t.length > 14 && ct.includes(x.t)) R.c.push([w, 'chat prompt holds a text from ' + tid, x.t.slice(0, 60)]);
   const diary = (p.split('Recent days')[1] || '').split('\n\n')[0]; for (const c of L.chronicle.filter((x) => x.who && x.who.length && !x.who.includes(w))) if (diary.includes(c.line) && !diary.includes('(with ' + c.who.map((id) => G.chars[id].name.split(' ')[0]).join(', ') + ')')) R.c.push([w, 'diary line without its witnesses', c.line]); }
 
 /* d) households with children: never a place for intimacy, at any hour, with any woman */

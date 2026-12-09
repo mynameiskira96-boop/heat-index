@@ -35,21 +35,20 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
   /* A2/A3/A5/B1 each turn gets only the contract lines that can apply */
   { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'SCRIPT FORMAT');
     ok(!/@CLOCK/.test(of) && !/MENU hub/.test(of) && !/In hubs append/.test(of) && !/not in hubs/.test(of), 'A2 story scene: no hub-only text and no @CLOCK');
-    ok(/An option that goes somewhere ends \{go:PLACE-CODE\}/.test(of), 'A2 the scene rule for going somewhere stays');
+    ok(!/\{go:/.test(of) && /Never offer to go somewhere/.test(of), 'A2 r5.0: the writer never moves the scene (the page offers Go somewhere)');
     ok(!/Under each fork or beat option/.test(of) && !/  > /.test(of), 'A3 r3.3.0: no option previews in any turn');
-    ok((sc.match(/minutes this turn took/g) || []).length === 1 && !/Time: end the machine lines with @TIME/.test(sc), 'B1 r4.0: @TIME explained once, in its own tag line');
+    ok(!/@(TIME|STATE|MEM|END|PLAN|NUMBER|MSG|SENT|TONE|HOLD|MOVE|PLACE)\b/.test(sc) && !/MENU (fork|beat|open)/.test(sc), 'B1 r5.0: the writer declares no time, state, memory, plan, number, ending or menu kind');
     const ht = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/Under each fork or beat option/.test(ht) && !/@CLOCK/.test(ht), 'A3 a charged story turn: no reaction-preview rule');
     const lab = P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' }));
-    ok(!/@CLOCK/.test(lab) && !/In hubs append/.test(lab) && !/MENU hub/.test(lab) && /@TIME n \(minutes this turn took\)/.test(lab), 'A2 Lab: no @CLOCK or hub text; Lab keeps its own @TIME line');
-    const S = story(['airi']); S.rel.airi.met = true; const il = P(E.buildPrompt(S, 'interlude', { who: 'airi' }));
-    ok(!/@CLOCK/.test(il), 'A5 interlude: @CLOCK no longer offered (it was never applied there)'); }
+    ok(!/@CLOCK/.test(lab) && !/In hubs append/.test(lab) && !/MENU hub/.test(lab) && !/@TIME/.test(lab), 'A2 Lab: no @CLOCK, hub text or @TIME (the page keeps the clock)');
+  }
   /* A4/B2/B6/B7 one statement each */
   { const sc = P(E.buildPrompt(story(['airi']), 'scene', { choice: 'x' })); const of = section(sc, 'SCRIPT FORMAT'); const vo = section(sc, 'VOICE');
     ok((sc.match(/blurts, never composes/gi) || []).length <= 1, 'A4 "he blurts, never composes" never twice (r3.2.2: his card is three rails now)');
     ok((of.match(/mummy/g) || []).length === 1, 'B2 family ids once in OUTPUT FORMAT');
     ok(/a plain line is narration/.test(of) && /Narration is short \(what happens, what Yash sees\)/.test(vo), 'B6 what narration says lives in VOICE');
-    ok(!/ Tags: \[Story\] \[Romance\]/.test(of) && /\[Story\] the plot; \[Text\] texting someone\./.test(of), 'B7 option tags listed once, [Text] kept');
+    ok(!/ Tags: \[Story\] \[Romance\]/.test(of) && /\[Story\] the plot\. /.test(of) && !/\[Text\]/.test(of), 'B7 option tags listed once; r5.0: no [Text] option (texts are the page\'s)');
     const lab = section(P(E.buildPrompt(E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}), 'scene', { choice: 'x' })), 'SCRIPT FORMAT');
     ok(!/\[Text\]/.test(lab) && /\[Story\] the plot\./.test(lab), 'B7 Lab: no [Text] tag'); }
   /* B4 group gate packet: the shared phrase once, each woman's list unchanged */
@@ -58,13 +57,6 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     ok(['Airi Takahashi', 'Mio Suzuki', 'Kaede Takahashi'].every((n) => new RegExp('- ' + n + ': kiss, undress, oral').test(g)), 'B4 each woman keeps her own act list', g);
     ok(/Kaede Takahashi:[^\n]*No rope \(locked\)/.test(g) && /Group open/.test(g), 'B4 per-woman limits and the group line stay');
     const one = section(P(E.buildPrompt(heat(['airi']), 'scene', { choice: 'x' })), 'GATE PACKET'); ok(/- Airi Takahashi: wants, and may do now \(she does not refuse or stall on these\): /.test(one), 'B4 one woman: her line unchanged'); }
-  /* B5 phone: one fact line for Yash, nothing cut mid-word; r3.3.1 (owner): his family only when the chat is about them */
-  { const S = story(['airi']); S.scene = E.fresh(1).scene; const th = E.chatThread(S, 'airi'); th.m.push({ f: 'yash', t: 'Free after class?', d: S.clock.day, min: S.clock.min });
-    const p = P(E.chatPrompt(S, 'airi', 'reply')); const y = (p.match(/YASH \(the player, texting\): [^\n]*/) || [''])[0];
-    ok(y.includes(G.chat.yashFacts) && !/His family/.test(y) && !y.includes(G.chars.yash.card.slice(0, 200)), 'B5 phone: facts line, no family, not the card', y.slice(0, 200));
-    th.m.push({ f: 'airi', t: 'Did your mother like the photo?', d: S.clock.day, min: S.clock.min + 1 });
-    ok(/His family, all adults: /.test(P(E.chatPrompt(S, 'airi', 'reply'))), 'B5 phone: family named when the chat is about them');
-    ok(p.length < 6600, 'B5 phone prompt under 6,600 chars', p.length); }
   /* B8 the Reader: the second participant line only when it differs */
   { const S = heat(['airi']); const r = E.readerPrompt(S, '"Closer," she says.', [['yash', 'airi']], S);
     ok(/Taking part: Yash[^\n]*Airi/.test(r) && !/Proposed participants by action/.test(r), 'B8 same list: one line');
@@ -81,14 +73,14 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
   { const body = '{airi:shy} "It\'s late."\nShe looks at the door, then back at you.\n===\n@HEAT 0\n@TIME 5\n@STATE "Library, by the window."\n===\n';
     const S = story(['airi']); S.rel.airi.bond = 10;
     const r = stage(S, body + 'MENU fork\n1. [Heat] Undress her right here (bold)\n2. [Heat] Strip her top off (bold)');
-    ok(r.result.ok && r.P.menu.kind === 'open' && r.P.menu.fallback === true && r.result.dropped.some((d) => /every option broke a rule/.test(d)), 'B10 every option dropped: kept with an open menu, no retry', [r.result.fails, r.result.dropped, r.P.menu]);
-    const m = E.finalMenu(r.draft, r.P); ok(m.kind === 'open' && !m.opts.length && m.extra.some((x) => x.k === 'T'), 'B10 the page\'s own options remain (type your own, read the room)', m.extra.map((x) => x.k));
+    ok(r.result.ok && !r.P.menu.opts.length && r.P.menu.fallback === true && r.result.dropped.some((d) => /every option broke a rule/.test(d)), 'B10 every option dropped: kept with an open menu, no retry', [r.result.fails, r.result.dropped, r.P.menu]);
+    const m = E.finalMenu(r.draft, r.P); ok(!m.opts.length && m.extra.some((x) => x.k === 'T'), 'B10 the page\'s own options remain (type your own, read the room)', m.extra.map((x) => x.k));
     const H = heat(['airi']); H.scene.closed = { airi: 'stop' }; H.scene.shutAt = { airi: 2 };
     const hr = stage(H, '{airi:tender} "Just hold me a minute."\nYou stay where you are.\n===\n@HEAT 1\n@TIME 5\n@STATE "Room 304, on the bed, dressed."\n===\nMENU fork\n1. [Heat] Kiss her again (bold)\n2. [Heat] Undress her (bold)');
     const hm = E.finalMenu(hr.draft, hr.P); ok(hr.result.ok && hr.P.menu.fallback && !hm.extra.some((x) => x.k === 'L') && hm.extra.some((x) => x.k === 'S'), 'B10 after her stop the fallback never offers Linger; Slow down / stop stays', [hr.result.fails, hm.extra.map((x) => x.k)]);
     const V = heat(['airi']); V.rel.airi.bond = 5; V.today.violence = true; V.scene.violence = true; const vr = stage(V, '{airi:sad} "I can\'t stop shaking."\nYou sit with her.\n===\n@HEAT 0\n@TIME 5\n===\nMENU fork\n1. [Heat] Undress her (bold)\n2. [Heat] Strip her top off (bold)');
     const vm = E.finalMenu(vr.draft, vr.P); ok(vr.result.ok && vr.P.menu.fallback && !vm.extra.some((x) => x.k === 'L') && !vm.opts.length, 'B10 after violence the fallback offers nothing intimate', [vr.result.fails, vm.extra.map((x) => x.k)]);
-    /* B10 card checks retired in r3.3.0: scene tone cards deleted (owner) */ }
+  }
   /* B11 the phone save (r3.3.0: one store only, S.phone.threads; the old msgs/chats copies are gone) */
   { const S = E.fresh(1); E.bondInit(S); S.seed = 'b11'; for (const id of G.romance) { S.rel[id].met = true; S.knows['num:' + id] = ['yash']; } S.clock.day = 40;
     for (let i = 0; i < 120; i++) { const w = G.romance[i % 6]; E.chatThread(S, w).m.push({ d: 30 + (i % 10), min: 600 + i, f: i % 2 ? w : 'yash', t: 'message number ' + i + ' about the evening and the rain' }); if (i % 5 === 0) E.post(S, w, 'page message ' + i); }

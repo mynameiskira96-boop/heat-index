@@ -136,7 +136,7 @@ function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'end') re
     const r = E.associationStep(S, { step: op[1], choice: op[2] });
     return r.ok ? { ok: true, line: r.text, next: 'map' } : { ok: false, why: 'That option is no longer available.' };
   }); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* map actions as plain data, so a recording can repeat them */
-function mapDo(fn) { if (busy || chatBusy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
+function mapDo(fn) { if (busy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
   if (r.meet) { setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } return mapAfter(r); }
 function mapAfter(r) {
@@ -149,9 +149,9 @@ function mapAfter(r) {
   }
   drawMap(); persist(); }
 function mapUndoLast() { return REC.act('mapUndo', [], () => mapUndoLast_()); }
-function mapUndoLast_() { if (busy || chatBusy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
+function mapUndoLast_() { if (busy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
-function talkTo_(code, id) { if (busy || chatBusy) return; const r = E.act(S, { type: 'talk', place: code, who: id }); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); const rv = E.reviewDue(S) && id === GAME.warnings.from ? ' SCHOLARSHIP REVIEW: his academic Standing has fallen to 0 of 5 (missed study, late nights). ' + nameOf(id) + ' goes through it plainly and kindly: what the office needs to see (attendance, regular coursework) and that it will be checked again. A warning and a plan, nothing more; no threats.' : ''; const st = E.whoAt(S, code).find((x) => x.id === id && x.stranger); const desc = w.desc || (st || {}).desc || ((GAME.regulars[code] || []).find((x) => x[0] === id) || [])[1]; return runTurn('scene', { choice: st ? `Say hello to ${st.stranger}` : `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${desc ? ' (right now: ' + desc + ')' : ''}. Start as he arrives; they are in the middle of their own day.${st ? ' They have never met: a first meeting; Yash learns the name only when it is said.' : ''}${rv}` }); }
+function talkTo_(code, id) { if (busy) return; const r = E.act(S, { type: 'talk', place: code, who: id }); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); const rv = E.reviewDue(S) && id === GAME.warnings.from ? ' SCHOLARSHIP REVIEW: his academic Standing has fallen to 0 of 5 (missed study, late nights). ' + nameOf(id) + ' goes through it plainly and kindly: what the office needs to see (attendance, regular coursework) and that it will be checked again. A warning and a plan, nothing more; no threats.' : ''; const st = E.whoAt(S, code).find((x) => x.id === id && x.stranger); const desc = w.desc || (st || {}).desc || ((GAME.regulars[code] || []).find((x) => x[0] === id) || [])[1]; return runTurn('scene', { choice: st ? `Say hello to ${st.stranger}` : `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${desc ? ' (right now: ' + desc + ')' : ''}. Start as he arrives; they are in the middle of their own day.${st ? ' They have never met: a first meeting; Yash learns the name only when it is said.' : ''}${rv}` }); }
 function planGo(p) {
   if (p.id === GAME.association.handoff.id) {
     const travel = E.travelTo(S, p.where);
@@ -182,7 +182,7 @@ function planGo(p) {
 function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const line = E.diaryLine(S); if (line) S.chronicle.push({ d: S.clock.day, line, who: E.diaryWho(S) }); } /* the diary from committed facts (it was stitched from quote fragments) */ addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
 function next() { return REC.act('next', [], () => next_()); }
 async function next_() {
-  if (busy || chatBusy) return;
+  if (busy) return;
   if (E.mapMode(S)) return showMap(); /* after the day's written opening, free time is the map at the real clock */
   const r = E.nextSlot(S);
   sayBridge(); /* the jump is said, never silent */
@@ -192,12 +192,12 @@ async function next_() {
 }
 function arcContinue(pace) { return REC.act('arcContinue', [pace], () => arcContinue_(pace)); }
 function arcContinue_(pace) {
-  if (busy || chatBusy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
+  if (busy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
   persist(); showFlow();
 }
 function nextDay() { return REC.act('nextDay', [], () => nextDay_()); }
 async function nextDay_() {
-  if (busy || chatBusy) return;
+  if (busy) return;
   const handoff = E.requiredHandoff(S);
   if (handoff) {
     S.clock.min = Math.max(S.clock.min, GAME.cal.slots[handoff.slot][0]);
@@ -232,7 +232,7 @@ function focusPick(plan, picks) {
 const FOCUSICON = { study: 'book', work: 'hands', companion: 'heart', investigate: 'search', rest: 'bed', family: 'phone' };
 function montageGo(plan, picks) { return REC.act('montage', [plan, picks], () => montageGo_(plan, picks)); }
 async function montageGo_(plan, picks) {
-  if (busy || chatBusy) return;
+  if (busy) return;
   closeSheet(true); closeCard(); if (busy) return;
   const m = E.runMontage(S, plan, picks);
   if (!m) {
@@ -245,13 +245,13 @@ async function montageGo_(plan, picks) {
   S.flow = 'dayEnd'; showFlow(); persist();
 }
 function sayBridge() { if (!S.today || !S.today.bridge) return; addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* a clock jump or a plan set aside by a story event is said at once */
-async function nextDayGo() { if (busy || chatBusy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* the morning's news shows in VN too */ S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); }
+async function nextDayGo() { if (busy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* the morning's news shows in VN too */ S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); }
   return next();
 }
 let lastPick = null; /* the choice just made, echoed on the writing card */ let draftTyped = null; /* the player's typed line, kept until a turn with it is accepted (a refusal or Choose differently gives it back in the box) */
 function choose(o) { return REC.act('choose', [o], () => choose_(o)); }
 function choose_(o) {
-  if (busy || chatBusy) return;
+  if (busy) return;
   if (o.association) {
     const result = E.associationStep(S, { step: 'decision', choice: o.association });
     if (!result.ok) return showFlow();
@@ -259,7 +259,7 @@ function choose_(o) {
       loc: S.scene.place, source: S.association.result.id, prose: result.prose, choice: o.text, heat: 0 });
     return endScene('scene');
   }
-  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (o.type === 'phone' && o.who && !/^[A-Z]$/.test(o.k || '')) { lastPick = null; return threadView(o.who); } if (o.type === 'invite' && o.who) { lastPick = null; return inviteSheet(o.who, 'map'); } /* a typed option goes straight to its handler: her chat or the invite sheet, no model call */ if (vn) vnWriting();
+  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D', 'B'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
   if (o.k === 'R') return readRoomSheet();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
@@ -268,10 +268,10 @@ function choose_(o) {
   if (o.k === 'D' && o.deed) { sc.turn++; return runTurn('scene', { choice: o.text, deed: o.deed, note: E.deedNote(S, o.deed) }); } /* a clue or quest step is the player's tap */
   if (o.k === 'Y' && o.who && o.about) { sc.turn++; return runTurn('scene', { choice: o.text, tell: o.about, who: o.who, note: 'TELLING HER (the player\'s choice): Yash tells ' + nameOf(o.who) + ' plainly about him and ' + nameOf(o.about) + '. She reacts as herself; nothing is decided for her.' }); }
   if (['M', 'P', 'K'].includes(o.k) && o.who) { sc.turn++; const nm = nameOf(o.who); return runTurn('scene', o.k === 'M' ? { choice: o.text, mend: true, who: o.who, note: 'MAKE IT RIGHT (the player\'s choice): Yash owns what went wrong with ' + nm + ' and offers a changed action, plainly. She answers as herself: she may soften, or not yet.' } : o.k === 'P' ? { choice: o.text, prot: true, who: o.who, note: 'PROTECTION (the player\'s choice): Yash raises it, briefly and naturally; condoms. One short exchange, then back to the moment, at her pace.' } : { choice: o.text, talk: true, who: o.who, note: 'ASK (the player\'s choice): Yash asks ' + nm + ' what she would like to try with him. She answers honestly as herself: something, nothing, or not yet. Talk only this turn; nothing new is done until a later turn.' }); }
-  if (o.go && sc.kind === 'scene' && !S.lab) return goTo(o.go, E.moveWho(S, o.text), o.text); /* a move the writer offered happens when the player picks it */
-  if (o.k === 'X') return; const gainNow = E.optGain(S, o); sc.turn++; if (menu && menu.kind === 'fork') sc.forks++; /* the engine counts new directions */
+  if (o.k === 'X') return; const gainNow = E.optGain(S, o); sc.turn++;
   if (o.k === 'L') return runTurn('scene', { choice: 'Linger', note: 'LINGER: stay with what is already happening and wanted, or go back to something you both liked this scene; closer, slower, held; story time barely moves. No new direction.' }); /* D-4: free, as often as he likes */
-  if (o.k === 'F') { sc.letRun = true; return runTurn('scene', { choice: 'Finish', note: 'FINISH: bring this moment to its peak and its landing in this turn, following her lead; no new acts; then @END scene.' }); }
+  if (o.k === 'F') return runTurn('scene', { choice: 'Finish', finish: true, note: 'FINISH: bring this moment to its peak and its landing in this turn, following her lead; no new acts; write no options.' });
+  if (o.k === 'B') return runTurn('scene', { choice: o.text, closing: true, note: 'THE PLAYER ENDS THE SCENE: ' + (sc.here.some((x) => x !== 'yash') ? 'they part for now, each in their own way' : 'Yash moves on') + '; land it in this turn and write no options.' });
   if (o.k === 'S') { VO.stop(); cgClear(); const vb = document.querySelector('.vn'); if (vb) { vb.classList.remove('jolt'); vb.removeAttribute('data-h'); } /* (brief §4): a Stop pre-empts every cosmetic cue at once: sound, cutaway, heat glow */ sc.here.filter((x) => GAME.romance.includes(x)).forEach((w) => { for (const z of [sc, turnBase && turnBase.scene].filter(Boolean)) { z.closed[w] = 'stop'; (z.shutAt = z.shutAt || {})[w] = sc.turn; } }); /* the player's stop is kept by every rollback (two failed drafts, a reader flag, Choose differently) */ return runTurn('scene', { choice: 'Slow down / stop', note: 'Yash slows right down and stops, at once and without complaint. Write the next beat as care, space or humour, her choice. No sexual acts. No stat cost.' }); }
   return runTurn('scene', { choice: o.text, gain: gainNow, ...(o.decision ? { decision: o.decision } : {}) });
 }
@@ -284,7 +284,7 @@ function planSheet(who, inScene) { /* a plan is the player's tap and the page's 
     if (inScene) { S.scene.turn++; return runTurn('scene', { choice: 'Make a plan with ' + nm, note: `A PLAN (the player's choice; the page has recorded it): Yash asks ${nm} to meet ${what}, and she agrees. Play the moment briefly, in her voice.` }); }
     const th = E.chatThread(S, who); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: 'Plan: ' + what + '.' }); persist(); toast('Plan made: ' + what + '.'); return threadView(who); };
   card('Make a plan with ' + nm, 'Pick a day.', [...days.map((d) => [d === S.clock.day ? 'Today' : E.fmtDate(d), () => pickSlot(d)]), ['Cancel', back]], 'story'); }
-function inviteSheet(first, from) { /* call or text her over, go to her, or bring several together. The page decides (her day, the place, travel, Bond); her yes comes back in her own words */
+function inviteSheet(first, from) { /* call or text her over, go to her, or bring several together. The page decides (her day, the place, travel, Bond) */
   const back = () => { closeCard(); from === 'map' ? showMap() : threadView(first); }; const who = [first];
   const others = () => GAME.romance.filter((w) => !who.includes(w) && S.rel[w] && S.rel[w].met && E.hasContact(S, w));
   const askMore = () => { const o = who.length < GAME.invite.max ? others() : []; if (!o.length) return pickSpot();
@@ -297,9 +297,7 @@ function inviteSheet(first, from) { /* call or text her over, go to her, or brin
   const done = (c, together) => { closeCard(); const r = E.act(S, { type: 'invite', who: who.slice(), where: c, together }); if (!r.ok) { toast('Not now: ' + r.why + '.'); return back(); }
     const what = placeShort(c) + ', ' + E.hhmm(r.at); for (const w of who) { const th = E.chatThread(S, w); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: (w === first ? 'Invite: ' : nameOf(first) + '\u2019s invite: ') + what + (who.length > 1 ? ' (with ' + who.filter((x) => x !== w).map(nameOf).join(', ') + ')' : '') + '. Yes.' }); }
     drawTabs(); persist(); try { CIN.ticket(c, r.at, who.slice()); } catch (e) {} /* the reservation card and the keycard chime */ toast((who.length > 1 ? who.map(nameOf).join(', ') : nameOf(first)) + ': yes. ' + what + '.');
-    const th = E.chatThread(S, first); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'yash', t: who.length > 1 ? 'Come over? ' + placeShort(c) + ', around ' + E.hhmm(r.at) + '. ' + who.filter((x) => x !== first).map(nameOf).join(' and ') + ' too.' : 'Come over? ' + placeShort(c) + ', around ' + E.hhmm(r.at) + '.' }); th.wait = true;
-    const note = `THE PAGE (decided, not yours to change): Yash just invited her${who.length > 1 ? ' together with ' + who.filter((x) => x !== first).map(nameOf).join(' and ') : ''} to ${GAME.places[c].name} now; she said yes and will be there about ${E.hhmm(r.at)}${r.group ? '; it is a night for all of them, and she wants that' : ''}. Reply in her own voice, short: yes, the when and where. Nothing physical happens by text; stay inside the heat cap.`;
-    if (from === 'map') { showMap(); chatReply(first, 'reply', note); } else { threadView(first); chatReply(first, 'reply', note); } };
+    return from === 'map' ? showMap() : threadView(first); };
   askMore(); }
 function inviteWho() { const ws = GAME.romance.filter((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w)); if (!ws.length) return toast('No numbers yet.'); card('Invite someone', 'Call or text her over, or go to her. The page checks her day, the place and the time.', [...ws.map((w) => [nameOf(w), () => inviteSheet(w, 'map')]), ['Cancel', closeCard]], 'phone'); }
 function goSheet() { /* the player takes the people with him somewhere private; who comes is his choice, not the next page's */
@@ -308,7 +306,7 @@ function goSheet() { /* the player takes the people with him somewhere private; 
   if (ws.length <= 1) return pick(ws);
   card('Who comes with you?', 'Pick who goes with you; the others stay.', [...ws.map((w) => [nameOf(w), () => pick([w])]), ['Everyone', () => pick(ws)], ['Stay here', () => { closeCard(); showFlow(); }]], 'story'); }
 function goTo(code, who, text) { return REC.act('goTo', [code, who, text], () => goTo_(code, who, text)); }
-function goTo_(code, who, text) { if (busy || chatBusy) return; turnBase = turnBase || E.snapshot(S); const r = E.sceneMove(S, code, who);
+function goTo_(code, who, text) { if (busy) return; turnBase = turnBase || E.snapshot(S); const r = E.sceneMove(S, code, who);
   if (!r.ok) { toast('Not now: ' + r.why + '.'); return showFlow(); }
   const names = r.who.map(nameOf);
   return runTurn('scene', { choice: text || ('Go to ' + GAME.places[code].name + (names.length ? ' with ' + names.join(' and ') : '')), note: `THE SCENE HAS MOVED (the player's choice): Yash${names.length ? ' and ' + names.join(' and ') : ''} went from ${GAME.places[r.from]?.name || r.from} to ${GAME.places[code].name} (about ${r.travel} minutes). Everyone else stayed behind. Open on arrival in one short line, no recap.` }); }
@@ -320,7 +318,7 @@ function togglePick(o, btn) {
   drawMenu(menu); }
 function choosePicks() { return REC.act('picks', [], () => choosePicks_()); }
 function choosePicks_() {
-  if (!picks || !picks.length || busy || chatBusy) return; const list = picks.slice(); picks = null; if (list.length === 1) return choose(list[0]); turnBase = E.snapshot(S);
+  if (!picks || !picks.length || busy) return; const list = picks.slice(); picks = null; if (list.length === 1) return choose(list[0]); turnBase = E.snapshot(S);
   const sc = S.scene; sc.turn++; sc.qn = list.length - 1; if (vn) vnWriting();
   const p0 = parseOpt(list[0].text); const choice = `[${p0.tag || 'Story'}] ` + list.map((o) => parseOpt(o.text).text).join(' · then ');
   return runTurn('scene', { choice, note: 'THE PLAYER CHOSE SEVERAL THINGS, IN THIS ORDER: ' + list.map((o, i) => `${i + 1}) ${parseOpt(o.text).text}`).join(' ') + '. Play them in order in this one turn. If something makes one of them impossible, or a moment that always needs a stop arrives, stop there and leave the rest.' }); }
@@ -329,7 +327,7 @@ function typeBox() {
   setMenu([ta, h('div', { class: 'row' }, h('button', { onclick: showFlow }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', onclick: () => sendTyped(ta.value) }, 'Send'))]); ta.focus();
 }
 function sendTyped(text) { return REC.act('typed', [text], () => sendTyped_(text)); }
-function sendTyped_(text) { if (busy || chatBusy) return; lastPick = String(text || '').trim().slice(0, 110) || null; draftTyped = String(text || '').trim() || null;
+function sendTyped_(text) { if (busy) return; lastPick = String(text || '').trim().slice(0, 110) || null; draftTyped = String(text || '').trim() || null;
   turnBase = E.snapshot(S); const r = E.routeTyped(S, text);
   if (r.kind === 'empty') return showFlow();
   if (r.kind === 'pause') return pauseCard();
@@ -345,12 +343,11 @@ function typedIntent(it, text) { /* (ARCHITECTURE-WORLD §2.5): returns undefine
     if (it.place === sc.place) return undefined; return goTo(it.place, it.who, text); }
   if (it.type === 'cancel') { if (!it.id) { toast('No plan like that to call off.'); return showFlow(); } const pl = it.plan; E.act(S, it); persist(); toast('Called off: ' + pl.what + ', ' + E.fmtDate(pl.day));
     if (sc.kind === 'scene' && here([pl.who, ...(pl.also || [])])) { sc.turn++; return runTurn('scene', { typed: text, note: `Yash just called off the plan "${pl.what}" (${E.fmtDate(pl.day)}); the page has removed it from his calendar. Whoever it was with reacts as herself.` }); } return showFlow(); }
-  if (it.type === 'text') { if (!E.hasContact(S, it.who)) { toast('You don\'t have ' + nameOf(it.who) + '\'s number.'); return showFlow(); } showFlow(); openId = it.who; phoneSheet(); setTimeout(() => { const ta = $('.chatin'); if (ta && it.draft) { ta.value = it.draft; ta.focus(); } }, 60); return null; }
-  if (it.type === 'propose') { sc.turn++; return runTurn('scene', { typed: text, note: `YASH PROPOSES TO MEET: ${E.fmtDate(it.day)}${it.at != null ? ' ' + E.hhmm(it.at) : ''}${it.place ? ' at ' + GAME.places[it.place].name : ''}. She answers as herself. If they agree on the page, write @PLAN for it.` }); }
+  if (it.type === 'propose') { const ws = sc.here.filter((h) => GAME.romance.includes(h) && S.rel[h].met); if (ws.length === 1) { planSheet(ws[0], true); return null; } } /* a plan is the page's: the plan sheet, then she answers */
   return undefined; }
 function back() { return REC.act('back', [], () => back_()); }
 function back_() {
-  if (busy || chatBusy) return; const idx = E.undoPoints(S); if (idx.length < 2) return toast('Nothing to undo yet.');
+  if (busy) return; const idx = E.undoPoints(S); if (idx.length < 2) return toast('Nothing to undo yet.');
   const to = idx[idx.length - 2]; restoreTo(to); toast('Undid your last choice.');
 }
 function restoreTo(i) { return REC.act('restoreTo', [i], () => restoreTo_(i)); }

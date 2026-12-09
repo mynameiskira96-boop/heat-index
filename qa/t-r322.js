@@ -13,35 +13,30 @@ const stage = (S, text, kind = 'scene', opt = { choice: 'x' }) => { const Pp = E
 const welcome = (turn = 2) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't322'; S.clock.day = 2; S.clock.min = 731; E.openScene(S, { event: 'A-04' }); S.rel.airi.met = true; E.bondInit(S); S.scene.turn = turn; return S; };
 const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 
-/* N1 the natural draft (trail call 2, refused in r3.2.1): she swaps numbers and texts him in the same turn; now kept, the number saved, her text in his phone */
-{ const S = welcome(); ok(!E.hasContact(S, 'airi'), 'N1 before: no number');
-  const st = stage(S, R(1)); ok(st.result.ok, 'N1 the natural draft is kept', st.result.fails);
-  ok(E.commitTurn(S, st) && E.hasContact(S, 'airi'), 'N1 Airi\'s number is saved');
-  ok(thread(S, 'airi').some((m) => m.f === 'airi' && /This is Airi/.test(m.t)), 'N1 her first text is in his phone', thread(S, 'airi'));
-  ok((S.today.got || []).some((g) => g.k === 'num' && g.w === 'airi'), 'N1 today records the swap (for the diary)'); }
+/* N1 r5.0: his number is the page's rule (her trust, or her story), never the writer's */
+{ const S = welcome(); ok(E.hasContact(S, 'airi'), 'N1 Airi starts at trust 1: meeting her gives him her number (G.chat.contact)');
+  const st = stage(S, R(1)); ok(st.result.ok && E.commitTurn(S, st), 'N1 the trail\'s natural draft (she texts him) is kept', st.result.fails);
+  const M = E.fresh(1); E.bondInit(M); M.clock.day = 9; M.clock.min = 900; M.rel.mio.met = true; E.openScene(M, { place: 'PL-TAM-CAFE' }); M.scene.here = ['mio']; M.scene.open = true;
+  ok(!E.hasContact(M, 'mio'), 'N1 Mio at trust 0: no number');
+  const sm = stage(M, '{mio:neutral} "Fine."\n\n>> mio: here\n\n===\n@HEAT 0\n@NUMBER mio "Fine."'); ok(!sm.result.ok && sm.result.fails.some((f) => /^TEXT Yash has no number for mio/.test(f)) && !E.hasContact(M, 'mio'), 'N1 her text before the number is refused; @NUMBER is not read', sm.result.fails);
+  M.rel.mio.T = 1; ok(E.hasContact(M, 'mio'), 'N1 at trust 1 the number is his');
+  ok(G.romance.every((w) => G.chat.contact[w] && G.chat.contact[w].T >= 1), 'N1 every woman has a trust rule for her number'); }
 
-/* N2 the retry (trail call 3) handed the phone over in prose only: the prose is never read for it; with @NUMBER the swap is kept */
-{ const S = welcome(); const st = stage(S, R(2)); ok(st.result.ok && E.commitTurn(S, st) && !E.hasContact(S, 'airi'), 'N2 prose alone never gives a number (no scraping)');
-  const S2 = welcome(); const txt = R(2).replace('@STATE', '@NUMBER airi "Phone."\n@STATE'); const st2 = stage(S2, txt); ok(st2.result.ok && E.commitTurn(S2, st2) && E.hasContact(S2, 'airi'), 'N2 @NUMBER keeps the swap', st2.result);
-  ok(!/number/i.test(S2.scene.state || ''), 'N2 the STATE note keeps no phone claim', S2.scene.state);
-  const S3 = welcome(); const st3 = stage(S3, '{yash:happy} "Hi."\n\n===\n@HEAT 0\n@NUMBER mio "Hi."\n@TIME 2\n===\nMENU open'); E.commitTurn(S3, st3); ok(!E.hasContact(S3, 'mio') && st3.result.dropped.some((d) => /NUMBER needs her here/.test(d)), 'N2 @NUMBER for someone not here is refused', st3.result.dropped);
-  const S4 = welcome(); const st4 = stage(S4, '{airi:happy} "Here."\n\n===\n@HEAT 0\n@MSG airi "Hello!"\n@NUMBER airi "Here."\n@TIME 2\n===\nMENU open'); ok(st4.result.ok && E.commitTurn(S4, st4) && E.hasContact(S4, 'airi'), 'N2 order does not matter: @NUMBER after the text still opens it first (two passes)', st4.result.fails); }
+/* N2 the writer is told the phone fact, and the retry note asks for no text yet */
+{ const S = welcome(); S.rel.airi.T = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
+  ok(/Yash does not have Airi's number yet: no texts between them\./.test(section(p, 'STATE')), 'N2 STATE carries her phone state', section(p, 'STATE').slice(-300));
+  ok(!/@NUMBER/.test(p), 'N2 the format has no @NUMBER');
+  const hint = G.fixHints.find(([re]) => re.test('TEXT Yash has no number for airi')); ok(hint && /no text between them/.test('TEXT Yash has no number for airi'.replace(hint[0], hint[1])), 'N2 the retry note says there is no text between them yet'); }
 
-/* N3 the writer is told the phone fact in NOW (the heat profile drops PHONE, never NOW) and how to record a swap */
-{ const S = welcome(); const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
-  ok(/Yash does not have Airi's number: no texts between them until they swap numbers on the page \(then @NUMBER id/.test(section(p, 'STATE')), 'N3 STATE carries her phone state (r4.0: was NOW)', section(p, 'STATE').slice(-300));
-  ok(/@NUMBER id "the line where they swap numbers"/.test(p), 'N3 the format lists @NUMBER');
-  const hint = G.fixHints.find(([re]) => re.test('TEXT Yash has no number for airi')); ok(hint && /add @NUMBER airi/.test('TEXT Yash has no number for airi'.replace(hint[0], hint[1])), 'N3 a retry note asks to add the swap, not to delete the text'); }
+/* T1 r5.0: an option is plain text: a place or phone code the writer adds is stripped, never followed */
+{ const Pp = E.parseReply('{airi:happy} "Hi."\n\n===\n@HEAT 0\n===\n1. [Text] Write Airi a note {phone:airi}\n2. [Slice] Head to class {go:PL-ECON1}');
+  ok(Pp.menu.opts.length === 2 && Pp.menu.opts.every((o) => !/\{/.test(o.text) && Object.keys(o).join() === 'tag,text'), 'T1 options carry only their tag and text', Pp.menu.opts); }
 
-/* T1 every option resolves to one handler before it is shown (trail call 6: "[Text] Write Airi…" {go:PL-GATE}) */
-{ const S2 = welcome(); const Pp = E.parseReply(R(0)); E.typeOptions(S2, Pp, 'scene'); ok(Pp.menu.opts.every((o) => o.type === 'act'), 'T1 scene options continue the scene (act)', Pp.menu.opts.map((o) => o.type)); }
-
-/* M1 an event moves only where its data allows (A-04: to Economics 1) */
-{ const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(/This scene may move to Economics Building 1 \(PL-ECON1\): when they get there, write @MOVE PL-ECON1/.test(p), 'M1 the writer is told the allowed move');
-  const st = stage(S, '{airi:happy} "This way."\n\nYou walk the lane together.\n\n@MOVE PL-ECON1\n\n{airi:happy} "Economics 1. Told you."\n\n===\n@HEAT 0\n@TIME 6\n===\nMENU open');
-  ok(st.result.ok && E.commitTurn(S, st) && S.scene.place === 'PL-ECON1', 'M1 @MOVE PL-ECON1 moves the scene', [st.result.fails, S.scene.place]);
-  ok((st.result.placeMarks || []).length === 1 && st.result.placeMarks[0].line === 2, 'M1 the stage changes on the arrival line', st.result.placeMarks);
-  const S2 = welcome(1); const st2 = stage(S2, 'You walk.\n\n===\n@HEAT 0\n@MOVE PL-LIB\n@TIME 6\n===\nMENU open'); E.commitTurn(S2, st2); ok(S2.scene.place === 'PL-GATE' && st2.result.dropped.some((d) => /MOVE not allowed here \(PL-LIB\)/.test(d)), 'M1 a move the event does not list is refused', st2.result.dropped); }
+/* M1 r5.0: the place moves only by a beat's at (data); a writer's @MOVE is not read */
+{ const ev = G.events.find((e) => e.id === 'A-04'); const keep = ev.beats[2]; ev.beats[2] = { t: keep, at: 'PL-ECON1' };
+  const S = welcome(1); S.scene.beat = 1; const st = stage(S, '{airi:happy} "This way."\n\n@MOVE PL-LIB\n\n===\n@HEAT 0', 'scene');
+  ok(st.result.ok && E.commitTurn(S, st) && S.scene.place === 'PL-ECON1', 'M1 the next beat\'s at moves the scene between turns; @MOVE ignored', [st.result.fails, S.scene.place]);
+  ev.beats[2] = keep; }
 
 /* C1 the clock cliff (12:16 → 17:00): a scene ending with most of its slot left opens the hub now; a long jump is said in one line */
 { const S = welcome(); E.closeScene(S); S.eventsDone.push('A-03', 'A-04'); S.clock.min = 736; S.today.played = ['M', 'A']; const r = E.nextSlot(S);
@@ -51,13 +46,17 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
   const U = welcome(); E.closeScene(U); U.eventsDone.push('A-03', 'A-04'); U.clock.min = 900; U.today.freeOpen = true; U.today.played = ['M', 'A']; E.nextSlot(U);
   ok(/^15:00–17:00 · the rest of the afternoon/.test(U.today.bridge || ''), 'C1 a jump of an hour or more is said', U.today.bridge); }
 
-/* V1 the data can't regress: the new validateGame rules are clean, and catch each class */
+/* V1 the data can't regress: validateGame is clean, and catches each class of beat mistake */
 { ok(JSON.stringify(E.validateGame()) === '[]', 'V1 validateGame clean', E.validateGame());
-  const ev = G.events.find((e) => e.id === 'A-04'); const keep = [ev.moves, ev.brief];
-  ev.moves = []; ok(E.validateGame().some((x) => /brief moves the scene without moves data A-04/.test(x)), 'V1 a brief that moves without data is caught');
-  ev.moves = keep[0]; ev.brief = 'A thunderstorm. ' + keep[1]; ok(!E.validateGame().some((x) => /claims rain/.test(x)), 'V1 day 2 has fixed rain, so a storm word passes');
-  const b = G.events.find((e) => e.id === 'B-12') || G.events.find((e) => !e.needs && e.to > e.from); const kb = b.brief; b.brief = 'A downpour. ' + kb; ok(E.validateGame().some((x) => /claims rain the sky may not have/.test(x)), 'V1 rain the sky may not have is caught', b.id); b.brief = kb; ev.brief = keep[1]; }
-
+  const ev = G.events.find((e) => e.id === 'A-04'); const keep = JSON.stringify(ev.beats); const back = () => { ev.beats = JSON.parse(keep); };
+  ev.beats[0] = 'They walk to Economics 1.'; ok(E.validateGame().some((x) => /beat moves the scene without at A-04 1/.test(x)), 'V1 a beat that moves without at is caught'); back();
+  ev.beats.push({ t: 'x', decide: true }); ok(E.validateGame().some((x) => /exactly one decide beat A-04/.test(x)), 'V1 two decide beats are caught'); back();
+  ev.beats[1] = { t: ev.beats[1].t, enter: ['airi'], decide: true }; ok(E.validateGame().some((x) => /already here A-04 airi/.test(x)), 'V1 bringing in someone already here is caught'); back();
+  ev.beats[2] = { t: ev.beats[2], exit: ['mio'] }; ok(E.validateGame().some((x) => /sends away someone not here A-04 mio/.test(x)), 'V1 sending away someone not here is caught'); back();
+  ev.beats.pop(); ok(E.validateGame().some((x) => /decide beat cannot be the last A-04/.test(x)), 'V1 a decision with no beat after it is caught'); back();
+  ev.beats[0] = 'Write @END scene.'; ok(E.validateGame().some((x) => /beat names the format A-04/.test(x)), 'V1 a beat that names the format is caught'); back();
+  const b = G.events.find((e) => e.id === 'B-12'); const kb = b.brief; b.brief = 'A downpour. ' + kb; ok(E.validateGame().some((x) => /claims rain the sky may not have/.test(x)), 'V1 rain the sky may not have is caught', b.id); b.brief = kb;
+  ok(JSON.stringify(E.validateGame()) === '[]', 'V1 clean again after the probes'); }
 
 /* K1 the cast cards (commit 2): behaviour, rhythm and taboo; nothing quotable left from the profile; the look goes only on a scene's first turn */
 { const bad = /chosen on purpose|quiet and exact|romantic without being naive|never by default/i;
@@ -73,17 +72,15 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 { const S = welcome(1); const p = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
   ok(/his ~ thoughts are first person/.test(section(p, 'NOW')) && /6–12 script lines of quick back-and-forth/.test(section(p, 'NOW')), 'P1 thoughts first person (NOW said "you"); 6–12 lines');
   ok(/VOICE: Talk like people/.test(p) && /never explained/.test(p) && /Vary the shape/.test(p) && !/no ledger words|at most one small image/i.test(p), 'P1 the anti-AI rule (VOICE: one rule against the same shape every turn)');
-  ok(!/@CHRONICLE/.test(p) && /@MEM who=id,id \[kind=promise\|concern\|moment\] "a dry fact, ≤12 words/.test(p), 'P1 no diary line for the writer; memory is a fact');
-  const I = welcome(); E.closeScene(I); const pi = P(E.buildPrompt(I, 'interlude', { who: 'airi' })); ok(!/Mostly dialogue/.test(pi) && !/third person past/.test(pi), 'P1 the interlude has its own voice'); }
+  ok(!/@CHRONICLE/.test(p) && !/@MEM/.test(p), 'P1 r5.0: no diary or memory line for the writer (both are the page\'s)'); }
 
 /* D1 the diary is the engine's: built from what the page committed, never stitched quotes */
 { const S = welcome(1); S.today.got = [{ k: 'met', w: 'airi' }]; const st = stage(S, R(1)); E.commitTurn(S, st); E.closeScene(S);
-  const d = E.diaryLine(S); ok(/^Met Airi\./.test(d) && /The Welcome Desk \(Akamon gate\) with Airi/.test(d) && /Got Airi's number/.test(d) && !/"/.test(d), 'D1 diary from facts, in the order they happened', d);
+  const d = E.diaryLine(S); ok(/^Met Airi\./.test(d) && /The Welcome Desk \(Akamon gate\) with Airi/.test(d) && !/"/.test(d), 'D1 diary from facts, in the order they happened', d);
   const S2 = welcome(); const st2 = stage(S2, '{airi:happy} "Bye."\n\n===\n@HEAT 0\n@CHRONICLE "Bye."\n@END day\n===\nMENU open'); E.commitTurn(S2, st2); ok(!S2.chronicle.some((c) => c.line === 'Bye.'), 'D1 a scene\'s @CHRONICLE writes no diary'); }
 
-/* D2 memory is fact-first and optional, and never records what the page does not hold */
-{ const S = welcome(); const st = stage(S, '{airi:happy} "Text me first. Today."\n\n{yash:happy} "Promise."\n\n===\n@HEAT 0\n@MEM who=yash,airi kind=promise "Yash promised to text Airi today"\n@MEM who=yash,airi "Yash has Airi\'s number now"\n@MEM who=yash,airi "Mio told Airi about the wake"\n@MEM who=yash,airi "Airi talked for a very long time about many different things that happened in her seminar this morning and also yesterday"\n@TIME 2\n===\nMENU open');
-  E.commitTurn(S, st); const m = S.mem.filter((x) => x.d === 2); ok(m.length === 1 && m[0].text === 'Yash promised to text Airi today' && m[0].thread === 'open', 'D2 the promise is kept as a fact with an open thread', m);
-  ok(st.result.dropped.some((x) => /phone number the page does not have/.test(x)) && st.result.dropped.some((x) => /names Mio/.test(x)) && st.result.dropped.some((x) => /longer than 12 words/.test(x)), 'D2 uncommitted, off-page and long memories are refused', st.result.dropped); }
+/* D2 r5.0: memory is the page's: a writer's @MEM changes nothing */
+{ const S = welcome(); const n = S.mem.length; const st = stage(S, '{airi:happy} "Text me first."\n\n===\n@HEAT 0\n@MEM who=yash,airi kind=promise "Yash promised to text Airi today"');
+  ok(st.result.ok && E.commitTurn(S, st) && S.mem.length === n, 'D2 @MEM is not read', S.mem); }
 
 console.log(`t-r322: ${pass} passed, ${fail} failed`); if (fail) process.exitCode = 1;
