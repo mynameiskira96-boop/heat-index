@@ -29,13 +29,13 @@ tools/               asset-guard.mjs (no new files in the live artifact; new she
 voice/               the women's voice clips (one MP3 each) and voices.json
 art-manifest.json    every published art file with size and sha256; art-pics.json: packed sheets (some in the asset store)
 art-maps/, art-src/  real map/UI images and atlas sources
-docs/                DEV-NOTES, ARCHITECTURE-OVERVIEW, LEAN-AUDIT-r3.1.0, STORY-MASTER-C-TO-F, REVIEW-RESPONSE-r2.11.2, CANON-GUIDE (see docs/README.md)
+docs/                DEV-NOTES, ARCHITECTURE-OVERVIEW, ARCHITECTURE-WORLD, STORY-MASTER-C-TO-F, CAMPAIGN-V1, CANON-INDEX, CANON-GUIDE (see docs/README.md)
 ```
 
 ## Build and test (Node 22+; no npm install needed)
 ```
 npm run check      # build, sha must equal the live release, node --check on the script
-npm run test       # module tests, week simulation, save compatibility with the rollback release
+npm test           # every engine suite and the week simulation, one line each (qa/run.mjs)
 npm run measure    # prompt size per section; fails if an archetype crosses its ceiling
 npm run art        # placeholder art + art index regenerated and compared
 ```

@@ -4,7 +4,7 @@ Dev-side map from the opening to the first ending. Sources: canon 21, 30, 31, 32
 
 ## Status (r3.0.1, 2026-12-02)
 - **Volume 1 is built end to end** (r3.0.0 "Closing Time"): playable to Wed 24 Jun (`G.cal.playableTo` 85), the June batch, the fire, the morning after, the epilogue from state and the "Volume 1 complete" screen. Design and every logic call over canon: `claude/STORY-V1-EXPANSION.md`.
-- **r3.0.1 "Summer":** the world after the fire (dated days), the fire's handoff (it waits for 23:20 and ends an open scene there), B-12 first in the hub, the deed cutoffs, and **free roam to Fri 31 Jul** after the epilogue (July holidays, festivals, the summer break), with the story fields left as the epilogue set them for Volume 2.
+- **r3.0.1 "Summer":** the world after the fire (dated days), the fire's handoff (it waits for 23:20 and ends an open scene there), B-12 first, the deed cutoffs, and **free roam to Fri 31 Jul** after the epilogue (July holidays, festivals, the summer break), with the story fields left as the epilogue set them for Volume 2.
 - §7's acceptance needs are met in code (the walk from Apr 1 to the epilogue is test t-r300 Z1); "the owner plays from a new game to the epilogue without help" waits for the owner's playtest.
 
 ## 0. Decisions (18 Nov 2026, all confirmed by the owner)
@@ -47,7 +47,7 @@ Rules that stay: one mystery beat per day, each costing someone something; a clu
 | V1-10 Airi's birthday | Sun Jun 7 | B-10 (the rainy season proper starts Jun 14, file 21) | Her own text if missed |
 | V1-11 Permission answer | by mid-June | Q-YASH-PERM step 5 | Not applied = no answer; cash work stays risky (B-13 reads it) |
 | V1-12 The Blackout | Sat Jun 13 (fixed storm) | B-11 (pure fun) | Optional; Koji's text if missed |
-| V1-12b The plant | Jun 9–21 | B-12 Shutters (first in the hub) → the preparations | The fire happens anyway, at its worst |
+| V1-12b The plant | Jun 9–21 | B-12 Shutters → the preparations | The fire happens anyway, at its worst |
 | V1-12c The inspection | Thu Jun 11 16:00 | B-13 (fixed) | Always happens |
 | V1-13 The fire | Tue Jun 23 23:20 – Wed Jun 24 | **B-16, B-17 → epilogue** | Always happens; the preparation changes who is hurt; an open scene ends at 23:20 |
 

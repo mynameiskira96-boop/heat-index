@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Release | **r3.3.1** (live; `APPV='r3.3.1'`, 2026-12-08): the r3.3.0 foundation plus hygiene fixes (pronouns, thoughts, IN-03/IN-04 retired, short safety core without a woman) and four rebuilds: the prompt layer (intimate only when charged, one home per rule, contract as data), one script reader, `applyReply` in 13 passes, the stylesheet consolidated where provably identical. Details: `docs/REVIEW-RESPONSE-r3.3.0.md`, DEV-NOTES v109 |
+| Release | **r3.3.1** (live; `APPV='r3.3.1'`, 2026-12-08): the r3.3.0 foundation plus hygiene fixes (pronouns, thoughts, IN-03/IN-04 retired, short safety core without a woman) and four rebuilds: the prompt layer (intimate only when charged, one home per rule, contract as data), one script reader, `applyReply` in 13 passes, the stylesheet consolidated where provably identical. Details: DEV-NOTES v109 and git history |
 | Live artifact | slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1796746506-8ebd` · 510 files (releases/LIVE-FILES.txt; the build refuses a new one) + 127 assets in the asset store |
 | Live `index.html` sha256 | `9edef5aadef0dc5ea8d0e9110d0f6f32e35bfd285f897a88ce0c8dbebffbad79` (1,153,791 bytes; read back from the live link: match) |
 | Rebuilt from `src/` | `node build.mjs --check` → same sha256 (Node 24.22.3). Since r3.1.1 the build strips comments from the shipped page only; `tools/strip-verify.mjs` proves the shipped script's tokens equal the source's. |

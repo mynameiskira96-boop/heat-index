@@ -129,7 +129,7 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 | `log[]` | turns (choice, prose, options, tags, snapshot for the last ~12) |
 | `usage`, `set`, `meta` | counters, settings (voice 2p/3p, dial, Burn, writer tier, motion…), save metadata |
 
-**Compatibility law:** never remove, rename or retype a field. A new field ships only when the previous release is proven (by test) to load, rewind and play a save that has it. Rewind snapshot = whole state minus log/settings/meta (never a hand-kept list). Everything the platform returns is frozen: copy before changing.
+**One schema:** a save stamped with any other schema is cleared on load, never migrated (owner: past saves do not matter; schema 34 since r4.0). Rewind snapshot = whole state minus log/settings/meta (never a hand-kept list). Everything the platform returns is frozen: copy before changing.
 
 ---
 
@@ -167,9 +167,9 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 ```
 
 ### 6.1 Prompt sections (in order)
-Role · Safety core · Format contract · Turn laws · Player choice · **NOW** (place, its hour and crowd, cast present, outfits, weather) · **VOICE NOW** (sound/talk level from place, crowd, Burn) · Lab or director notes · **YASH** card · **WOMEN PRESENT** (each woman's card: facts, what she knows, today, her day so far, bed words said last turn) · **OTHERS PRESENT** · **GATE PACKET** (what is open right now, from the math) · **PALETTE** (act vocabulary only for visible families) · PEOPLE · FACTS (memory relevant to who's here) · SITUATION · WHERE THINGS STAND · LAST TURN excerpt.
+Nine sections, one home per rule (r4.0): **CORE** (role, safety core, script format with the machine tags and RULES, VOICE) · **NOW** (time, place, its hour and crowd, sky, length, cast and outfits; who is around on a scene's first turn) · **INTIMATE** (only when charged: intimate writing, VOICE NOW, sounds, what is fresh tonight, HEAT) · **CAST** (Yash, each woman's card, between the women, others present and arriving, canon ages) · **GATE PACKET** (what is open right now, from the math) and **PALETTE** (only when intimate) · **STATE** (the page's facts: who is here, the scene, what is next, phone, homes, plans, texts) · **BEAT** (wants, noticing, her move, a happening; the event brief and fixed outcomes) · **MEMORY** · **LAST TURN** (with the writer's own @STATE note) · the player's move, last. No turn counts; options grow from the last lines.
 
-Prompt size is capped and must not grow with save length; it is measured each release. Current: a Lab group turn ≈ 24k characters (~6k tokens). r2.11.2 added ~250 tokens per Lab group turn, ~110 per Lab one-woman turn, ~13 per ordinary story scene.
+Prompt size is capped and must not grow with save length; it is measured each release. Current (r4.0): a plain story scene ≈ 12k characters (~3k tokens), a charged one ≈ 18k, a four-woman night ≈ 24k, a Lab group turn ≈ 28k; each archetype has a ceiling about 8% above that in `tools/measure-sections.js`.
 
 ### 6.2 Writer output contract
 ```
@@ -178,9 +178,9 @@ Prompt size is capped and must not grow with save length; it is measured each re
 @MACHINE lines
 ===
 MENU
-[3–5 options, Yash's intent ≤14 words, tagged; the engine shows each option's stat deltas]
+[3–4 options, the player's next move ≤12 words, tagged; the engine shows each option's Bond gain, then adds its own lettered options]
 ```
-**Machine tags the engine understands:** `@STATE` (scene state), `@PLAN` (a meet-up agreed on the page), `@TIME` (minutes this turn, 2–45), `@MEM` (memory claim with quoted evidence), `@NEAR` (a near-miss happened), `@KEY` (owner's permission for a home), `@CLUE`, `@LEARNS`, `@MSG`, `@PLACE`, `@MOOD`, `@TONE`, `@HEAT`, `@ACT`, `@WILL`, `@DOOR`, `@PROT`, `@CARD`, `@GROW`, `@SHOW`, `@HOLD`, `@CLOCK`, `@RISK`, `@SENT`.
+**Machine tags the engine understands:** `@HEAT`, `@TIME` (minutes this turn), `@STATE` (scene state), `@ACT` (an act word from her gate line), `@MEM` (a promise, a secret told or a real change), `@MSG`/`@SENT` (texts on the page), `@NUMBER` (numbers swapped on the page), `@PLAN` (a meet-up agreed on the page), `@TONE`, `@HOLD`, `@NEAR` (a near-miss), `@KEY` (owner's permission for a home), `@DOOR`, `@REC`, `@PROT`. GROW, LEARNS, SHOW, CHRONICLE and UNPLAN were deleted in r4.0 (never used in 138 real replies); who knows about a romance moves only through what people witness or are told by the player.
 **The writer may restrict only:** `@STOP`, `@BOUND`, `@DRINK`, `@VIOLENCE`, `@END`. It can never grant itself permission; grant-like tags are filtered.
 **Never a machine line:** who is present (the engine sets the roster at scene/slot change — the "roster rule").
 
@@ -268,7 +268,7 @@ Design: **one owner per fact, one door per change.**
 
 - **VN screen:** stage photo, sprites with mood cues, dialogue box, close-ups (IC portraits) during intimate beats, intensity formatting, music, motion (off under Reduce Motion).
 - **Dock:** Map (HERE screen and city map with Who's where), phone, journal (quests, clues in plain words, plans, public dates only), menu.
-- **Hub/map play** is free (no calls); a written scene opens when he goes where people he knows are, or a story event is found by being there.
+- **Map play** is free (no calls); a written scene opens when he goes where people he knows are, or a story event is found by being there.
 - **Settings:** Writer tier, Burn (Slow/Standard/Hot), Dial, 2nd/3rd person, Numbers, Motion, trail on/off.
 - **Refusal card**, usage card, storage warning, newer-save card.
 
@@ -311,8 +311,8 @@ Design: **one owner per fact, one door per change.**
 
 ## 13. Testing, build and release
 
-- **Release gate (every release):** extract script → `node --check`; save compatibility both ways against the previous release; module tests + replay tests from real owner trails; publish to the same slug with base version; **read back and match sha256**.
-- **Current suites (r3.0.1; r3.1.1 adds t-r311 and moves `validateGame`/`lifeCheck` out of the page into `qa/validate-game.js`, run by the tests):** `validateGame`/`lifeCheck`, `t-r301` (67), `t-r300` (150, incl. a walk from Apr 1 through every fixed point to the epilogue), `t-r2131` (107, the day-204 lab trail replay), `t-r2130`, `t-r2121`, `t-r2120`, `t-r2120-o1`, `t-r2110`, `sim-week`, compat (7/7, both ways), the zero-call world audit over all 122 days (`npm run audit`), Playwright `ui-smoke`, `measure-sections` for prompt size.
+- **Release gate (every release):** extract script → `node --check`; an older save refused cleanly; module tests + replay tests from real owner trails; publish to the same slug with base version; **read back and match sha256**.
+- **Tests:** one command, `npm test` (`qa/run.mjs`), runs every engine suite and the week simulation; the browser tests (`qa/ui-*.js`) and the 122-day world audit (`npm run audit`) run in the release gate. Real owner trails in `qa/fixtures/` are replayed by the suites.
 - **Every bug fixed becomes a replay case** from the real text.
 - **Build method now (since r2.11.3):** the GitHub repo `mynameiskira96-boop/heat-index` is the source; `node build.mjs --check` rebuilds the live page byte for byte; engine cut at `const IO` and tested in Node.
 - **Private release archive** (artifact): live + one rollback release, QA logs, kits, art. At the 512-file cap.
@@ -347,7 +347,7 @@ Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/d
 4. **Extensible by data:** new people, places, schedules, moods need no engine code.
 5. **Exact rewind/replay** from seeded randomness and whole-state snapshots.
 6. **Zero infrastructure cost**, runs inside the owner's plan.
-7. **Robust saves:** additive-only format, two-way compatibility, chunked cloud saves with write ids, backups.
+7. **Robust saves:** one schema (older saves cleared), chunked cloud saves with write ids, backups.
 8. **Evidence-based QA:** real trails, not invented scenarios.
 
 ## 17. Challenges and risks
@@ -373,6 +373,5 @@ Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/d
 2. How could the monolith be split into source modules (data / engine / IO / UI) while still shipping one file — and what is the lowest-risk path given the repo drift?
 3. Which prompt sections could become **page-shown data** rather than model-read text, to cut tokens?
 4. Are there other places where two parts of the code decide one fact?
-5. Is the additive-only save rule enough for the phone-store migration, or is a versioned migration step needed?
 6. Is one auto-retry the right budget, or should some refusals be repaired locally (e.g. strip a sentence) instead of a full redraft?
 7. Does the safety layering have gaps (e.g. options or machine lines that bypass the stream check), or redundant layers that could be removed?

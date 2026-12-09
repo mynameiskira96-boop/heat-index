@@ -1,4 +1,4 @@
-/* r3.1.1 "Lean": the lean audit's approved fixes (docs/LEAN-AUDIT-r3.1.0.md). Zero model calls.
+/* r3.1.1 "Lean": the lean audit's approved fixes (the audit itself is in git history). Zero model calls.
    node qa/t-r311.js <engine.cjs> <io.js> <previous engine.cjs> [page-script.js] */
 const path = require('path'), fs = require('fs');
 const store = new Map();
