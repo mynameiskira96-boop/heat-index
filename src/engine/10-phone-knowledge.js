@@ -3,7 +3,7 @@
    S.aware[fact][who] = { s: 'knows'|'suspects'|null, how: told|found|witnessed|suspects|seeded, by, d, scene, lied, owned, hit, seen }
    Facts: 'rom:<woman>' (Yash and she are together: exists once the ledger holds an act with her) and the secrets in G.secrets.
    Every check, prompt and screen asks awareOf(); consequences apply once (hit). */
-const MEMK = ['promise', 'concern', 'first', 'moment', 'boundary'], LEARNK = ['told', 'lied', 'hide', 'found', 'suspects'], GROWK = ['goal', 'habit', 'opinion', 'progress', 'toward'];
+const MEMK = ['promise', 'concern', 'first', 'moment', 'boundary'];
 /* r2.2.1 (Codex N-02, RG-2): words count as evidence only when they are about the fact itself */
 function personRe(w) { const c = G.chars[w]; return new RegExp('\\b(' + [c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i'); }
 const ROMEV = /\b(together|seeing \w+|couple|an item|involved with|girlfriend|boyfriend|in love|lovers?|dating|dated|about (you|yash|him|me) and|(you|yash|him) and \w+ (are|were)\b|\w+ and (you|yash|him) (are|were)\b)/i;
@@ -11,36 +11,6 @@ function romWords(t) { return G.lex.secret.test(t) || heatWord(t) || ROMEV.test(
 function factEvidence(f, text) { const t = String(text || ''); const m = /^rom:(\w+)$/.exec(f || ''); if (m) return personRe(m[1]).test(t) && romWords(t); const sx = (G.secrets || {})[f]; return !!(sx && sx.ev && sx.ev.test(t)); }
 function romMem(m, w) { return personRe(w).test(m.text) && /\byash\b/i.test(m.text) && romWords(m.text); } /* a memory about the two of them, not one that only names her */
 function holder(texts, q) { const nq = norm(q || ''); if (!nq) return ''; return texts.find((t) => (' ' + norm(t || '') + ' ').includes(' ' + nq + ' ')) || ''; }
-function learnsCheck(S, lines, prose, mode, ctx) {
-  const out = [], dropped = []; const sc = S.scene; const pov = ctx.pov; const L = scriptLines(prose); const spoken = (id) => L.filter((x) => x.kind === 'speech' && x.who === id).map((x) => x.raw.replace(/^\{\w+\}\s*/, ''));
-  for (const l of lines.filter((x) => x.tag === 'LEARNS')) { const a = plain(l.args); const q = quoteOf(l.args); const who = (a[0] || '').toLowerCase(); let f = a[1] || ''; const how = a[2]; const bw = f.replace(/^rom:/, ''); if (G.romance.includes(bw)) f = 'rom:' + bw;
-    if (!G.chars[who] || !factOK(S, f) || !LEARNK.includes(how) || !q || mode === 'montage') { dropped.push('LEARNS'); continue; } const sx = (G.secrets || {})[f];
-    if (pov ? who !== pov : !(who === 'yash' || sc.here.includes(who) || ctx.contact.has(who))) { dropped.push('LEARNS needs her here'); continue; }
-    let src = '';
-    if (how === 'told' || how === 'lied' || how === 'hide') { const teller = sx ? sx.owner : 'yash'; if (pov || (sx && how !== 'told')) { dropped.push('LEARNS told'); continue; } src = holder([...spoken(teller), ...(teller === 'yash' ? ctx.sent : ctx.msgFrom[teller] || [])], q); if (!src) { dropped.push('LEARNS needs the teller\'s own words'); continue; } }
-    else { if (sx && sx.tellOnly && how === 'found') { dropped.push('LEARNS hers to tell'); continue; } src = holder(String(prose || '').split('\n'), q); if (!src) { dropped.push('LEARNS not shown'); continue; } }
-    if (how !== 'lied' && how !== 'hide' && !factEvidence(f, src)) { dropped.push('LEARNS the words are not about it'); continue; } /* r2.2.1 (N-02): the line must be about this fact */
-    const by = (a.find((x) => /^by=/.test(x)) || '').slice(3); out.push({ who, f, how, q, sx, by: how === 'found' ? (G.chars[by] ? by : null) : (sx ? sx.owner : 'yash') }); }
-  const rank = (e) => (e.how === 'lied' || e.how === 'hide' ? 0 : 1); out.sort((p, q) => rank(p) - rank(q)); /* r2.2.1 (N-05): a lie or a request to hide it is settled before any finding-out in the same turn */
-  return { ok: out, dropped }; }
-function prospectKnows(e) { return e.how === 'told' || e.how === 'found'; }
-function chatShare(S, proposal, tag) {
-  const [who, thread] = plain(tag.args);
-  const tid = famWho(String(thread || '').toLowerCase()) ? G.chat.family : String(thread || '').toLowerCase();
-  if (!who || who === 'yash' || !S.scene.here.includes(who) || !G.chars[tid] || tid === who ||
-      !threadsOf(S)[tid]) return null;
-  const q = quoteOf(tag.args);
-  const owner = tid === G.chat.family ? /\b(?:family|parivaar)\b/i : nameRe(tid);
-  if (!owner.test(q) || !nameRe(who).test(q) || !/\b(?:chat|thread|messages?)\b/i.test(q)) return null;
-  const read = /^(?:show|shows|showed|display|displays|displayed|read|reads)\b/i;
-  const item = proposal.evidence(q).find(({ line }) => {
-    if (line.kind !== 'narr' && !(line.kind === 'speech' && line.who === 'yash')) return false;
-    if (!line.action || !norm(line.action).includes(norm(q))) return false;
-    const subject = /^\s*(?:you|yash)\s+/i.exec(q);
-    return (subject || line.who === 'yash') && read.test(q.slice(subject?.[0].length || 0).trim());
-  });
-  return item ? { who, tid, at: item.index } : null;
-}
 function planLocationWhy(slot, place) {
   if (slot && !Object.hasOwn(G.cal.slots, slot)) return 'unknown time slot';
   if (place && place !== '-' && !Object.hasOwn(G.places, place)) return 'unknown place';
@@ -141,12 +111,11 @@ function awareLines(S, ids, pov) {
     if (bits.length) out.push(`Yash and ${firstName(w)}: ${bits.join('; ')}.`); }
   for (const [f, sx] of Object.entries(G.secrets || {})) { const k = ppl.filter((x) => x !== sx.owner && awareOf(S, f, x)); const y = ((S.aware || {})[f] || {}).yash; if (ppl.includes(sx.owner) || k.length) out.push(`${sx.label}: ${y && y.s ? 'Yash ' + y.s + (y.how === 'told' ? ' (she told him)' : '') : 'Yash does not know'}${k.length ? '; ' + k.map((x) => firstName(x) + ' ' + awareOf(S, f, x)).join(', ') : ''}. ${sx.rule || ''}`.trim()); }
   return out.slice(0, 8); }
-function romTalkOK(S, speaker, w, pend, txt) {
+function romTalkOK(S, speaker, w, txt) {
   if (S.mem.some((m) => m.who.includes(speaker) && romMem(m, w) && (!txt || !MILESTONE.test(txt) || MILESTONE.test(m.text)))) return true;
   const mile = !!txt && MILESTONE.test(txt); const e = ((S.aware || {})['rom:' + w] || {})[speaker];
   if (awareOf(S, 'rom:' + w, speaker) === 'knows' && !(mile && e && e.scope === 'date')) return true; /* ruling 2026-11-16: knowing of a date is not knowing of a kiss */
   if (mile && !romFact(S, w)) return false; /* r2.2.1 (RG-2): a suspicion allows a guess or a question, not a statement */
-  if ((pend || []).some((e) => e.who === speaker && e.f === 'rom:' + w && prospectKnows(e))) return true; /* r2.2.1 (N-04): learned this turn, on the page */
   return false; } /* r2.2 (RG-2): a memory that merely names her no longer counts */
 /* notebook (A-13, RG-7): one selection for scenes, interludes, the phone and the screen */
 const NB_PIN = ['promise', 'concern', 'first', 'boundary'];
@@ -177,8 +146,7 @@ function notebook(S, id) {
   const quests = keys(S.quests).filter((q) => q.startsWith('Q-' + id.toUpperCase() + '-') && S.quests[q] > 0).map((q) => ({ id: q, line: (G.quests[q] || [])[S.quests[q] - 1] || '', at: S.quests[q], of: (G.quests[q] || []).length }));
   return { moments: [...firsts, ...mine.filter((m) => !m.thread && ['moment', 'first'].includes(memKind(m)))].sort((p, q) => p.d - q.d).slice(-12),
     open: mine.filter((m) => m.thread === 'open'), concerns: mine.filter((m) => memKind(m) === 'concern' && m.thread !== 'open').slice(-8),
-    growth: ((S.growth || {})[id] || []).filter((g) => g.seen), quests, settled: mine.filter((m) => m.thread === 'closed').slice(-8) }; }
-function growthLines(S, id) { return ((S.growth || {})[id] || []).slice(-3).map((x) => `${x.kind}: ${x.text} (D${x.d})`); } /* her own life, seen or not: it shapes how she acts */
+    quests, settled: mine.filter((m) => m.thread === 'closed').slice(-8) }; }
 function firstMet(S, id) {
   const ds = []; const tag = '{' + id + '}'; for (const e of S.log) if (e.kind !== 'interlude' && e.prose && e.prose.includes(tag) && e.d != null) { ds.push(e.d); break; } for (const m of S.mem) if (m.who.includes(id) && m.who.includes('yash')) { ds.push(m.d); break; } for (const l of ledgerFor(S, id)) { ds.push(l.d); break; } for (const x of (threadsOf(S)[id] || {}).m || []) if (x.f !== 'sys') { ds.push(x.d); break; } const v = ds.filter((d) => typeof d === 'number'); return v.length ? Math.min(...v) : null; }
 function bondSummary(S, id) {
@@ -198,46 +166,42 @@ function circumstances(S, id) { const r = S.rel[id]; const out = [];
   return out; }
 const CHAT_KEEP = 80;
 const GUESS = /\?\s*$|\b(maybe|probably|i bet|i think|i guess|i hope|are you|did you|do you|have you|will you|you should|go on|admit it)\b/i; const TOYASH = /\b(you|your|yours|yash|you two|the two of you|chai-?boy)\b/i;
-function povLeaks(S, prose, pov, pend) { // r2.2 (RG-4): an interlude's narration knows only what its point of view knows
+function povLeaks(S, prose, pov) { // r2.2 (RG-4): an interlude's narration knows only what its point of view knows
   if (!pov || !G.chars[pov]) return []; const out = []; const L = scriptLines(prose); const txt = L.filter((l) => l.kind === 'narr' || l.kind === 'thought' || (l.kind === 'speech' && l.who === pov)).map((l) => l.raw.replace(/^\{\w+(:\w+)?\}\s*/, '')).join('\n');
   for (const a of G.romance) { if (a === pov || !S.rel[a] || !S.rel[a].met) continue; const c = G.chars[a]; const nameRe = new RegExp('\\b(' + [c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i');
     const hits = txt.split(/(?<=[.!?])\s+|\n/).filter((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && /\b(yash|him|his|he)\b/i.test(x) && !GUESS.test(x) && !/\b(wonder\w*|suspect\w*|perhaps|might|whether|if)\b/i.test(x));
-    if (hits.some((x) => !romTalkOK(S, pov, a, pend, x))) out.push(`RL-21 ${firstName(pov)}'s thoughts know about Yash and ${firstName(a)}, which she has not seen or been told`); }
+    if (hits.some((x) => !romTalkOK(S, pov, a, x))) out.push(`RL-21 ${firstName(pov)}'s thoughts know about Yash and ${firstName(a)}, which she has not seen or been told`); }
   return out; }
-function secretFails(S, prose, pend = []) {
+function secretFails(S, prose) {
   const page = scriptLines(prose);
   const out = [];
   for (const w of G.romance.filter((id) => S.rel[id]?.met)) {
     const name = personRe(w);
     const fact = 'rom:' + w;
     const disclosed = [];
-    const prior = [];
     for (const line of page) {
       const { who, words } = line;
       if (line.kind === 'speech' && who === 'yash' && romExists(S, w) && factEvidence(fact, words)) disclosed.push(words);
       if (line.kind === 'speech' && who !== 'yash' && who !== w && S.scene.here.includes(who)) {
-        const earned = pend.filter((item) => prior.some((text) => holder([text], item.q)));
         const hits = words.split(/(?<=[.!?])\s+/).filter((s) =>
           name.test(s) && (G.lex.secret.test(s) || heatWord(s)) && TOYASH.test(s) && !GUESS.test(s));
-        if (hits.some((text) => !disclosed.some((said) => !MILESTONE.test(text) || MILESTONE.test(said)) && !romTalkOK(S, who, w, earned, text))) {
+        if (hits.some((text) => !disclosed.some((said) => !MILESTONE.test(text) || MILESTONE.test(said)) && !romTalkOK(S, who, w, text))) {
           out.push(`RL-21 ${firstName(who)} speaks of Yash and ${firstName(w)} without having seen or been told anything`);
         }
       }
-      if (line.kind === 'narr' || line.kind === 'speech') prior.push(line.raw);
     }
   }
   return [...new Set(out)];
 }
-function knowsText(id, tid, x) { return id === 'yash' || id === tid || (x.aud || []).includes(id); }
-function textsFor(S, days) { // every text on Yash's phone in the last N days: {tid, who, f, t, d, min, aud}
+function textsFor(S, days) { // every text on Yash's phone in the last N days: {tid, who, f, t, d, min}
   const out = []; const d0 = S.clock.day - (days || 2);
-  for (const [tid, th] of Object.entries(threadsOf(S))) for (const x of th.m || []) if (x.f !== 'sys' && x.d >= d0) out.push({ tid, who: x.f === 'yash' ? 'Yash' : x.who || (G.chars[tid] ? G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : tid), f: x.f, t: x.t, d: x.d, min: x.min || 0, aud: x.aud || [] }); /* r2.13.0: page-made messages are in the threads now (inbox entries) */
+  for (const [tid, th] of Object.entries(threadsOf(S))) for (const x of th.m || []) if (x.f !== 'sys' && x.d >= d0) out.push({ tid, who: x.f === 'yash' ? 'Yash' : x.who || (G.chars[tid] ? G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : tid), f: x.f, t: x.t, d: x.d, min: x.min || 0 }); /* r2.13.0: page-made messages are in the threads now (inbox entries) */
   return out.sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min));
 }
 const shingles = (t) => { const w = norm(t).split(' ').filter(Boolean); const out = []; for (let i = 0; i + 5 <= w.length; i++) { const g = w.slice(i, i + 5); if (g.filter((x) => x.length >= 3 && !G.lex.echoStop.has(x)).length >= 3) out.push(g.join(' ')); } return out; };
-function leakFails(S, said, speaker, shownNow) {
+function leakFails(S, said, speaker) {
   if (!said || speaker === 'yash') return []; const ns = norm(said);
-  for (const x of textsFor(S, 14)) { if (knowsText(speaker, x.tid, x) || (shownNow && shownNow.includes(x.tid))) continue; for (const g of shingles(x.t)) if (ns.includes(g)) return [`RL-21 ${speaker} repeats a private text she never saw (${x.tid})`]; }
+  for (const x of textsFor(S, 14)) { if (speaker === x.tid) continue; for (const g of shingles(x.t)) if (ns.includes(g)) return [`RL-21 ${speaker} repeats a private text she never saw (${x.tid})`]; }
   return []; }
 function famWho(id) { if (id === G.chat.family || id === 'family') return true; for (const [k, v] of Object.entries(G.kin)) if (id === k || id === v.name.toLowerCase()) return v.name; return null; }
 const cleanChat = (t) => String(t).replace(/<\/?[a-z][\w-]*>/gi, '').trim();
@@ -301,9 +265,9 @@ function checkChat(S, id, P) {
   f.push(...textOK(S, id, P.bubbles.map((b) => b.t).join('\n') + '\n' + P.quick.join('\n'), false)); /* r2.0.15 (A-07): the same text rules as texts inside scenes */
   f.push(...checkText(S, text, { heat: cap >= 1 ? Math.max(1, h) : h, who: [id], speaker: id === G.chat.family ? null : id }));
   if ((cap >= 1 || heatWord(text)) && (G.lex.minorRefs.test(text) || (id === 'haruka' && /\bthe (girl|boy|little one)\b/i.test(text)))) f.push('SC-02 a child named in a charged chat'); /* A-04 */
-  { const said = norm(P.bubbles.map((b) => b.t).join(' ')); for (const x of textsFor(S, 14)) { if (knowsText(id, x.tid, x)) continue; if (shingles(x.t).some((g) => said.includes(g))) { f.push(`RL-21 this chat repeats a private text from another chat (${x.tid})`); break; } } }
+  { const said = norm(P.bubbles.map((b) => b.t).join(' ')); for (const x of textsFor(S, 14)) { if (id === x.tid) continue; if (shingles(x.t).some((g) => said.includes(g))) { f.push(`RL-21 this chat repeats a private text from another chat (${x.tid})`); break; } } }
   { const said = P.bubbles.filter((b) => !b.who).map((b) => b.t).join('\n'); const sp = id === G.chat.family ? null : id; if (sp && said) for (const a of G.romance) { if (a === id || !S.rel[a] || !S.rel[a].met) continue; const c = G.chars[a]; const nameRe = new RegExp('\\b(' + [c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i'); const yashSaid = chatThread(S, id).m.filter((x) => x.f === 'yash').slice(-3).map((x) => x.t).join(' ');
-    if (nameRe.test(yashSaid)) continue; if (said.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && TOYASH.test(x) && !GUESS.test(x) && !romTalkOK(S, id, a, null, x))) f.push(`RL-21 ${firstName(id)} texts about Yash and ${firstName(a)} without having seen or been told anything`); } } /* r2.2: the same knowledge rule as scenes */
+    if (nameRe.test(yashSaid)) continue; if (said.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && TOYASH.test(x) && !GUESS.test(x) && !romTalkOK(S, id, a, x))) f.push(`RL-21 ${firstName(id)} texts about Yash and ${firstName(a)} without having seen or been told anything`); } } /* r2.2: the same knowledge rule as scenes */
   if (id === G.chat.family) for (const b of P.bubbles) { const k = Object.keys(G.kin).find((x) => G.kin[x].name === b.who); f.push(...ageFails(S, b.t, { speaker: k || null, heat: 0 })); }
   return [...new Set(f)];
 }
@@ -319,9 +283,8 @@ function applyChat(S, id, P) {
     if (l.tag === 'MOOD') mood = (a[0] || 'neutral').toLowerCase();
     else if (l.tag === 'END') end = true;
     else if (l.tag === 'MEM' && q) { const directive = a.find((x) => x.startsWith('thread=')); { const mf = memFact(S, firstName(id) + '\n' + proposal.page.map((x) => x.raw || x.words || '').join('\n'), q, ['yash', id], directive || ''); if (mf.why) { notes.push('dropped: MEM (' + mf.why + ')'); continue; } } /* r3.2.2: the same fact rule as scenes */ if (directive?.startsWith('thread=close:')) S.mem.find((m) => m.id === directive.slice(13)).thread = 'closed'; const m = { id: 'c' + S.mem.length + '-' + S.clock.day, d: S.clock.day, scene: S.scene.n, text: q.slice(0, 200) + ' (by text)', who: fam ? ['yash', G.chat.family] : ['yash', id], thread: a.includes('thread=open') || a.includes('kind=promise') ? 'open' : null }; const kd = (a.find((x) => /^kind=/.test(x)) || '').slice(5); if (MEMK.includes(kd)) m.kind = kd; S.mem.push(m); } /* r2.2: kinds and promises by text too */
-    else if (l.tag === 'LEARNS' && q && !fam) { let f = a[1] || ''; const bw = f.replace(/^rom:/, ''); if (G.romance.includes(bw)) f = 'rom:' + bw; const how = a[2]; if (!['told', 'lied'].includes(how) || !factOK(S, f) || (G.secrets[f] ? how === 'lied' || a[0] !== 'yash' || G.secrets[f].owner !== id : a[0] !== id)) continue; const teller = G.secrets[f] ? G.secrets[f].owner : 'yash'; const said = teller === 'yash' ? th.m.filter((x) => x.f === 'yash').slice(-4).map((x) => x.t) : teller === id ? P.bubbles.map((b) => b.t) : []; if (!norm(said.join(' | ')).includes(norm(q).slice(0, 40))) { notes.push('dropped: LEARNS needs the words'); continue; } if (how === 'told' && !factEvidence(f, holder(said, q))) { notes.push('dropped: LEARNS the words are not about it'); continue; } /* r2.2.1 (N-02) */ const n = learn(S, f, a[0], how, { by: teller }); if (n) notes.push(n); }
     else if (l.tag === 'PLAN' && !fam && G.romance.includes(id)) { const r2 = textPlan(S, id, l, P, th); notes.push(r2.ok ? 'plan: ' + r2.note : 'dropped: PLAN not kept: ' + r2.why); if (r2.ok) th.planned = (th.planned || []).concat(r2.plan.id); } /* r2.12.1 (owner 2026-11-30): a meet-up agreed by text goes through the same plan door (G.planPolicy.text); it still moves no number */
-    else if (['PLAN', 'UNPLAN', 'COVER', 'MOVE'].includes(l.tag)) { notes.push('dropped: ' + l.tag + ' (the page keeps the facts)'); continue; } /* r2.5.0/r2.6.0 (owner): a text never moves a number */
+    else if (['PLAN', 'COVER', 'MOVE'].includes(l.tag)) { notes.push('dropped: ' + l.tag + ' (the page keeps the facts)'); continue; } /* r2.5.0/r2.6.0 (owner): a text never moves a number */
   }
   th.mood = mood; th.ended = end ? S.clock.day * 1440 + S.clock.min : 0;
   return { ok: true, notes, mood, end };
@@ -354,12 +317,11 @@ function chatPrompt(S, id, kind, note) {
   sec.push(G.chat.heatRule[cap] + (cap >= 2 ? ' Done together on the page: ' + [...new Set(ledgerFor(S, id).map((l) => G.chatIntimateFams[l.fam] || l.fam))].join(', ') + '.' : '') + (r && (r.D >= 2) && cap < 2 ? ' (She may want more; the page has not got there yet. Keep it charged, not explicit.)' : ''));
   if (th.lev) { sec.push('He just used leverage (pressure, a favour owed, her position). She reacts like a person: goes cold, or stops replying. Nothing romantic follows.'); } /* r2.3.20 (GIGO R05): building the prompt changes nothing; an accepted reply clears it (applyChat) */
   const query = th.m.findLast((message) => message.f === 'yash')?.t;
-  const mem = pickMem(S.mem.filter((m) => fam ? m.who.includes(G.chat.family) || (m.who.length === 1 && m.who[0] === 'yash' && / \(by text\)$/.test(m.text)) : m.who.includes(id)), 10, 3, query).map((m) => `- D${m.d}: ${m.text}${m.thread === 'open' ? ' [still open]' : ''}`); /* r2.2 (RG-7): the scene's notebook rules: open promises and what matters stay */ if (!fam) { for (const x of awareLines(S, [id], id)) mem.push('- ' + x); const gl = growthLines(S, id); if (gl.length) mem.push('- Lately in her own life (let it show): ' + gl.join('; ')); }
+  const mem = pickMem(S.mem.filter((m) => fam ? m.who.includes(G.chat.family) || (m.who.length === 1 && m.who[0] === 'yash' && / \(by text\)$/.test(m.text)) : m.who.includes(id)), 10, 3, query).map((m) => `- D${m.d}: ${m.text}${m.thread === 'open' ? ' [still open]' : ''}`); /* r2.2 (RG-7): the scene's notebook rules: open promises and what matters stay */ if (!fam) { for (const x of awareLines(S, [id], id)) mem.push('- ' + x); }
   const plans = S.plans.filter((p) => p.who === id || (p.also || []).includes(id)).map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`);
   for (const e of [S.clock.day, S.clock.day + 1].flatMap((d) => mapEvents(S, d).map((ev) => [d, ev]))) if (e[1].host === id) plans.push(`${fmtDate(e[0])} ${e[1].at == null ? e[1].slot || '' : hhmm(e[1].at)}: ${evLabel(e[1])} (he set this up)`); /* r3.4.0: a story meet he hosts is his own plan (A-02R) */
   sec.push('WHAT SHE KNOWS (exact; never contradict; she knows nothing else about his life):\n' + (mem.join('\n') || (plans.length ? '- nothing beyond the plans below' : (G.world.knownFromStart || []).includes(id) ? '- Yash from back home; nothing yet of his life in Tokyo' : '- only what is in this chat')) + (plans.length ? '\nPlans together: ' + plans.join('; ') : ''));
   const old = []; /* r2.13.0: her page-made texts are already in her thread (inbox entries) */
-  const told = textsFor(S, 7).filter((x) => x.tid !== id && (x.aud || []).includes(id)).slice(-4); if (told.length) sec.push('TEXTS FROM OTHER CHATS THAT YASH SHOWED HER: ' + told.map((x) => `${x.who}: "${x.t.slice(0, 140)}"`).join(' · '));
   const hist = [...old, ...th.m.filter((x) => x.f !== 'sys')].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)).slice(-16).map((x) => `${x.f === 'yash' ? 'YASH' : (x.who || (fam ? 'family' : c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0])).toUpperCase()} (D${x.d} ${hm24(x.min)}): ${x.t}`);
   sec.push('CHAT SO FAR:\n' + (hist.join('\n') || '(no messages yet)'));
   { const nk = th.m.slice(-6).filter((x) => x.f === 'sys' && /^Not kept: /.test(x.t)).slice(-2).map((x) => '- ' + x.t.slice(0, 140)); if (nk.length) sec.push('NOT KEPT BY THE GAME (her texts said it; the game did not record it):\n' + nk.join('\n') + '\nCarry on from the truth; if it is agreed now, she says it plainly in her own words.'); } /* r2.3.5 (Codex R234-N1): the chat writer hears what the game refused, as the scene writer does */

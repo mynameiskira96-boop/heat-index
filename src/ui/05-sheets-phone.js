@@ -19,7 +19,6 @@ function personCard(id) {
   const age = E.ageOn(id, S.clock.day);
   return h('div', { class: 'card person tap', style: `--c:${col}`, role: 'button', tabindex: '0', 'aria-label': 'Open profile: ' + c.name, onclick: () => profileSheet(id), onkeydown: (e) => { if (e.key === 'Enter') profileSheet(id); } }, h('div', { class: 'id' }, face(id, moodOf(id), 'lg'), h('div', { class: 'nm' }, h('b', {}, c.name), h('span', { class: 'muted small' }, `${age ? age + ', ' : ''}${r.lastSeen != null ? 'last seen Day ' + r.lastSeen : 'met'}`))),
     pills.length ? h('div', { class: 'chips' }, pills) : null,
-    (() => { const g = ((S.growth || {})[id] || []).filter((x) => x.seen).slice(-1)[0]; return g ? h('p', { class: 'recent small' }, h('b', {}, 'Recently: '), g.text) : null; })(),
     E.bondOn(S, id) ? bondRow(id) : null,
     h('div', { class: 'meter' }, ...meter('T'), ...meter('D', 'hot'), ...meter('R'), ...(r.X ? meter('X', 'warn') : [])));
 }
@@ -288,14 +287,13 @@ function profileSheet(id) {
     week ? h('div', { class: 'sec' }, ic('cal'), 'Her week, as far as you know') : null, week ? h('ul', { class: 'list' }, week.map(([k, v]) => h('li', {}, h('b', { style: 'min-width:5.5rem' }, k), h('span', { class: 'small' }, v)))) : null);
 }
 function bondCard(id) { /* r2.2: relationship progress in words, grounded in what happened; Numbers adds the bars; intimacy kept apart from closeness */
-  const r = S.rel[id], W = GAME.statWords, col = colorOf(id); const sum = E.bondSummary(S, id); const nb = E.notebook(S, id); const rec = nb.growth.slice(-1)[0]; const circ = E.circumstances(S, id);
+  const r = S.rel[id], W = GAME.statWords, col = colorOf(id); const sum = E.bondSummary(S, id); const nb = E.notebook(S, id); const circ = E.circumstances(S, id);
   const row = (k) => S.set.numbers ? h('div', { class: 'bstat num' }, h('span', { class: 'lab' }, U.stat[k]), seg5(r[k], 5, k === 'D' ? 'hot' : k === 'X' ? 'warn' : '', col), h('span', { class: 'word' }, `${W[k][r[k]]} (${r[k]})`)) : h('div', { class: 'bstat' }, h('span', { class: 'lab' }, U.stat[k]), h('span', { class: 'word plain' + (k === 'X' && r.X ? ' sore' : '') }, W[k][r[k]]));
   return h('div', {}, h('div', { class: 'sec' }, ic('heart'), 'Between you'), h('div', { class: 'card bond', style: `--c:${col}` }, sum ? h('p', { class: 'bsum' }, sum) : null,
     h('div', { class: 'bstats' }, ...['T', 'D', 'R', 'X'].map(row)),
     S.set.numbers ? h('div', { class: 'bstat tier num' }, h('span', { class: 'lab' }, 'Intimacy'), seg5(r.tier, 5, 'hot', col), h('span', { class: 'word' }, r.tier ? `tier ${r.tier} of 5` : 'nothing physical yet')) : null,
     S.set.numbers ? h('p', { class: 'legend' }, 'Intimacy is how far things have gone physically. It is kept apart from how close you are.') : null,
     circ.length ? h('ul', { class: 'list circ' }, circ.map(([i, t]) => h('li', {}, ic(i), h('span', {}, t)))) : null,
-    rec ? h('p', { class: 'recent' }, h('b', {}, 'Recently: '), rec.text) : null,
     h('button', { class: 'nbbtn', onclick: () => notebookSheet(id) }, ic('book'), 'Her notebook', nb.open.length ? h('span', { class: 'pill' }, nb.open.length + ' open') : null))); }
 function notebookSheet(id) { /* r2.2: only what Yash shares with her; resolved kept apart from open */
   const nb = E.notebook(S, id); const li = (a, icon, fn) => a.length ? h('ul', { class: 'list nb' }, a.map((m) => h('li', {}, ic(icon), h('span', {}, fn ? fn(m) : m.text), h('span', { class: 'muted small nbd' }, 'Day ' + m.d)))) : null;
@@ -304,7 +302,7 @@ function notebookSheet(id) { /* r2.2: only what Yash shares with her; resolved k
     ...sec('spark', 'Open promises', li(nb.open, 'spark'), 'Nothing open between you.'),
     ...sec('heart', 'Shared moments', li(nb.moments, 'heart'), 'Your moments together will collect here.'),
     ...sec('eye', 'What she has trusted you with', li(nb.concerns, 'eye'), 'She hasn\'t told you what worries her. Yet.'),
-    ...sec('quest', 'Her own story', nb.quests.length || nb.growth.length ? h('div', {}, ...nb.quests.map((q) => h('div', { class: 'card quest', style: `--c:${colorOf(id)}` }, h('div', { class: 'body' }, h('b', {}, (U.questTitles || {})[q.id] || 'A thread'), h('span', { class: 'small' }, q.line), h('span', { class: 'steps', role: 'img', 'aria-label': `step ${q.at} of ${q.of}` }, Array.from({ length: q.of }, (_, i) => h('i', { class: i < q.at ? 'on' : '' })))))), li(nb.growth.slice().reverse(), 'up', (g) => g.text)) : null, 'Her life is moving too. You\'ll see it when she shows you.'),
+    ...sec('quest', 'Her own story', nb.quests.length ? h('div', {}, ...nb.quests.map((q) => h('div', { class: 'card quest', style: `--c:${colorOf(id)}` }, h('div', { class: 'body' }, h('b', {}, (U.questTitles || {})[q.id] || 'A thread'), h('span', { class: 'small' }, q.line), h('span', { class: 'steps', role: 'img', 'aria-label': `step ${q.at} of ${q.of}` }, Array.from({ length: q.of }, (_, i) => h('i', { class: i < q.at ? 'on' : '' }))))))) : null, 'Her life is moving too. You\'ll see it when she shows you.'),
     ...sec('check', 'Settled', li(nb.settled.slice().reverse(), 'check'), 'Nothing settled yet.'),
     h('button', { onclick: () => profileSheet(id) }, ic('chev'), 'Back to ' + nameOf(id))); }
 function momentSheet(id, m) { const box = h('div', { class: 'storyall' }); for (let k = m.i; k < m.end; k++) box.append(entryEl(S.log[k], k)); sheet(m.place || 'Moment', 'book', h('p', { class: 'muted small' }, `Day ${m.d}, ${E.fmtDate(m.d)}`), box, h('button', { onclick: () => profileSheet(id) }, ic('chev'), 'Back to ' + nameOf(id))); }

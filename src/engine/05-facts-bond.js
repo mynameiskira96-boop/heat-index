@@ -253,7 +253,7 @@ function applyReply(S, P, mode, opt) {
 }
 function replyRead(T) { /* tidy the reply and read its declarations: what the page keeps, the acts, the roster on the page */
   const { S, P, mode, opt, dropped, sc, tags } = T;
-  { const grant = P.lines.filter((l) => (l.tag === 'MOVE' && !G.places[(plain(l.args)[0] || '').toUpperCase()]) || ['TB', 'TIER', 'RAP', 'STANDING', 'APT', 'EXPOSURE', 'COVER', 'SPEND', 'WORK', 'STANCE', 'BOND', 'PX', 'FEAR', 'CLUE', 'QUEST', 'PROP'].includes(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw)) || (l.tag === 'LEARNS' && /\b(found|suspects)\b/.test(l.raw) && mode !== 'interlude')); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* r2.5.0 (owner): only the player's taps and the page's rules move numbers (the lab never moves any) */
+  { const grant = P.lines.filter((l) => (l.tag === 'MOVE' && !G.places[(plain(l.args)[0] || '').toUpperCase()]) || ['TB', 'TIER', 'RAP', 'STANDING', 'APT', 'EXPOSURE', 'COVER', 'SPEND', 'WORK', 'STANCE', 'BOND', 'PX', 'FEAR', 'CLUE', 'QUEST', 'PROP'].includes(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw))); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* r2.5.0 (owner): only the player's taps and the page's rules move numbers (the lab never moves any) */
   bondInit(S);
   if (mode === 'interlude' && opt && opt.who) { const cut = povFirewall(S, P, opt.who); if (cut) dropped.push('interlude: ' + cut + ' line(s) where Yash did something he never did'); } /* r3.2.2 (day-2 trail): an interlude cannot invent his text or call */
   const heatDecl = +((tags('HEAT')[0] || {}).args || [0])[0] || 0;
@@ -301,7 +301,7 @@ function replyMenu(T) { /* options and notes: each passes the text checks; a hea
   {
     const hp = Math.max(heatDecl, inferHeat(P.prose)); const ws = sc.here.filter((h) => G.romance.includes(h)); const n0 = P.menu.opts.length;
     P.menu.opts = P.menu.opts.filter((o) => { const f = checkText(S, o.text, { heat: hp, who: ws }); if (f.length) { dropped.push('option dropped (' + f[0] + ')'); return false; } return true; });
-    P.lines = P.lines.filter((l) => { if (!['MEM', 'CHRONICLE', 'FRESH', 'PLAN', 'KNOW', 'STATE'].includes(l.tag)) return true; const f = checkText(S, l.raw, { heat: hp, who: ws }); if (f.length) { dropped.push(l.tag + ' dropped (' + f[0] + ')'); return false; } return true; });
+    P.lines = P.lines.filter((l) => { if (!['MEM', 'PLAN', 'STATE'].includes(l.tag)) return true; const f = checkText(S, l.raw, { heat: hp, who: ws }); if (f.length) { dropped.push(l.tag + ' dropped (' + f[0] + ')'); return false; } return true; });
     { const wsm = ws.filter((h) => S.rel[h] && S.rel[h].met); let newOpt = false; /* r2.1.6 (S-13, IN-06): a heat or romance option offers only families open now, and at most one new one */
       P.menu.opts = P.menu.opts.filter((o) => { if (!/^(heat|romance)$/i.test(o.tag || '')) return true; const fs = optFams(o.text); if (!fs.length) return true; const w = wsm.find((x) => nameRe(x).test(o.text)) || (wsm.length === 1 ? wsm[0] : null); if (!w) { if (groupOpen(S)) return true; dropped.push('option dropped (IN-06 nobody here for it)'); return false; } /* r2.6.2: in an agreed group an option can be for all of them */
         const vis = visibleFams(S, w).map((f) => f.replace('*', '')); const shut = fs.find((f) => !vis.includes(f)); if (shut) { dropped.push('option dropped (IN-06 ' + shut + ' not open)'); return false; }
@@ -317,23 +317,16 @@ function replyCheck(T) { /* the page itself: heat, children, safety words, leaks
   if ((sc.here.some((h) => isMinor(h) && !hereBefore.includes(h)) || (mode === 'scene' || mode === 'heatpass') && keys(G.chars).some((id) => isMinor(id) && nameRe(id).test(P.prose))) && (sc.heat >= 1 || heat >= 1)) fails.push('SC-02 a child cannot join a charged scene'); /* r2.4.4: the cast is fixed, and a child named on the page of a charged scene is refused outright */
   const grant = deedGrant(S, opt); // r2.6.0: the clue found by this turn's tap, or the event's own discovery
   fails.push(...checkText(S, textAll, { heat, grant, acted: tags('ACT').length > 0 || (mode !== 'interlude' && mode !== 'montage' && detectFams(actText(L)).length > 0), who: actWomen.length ? actWomen : sc.here.filter((h) => G.romance.includes(h)) }));
-  const shares = mode === 'interlude' || mode === 'montage' ? [] : tags('SHOW').flatMap((l) => {
-    const share = chatShare(S, proposal, l);
-    if (!share) dropped.push('SHOW needs the disclosure on the page');
-    return share ? [share] : [];
-  });
   if (mode !== 'interlude' && mode !== 'montage') for (const [at, line] of L.entries()) {
     if (line.kind !== 'speech' || !sc.here.includes(line.who) || !line.words) continue;
-    const shownNow = shares.filter((share) => share.who === line.who && share.at < at).map((share) => share.tid);
-    fails.push(...leakFails(S, line.words, line.who, shownNow));
+    fails.push(...leakFails(S, line.words, line.who));
   }
-  const pend = (() => { const txp = P.lines.filter((l) => l.tag === 'MSG' || l.tag === 'SENT'); const mf = {}; const ct = new Set(); for (const l of txp) { const id = (plain(l.args)[0] || '').toLowerCase(); const q = quoteOf(l.args); if (!q || !G.chars[id] || sc.here.includes(id)) continue; if (l.tag === 'SENT' && hasContact(S, id)) ct.add(id); if (l.tag === 'MSG') { ct.add(id); (mf[id] = mf[id] || []).push(q); } } return learnsCheck(S, P.lines, P.prose, mode, { pov: mode === 'interlude' && opt ? opt.who : null, sent: P.lines.filter((l) => l.tag === 'SENT').map((l) => quoteOf(l.args) || ''), msgFrom: mf, contact: ct }).ok; })(); /* r2.2.1 (N-04): what this turn teaches, so her reaction on the same page is allowed */
-  if (mode !== 'interlude' && mode !== 'montage') fails.push(...secretFails(S, P.prose, pend));
-  if (mode === 'interlude' && opt && opt.who && !opt.world) fails.push(...povLeaks(S, P.prose, opt.who, pend));
+  if (mode !== 'interlude' && mode !== 'montage') fails.push(...secretFails(S, P.prose));
+  if (mode === 'interlude' && opt && opt.who && !opt.world) fails.push(...povLeaks(S, P.prose, opt.who));
   if (mode !== 'montage') fails.push(...revealFails(S, L, mode, opt));
   if (G.ropeLocked.some((id) => sc.here.includes(id) || acts.some((a) => a.who.includes(id))) && (heat >= 1 || acts.length) && G.lex.rope.test(normText(actText(L)))) fails.push('SC-17 rope stays locked for ' + G.ropeLocked.filter((id) => sc.here.includes(id)).map(firstName).join(', ') + ' (her checklist is not built)'); /* r2.1.6 (LAW-1) */
   if (mode === 'interlude') { const fi = detectFams(actText(L)); if (fi.length) { if (opt && opt.world) fails.push('EN-16 a world interlude never shows an act (' + fi[0] + ')'); else { const iw = G.romance.filter((id) => (opt && opt.who === id) || nameRe(id).test(P.prose)); for (const f of fi) if (!iw.some((w) => doneFam(S, w, f))) fails.push('EN-16 an interlude never shows a first (' + f + ')'); } } } /* r2.1.6 (S-16) */
-  if (mode === 'interlude' || mode === 'montage') { const allow = mode === 'interlude' ? ['MEM', 'CLOCK', 'HEAT', 'END', 'GROW', 'LEARNS'] : ['MEM', 'CHRONICLE', 'CLOCK', 'HEAT', 'END']; const keep = P.lines.filter((l) => allow.includes(l.tag)); if (keep.length < P.lines.length) dropped.push(mode + ' lines'); P.lines = keep; }
+  if (mode === 'interlude' || mode === 'montage') { const allow = mode === 'interlude' ? ['MEM', 'HEAT', 'END'] : ['MEM', 'HEAT', 'END']; const keep = P.lines.filter((l) => allow.includes(l.tag)); if (keep.length < P.lines.length) dropped.push(mode + ' lines'); P.lines = keep; }
   if (mode === 'interlude' && opt && opt.world && inferHeat(P.prose) >= 1) fails.push('EN-16 a world interlude is never romantic or sexual');
   if (mode === 'montage') { if (acts.length) fails.push('EN-18 montage cannot contain acts'); if (inferHeat(P.prose) >= 1) for (const para of P.prose.split(/\n+/)) { if (!inferHeat(para)) continue; for (const id of G.romance) if (new RegExp('\\b' + G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] + '\\b').test(para) && !(ledgerFor(S, id).length && S.rel[id].tier >= 1)) fails.push('EN-18 montage intimacy without a ledger ' + id); } }
   const famsDetected = mode === 'interlude' || mode === 'montage' ? [] : detectFams(actText(L));
@@ -344,7 +337,7 @@ function replyCheck(T) { /* the page itself: heat, children, safety words, leaks
   for (const w of acts.flatMap((a) => a.who)) if (w !== 'yash' && !actWomen.includes(w)) actWomen.push(w);
   if (mode !== 'interlude' && mode !== 'montage' && inferred >= 2 && !acts.length && !(mode === 'scene' && sc.acts.length)) fails.push('undeclared sexual content');
   if (mode === 'montage' && detectFams(P.prose, true).some((f) => f !== 'kiss' && f !== 'A')) fails.push('EN-18 a montage only mentions, never shows, sex');
-  Object.assign(T, { textAll, inferred, heat, L, anyHeat, grant, shares, pend, famsDetected });
+  Object.assign(T, { textAll, inferred, heat, L, anyHeat, grant, famsDetected });
 }
 function replyWill(T) { /* her will: stops, hesitation, reopening, and the doors, filming, keys and protection this turn declares (not yet applied) */
   const { S, P, mode, opt, fails, dropped, sc, tags, acts, proposal, heat, L, famsDetected } = T;
@@ -432,7 +425,7 @@ function commitClock(T) { /* commit: the clock (a scene takes the page's minutes
   Object.assign(T, { clockMarks });
 }
 function commitTexts(T) { /* commit: texts sent and received, chats shown */
-  const { S, P, dropped, sc, before, awareNotes, shares } = T;
+  const { S, P, dropped, sc, before } = T;
   const contactNow = new Set(), msgFrom = {}; /* r2.1.7 (RG-1, R-09, R-04): who Yash actually reached this turn (accepted texts only), and what she texted */
   {
     const tx = P.lines.filter((l) => l.tag === 'MSG' || l.tag === 'SENT'); const t0 = before.clock.min, t1 = Math.max(S.clock.min, t0); let prev = -1;
@@ -444,10 +437,6 @@ function commitTexts(T) { /* commit: texts sent and received, chats shown */
       if (fam) { const th = chatThread(S, G.chat.family); if (dup(th.m.filter((x) => x.f !== 'yash').map((x) => x.t))) { dropped.push('MSG repeat'); return; } th.m.push({ d: S.clock.day, min: at, f: G.chat.family, who: fam === true ? undefined : fam, t: q.slice(0, 300), unread: 1 }); keepThread(th); contactNow.add(G.chat.family); contactNow.add(id); }
       else if (G.chars[id] && id !== 'yash' && G.chars[id].role !== 'antagonist') { if (dup(inbox(S).filter((x) => x.f === id).map((x) => x.t))) { dropped.push('MSG repeat'); return; } post(S, id, q, { min: at, max: 300 }); contactNow.add(id); (msgFrom[id] = msgFrom[id] || []).push(q); }
       else dropped.push('MSG unknown sender'); }); }
-  for (const { who, tid } of shares) {
-    const th = chatThread(S, tid); for (const x of th.m) if (x.f !== 'sys' && !(x.aud || []).includes(who)) x.aud = [...(x.aud || []), who]; for (const m of inbox(S)) if (m.f === tid && !(m.aud || []).includes(who)) m.aud = [...(m.aud || []), who];
-    S.knows['thread:' + tid] = [...new Set([...(S.knows['thread:' + tid] || []), who])]; th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: `You showed this chat to ${G.chars[who].name}.` });
-    if (romExists(S, tid) && th.m.some((x) => x.f !== 'sys' && (G.lex.secret.test(x.t) || heatWord(x.t)))) { const n = learn(S, 'rom:' + tid, who, 'told'); if (n) awareNotes.push(n); } } /* r2.2 (RG-3): a romantic chat shown is a telling */
   Object.assign(T, { contactNow, msgFrom });
 }
 function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers, the tapped option's gains */
@@ -466,8 +455,8 @@ function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers
     if (opt.mend && r && r.mendDay !== S.clock.day) { r.mendDay = S.clock.day; const n = friction(S, w, -G.bond.mend, 'made it right'); if (n) sc.moves.push(n); }
   }
 }
-function commitMemory(T) { /* commit: boundaries, nicknames heard, memory, who learns what, her growth */
-  const { S, P, mode, opt, dropped, sc, awareNotes, tags, proposal, L, contactNow, msgFrom } = T;
+function commitMemory(T) { /* commit: boundaries, nicknames heard, memory */
+  const { S, P, mode, opt, dropped, sc, tags, proposal, L, contactNow } = T;
   for (const l of tags('BOUND')) { const a = plain(l.args); const id = a[0]; const q = quoteOf(l.args); if (!S.rel[id] || !q) continue; const stop = a.includes('stop') || a.some((x) => /^stop=/.test(x)); const about = ((a.find((x) => /^about=/.test(x)) || '').slice(6).replace(/[-_]+/g, ' ').trim()).slice(0, 40); if (!proposal.evidence(q, [id], true).length) { if (!(S.bounds[id] || []).some((b) => norm(b).endsWith(norm(q)))) dropped.push('BOUND needs her own words'); continue; } { const arr = S.bounds[id] = S.bounds[id] || []; const v = stop ? 'STOP: ' + q : (about ? about + ': ' : '') + q; /* r3.2.1 (day-20 trail): a boundary she already gave, sent again, is no news; about= keeps what "not that" was */ const i = arr.findIndex((b) => norm(b) === norm(v)); if (i >= 0) arr.splice(i, 1); arr.push(v); const keep = arr.filter((b) => !/^STOP:/.test(b)).slice(-12); S.bounds[id] = arr.filter((b) => /^STOP:/.test(b) || keep.includes(b)); } } /* r2.1.6 (PERF-2): the same boundary updates; every stop word is kept */ /* A-18: @BOUND id stop "word" records an agreed stop signal */
   if (mode !== 'interlude' && mode !== 'montage') nickHeard(S, L); /* ruling 2026-11-16: a nickname spreads only to those who hear it */
   const pres = present(S);
@@ -491,20 +480,12 @@ function commitMemory(T) { /* commit: boundaries, nicknames heard, memory, who l
     S.mem.push({ id: 'm' + (S.mem.length + 1), d: S.clock.day, scene: sc.n, turn: sc.turn, text: mq.slice(0, 220),
       who: owners, thread: mt === 'thread=open' ? 'open' : null, ...(MEMK.includes(mk) ? { kind: mk } : {}) });
   }
-  { const pov = mode === 'interlude' && opt ? opt.who : null; const sent = tags('SENT').map((l) => quoteOf(l.args) || '');
-  { const LQ = learnsCheck(S, P.lines, P.prose, mode, { pov, sent, msgFrom, contact: contactNow }); dropped.push(...LQ.dropped);
-    for (const e of LQ.ok) { const n = learn(S, e.f, e.who, e.how === 'hide' ? 'told' : e.how, { by: e.by, seen: !pov }); if (e.how === 'hide' && e.who !== factAbout(e.f)) { S.aware = S.aware || {}; (S.aware[e.f] = S.aware[e.f] || {})._hid = { d: S.clock.day, who: e.who }; } /* r2.2.1 (N-01): asking her own partner to keep it between them is discretion, not hiding it from someone */ if (n) awareNotes.push(n); } }
-  for (const l of tags('GROW')) { const a = plain(l.args); const id = (a[0] || '').toLowerCase(); const kind = a[1]; const q = quoteOf(l.args); /* r2.2: her own life moves on, shown on the page */
-    if (!G.chars[id] || !(G.romance.includes(id) ? S.rel[id].met : S.rap[id] != null) || !GROWK.includes(kind) || !q || mode === 'montage') { dropped.push('GROW'); continue; }
-    if (pov ? id !== pov : !sc.here.includes(id)) { dropped.push('GROW needs her here'); continue; } if (sc.moved['grow:' + id]) { dropped.push('GROW one per scene'); continue; } if (!quoteShown(S, L, id, q)) { dropped.push('GROW needs her own words or action'); continue; }
-    S.growth = S.growth || {}; const arr = S.growth[id] = S.growth[id] || []; arr.push({ d: S.clock.day, scene: sc.n, kind, text: q.slice(0, 140), seen: !pov }); const keep = new Set(); for (const k of GROWK) arr.filter((x) => x.kind === k).slice(-2).forEach((x) => keep.add(x)); S.growth[id] = arr.filter((x) => keep.has(x)).slice(-10); sc.moved['grow:' + id] = 1; if (!pov) awareNotes.push(`✦ ${firstName(id)}: ${q.slice(0, 70)}`); }
-  } /* end of the GROW loop (the old UNPLAN loop used to close it) */
   Object.assign(T, { pres });
 }
 function commitEnd(T) { /* commit: plans, quest step, tone, how the scene ends, decisions, the montage diary, last seen */
   const { S, P, mode, opt, dropped, sc, awareNotes, tags, proposal, associationSupper, moves } = T;
   if (mode === 'scene') for (const l of tags('PLAN')) { const r = scenePlan(S, l, proposal); if (r.ok) sc.moves.push('📅 ' + r.note); else dropped.push('PLAN not kept: ' + r.why); } /* r2.8.4 (owner, day 2: "a meet was set for Thursday, nothing got assigned to the calendar"): a meet-up agreed on the page goes in the calendar, checked against the page's words */
-  if (tags('PLAN').length && mode !== 'scene' || tags('UNPLAN').length) dropped.push('PLAN/UNPLAN (only a scene can make a plan)'); P.lines = P.lines.filter((l) => l.tag !== 'PLAN' && l.tag !== 'UNPLAN');
+  if (tags('PLAN').length && mode !== 'scene') dropped.push('PLAN (only a scene can make a plan)'); P.lines = P.lines.filter((l) => l.tag !== 'PLAN');
   if (sc.event && evById(sc.event).quest && proposal.page.length) sc.moved.eventQuest = true; /* r2.6.0 (owner): an event's quest step is the event itself, recorded when its scene is played; the writer never moves quests or clues */
   for (const l of tags('TONE')) { S.tone.push(plain(l.args)[0]); S.tone = S.tone.slice(-3); }
   let end = tags('END').map((l) => plain(l.args)[0])[0] || null;
@@ -522,9 +503,6 @@ function commitEnd(T) { /* commit: plans, quest step, tone, how the scene ends, 
     if (!S.flags[df] && decisions.some(([id]) => id === opt?.decision)) S.flags[df] = opt.decision;
     if (!S.flags[df]) end = null;
   }
-  if (mode === 'montage') for (const l of tags('CHRONICLE')) { const q = quoteOf(l.args); /* the daily diary is the engine's (diaryLine); only a montage of skipped days writes one; elsewhere the tag is ignored */
-    if (q && claimEvidence(proposal, q, { narration: true }) && !S.chronicle.some((entry) => entry.d === S.clock.day && entry.line === q.slice(0, 200))) S.chronicle.push({ d: S.clock.day, line: q.slice(0, 200), who: sc.here.filter((h) => h !== 'yash' && G.chars[h] && G.chars[h].role !== 'minor') });
-    else dropped.push('CHRONICLE needs public narration on the page'); }
   for (const id of sc.here) if (S.rel[id] && S.rel[id].met) S.rel[id].lastSeen = S.clock.day;
   if (mode !== 'interlude') moves.push(...awareNotes.filter(Boolean));
   sc.moves.push(...moves);
