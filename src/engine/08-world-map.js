@@ -37,8 +37,9 @@ function knownNow(S) { /* r2.10 Presence view: everyone Yash knows and where the
   for (const id of keys(G.routine || {})) { const c = G.chars[id]; if (!c || G.props[id] || c.role === 'minor' || c.role === 'antagonist' || G.romance.includes(id) || !knownSide(S, id)) continue; const w = where(id, S.clock.day, S.clock.min, S); const pin = w.place && pinOf(w.place); out.push({ id, place: pin && pinShown(S, pin.key) ? w.place : null, desc: w.desc || '' }); }
   return out; }
 function spotName(code) { const p = G.places[code] || {}; const n = p.short || (p.name || code).replace(/\s*\(.*\)$/, '').replace(/^A |^The /, ''); return n[0].toUpperCase() + n.slice(1); }
-function worldBeats(S, code) { /* r2.13.0 (zero calls): one or two facts about this place in the next hour or so, from Presence, the place's hours and the sky; never prewritten lines */
+function worldBeats(S, code) { /* r2.13.0 (zero calls): one or two facts about this place in the next hour or so, from Presence, the place's hours and the sky; r3.4.0 M3: plus one noticing look from a woman here (owner-reviewed pack, DIRECTOR-PACKS.md) */
   const out = [], d = S.clock.day, m = S.clock.min, later = m + 60;
+  { const w = G.romance.find((x) => S.rel[x] && S.rel[x].met && (where(x, d, m, S) || {}).place === code); const nt = w ? noticeOf(S, w, 'here') : ''; if (nt) out.push(nt); }
   for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met)) { const now = where(id, d, m, S); if (now.place === code) continue; for (const t of [m + 20, m + 45]) { const soon = where(id, d, Math.min(t, 1439), S); if (soon.place === code || soon.to === code) { out.push(`${firstName(id)} is due here soon`); break; } } if (out.length) break; }
   if (later < 1440 && placeOpen(code, d, m) && !placeOpen(code, d, later)) out.push('it closes within the hour');
   { const a = skyNow(S, d, m), b = skyNow(S, d, Math.min(m + 120, 1439)); if (a && b && a !== b && /rain|snow|storm|shower/i.test(b)) out.push(`${b} later`); }

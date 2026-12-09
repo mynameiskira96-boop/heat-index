@@ -101,4 +101,28 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
 { const S = room(); S.knows['num:raghav'] = ['yash', 'raghav']; E.chatThread(S, 'raghav').m.push({ d: 1, min: 1154, f: 'yash', t: 'hey' });
   ok(/ON THEIR MIND TODAY[^\n]*/.test(P(E.chatPrompt(S, 'raghav', 'reply'))), 'D6 Raghav\'s texts carry today\'s facet'); }
 
+/* ---------- M3 content ---------- */
+/* C1 data hygiene: every pack belongs to someone real, every place exists */
+ok(G.romance.every((id) => G.rituals[id] && G.rituals[id].length && G.noticing[id] && G.noticing[id].length === 3), 'C1 all six have rituals and three noticing tiers');
+ok(G.glimpses.every(([id, a, b, t]) => G.romance.includes(id) && a <= b && t), 'C1 glimpses name a romance woman and a window');
+ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || []), ...G.hubRoutines.map((r) => r.go).filter((g) => g !== 'here')].every((c) => G.places[c]), 'C1 every place in the packs exists');
+ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G.chars[id].entrance); return !ev || b <= Math.max(ev.to, ev.from + 30); }), 'C1 no glimpse runs long past her entrance window');
+/* C2 a ritual only where her own day puts her */
+{ let S, rit = '', found = false; for (let d = 9; d <= 15 && !found; d++) for (let m = 480; m < 1380 && !found; m += 30) { S = sceneAt(['mio'], { day: d, min: m, bond: 20, place: 'PL-TAM-CAFE' }); const w = E.mapWhere(S, 'mio'); if (w.place === 'PL-TAM-CAFE') { rit = E.ritualOf(S, 'mio'); found = !!rit; } }
+  ok(found && G.rituals.mio.some((x) => x[1] === rit), 'C2 Mio at Tamayura by her schedule: the early ritual', rit);
+  const S2 = sceneAt(['mio'], { day: 9, min: 600, bond: 20, place: 'PL-LIB' }); ok(!E.ritualOf(S2, 'mio'), 'C2 not where her day does not put her'); }
+/* C3 noticing by desire, none before desire or after a closed door */
+{ const S = sceneAt(['saki'], { bond: 5 }); S.rel.saki.D = 0; ok(!E.noticeOf(S, 'saki'), 'C3 no look before desire');
+  S.rel.saki.D = 1; const a = E.noticeOf(S, 'saki'); ok(G.noticing.saki[0].includes(a), 'C3 desire 1: a first-tier look', a);
+  S.rel.saki.D = 4; ok(G.noticing.saki[2].includes(E.noticeOf(S, 'saki')), 'C3 desire 4: the frank tier');
+  S.rel.saki.status = 'closed'; ok(!E.noticeOf(S, 'saki'), 'C3 none while things are closed between them'); }
+/* C4 situations: only when the world allows, about one scene in three, stable in a scene */
+{ let hits = 0, n = 0; for (let k = 0; k < 60; k++) { const S = sceneAt(['airi'], { day: 12, min: 1240, bond: 30, place: 'PL-LIB', seed: 'c4-' + k }); S.scene.n = k; const t = E.situationOf(S); n++; if (t) { hits++; ok(G.situations.some((x) => x.text === t), 'C4 a known situation', t); } }
+  ok(hits > 5 && hits < 40, 'C4 situations are occasional', hits);
+  const S = sceneAt([], { day: 12, min: 600, place: 'PL-LIB', seed: 'c4x' }); let any = false; for (let k = 0; k < 30; k++) { S.scene.n = k; const t = E.situationOf(S); if (t && !/closing/.test(t)) any = true; } ok(!any, 'C4 the woman-only happenings need a woman there'); }
+/* C5 rivalry and glimpses */
+{ const S = sceneAt(['airi', 'mio'], { bond: 30 }); ok(/BETWEEN THEM: Airi and Mio/.test(sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT (')), 'C5 two women: the rivalry line');
+  const H = room(); H.clock.min = 900; E.openHub(H); ok(/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 day 1: a glimpse of a woman not yet met', E.hubScript(H));
+  H.rel.airi.met = true; H.rel.mio.met = true; ok(!/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 never once she is met'); }
+
 console.log(`t-r340: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

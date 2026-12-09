@@ -413,3 +413,57 @@ G.initiative = {
   haruka: 'unhurried command: a look, one instruction, the door closed behind them',
   kaede: 'slow ritual: a question, her hand on his, "say it"',
 };
+
+/* ---------- r3.4.0 M3 content (DIRECTOR-PERFORMER.md §5; owner reviews claude/DIRECTOR-PACKS.md). All data; the engine decides when each applies. ---------- */
+/* Rituals: what a scene with her is FOR when Yash finds her doing this (matched on her own schedule's words, so it only happens where her day puts her).
+   [match, early beat, close beat (bond 40+)]. The gate still decides how far anything goes. */
+G.rituals = {
+  airi: [[/library steps|bench by the Akamon|bento/i, 'she shares her lunch and pretends she packed too much by accident', 'she feeds him from her chopsticks and dares him to say something'],
+    [/writing|reading in the library|literature club|notebook/i, 'she hides what she is writing; he gets one line if he earns it', 'a quiet corner, low voices, her notebook open to something she should not show him'],
+    [/Jimbocho|margin notes/i, 'hunting strangers\' margin notes in old books, and what they say about her', 'a narrow aisle, shoulders touching, a margin note she reads aloud as if it were hers'],
+    [/Yanaka|cat lanes|wagashi/i, 'the cat lanes and her favourite wagashi stall: she shows him her Yanaka', 'a quiet lane at dusk; she stops walking and waits to be kissed']],
+  mio: [[/prep at Tamayura/i, 'she puts him to work before opening, bossing him and testing him', 'flour, knives and her hip against his at the counter'],
+    [/working the (café|bar)/i, 'the rush: she runs the room and him with it; the gaps between orders are theirs', 'between orders, a stolen minute in the storeroom'],
+    [/after closing|Closing Table/i, 'the café closed: chairs up, lights down, the two of them and whatever she did not say all day', 'closed for the night, nobody coming, and she locks the door herself'],
+    [/Tuesday/i, 'her one day off and she does not know what to do with it; he becomes the plan', 'her day off, the radio on and nowhere to be']],
+  saki: [[/track|practice|warming up/i, 'she makes him run with her and will not let him lose on purpose', 'the empty track after practice, a race with a forfeit she chose'],
+    [/night run|recovery run|hill/i, 'she sets the pace in the dark and talks only on the climbs', 'breathless at the top of the hill, a dare in the dark'],
+    [/dinner after practice|two bowls|two trays|coop/i, 'she eats twice what he does and challenges him to keep up', 'her knee against his under the table, the challenge changing'],
+    [/stretching|foam roller|legs up the wall/i, 'she stretches and makes him hold her ankle, talking training the whole time', 'the foam roller abandoned, and her asking him to press harder']],
+  akari: [[/office hours|red door|office/i, 'office hours: she takes his argument apart line by line and enjoys it more than she shows', 'Rika has gone for the day; she stops being Fujisawa-sensei for a minute'],
+    [/Tamayura, unrecognised/i, 'Thursday at Tamayura: nobody here knows her title, and she wants to keep it that way', 'the corner seat, a second sake, and her foot finding his under the bar'],
+    [/book street/i, 'the book street alone; she will talk about anything except her marriage', 'a back aisle and her hand on his wrist']],
+  haruka: [[/working lunch|Earl Grey/i, 'a working lunch: ten minutes before Ono comes back, and she spends them asking real questions', 'Ono is keeping the door; she has ten minutes and does not waste them']],
+  kaede: [[/check-in and tea|tea for new guests/i, 'tea at the inn: she serves it formally and watches whether he respects it', 'the guests settled, tea for two, and her asking what he wants'],
+    [/attic|charcoal|drawing/i, 'she lets him see one drawing and watches his face', 'charcoal on her fingers and "hold still": she wants to draw him'],
+    [/linen and rooms/i, 'he helps with the linen; she says more with the folding than with words', 'an empty guest room, fresh linen, and the door sliding shut'],
+    [/annex|lantern/i, 'the lantern-lit annex; her few words land heavier there', 'the annex at night, a lantern, and the rope she keeps there']],
+};
+/* Erotic noticing: one look the page shows (HERE screen, zero calls) and hands the writer to open on or pay off. By her desire: [1, 2, 3+]. */
+G.noticing = {
+  airi: [['She tucks her hair back and catches you watching; she lets you.', 'Her cardigan has slipped off one shoulder. She has not fixed it.'], ['She bites the end of her pen when she reads, and looks up to see if you saw.', 'She leans in to show you a line and stays leaning.'], ['She is wearing the skirt you looked at last time. She says nothing about it.', 'Her eyes go to your mouth when you talk, and she does not pretend otherwise.']],
+  mio: [['Flour on her forearm, sleeves pushed up; she catches you looking and scowls on purpose.', 'She bends for a crate and tells you to stop staring before you have started.'], ['Her apron is tied tighter today. She notices you noticing.', 'She licks sauce off her thumb, eyes on you the whole time.'], ['She brushes past you behind the counter, slower than the gap needs.', 'Her hand lands on your belt to move you aside, and stays a second too long.']],
+  saki: [['Sweat at her collarbone, breathing hard; she grins when she sees you looking.', 'She stretches a hamstring right in front of you, completely unbothered.'], ['Her shirt sticks to her back. She peels it away and looks at you while she does.', 'She pushes your shoulder hard, testing, and her hand lingers.'], ['She pulls her hair tie out with her teeth, watching you.', 'She sits close enough that her bare knee rests against yours, and leaves it there.']],
+  akari: [['Her glasses come off when she thinks; without them she looks at you longer.', 'She crosses her legs, and you hear the stocking whisper.'], ['She corrects your phrasing and her voice drops on the last word.', 'A strand comes loose from her neat hair. She lets you see her decide not to fix it.'], ['She holds your eyes a beat past professional, then smiles like she has won something.', 'Her pen traces your name on the page, slowly.']],
+  haruka: [['She looks you over once, head to toe, the way she reads a budget.', 'Her heel slips half off her foot under the table; she lets it dangle.'], ['She says your name in English, softly, as if trying it on.', 'She loosens her collar a button and keeps talking about committees.'], ['She waits for you to look at her mouth before she speaks.', 'Her shoe finds your ankle and stays there while she talks to someone else.']],
+  kaede: [['She kneels to pour the tea; the line of her neck says more than she does.', 'Charcoal on her fingertips; she wipes it slowly on a cloth, watching you.'], ['She ties her sleeves back with a cord, unhurried, holding your eyes.', 'She asks you a question and waits, and the waiting is the point.'], ['Her fingers rest on your wrist to show you the knot, and do not move away.', 'She says "come here" in the tone she uses for nothing else.']],
+};
+/* Situations: a small happening the page drops into a scene when the world allows it (sky, hour, place); at most one a scene, by seeded chance. */
+G.outdoor = ['PL-YANAKA', 'PL-GATE', 'PL-HILL', 'PL-PARK', 'PL-SHRINE', 'PL-KORAKUEN', 'PL-TRACK', 'PL-PEARL', 'PL-STATION', 'PL-ASAKUSA', 'PL-JIMBOCHO'];
+G.situations = [
+  { id: 'umbrella', sky: /rain|shower|storm/i, out: true, woman: true, text: 'the rain comes on hard: one umbrella between them, or a doorway barely big enough for two' },
+  { id: 'downpour', sky: /rain|shower|storm/i, out: false, woman: true, text: 'rain hammers the windows; nobody is going anywhere for a while' },
+  { id: 'cold', slots: 'EN', out: true, woman: true, months: [3, 4, 10, 11], text: 'the evening turns cold fast and she is dressed for the afternoon' },
+  { id: 'lasttrain', from: 1385, woman: true, notHome: true, text: 'the last train has gone; somebody has to decide where tonight ends' },
+  { id: 'closing', at: ['PL-LIB'], from: 1230, text: 'the lights blink: ten minutes to closing, and nobody wants to be first to pack up' },
+  { id: 'laundry', at: ['PL-RES-LAUNDRY'], text: 'the dryer has died mid-cycle; whoever is waiting is waiting together' },
+];
+/* Glimpses: a woman seen, not met, before her own entrance (the engine's hub, zero calls). [who, from day, to day, line] */
+G.glimpses = [
+  ['airi', 1, 1, 'By the Akamon, a student in a cardigan is taping up welcome-desk posters and losing to the wind.'],
+  ['mio', 1, 8, 'A flyer pinned in the lobby: TAMAYURA, Asagaya Pearl Center. Coffee by day, a bar by night. Somebody has written "the curry!!" on it in pen.'],
+  ['akari', 2, 5, 'Fourth floor of Econ 1: one red door among the grey ones. The nameplate says FUJISAWA.'],
+  ['saki', 2, 17, 'At dawn from the bridge: one runner alone on the track, taking the hurdles like they owe her money.'],
+  ['kaede', 3, 20, 'A Yanaka side street, a paper lantern: NAKAMURA. A woman in a dark kimono sweeps the step and does not look up.'],
+  ['haruka', 2, 21, 'In the Admin Tower lobby, a framed portrait of the Principal, half-smiling, as if she knows something about the photographer.'],
+];

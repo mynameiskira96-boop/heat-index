@@ -220,6 +220,9 @@ G.hubRoutines = [
   { slots: 'AE', text: '[Slice] Walk toward Yanaka and see what\'s on', go: 'PL-YANAKA' },
   { slots: 'MA', text: '[Slice] Get some studying done at the library', go: 'PL-LIB' },
   { slots: 'EN', text: '[Slice] A long soak at the bathhouse', go: 'PL-SENTO' },
+  { slots: 'AE', text: '[Slice] Laundry in the basement', go: 'PL-RES-LAUNDRY', near: 'RES' },
+  { slots: 'N', text: '[Slice] A late konbini run', go: 'PL-KONBINI' },
+  { slots: 'MA', text: '[Slice] A run on the hill path', go: 'PL-HILL' },
 ];
 G.hubThoughts = {
   M: ['~ A whole morning. Don\'t waste it.', '~ Coffee first. Then decisions.', '~ Tokyo is already awake. I should be too.', '~ Somebody out there is having a better morning. Go find out who.'],
