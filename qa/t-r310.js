@@ -7,7 +7,7 @@ const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const text = (p) => (typeof p === 'string' ? p : (p.system || '') + (p.user || p.prompt || ''));
 const pk = (a, b) => (G.pairs[a + '|' + b] ? a + '|' + b : b + '|' + a);
-const roam = (day = 100, min = 1290, bond = 90) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't310'; for (const id of G.romance) Object.assign(S.rel[id], { met: true, bond, interlude: true, prot: 'condoms' }); S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; S.today.day = day; S.today.hubWritten = true; S.yash.purse = 60000; for (const id of G.romance) E.syncRel && E.syncRel(S, id); return S; };
+const roam = (day = 100, min = 1290, bond = 90) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't310'; for (const id of G.romance) Object.assign(S.rel[id], { met: true, bond, interlude: true, prot: 'condoms' }); S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; S.today.day = day; S.today.freeOpen = true; S.yash.purse = 60000; for (const id of G.romance) E.syncRel && E.syncRel(S, id); return S; };
 const close = (S, ws, b = 3, x = 0) => { for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { S.bond[pk(ws[i], ws[j])] = b; S.pairX[pk(ws[i], ws[j])] = x; } };
 const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.assign(S.scene, { here: ['yash', ...here], heat, turn: 3, open: true, kind: 'scene' }); return S.scene; };
 

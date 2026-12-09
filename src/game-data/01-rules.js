@@ -3,28 +3,28 @@
 const GAME = (() => {
 const G = { id: 'heat-index' };
 
-/* ---------- calendar (CA-01..05, EN-02) ---------- */
+/* ---------- calendar ---------- */
 G.cal = {
   turnMin: 10,
-  planStay: 150, /* r3.1.1 (lean audit B14, owner 2026-12-02): minutes a timed plan holds her (an accepted invite, a meet-up agreed by text); planSpan reads it */
+  planStay: 150, /* minutes a timed plan holds her (an accepted invite, a meet-up agreed by text); planSpan reads it */
   start: [2026, 3, 1],           // Day 1 = Wed 1 Apr 2026 (UTC month index)
   slots: { M: [360, 720], A: [720, 1020], E: [1020, 1260], N: [1260, 1800] },
   slotOrder: ['M', 'A', 'E', 'N'],
   maxPlayedSlots: 4,
-  bridgeMin: 90,                 // r3.2.2: a scene ending with this many minutes left in its slot opens the hub now (no silent jump)
+  bridgeMin: 90,                 // a scene ending with this many minutes left in its slot opens free time now (no silent jump)
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
   holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)', 111: 'Marine Day' },
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
-  playableTo: 85,               // r3.0.0: Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)
-  weatherFixed: { 2: 'rain', 74: 'storm', 84: 'clear', 85: 'cloud' }, /* r3.0.0: story weather is a calendar fact (the storm of B-11; a clear night for the fire) */
-  home: 'PL-RES-304',             // where Yash wakes (r2.0.1)
+  playableTo: 85,               // Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)
+  weatherFixed: { 2: 'rain', 74: 'storm', 84: 'clear', 85: 'cloud' }, /* story weather is a calendar fact */
+  home: 'PL-RES-304',             // where Yash wakes
   sleepOver: ['PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ATTIC', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'],
   rainFrom: 75,
-  rainTo: 110,                   // r3.0.1: the rainy season ends ~Sun 19 Jul
-  roamTo: 122,                   // r3.0.1: free roam after the Volume 1 epilogue runs to Fri 31 Jul (owner 2026-12-02)
-  summerBreak: { from: 116, who: ['yash', 'airi', 'saki', 'akari', 'hiro', 'natsu', 'miyu', 'minh'] }, // r3.0.1: from Sat 25 Jul no classes for these (their weekdays run like holidays); Yash's class blocks and the study week stop too                  // rainy season from ~Sun 14 Jun (file 21, LAW over 32 B-10)
+  rainTo: 110,                   // the rainy season ends ~Sun 19 Jul
+  roamTo: 122,                   // free roam after the Volume 1 epilogue runs to Fri 31 Jul
+  summerBreak: { from: 116, who: ['yash', 'airi', 'saki', 'akari', 'hiro', 'natsu', 'miyu', 'minh'] }, // from Sat 25 Jul no classes for these (their weekdays run like holidays); Yash's class blocks and the study week stop too // rainy season from ~Sun 14 Jun
   weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June', 7: 'July: the rainy season lingers to mid-month, then hot, bright and humid; cicadas, evening thunder, festivals' },
-  income: 25000, familyDow: 0 /* r2.9: the family's call day (Sunday), read by the calendar */
+  income: 25000, familyDow: 0 /* the family's call day (Sunday), read by the calendar */
 };
 G.ceilings = { A: { T: 3, D: 4, tier: 2, bond: 3 }, B: { T: 4, D: 5, tier: 3, bond: 4 }, C: { T: 4, D: 5, tier: 3, bond: 4 }, D: { T: 5, D: 5, tier: 4, bond: 5 }, E: { T: 5, D: 5, tier: 4, bond: 5 }, F: { T: 5, D: 5, tier: 5, bond: 5 } };
 
@@ -46,7 +46,7 @@ G.fam = {
   frame: { word: 'frame', name: 'a chosen frame (title play, her frame)', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
   J:     { word: 'group', name: 'group', group: true, floor: { T: 3, D: 3 }, xmax: 2, door: 'signal', reg: 3 }
 };
-/* r2.2.9 "Close": intimate cutaways IC1–IC18 (the beats of the asset keys). Every one shows her in her After Dark set, so each needs the
+/* "Close": intimate cutaways IC1–IC18 (the beats of the asset keys). Every one shows her in her After Dark set, so each needs the
    After Dark gates (engine o5Gate). cls = which turn may show it: kiss (a kiss inside an intimate scene), open (undressing, first touch),
    heat (an act of register 2 or more), peak (the turn she peaks), after (once she has peaked this scene). moods = her writer moods that suit
    it best; bed = only where there is a bed (G.icBed); undress = only on a turn that shows undressing (family A). */
@@ -56,13 +56,13 @@ G.icBeats = { 1: { b: 'dare', cls: 'open', moods: ['tease', 'want'] }, 2: { b: '
   12: { b: 'thumb', cls: 'kiss', moods: ['tease', 'want'] }, 13: { b: 'breathless', cls: 'heat', moods: ['flustered', 'want'] }, 14: { b: 'whisper', cls: 'kiss', moods: ['tease', 'want'] }, 15: { b: 'pillow', cls: 'heat', bed: true, moods: ['flustered', 'shy'] },
   16: { b: 'wrecked', cls: 'after', moods: ['afterglow', 'happy', 'tease'] }, 17: { b: 'reveal', cls: 'open', undress: true, moods: ['tease', 'want'] }, 18: { b: 'arch', cls: 'peak' } };
 G.icBed = ['PL-RES-304', 'PL-TAM-FLAT', 'PL-AIRI-1K', 'PL-SAKI-STUDIO', 'PL-NAK', 'PL-NAK-ANNEX', 'PL-MARU', 'PL-HOTEL'];
-G.voiceWords = /\b(moan\w*|gasp\w*|whimper\w*|pant(s|ed|ing)?|cr(y|ies|ied) out|groan\w*|breath\w*|sigh\w*|laugh\w*|giggl\w*|kiss\w*|mewl\w*|hum(s|med|ming)? against)/i; /* r2.3.14: a narration page sounds only when it names a sound */
+G.voiceWords = /\b(moan\w*|gasp\w*|whimper\w*|pant(s|ed|ing)?|cr(y|ies|ied) out|groan\w*|breath\w*|sigh\w*|laugh\w*|giggl\w*|kiss\w*|mewl\w*|hum(s|med|ming)? against)/i; /* a narration page sounds only when it names a sound */
 G.voiceOral = /\b(she|her)\b[^.!?]{0,60}\b(mouth|lips|tongue)\b[^.!?]{0,40}\b(cock|shaft|length|him|you)\b|\b(she|her)\b[^.!?]{0,30}\b(sucks?|sucking|licks?|licking)\b[^.!?]{0,20}\b(your|his) (cock|shaft|length)|\bblow ?job/i; /* her mouth on him: the wet sounds, not her moans */
-G.icPeak = /\b(climax\w*|orgasm\w*|(comes?|came|coming) (apart|undone|hard)|(falls?|fell|falling) apart|over the edge|shatter(s|ed|ing)?|unravel(s|led|ed|ing)?|(her|his|their) release|peak(s|ed|ing)?|(she|he) (comes|came)(?=\s*(hard|again|apart|undone|on (your|his|her)|around|with|[,.!\u2026]))|(her|his) (whole )?body (locks|locked|seizes|seized|goes rigid|went rigid)|(clench\w*|puls\w*|spasm\w*|flutter\w*) (and \w+ )?(around|on) (your|his) (fingers|cock|tongue|mouth)|iku(iku)*)\b/; /* r2.6.5: also the writer's own words */
+G.icPeak = /\b(climax\w*|orgasm\w*|(comes?|came|coming) (apart|undone|hard)|(falls?|fell|falling) apart|over the edge|shatter(s|ed|ing)?|unravel(s|led|ed|ing)?|(her|his|their) release|peak(s|ed|ing)?|(she|he) (comes|came)(?=\s*(hard|again|apart|undone|on (your|his|her)|around|with|[,.!\u2026]))|(her|his) (whole )?body (locks|locked|seizes|seized|goes rigid|went rigid)|(clench\w*|puls\w*|spasm\w*|flutter\w*) (and \w+ )?(around|on) (your|his) (fingers|cock|tongue|mouth)|iku(iku)*)\b/; /* also the writer's own words */
 
-/* Palette lines per family: canon 04 (INTIMACY-PALETTE v1.0) in full, r3.2.1 (owner 2026-12-03: "make sure all of these acts are there"). Prompt only when the family is open to her.
-   Left out only where a frozen rule says no (SC-10 and the safety core): marks that last (bites, scratches, hickeys, handprints), wax of any temperature, suspension ties, rope with Kaede (locked, SC-17).
-   Left out by judgement (owner may ask): lactation play (no woman in the cast is lactating; the only mother has young children, SC-02). Phone and video sex live in the phone module and its heat caps.
+/* Palette lines per family: canon 04 (INTIMACY-PALETTE v1.0) in full, . Prompt only when the family is open to her.
+   Left out only where a frozen rule says no: marks that last (bites, scratches, hickeys, handprints), wax of any temperature, suspension ties, rope with Kaede.
+   Left out by judgement: lactation play. Phone and video sex live in the phone module and its heat caps.
    A family's full line is sent when it is in play (done this scene, named in the player's move, or next for tonight); every other open family is sent as its short line (G.paletteKey), so the writer always knows it is wanted. */
 G.palette = {
   kiss: 'Kissing soft to deep, open-mouthed, tongue-led, a light bite on the lip; neck, ears, jaw, collarbone; groping and grinding over clothes; pulled close by a collar or belt loop; hands at waist, hair, back.',
@@ -81,15 +81,15 @@ G.palette = {
   J: 'Threesomes, foursomes and more in one room: shared oral, double attention, taking turns, a chain or relay, trading places mid-act, everyone in one bed or one bath. Between the women: kissing, oral and touching, scissoring, toys between them, one sitting on another\'s face, one eaten out while he fucks another, one rides him while another sits on his face and they kiss, a double blowjob, cleaning each other. One watches, one directs and the others obey; they compete to make him finish, take turns holding him on the edge, a chain of mouths, a tournament with a scorecard (banter of the moment, never a standing ranking).',
   frame: 'Her chosen frame with entry and exit words that belong to her; either can leave at once.'
 };
-G.paletteKey = { /* r3.2.1: one short line per open family that is not in play this turn, so nothing open reads as forbidden */
+G.paletteKey = { /* one short line per open family that is not in play this turn, so nothing open reads as forbidden */
   kiss: 'kissing, groping over clothes', A: 'undressing, teasing, oil, shower, watching each other', B: 'oral both ways, face-sitting, deep throat she leads, ball and cock worship, titfucking',
   C: 'fingering, squirting, handjobs, thigh-fucking, foot-jobs, a buttjob', Ctoy: 'vibrators, remote toys in public, dildos, strap-ons, machines', D: 'sex in every position, slow to pounding, rounds',
   E: 'rimming, plugs, beads, anal sex, gape, ass-to-mouth after a clean start, prostate', F: 'hair, pinning, spanking, degradation she loves, collar and leash, crawling, rules and punishments, humiliation she wants',
   G1: 'cum anywhere, swallowing, cum kisses, squirting, spit, sweat, food play', G2: 'watersports, cum rituals, scent and unwashed worship, body hair', H: 'feet, legs, stockings, outfits, voice, filming with everyone\'s yes',
   I1: 'a scarf at the wrists, a blindfold, feather and ice', I2: 'cuffs, ties, gags with a signal, edging, denial, chastity, orders in public', J: 'everyone together, between the women, competing for him', frame: 'her chosen frame'
 };
-G.palOrder = ['kiss', 'A', 'B', 'C', 'H', 'G1', 'D', 'Ctoy', 'I1', 'frame', 'F', 'E', 'I2', 'G2', 'J']; /* r3.2.1: mild to extreme, for her kink ladder */
-G.palMatch = { /* r3.2.1: the player's move names a family: its full palette line is sent this turn (prompt choice only; never a check) */
+G.palOrder = ['kiss', 'A', 'B', 'C', 'H', 'G1', 'D', 'Ctoy', 'I1', 'frame', 'F', 'E', 'I2', 'G2', 'J']; /* mild to extreme, for her kink ladder */
+G.palMatch = { /* the player's move names a family: its full palette line is sent this turn (prompt choice only; never a check) */
   kiss: /\bkiss/, A: /\b(undress|strip|grope|grind|dry[- ]?hump|teas|massage|oil|shower|bath|lap ?dance|striptease|watch (me|her|him|us|each other)|touch(es|ing)? (yourself|herself|himself|myself))/,
   B: /\b(suck|lick|blow ?job|oral|throat|gag|face[- ]?(fuck|sit)|sit on (my|his|her|your) face|69|eat (me|her|you) out|balls?|tit ?fuck|paizuri|worship (my|his) cock)/,
   C: /\b(finger|hand ?job|stroke|jerk|thigh|frot|foot ?job|squirt|pearl necklace)/, Ctoy: /\b(toys?|vibrat|wand|dildo|strap[- ]?on|peg|machine|sybian|remote)\b/,
@@ -100,7 +100,7 @@ G.palMatch = { /* r3.2.1: the player's move names a family: its full palette lin
   I1: /\b(scarf|blindfold|tie (her|my|his|your) (hands|wrists)|feather|ice\b)/, I2: /\b(cuff|bound|bondage|tied|tie (her|him|me|you) (up|down|to)|rope|spreader|gag|hood|edg(e|ing)|deny|denial|ruin|chastity|permission|countdown|timer|harness|headphones)/,
   J: /\b(all (three|four|of you)|both of you|you two|you three|share|sharing|threesome|foursome|each other|kiss her|make them|compete|race|whoever|together)\b/, frame: /\b(professor|sensei|principal|student|role ?play|pretend)\b/
 };
-G.sounds = { /* r3.2.1 (owner: "a library of sexual sounds"): shapes for what is being done now, sent for the acts in play; written inside her quotes; vary, never a list */
+G.sounds = { /* shapes for what is being done now, sent for the acts in play; written inside her quotes; vary, never a list */
   kiss: 'mm, mmh, a wet click, a sigh into his mouth, a hum, hah as they part',
   suck: 'mouth full: mmph, mmf, nnh, a hum around him, glk, glck, gluk, shlk, slrp, a wet pop as she pulls off, then hah— and a grin',
   gag: 'deep: glrk, gk— gk—, hgk, ghk, khh, gwah, ack—, a cough and a spit-slick laugh, breath through the nose, then back down by her own choice',
@@ -115,12 +115,12 @@ G.sounds = { /* r3.2.1 (owner: "a library of sexual sounds"): shapes for what is
   him: 'Yash: a low groan, hah, fuck—, a hiss, her name, a stuttered warning, haan— bas—',
   wet: 'the room, in narration now and then: a squelch, the slick slap of skin, a wet pop, a drip, the creak of whatever holds them'
 };
-G.soundsDeep = /\b(throat|gag|deep|face[- ]?fuck|choke on|to the root|all the way)/i; /* r3.2.1: the gagging shapes when the move or last turn goes deep */
+G.soundsDeep = /\b(throat|gag|deep|face[- ]?fuck|choke on|to the root|all the way)/i; /* the gagging shapes when the move or last turn goes deep */
 G.soundsFor = { kiss: ['kiss'], A: ['kiss'], B: ['suck', 'licked'], C: ['fingers'], Ctoy: ['toy'], D: ['thrust'], E: ['anal'], F: ['impact'], G1: ['wet'], G2: ['wet'], H: [], I1: [], I2: [], J: [], frame: [] };
 
-/* ---------- places (20 §2, §4; +PL-TRAIN, PL-ISO, PL-GATE, PL-FOUND per CANON-INDEX Q6) ---------- */
+/* ---------- places ---------- */
 const P = (name, area, o = {}) => Object.assign({ name, area, privacy: null, noIntimate: false, key: null, hours: null, closedDow: null, guestCurfew: false, texture: '' }, o);
-G.bgAs = { 'PL-ASAKUSA': 'PL-KAPPABASHI', 'PL-HOSP': 'PL-ISO' }; /* r3.0.0: until their own pictures are made (prompts in PLACES-PROMPTS): Asakusa borrows its neighbour street, the hospital an institutional interior */
+G.bgAs = { 'PL-ASAKUSA': 'PL-KAPPABASHI', 'PL-HOSP': 'PL-ISO' }; /* until their own pictures are made (prompts in PLACES-PROMPTS): Asakusa borrows its neighbour street, the hospital an institutional interior */
 G.places = {
   'PL-TRAIN': P('Keisei Skyliner to Ueno', 'transit'),
   'PL-RES-304': P('Room 304, the Residence', 'hongo', { short: 'My room (304)', privacy: 'P2', guestCurfew: true, texture: 'pipes, thin walls to 305, a window onto the fire stairs' }),
@@ -130,10 +130,10 @@ G.places = {
   'PL-RES-LAUNDRY': P('Residence basement laundry', 'hongo', { short: 'Basement laundry', privacy: 'P2', texture: 'machines that run all night' }),
   'PL-RES-FIRE': P('Residence fire stairs', 'hongo', { short: 'Fire stairs', outdoor: true, privacy: 'P3', texture: 'cold metal, loud underfoot, visible from the lane' }),
   'PL-GATE': P('Akamon gate and campus lanes', 'hongo', { short: 'Akamon gate', outdoor: true }),
-  'PL-ISO': P('International Student Office', 'hongo', { short: 'Student Office', hours: [540, 1020], weekdaysOnly: true }), /* r2.9.1: office hours as data (Tanabe's routine and the review note read them) */
+  'PL-ISO': P('International Student Office', 'hongo', { short: 'Student Office', hours: [540, 1020], weekdaysOnly: true }), /* office hours as data */
   'PL-ECON1': P('Economics Building 1', 'hongo', { short: 'Econ 1', privacy: 'P3', texture: 'seminar rooms below; Fujisawa-sensei’s office behind the red door on 4F, not private' }),
   'PL-ADMIN': P('Administration Tower', 'hongo', { short: 'Admin Tower', appointment: true, texture: 'Ono’s antechamber, the 9th floor' }),
-  'PL-LIB': P('Library stacks', 'hongo', { short: 'Library', hours: [480, 1320], /* r2.10.1 (owner): 08:00–22:00 */ privacy: 'P3', texture: 'whisper rules, staff rounds' }),
+  'PL-LIB': P('Library stacks', 'hongo', { short: 'Library', hours: [480, 1320], /* 08:00–22:00 */ privacy: 'P3', texture: 'whisper rules, staff rounds' }),
   'PL-TRACK': P('Track & Field ground', 'hongo', { short: 'Track', outdoor: true, privacy: 'P3', texture: 'red grit, the clubhouse storeroom' }),
   'PL-HILL': P('Hill route past Yanaka cemetery', 'yanaka', { outdoor: true, privacy: 'P3' }),
   'PL-COOP': P('Campus coop and cafeteria', 'hongo', { short: 'Coop cafeteria' }),
@@ -148,7 +148,7 @@ G.places = {
   'PL-PEARL': P('Asagaya Pearl Center arcade', 'asagaya', { texture: 'shutters, tofu steam, sewing-machine rattle, fry-oil dusk' }),
   'PL-AIRI-1K': P("Airi's 1K (Kasuga side)", 'hongo', { short: "Airi's flat", host: 'airi', privacy: 'P2', texture: 'cherry candles, books stacked on every surface, an old futon, laundry drying by the window; the lift often out' }),
   'PL-SAKI-STUDIO': P("Saki's studio", 'hongo', { short: "Saki's studio", host: 'saki', privacy: 'P1', texture: 'tape, foam rollers, spikes' }),
-  'PL-AKARI-HOME': P("Akari's apartment", 'koishikawa', { short: "Akari's apartment", host: 'akari', privacy: 'P2' }), // r2.8.1 (owner, QA D-1): her home can hold intimacy, like the other women's homes (was noIntimate, canon CH-08 overridden)
+  'PL-AKARI-HOME': P("Akari's apartment", 'koishikawa', { short: "Akari's apartment", host: 'akari', privacy: 'P2' }), // her home can hold intimacy, like the other women's homes
   'PL-HARUKA-HOME': P("Haruka's home, Seijo", 'seijo', { short: "Haruka's home", host: 'haruka', noIntimate: true, household: 'haruka' }),
   'PL-NAK': P('Nakamura Ryokan, Yanaka', 'yanaka', { short: 'Front hall', privacy: 'P1', texture: 'wet stone, hinoki' }),
   'PL-NAK-ATTIC': P('Ryokan attic studio', 'yanaka', { short: 'Attic studio', privacy: 'P1', key: 'kaede', texture: 'charcoal dust, paper' }),
@@ -172,8 +172,8 @@ G.places = {
   'PL-MARU': P('A Marunouchi hotel', 'marunouchi', { privacy: 'P1', privateRoom: 'private guest room', hotel: true, fee: 24000, texture: 'a lobby that remembers faces, receipts with names' }),
   'PL-KARAOKE': P('Karaoke booth', 'hongo', { privacy: 'P2', hours: [660, 1740], texture: 'staff cameras, a time slot, surprisingly thin doors' }),
   'PL-HOTEL': P('A themed hotel', 'hongo', { short: 'Themed hotel', privacy: 'P1', privateRoom: 'private guest room', hotel: true, fee: 6000, texture: 'a price board by the hour, a clerk behind frosted glass' }),
-  'PL-ASAKUSA': P('Asakusa (Senso-ji)', 'asakusa', { short: 'Asakusa', outdoor: true, texture: 'incense smoke, the big red lantern, rickshaw men, the river beyond' }), /* r3.0.0 */
-  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital', noIntimate: true, hours: [780, 1200], /* r3.0.1: visiting hours 13:00–20:00; the pin appears after the fire */ texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* r3.0.0: story only (B-17), no pin */
+  'PL-ASAKUSA': P('Asakusa (Senso-ji)', 'asakusa', { short: 'Asakusa', outdoor: true, texture: 'incense smoke, the big red lantern, rickshaw men, the river beyond' }),
+  'PL-HOSP': P('General hospital (Asagaya)', 'asagaya', { short: 'Hospital', noIntimate: true, hours: [780, 1200], /* visiting hours 13:00–20:00; the pin appears after the fire */ texture: 'vinyl benches, a humming vending machine, hydrangeas in a lobby vase, night-shift shoes' }), /* story only, no pin */
   'PL-LEGAL': P('Legal Affairs Bureau (Kudan)', 'jimbocho', { short: 'Legal Affairs Bureau', hours: [510, 1035], weekdaysOnly: true, texture: 'numbered tickets, a fee window, forms in triplicate' })
 };
 

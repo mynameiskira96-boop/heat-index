@@ -6,7 +6,7 @@ const PIC = (() => {
   const fileOf = (src) => { const k = key(src); if (idx[k]) return idx[k]; return /^bg-/.test(k) ? [k + '.webp', 0, true] : null; };
   const owns = (src) => typeof src === 'string' && src.startsWith(DIR) && !!fileOf(src);
   const tiersOf = (f) => [...((P.sheets[f] || {}).t || []), 'full'];
-  const urlOf = (f, t) => { const u = P.sheets[f] && P.sheets[f].u; return u && u[t] ? u[t] : DIR + (t === 'full' ? '' : t + '/') + f; }; /* r2.3.8: a sheet in the artifact's asset store has its own address per tier */
+  const urlOf = (f, t) => { const u = P.sheets[f] && P.sheets[f].u; return u && u[t] ? u[t] : DIR + (t === 'full' ? '' : t + '/') + f; }; /* a sheet in the artifact's asset store has its own address per tier */
   const hashOf = (f) => (P.sheets[f] || {}).h8 || HASH[f] || '';
   const canNet = typeof fetch === 'function' && typeof URL !== 'undefined' && !!URL.createObjectURL;
   const stats = { net: 0, phone: 0, kb: 0, fail: 0 };
@@ -17,7 +17,7 @@ const PIC = (() => {
   async function idbPut(k, v) { const d = await idb(); if (!d) return; try { d.transaction('f', 'readwrite').objectStore('f').put(v, k); } catch (e) { /* full or unavailable: the game still works, it just downloads again next time */ } }
   async function idbDel(k) { const d = await idb(); if (!d) return; try { d.transaction('f', 'readwrite').objectStore('f').delete(k); } catch (e) {} }
   /* ---------- download queue: two lanes, lowest number first ---------- */
-  const files = {}; // 'f|t' -> {url, w, h, img, at} once decoded; at most FILES_MAX per tier stay decoded (A4)
+  const files = {}; // 'f|t' -> {url, w, h, img, at} once decoded; at most FILES_MAX per tier stay decoded
   const FILES_MAX = { pv: 40, md: 10, full: 6 }; let useN = 0;
   const within = (p, ms, why) => new Promise((ok, no) => { const tm = setTimeout(() => no(new Error(why)), ms); p.then((v) => { clearTimeout(tm); ok(v); }, (e) => { clearTimeout(tm); no(e); }); });
   const shown = (u) => !!(u && typeof document !== 'undefined' && document.querySelector(`img[src="${u}"]`));
@@ -51,9 +51,9 @@ const PIC = (() => {
   function set(img, src, prio, hold, fb, failed) { if (!img) return; if (!owns(src)) { img.removeAttribute('data-pic'); delete img.dataset.fb; if (src) img.src = src; return; } img.setAttribute('data-pic', src);
     const showFb = () => { if (fb) { img.src = fb; img.dataset.fb = '1'; } else img.removeAttribute('src'); img.dataset.tier = 0; };
     const b = bestNow(src), st = b ? null : (hold || []).filter(owns).map(bestNow).find(Boolean);
-    if (b) { img.src = b.url; img.dataset.tier = b.tier; delete img.dataset.fb; } else if (st) { img.src = st.url; img.dataset.tier = 0; delete img.dataset.fb; } /* only the caller's stand-ins (already through every gate for the current state) */ else showFb(); /* never a picture kept on the loader's own judgement (R226-A1): the drawn fallback, or nothing */
+    if (b) { img.src = b.url; img.dataset.tier = b.tier; delete img.dataset.fb; } else if (st) { img.src = st.url; img.dataset.tier = 0; delete img.dataset.fb; } /* only the caller's stand-ins (already through every gate for the current state) */ else showFb(); /* never a picture kept on the loader's own judgement: the drawn fallback, or nothing */
     if (!canNet || !cuttable(src)) { if (!b && failed) failed(); return; } const fo = fileOf(src); const p = prio == null ? 1 : prio; let left = 0;
-    for (const t of tiersOf(fo[0])) { if (b && TIER[t] <= b.tier) continue; left++; const stage = img.classList && img.classList.contains('vactor'); want(fo[0], t, t === 'full' && !stage ? p + 1 : p).then(() => pictureURL(src, t)).then((u) => { if (stage && t === 'pv' && img.getAttribute('src') && !img.dataset.fb) return; /* r2.6.3: keep the last sharp picture until a sharp one arrives */ if (img.getAttribute('data-pic') === src && TIER[t] > (+img.dataset.tier || 0)) { img.src = u; img.dataset.tier = TIER[t]; delete img.dataset.fb; } }).catch(() => { if (--left === 0 && img.getAttribute('data-pic') === src && !(+img.dataset.tier)) { showFb(); if (failed) failed(); } /* every copy failed: the drawn fallback stays, not a stand-in */ }); } }
+    for (const t of tiersOf(fo[0])) { if (b && TIER[t] <= b.tier) continue; left++; const stage = img.classList && img.classList.contains('vactor'); want(fo[0], t, t === 'full' && !stage ? p + 1 : p).then(() => pictureURL(src, t)).then((u) => { if (stage && t === 'pv' && img.getAttribute('src') && !img.dataset.fb) return; /* keep the last sharp picture until a sharp one arrives */ if (img.getAttribute('data-pic') === src && TIER[t] > (+img.dataset.tier || 0)) { img.src = u; img.dataset.tier = TIER[t]; delete img.dataset.fb; } }).catch(() => { if (--left === 0 && img.getAttribute('data-pic') === src && !(+img.dataset.tier)) { showFb(); if (failed) failed(); } /* every copy failed: the drawn fallback stays, not a stand-in */ }); } }
   /* ---------- prefetch: [[src, prio], ...] from committed engine state (E.artNeeds) ---------- */
   function prefetch(list) { if (!canNet || noCanvas) return; for (const [src, prio] of list || []) { const fo = fileOf(src); if (!fo) continue; for (const t of tiersOf(fo[0])) if (!files[fo[0] + '|' + t]) want(fo[0], t, t === 'full' ? prio + 1 : prio).catch(() => {}); } }
   function probe(src) { const t0 = Date.now(); const fo = fileOf(src); if (!fo) return Promise.resolve({ ok: false }); return want(fo[0], 'full', 0).then((x) => ({ ok: true, ms: Date.now() - t0, from: x.from }), () => ({ ok: false, ms: Date.now() - t0 })); }

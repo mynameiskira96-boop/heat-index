@@ -41,7 +41,7 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
   const K = world(84, 1300); scene(K, { place: 'PL-RES-304' }, ['yash', 'koji']); K.clock.min = 1402; E.closeScene(K); E.openScene(K, { event: 'B-16' }); ok(K.flags['call:B-16'] === 'sumire' && K.flags['with:B-16'] === 'koji', 'I1 Koji with him: Grandma calls');
   const L = world(84, 1250); scene(L, { place: 'PL-RES-304' }, ['yash', 'mio']); E.closeScene(L); L.clock.min = 1320; E.openScene(L, { event: 'B-16' }); ok(L.flags['with:B-16'] === '-' && L.flags['call:B-16'] === 'koji', 'I1 a scene that ended earlier: nobody comes with him', [L.flags['with:B-16']]);
   const Q = world(84, 1320); Q.scene.kind = 'map'; const r = E.mapEndDay(Q); ok(r.next === 'forced' && r.event === 'B-16', 'I1 ending the day at 22:00 still brings the fire', r);
-  const T = world(84, 1390); T.today.hubWritten = false; T.today.played = ['M', 'A', 'E', 'N']; const ns = E.nextSlot(T); ok(ns === 'forced' && T.clock.min >= 1400, 'I1 never "day over" before the fire', [ns, T.clock.min]);
+  const T = world(84, 1390); T.today.freeOpen = false; T.today.played = ['M', 'A', 'E', 'N']; const ns = E.nextSlot(T); ok(ns === 'forced' && T.clock.min >= 1400, 'I1 never "day over" before the fire', [ns, T.clock.min]);
   const Lb = world(84, 1405); Lb.lab = { women: ['mio'] }; scene(Lb, { place: 'PL-RES-304' }, ['yash', 'mio']); ok(!E.interruptDue(Lb), 'I1 never in the lab');
   const P2 = world(84, 1250); P2.plans.push({ id: 'p1', day: 84, slot: 'N', at: 1260, who: 'mio', where: 'PL-KONBINI', what: 'a late walk' }); ok(!E.forcedEvent(P2) && (E.planDue ? true : true), 'I1 a date with Mio at 21:00 is not swallowed by the fire'); }
 

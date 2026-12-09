@@ -1,4 +1,4 @@
-/* HEAT INDEX ART (r1.2): stylised SVG portraits and place scenes, drawn in code (no image files). Specs live in GAME.ui.portrait. */
+/* HEAT INDEX ART: stylised SVG portraits and place scenes, drawn in code (no image files). Specs live in GAME.ui.portrait. */
 const ART = (() => {
 const G = GAME;
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const f = (c) => Math.max(0, Math.min(255, Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k))); return '#' + [f(r), f(g), f(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); };

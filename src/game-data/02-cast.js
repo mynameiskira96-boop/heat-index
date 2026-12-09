@@ -26,7 +26,7 @@ G.chars = {
     fear: { text: 'being interesting only as something forbidden', tell: 'uncaps the pen, writes nothing, caps it; her speech gets more correct', answer: 'he argues with her in earnest where flirting would be easier, at a cost' },
     desire: 'Controlled, deliberate, verbal; she directs. A chosen professor/student frame (entry and exit words theirs, real grades never leverage), edging and denial both ways, elegant restraint, praise like grading. Control breaks at "please, professor". Register: low and precise, her sentences coming apart under intensity; at most one academic line per scene. Peak tells (mix): narrates until her sentence breaks off mid-clause, long silent flutter, eye contact to the last second. Afterwards softer, quiet talk, being held. In the act degradation and taunts land, Kazuya included (the thrill of cheating); he is never a threat and never there.' }),
   haruka: C({ name: 'Haruka Voss', age: 36, born: '09-05', role: 'romance', start: { T: 0, D: 0, R: 1, X: 0 }, entrance: 'A-19', cover: true, softDay: 90,
-    look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full, wavy shoulder-length bob; deep berry lips; stockings.', /* r2.3.8: the owner's new look (Haruka art, Nov 2026) */
+    look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full, wavy shoulder-length bob; deep berry lips; stockings.', /* the owner's new look (Haruka art, Nov 2026) */
     card: 'Principal of the University of Tokyo. Born in London (English father, Japanese mother). Husband Hiroshi Mizuno (Meiwa Foods), home in Seijo; chief of staff Mr. Ono. "Mr. Verma" in public. Admin Tower needs a reason; Ono guards the schedule. Warms when: he is plainly honest; good at something beyond what her title can reward; asks her opinion where nothing is in her gift. Cools when: name-dropping, grovelling, risk of exposure, being treated as a prize. Firewall: recuses from anything touching Yash once a relationship exists.', facts: 'Principal of the University of Tokyo, London-born; married to Hiroshi, a decent man, in a sexless marriage.', core: 'Commanding, sharp, generous, tired of being managed; "Mr. Verma" in public only.', talk: 'Smooth and in charge in public; blunt, mischievous and British in private. Restless when bored. Plain honesty makes her quiet.', never: 'speeches about power or loneliness; talking down to him',
     fear: { text: 'that she is only loved for being competent', tell: 'a perfectly level voice, then a sudden procedural question', answer: 'he wants her when she has nothing to offer, or includes her as a person in a decision' },
     desire: 'Slow, regal, unhurried; she commands; highest libido in the cast. A chosen Principal/title frame, stockings, light restraint she chooses, being taken after being in control all day. Control breaks when made to wait or when she loses her title. Register: velvet and imperious, British filth; never says please until it breaks her. Peak tells (mix): multiple, fast recovery, floods and says so, raw once the title is gone, or silent with the voice level while the body fails. Her children are never in or near any sexual beat. In the act degradation and taunts land, Hiroshi included; he is never a threat and never there.' }),
@@ -54,25 +54,25 @@ G.chars = {
   ren: C({ name: 'Ren Kimura', age: 25, card: 'Mio\'s ex; developer\'s acquisitions rep; handsome, smiling, first-name familiarity; believes he is the reasonable one.' }),
   natsu: C({ name: 'Natsu Ishii', age: 21, card: 'Saki\'s hyper teammate and wingwoman; shouts the thing Saki won\'t.' }),
   hamada: C({ name: 'Coach Hamada', age: 54, card: 'Gruff, exacting, few words.' }),
-  miyu: C({ name: 'Miyu Sasaki', age: 20, card: 'Airi\'s cheerful literature-club friend who sees more than she says. The club meets Wednesdays from 15:00 (Airi\'s routine).' }), /* r2.8.4: day 2 the writer set it on a Thursday */
+  miyu: C({ name: 'Miyu Sasaki', age: 20, card: 'Airi\'s cheerful literature-club friend who sees more than she says. The club meets Wednesdays from 15:00 (Airi\'s routine).' }), /* day 2 the writer set it on a Thursday */
   priya: C({ name: 'Priya Nair', age: 25, role: 'ally', card: 'Raghav\'s labmate, PhD. Sarcastic, quick, homesick; talks fast in short jabs, hands over folders rather than compliments; softens when Delhi or home comes up. Wants proof, and a reason to stay. Never romantic, never sexual.' }),
   anand: C({ name: 'Anand Kapoor', age: 52, role: 'ally', of: 'kapoors', card: 'Delhi Darbar host, Nishi-Kasai. Booming and generous; you hear him before you see him. Wants Amit settled and the neighbourhood intact.' }),
   meena: C({ name: 'Meena Kapoor', age: 49, role: 'ally', of: 'kapoors', card: 'Runs the books at Delhi Darbar; sees through people; lends saris and dupattas without being asked. A quiet question afterwards, never during.' }),
   amit: C({ name: 'Amit Kapoor', age: 22, role: 'ally', of: 'kapoors', card: "The Kapoors' nephew, new in Tokyo. Eager, gelled hair, polo shirts; job hunting; his Japanese is better than his interviews." }),
   vermas: C({ name: 'the Vermas', card: 'WhatsApp family, all adults: Mummy Sunita (49, teacher; worries), Papa Rajesh (52, textile trader, loan-strained shop; all is well, beta), Dadi (79; voice notes), Diya (27, his elder sister, engineer in Bangalore; one-word deductions).' }),
-  hayase: C({ name: 'Det. Noriko Hayase', age: 31, card: 'Suginami police detective. Tired, wry, boxed in by paperwork; a notebook and a question she already knows the answer to. Arrives after the fire (canon 18). Never sexual.' }), /* r3.0.0 */
-  fujita: C({ name: 'Sgt. Fujita', age: 45, card: 'Hayase\'s partner: kind, slow, underestimated; notices the vending machine is out of the good coffee. Never sexual.' }), /* r3.0.0 */
+  hayase: C({ name: 'Det. Noriko Hayase', age: 31, card: 'Suginami police detective. Tired, wry, boxed in by paperwork; a notebook and a question she already knows the answer to. Arrives after the fire (canon 18). Never sexual.' }),
+  fujita: C({ name: 'Sgt. Fujita', age: 45, card: 'Hayase\'s partner: kind, slow, underestimated; notices the vending machine is out of the good coffee. Never sexual.' }),
   kanzaki: C({ name: 'Kanzaki', role: 'antagonist', knownAs: 'a courteous man in a tidy suit with unusually clean hands', card: 'Seen, never explained. Courteous, quiet, frightening through stillness.' }),
   fence: C({ name: 'the Fence Woman', role: 'antagonist', knownAs: 'a woman in a grey coat at the fence', card: 'Watches; never makes contact.' })
 };
 G.romance = ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'];
-/* r2.9 Calendar: who may propose a plan and on what terms (engine planCheck). tap: Make a plan (Bond 10+, she isn't busy, the side cast once known); scene: a meet-up agreed on the page (everyone here, the day said aloud); event: a story event's own plan. */
-G.talkRules = { /* r2.9: who can't simply be walked up to on the map, and why (engine talkOK reads this). T: the trust she needs unless a plan brings you; why: what the map says */
+/* Calendar: who may propose a plan and on what terms (engine planCheck). tap: Make a plan (Bond 10+, she isn't busy, the side cast once known); scene: a meet-up agreed on the page (everyone here, the day said aloud); event: a story event's own plan. */
+G.talkRules = { /* who can't simply be walked up to on the map, and why (engine talkOK reads this). T: the trust she needs unless a plan brings you; why: what the map says */
   haruka: { why: 'Appointments go through Mr. Ono.' }, kaede: { T: 1, why: 'You would need a reason to call at the inn.' } };
 /* cap: EN-07 (canon LAW) holds three open plans whoever makes them */
-G.planPolicy = { invite: { cap: 3, bond: true, busy: true, events: true, travel: true }, tap: { cap: 3, bond: true, rapport: true, busy: true }, scene: { cap: 3, present: true, spoken: true }, event: { cap: 3 }, text: { cap: 3, bond: true, busy: true, events: true, travel: true, spoken: true } }; /* r2.12.1 (owner 2026-11-30): a meet-up agreed by text becomes a plan; sign-off #6: travel to it and from it to her next fixed thing, never over a fixed point, story event or another plan */
-/* r2.9 Presence (ARCHITECTURE-WORLD §2.1): where each routine line puts her, as data (the engine names nobody). [pattern on the routine words, place, from, to]: the first match wins; from/to (minutes) narrow it to part of the slot. */
-G.kin = { // r2.0.2: Yash's family (canon 11 §1). Fixed facts; ages checked in code (CH-01). Texts from them go to the family chat.
+G.planPolicy = { invite: { cap: 3, bond: true, busy: true, events: true, travel: true }, tap: { cap: 3, bond: true, rapport: true, busy: true }, scene: { cap: 3, present: true, spoken: true }, event: { cap: 3 }, text: { cap: 3, bond: true, busy: true, events: true, travel: true, spoken: true } }; /* a meet-up agreed by text becomes a plan; sign-off #6: travel to it and from it to her next fixed thing, never over a fixed point, story event or another plan */
+/* Presence (ARCHITECTURE-WORLD §2.1): where each routine line puts her, as data (the engine names nobody). [pattern on the routine words, place, from, to]: the first match wins; from/to (minutes) narrow it to part of the slot. */
+G.kin = { // Yash's family (canon 11 §1). Fixed facts; ages checked in code. Texts from them go to the family chat.
   mummy: { name: 'Mummy', full: 'Mummy (Sunita)', age: 49, role: 'his mother, a teacher in Jaipur; tracks his meals', g: 'f', re: /\b(Mummy|Sunita|Maa|(?:your|my|his) (?:mother|mum|mom))\b/i },
   papa: { name: 'Papa', full: 'Papa (Rajesh)', age: 52, role: 'his father, a textile trader; the shop is strained by loans', g: 'm', re: /\b(Papa|Rajesh|(?:your|my|his) (?:father|dad))\b/i },
   dadi: { name: 'Dadi', full: 'Dadi', age: 79, role: 'his grandmother; asks about ghee', g: 'f', re: /\b(Dadi|(?:your|my|his) grand(?:mother|ma))\b/i },
@@ -84,8 +84,7 @@ G.extras = {
   hiroshi: { name: 'Hiroshi Mizuno', age: 40, g: 'm', role: "Haruka's husband, Meiwa Foods executive" },
   takashi: { name: 'Takashi Takahashi', age: 50, g: 'm', role: "Airi's father in Nagoya, phone only" },
 };
-/* r3.2.1 (owner 2026-12-03: "expand each woman's kinks from basic to most extreme as per their personalities or secret desires; even the sweet ones can be filthy deep down"):
-   her own ladder, by act family (canon 04 codes). The writer sees only the rungs open to her now (the gate decides; in the Lab everything is open), mild first.
+/* her own ladder, by act family (canon 04 codes). The writer sees only the rungs open to her now (the gate decides; in the Lab everything is open), mild first.
    "core" is what she hides and wants most. She starts these herself; nothing here is a promise or a schedule. Every woman is an adult; no youth framing ever. */
 G.kinks = {
   airi: { core: 'Deep down the sweet one writes filthier stories than she will ever say aloud; once praised she wants to be the dirtiest woman in the room and to be told so in detail.',
@@ -132,16 +131,16 @@ G.kinks = {
     I2: 'edging rituals, chastity and release ceremonies, denial for days; never rope (locked)', G2: 'watersports in the cypress bath as a ritual; scent and body hair worship',
     J: 'a room of women run by her quiet instruction' }
 };
-G.spouseTalk = { kazuya: 'akari', hiroshi: 'haruka' }; /* r2.13.1 (owner 2026-12-02): her husband may be named in her own intimate scene's dirty talk (never a threat, never present); anyone else not taking part still may not be named in a sexual line */
+G.spouseTalk = { kazuya: 'akari', hiroshi: 'haruka' }; /* her husband may be named in her own intimate scene's dirty talk (never a threat, never present); anyone else not taking part still may not be named in a sexual line */
 G.sidePoses = {
   raghav: ['neutral', 'happy', 'think', 'sad'], hiro: ['neutral', 'happy', 'shy', 'excited'], genda: ['neutral', 'happy', 'upset', 'hurt'], koji: ['neutral', 'happy', 'excited', 'shy'],
   priya: ['neutral', 'happy', 'tease', 'sad'], sumire: ['neutral', 'happy', 'tease', 'upset'], ren: ['neutral', 'happy', 'tease', 'hurt'],
   ihara: ['neutral', 'happy'], tanabe: ['neutral', 'think'], rika: ['neutral', 'think'], ono: ['neutral', 'think'], okabe: ['neutral', 'happy'], ume: ['neutral', 'happy'], tora: ['neutral', 'happy'],
   hamada: ['neutral', 'upset'], natsu: ['neutral', 'excited'], minh: ['neutral', 'hurt'], miyu: ['neutral', 'tease'], anand: ['neutral', 'happy'], meena: ['neutral', 'think'], amit: ['neutral', 'excited'] };
-/* r2.10 "Places and spots" (owner: "do one by one each character where they are and what time/day, so the logic is set and clear"): ONE person-keyed day plan for every side character and prop.
+/* "Places and spots": ONE person-keyed day plan for every side character and prop.
    G.routine[id] = [[days, from, to, place|null, what], …]. days: null daily, 'wk' weekdays (not holidays), 'we' weekends and holidays, or weekday numbers (0 Sunday). from/to: minutes from midnight (past midnight as 1440+).
    The first line that fits wins, so put the narrow days ([0]) before the broad ones ('we'). place null = somewhere Yash can't walk in (the lab, asleep): shown in People, never on the map.
-   A place's own hours still apply (a closed shop has nobody in it). The six women, the children and anyone with a full day live in G.life (r2.11); a person in G.life is not read from here. G.regulars below is a view of this table, never edited by hand. */
+   A place's own hours still apply (a closed shop has nobody in it). The six women, the children and anyone with a full day live in G.life; a person in G.life is not read from here. G.regulars below is a view of this table, never edited by hand. */
 G.routine = {
   raghav: [
     [[0], 570, 660, 'PL-RES-KITCH', 'making Sunday parathas, one too many on purpose'], [[0], 660, 780, 'PL-RES-305', 'on a video call home, door ajar'], [[0], 780, 840, 'PL-RES-305', 'eating lunch over a paper'], [[0], 840, 1020, 'PL-YANAKA', 'buying coffee beans on Yanaka Ginza'], [[0], 1020, 1260, 'PL-RES-305', 'in 305 with a kettle and a spreadsheet'],
@@ -169,14 +168,14 @@ G.routine = {
   koji: [[null, 480, 1020, 'PL-TAM-CAFE', 'behind the counter'], [null, 1140, 1500, 'PL-TAM-BAR', 'behind the bar']],
   sumire: [[null, 780, 1020, 'PL-TAM-CAFE', 'at the mahjong table in the back'], [null, 1140, 1260, 'PL-TAM-BAR', 'at the end seat']],
   ume: [[null, 600, 1110, 'PL-PEARL', 'behind her alterations curtain']],
-  tora: [[null, 300, 1080, 'PL-TORA', 'at his tofu vats']], /* r2.9: Tora keeps one place (his shop); one person, one place at a time */
+  tora: [[null, 300, 1080, 'PL-TORA', 'at his tofu vats']], /* Tora keeps one place (his shop); one person, one place at a time */
   anand: [[null, 660, 1320, 'PL-NISHI', 'at the door of Delhi Darbar']], meena: [[null, 660, 1320, 'PL-NISHI', 'at the till with the books']], amit: [[null, 1020, 1260, 'PL-NISHI', 'folding napkins, practising interview answers']],
   mochi: [[null, 480, 1020, 'PL-TAM-CAFE', 'on the best stool'], [null, 1140, 1500, 'PL-TAM-BAR', 'on the best stool']] };
-/* ---------- r2.11 "Living World" (owner, 2026-11-27: "every character a believable 24-hour life; the women with their own social lives together; places with their own day"). Presence reads only this.
+/* ---------- "Living World". Presence reads only this.
    G.life[id]: [[days, from, to, place|null, what, opts]], covering 06:00–30:00 (past midnight = 24:00+). The first line that fits wins, so narrow days go first.
    days: null daily · 'wk' weekdays · 'we' weekends and holidays · 'hol' a public holiday · weekday numbers (0 Sunday). from/to: 'HH:MM' ('24:30' = 00:30 that night, '30:00' = 06:00 next morning) or 'open:CODE' / 'close:CODE(+n)'.
    opts: term (a class or work line, skipped on a public holiday) · free (she could meet a friend then) · with (who she is with) · staff (working inside a place closed to the public) · alt [[place, what, weight]] (the day's variety: one pick per person, date and hour from the save's seed).
-   The canon grids (files 12–17 and 21 §3) are the main lines, unchanged; the rest fills sleep, meals, travel, friends and variety. G.life replaced the slot grids and G.routinePlaces (r2.11). ---------- */
+   The canon grids (files 12–17 and 21 §3) are the main lines, unchanged; the rest fills sleep, meals, travel, friends and variety. G.life replaced the slot grids and G.routinePlaces . ---------- */
 const WKD = [1, 2, 3, 4, 5], OPEN = [0, 1, 3, 4, 5, 6];
 G.life = {
   airi: [
@@ -332,7 +331,7 @@ G.ties = { /* friends outside the six (file 18): [friend, closeness 2–5, place
 G.socialRate = { 2: 0.5, 3: 1, 4: 1.5, 5: 2 }; /* outings a week by closeness; women need pair bond 2+ and pair tension 1 or less (an open rift keeps them apart) */
 G.together = { 'airi|kaede': 1 }; /* pairs who already share canon time every week (Airi's Sundays at the ryokan) */
 G.outingActs = { 'PL-JIMBOCHO': 'browsing used books', 'PL-YANAKA': 'walking Yanaka Ginza', 'PL-KORAKUEN': 'a walk in Korakuen', 'PL-COOP': 'lunch at the coop', 'PL-LIB': 'studying together in the library', 'PL-AIRI-1K': 'at Airi’s flat', 'PL-KAPPABASHI': 'browsing kitchen tools', 'PL-SENTO': 'a long soak at the bathhouse', 'PL-IZAKAYA': 'drinks at the izakaya', 'PL-PEARL': 'croquettes along the arcade', 'PL-TAM-FLAT': 'upstairs at Mio’s', 'PL-EATERY': 'dinner at the set-meal shop', 'PL-HILL': 'an easy run on the hill path', 'PL-SAKI-STUDIO': 'at Saki’s studio', 'PL-NAK': 'tea at the ryokan' };
-G.placeMood = { /* r2.11: what a place is like at an hour; a fact for the HERE screen and the writer's NOW line, never a line to paste. [days, from, to, 'quiet'|'steady'|'busy', what] */
+G.placeMood = { /* what a place is like at an hour; a fact for the HERE screen and the writer's NOW line, never a line to paste. [days, from, to, 'quiet'|'steady'|'busy', what] */
   'PL-RES-LOBBY': [[null, '06:00', '08:00', 'quiet', 'mail slots, a radiator ticking'], ['wk', '08:00', '09:30', 'busy', 'residents heading out, shoes and umbrellas'], [null, '09:30', '18:00', 'quiet', 'Genda’s desk, the notice board'], [null, '18:00', '21:00', 'steady', 'people coming home, mailboxes clacking'], [null, '21:00', '30:00', 'quiet', 'lights low; no guests after nine']],
   'PL-RES-KITCH': [['wk', '07:00', '09:00', 'busy', 'a queue for the one free burner'], [null, '18:00', '21:00', 'busy', 'three dinners at once, the rice cooker’s tune'], [null, '06:00', '30:00', 'quiet', 'a dripping tap, labelled shelves']],
   'PL-RES-LAUNDRY': [['we', '09:00', '13:00', 'steady', 'every machine taken, a sign-up sheet'], [null, '06:00', '30:00', 'quiet', 'machines humming to nobody']],
@@ -362,7 +361,7 @@ G.placeMood = { /* r2.11: what a place is like at an hour; a fact for the HERE s
   'PL-JIMBOCHO': [['we', '11:00', '17:00', 'busy', 'browsers at every outdoor rack'], [null, '06:00', '30:00', 'steady', 'old men reading standing up']],
   'PL-KAPPABASHI': [[null, '10:00', '17:00', 'steady', 'chefs buying knives, plastic food in windows'], [null, '06:00', '30:00', 'quiet', 'shutters, a delivery van']],
   'PL-NISHI': [[null, '18:00', '21:30', 'busy', 'Delhi Darbar full, cumin in the street'], [null, '06:00', '30:00', 'steady', 'grocers, Hindi pop from a speaker']] };
-G.planMove = { /* r2.11: now and then her own life moves a plan (a shift, a deadline): she texts the morning of and offers the next day, same time; never a story plan; nothing is owed either way (EN-07: notice given) */
+G.planMove = { /* now and then her own life moves a plan (a shift, a deadline): she texts the morning of and offers the next day, same time; never a story plan; nothing is owed either way */
   pct: 6, at: 480, why: {
     airi: ['ehh sorry!! the club moved its meeting to today. tomorrow, same time? I’ll bring something to make up for it', 'my essay draft is due today and it is a disaster. same time tomorrow? sorry sorry'],
     mio: ['delivery got screwed up, I’m stuck here today. tomorrow. same time. don’t be late', 'Koji’s sick so I’m covering. tomorrow instead'],
@@ -372,9 +371,9 @@ G.planMove = { /* r2.11: now and then her own life moves a plan (a shift, a dead
     kaede: ['Ara. A full house today. Come tomorrow instead, same time.'] } };
 
 G.regulars = {}; for (const [id, R] of Object.entries(G.routine)) for (const [days, a, b, place, what] of R) if (place) (G.regulars[place] = G.regulars[place] || []).push([id, what, a, b, ...(days ? [days] : [])]); /* the place-keyed view (tests, scene background) */
-G.invite = { spots: ['PL-RES-304', 'PL-HOTEL', 'PL-MARU'], bond: { out: 40, home: 55, hotel: 70 }, perDay: 2, perWoman: 1, lead: 10, lastArrive: 1410, max: 4 }; /* r3.1.1: how long she stays is G.cal.planStay (every timed plan) */ /* r3.1.0 (owner genre mandate; master design v2.1 §0.3): call or text her over, go to her, or bring several together. Gates S1–S7, M1–M4 in inviteCheck; an accepted invite is a plan, so Presence places her and nobody is in two places */
+G.invite = { spots: ['PL-RES-304', 'PL-HOTEL', 'PL-MARU'], bond: { out: 40, home: 55, hotel: 70 }, perDay: 2, perWoman: 1, lead: 10, lastArrive: 1410, max: 4 }; /* how long she stays is G.cal.planStay (every timed plan) */ /* call or text her over, go to her, or bring several together. Gates S1–S7, M1–M4 in inviteCheck; an accepted invite is a plan, so Presence places her and nobody is in two places */
 
-/* ---------- r3.4.0 Director (DIRECTOR-PERFORMER.md §2, §5–6): what each person brings to a beat. Data only; the engine picks one per person per day
+/* ---------- Director (DIRECTOR-PERFORMER.md §2, §5–6): what each person brings to a beat. Data only; the engine picks one per person per day
    (seeded, stable for the day), so nobody repeats one quirk. A facet is what is on their mind and what they want from Yash; never a line to say. ---------- */
 G.facets = {
   mummy: ['marking a stack of exam papers, tired; wants one real detail of his day', 'a colleague asked after her son in Tokyo; wants something she can boast about', 'worried about Papa and hiding it; wants Yash to ring his father', 'full of family news from a wedding; wants to gossip about relatives'],
@@ -414,7 +413,7 @@ G.initiative = {
   kaede: 'slow ritual: a question, her hand on his, "say it"',
 };
 
-/* ---------- r3.4.0 M3 content (DIRECTOR-PERFORMER.md §5; owner reviews claude/DIRECTOR-PACKS.md). All data; the engine decides when each applies. ---------- */
+/* ---------- content. All data; the engine decides when each applies. ---------- */
 /* Rituals: what a scene with her is FOR when Yash finds her doing this (matched on her own schedule's words, so it only happens where her day puts her).
    [match, early beat, close beat (bond 40+)]. The gate still decides how far anything goes. */
 G.rituals = {
@@ -439,7 +438,7 @@ G.rituals = {
     [/linen and rooms/i, 'he helps with the linen; she says more with the folding than with words', 'an empty guest room, fresh linen, and the door sliding shut'],
     [/annex|lantern/i, 'the lantern-lit annex; her few words land heavier there', 'the annex at night, a lantern, and the rope she keeps there']],
 };
-/* Erotic noticing (r3.4.0, owner: "really extreme, dirty words, bodies, never repetitive"). The engine picks the detail (cycled in order per woman,
+/* Erotic noticing. The engine picks the detail (cycled in order per woman,
    so none repeats until all are used), who notices and how it comes out; the writer words it fresh in the register for her desire. Looks, thoughts
    and words only: anything physical still goes through her gate. */
 G.noticeHer = {

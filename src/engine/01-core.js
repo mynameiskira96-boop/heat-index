@@ -9,7 +9,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function hash(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16; return h >>> 0; }
 const rr = (S, key) => hash(S.seed + '|' + key) / 4294967296;
 
-/* ---------- calendar (CA-01) ---------- */
+/* ---------- calendar ---------- */
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function dateOf(day) { const [y, m, d] = G.cal.start; return new Date(Date.UTC(y, m, d + day - 1)); }
 const dow = (day) => dateOf(day).getUTCDay();
@@ -21,11 +21,11 @@ function hm24(min) { const m = ((min % 1440) + 1440) % 1440; return `${String(Ma
 function parseClock(s, cur) { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); if (!m) return null; let v = (+m[1]) * 60 + (+m[2]); while (v < cur - 120) v += 1440; return v; }
 const isHoliday = (day) => !!G.cal.holidays[day];
 const isWeekday = (day) => { const d = dow(day); return d >= 1 && d <= 5 && !isHoliday(day); };
-const classDay = (day) => isWeekday(day) && day >= G.cal.classFrom && !(G.cal.summerBreak && day >= G.cal.summerBreak.from); /* r3.0.1: Yash's class days (none in the summer break) */
+const classDay = (day) => isWeekday(day) && day >= G.cal.classFrom && !(G.cal.summerBreak && day >= G.cal.summerBreak.from); /* Yash's class days (none in the summer break) */
 function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; const [mm, dd] = c.born.split('-').map(Number); const t = dateOf(day).getTime(), t0 = dateOf(1).getTime(); let a = c.age; for (const y of [2026, 2027]) { const b = Date.UTC(y, mm - 1, dd); if (b > t0 && b <= t) a++; } return a; }
 
-/* ---------- fresh state (SV-07) ---------- */
-/* one save schema; a save of any other schema is cleared on load, never migrated (owner: past saves do not matter). r4.0: 34, a new game */
+/* ---------- fresh state ---------- */
+/* one save schema; a save of any other schema is cleared on load, never migrated. 34, a new game */
 const SCHEMA = 34;
 function fresh(slot, set) {
   const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, tbArc: null, gestureScene: -9, focusDay: -99, interlude: false, status: 'unmet' }; });
@@ -43,16 +43,16 @@ function fresh(slot, set) {
     flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, week: null, worldQueue: [], focusLog: {}, mapOn: false, set: Object.assign({ voice: '2p', dial: 'Full', burn: 'Standard', writer: 'balanced', packs: 'off', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
     log: [], meta: { saveNo: 0, device: '', created: Date.now(), chunks: [] } };
 }
-const EXACT = new Set(['props', 'knows']); /* r2.2.5 (Codex SV-03): lists of things Yash has or knows are taken as saved; a dropped folder is not handed back by the defaults */
+const EXACT = new Set(['props', 'knows']); /* lists of things Yash has or knows are taken as saved; a dropped folder is not handed back by the defaults */
 function merge(base, saved) {
   if (Array.isArray(base) || base === null || typeof base !== 'object') return saved === undefined ? base : saved;
   const out = Object.assign({}, saved || {}); for (const k of keys(base)) if (saved && EXACT.has(k) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k])) out[k] = saved[k]; else out[k] = (saved && k in saved) ? (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k]) ? merge(base[k], saved[k]) : saved[k]) : clone(base[k]);
   return out;
 }
-function load(saved) { if (!saved || saved.v !== SCHEMA) throw new Error('old save'); const f = fresh(saved.slot, saved.set); const s = merge(f, saved); s.seed = saved.seed || f.seed; bondInit(s); return s; } /* r3.3.0: no migrations, no shims: a save is this schema or it is cleared */
+function load(saved) { if (!saved || saved.v !== SCHEMA) throw new Error('old save'); const f = fresh(saved.slot, saved.set); const s = merge(f, saved); s.seed = saved.seed || f.seed; bondInit(s); return s; } /* no migrations, no shims: a save is this schema or it is cleared */
 function snapshot(S) { const o = Object.assign({}, S); delete o.log; delete o.set; delete o.meta; return clone(o); }
 function restore(S, snap) { const keep = { log: S.log, set: S.set, meta: S.meta }; for (const k of keys(S)) delete S[k]; Object.assign(S, merge(fresh(snap.slot, keep.set), clone(snap)), keep); }
-/* ---------- undo points as differences (r2.2.4: A-24, ST-6/PERF-4) ----------
+/* ---------- undo points as differences ----------
    An undo point is the whole rewind copy only for the newest point; every older point keeps what differs from the next newer one (snapD).
    On a device or in the cloud the newest point is kept as what differs from the saved state (snapS). A rewind rebuilds the copy it needs. */
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

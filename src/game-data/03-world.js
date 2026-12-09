@@ -1,30 +1,30 @@
-/* ---------- r2.1 "World I": the live map, travel, solo activities and Yash's energy (zero calls). Pins are percent positions on the map images (claude/MAP-PROMPTS.md); a drawn map stands in until they exist. ---------- */
+/* ---------- "World I": the live map, travel, solo activities and Yash's energy (zero calls). Pins are percent positions on the map images (claude/MAP-PROMPTS.md); a drawn map stands in until they exist. ---------- */
 G.world = {
   maps: { hongo: 'Hongo & Yanaka', asagaya: 'Asagaya', tokyo: 'Tokyo' },
   areas: { hongo: { map: 'hongo', mins: 0, yen: 0 }, yanaka: { map: 'hongo', mins: 15, yen: 0, walk: true }, asagaya: { map: 'asagaya', mins: 30, yen: 210 }, koishikawa: { map: 'tokyo', mins: 15, yen: 170 }, jimbocho: { map: 'tokyo', mins: 20, yen: 170 }, asakusa: { map: 'tokyo', mins: 25, yen: 210 }, nishikasai: { map: 'tokyo', mins: 45, yen: 310 }, seijo: { map: 'tokyo', mins: 50, yen: 330 } },
-  taxi: 3500, spotChance: 0.4 /* r2.13.0: the chance to see her on her own way somewhere when crossing town (once a day each) */, lastTrain: 1440, walkHome: 90, /* walkHome: minutes home on foot when there is no fare (End the day) */
-  /* r2.10 "Places and spots" (owner: "a straightforward tree: go to the Residence, get the lobby with options to go to the kitchen, my room, Raghav's room…"): the map shows PLACES; each place holds SPOTS (G.places codes).
+  taxi: 3500, spotChance: 0.4 /* the chance to see her on her own way somewhere when crossing town (once a day each) */, lastTrain: 1440, walkHome: 90, /* walkHome: minutes home on foot when there is no fare (End the day) */
+  /* "Places and spots": the map shows PLACES; each place holds SPOTS (G.places codes).
      pin: [map, x%, y%]; places: its spots in the order they are offered; entry: where you arrive (default: the first open spot); inner: minutes between two spots of one place (default 2);
      marks: small labels on the map picture for spots inside a place (tap = that place, that spot); show: when the place appears (default: always).
-     Who may walk into a spot is the Movement module's spotAccess() from each spot's own data (hours, onDays, host, staff, key, homes). */
+     Who may walk into a spot is the Movement module's spotAccess from each spot's own data (hours, onDays, host, staff, key, homes). */
   pins: {
     RES: { name: 'The Residence', pin: ['hongo', 14, 61], entry: 'PL-RES-LOBBY', places: ['PL-RES-LOBBY', 'PL-RES-304', 'PL-RES-305', 'PL-RES-KITCH', 'PL-RES-LAUNDRY', 'PL-RES-FIRE'] },
     UNI: { name: 'University', pin: ['hongo', 33, 31], entry: 'PL-GATE', inner: 5, places: ['PL-GATE', 'PL-ECON1', 'PL-ISO', 'PL-LIB', 'PL-COOP', 'PL-ADMIN', 'PL-TRACK', 'PL-FEST'],
       marks: { 'PL-GATE': [26, 47], 'PL-ECON1': [11, 24], 'PL-ISO': [46, 37], 'PL-ADMIN': [32, 22], 'PL-LIB': [55, 19], 'PL-TRACK': [21, 9], 'PL-COOP': [46, 10] } },
     'PL-EATERY': { name: 'Set-meal shop', pin: ['hongo', 50, 53] }, 'PL-KONBINI': { name: 'Konbini', pin: ['hongo', 40, 64] }, 'PL-SENTO': { name: 'Bathhouse', pin: ['hongo', 16, 78] }, 'PL-SHRINE': { name: 'Shrine', pin: ['hongo', 41, 80] }, 'PL-STATION': { name: 'Station', pin: ['hongo', 60, 87] },
-    'PL-HILL': { name: 'Hill path', pin: ['hongo', 87, 26] }, 'PL-AIRI-1K': { name: "Airi's flat", pin: ['hongo', 63, 70], show: { home: 'PL-AIRI-1K' } }, 'PL-SAKI-STUDIO': { name: "Saki's studio", pin: ['hongo', 14, 91], show: { home: 'PL-SAKI-STUDIO' } }, /* r2.10.1 (owner): her home is on the map once he knows it; only when she is in */ NAK: { name: 'Ryokan', pin: ['hongo', 77, 43], places: ['PL-NAK', 'PL-NAK-ANNEX', 'PL-NAK-ATTIC'], entry: 'PL-NAK', show: { met: 'kaede' } }, 'PL-YANAKA': { name: 'Yanaka Ginza', pin: ['hongo', 85, 72] },
+    'PL-HILL': { name: 'Hill path', pin: ['hongo', 87, 26] }, 'PL-AIRI-1K': { name: "Airi's flat", pin: ['hongo', 63, 70], show: { home: 'PL-AIRI-1K' } }, 'PL-SAKI-STUDIO': { name: "Saki's studio", pin: ['hongo', 14, 91], show: { home: 'PL-SAKI-STUDIO' } }, /* her home is on the map once he knows it; only when she is in */ NAK: { name: 'Ryokan', pin: ['hongo', 77, 43], places: ['PL-NAK', 'PL-NAK-ANNEX', 'PL-NAK-ATTIC'], entry: 'PL-NAK', show: { met: 'kaede' } }, 'PL-YANAKA': { name: 'Yanaka Ginza', pin: ['hongo', 85, 72] },
     TAM: { name: 'Tamayura', pin: ['asagaya', 64, 64], places: ['PL-TAM-CAFE', 'PL-TAM-BAR', 'PL-TAM-KITCHEN', 'PL-TAM-BACK', 'PL-TAM-ROOF', 'PL-TAM-FLAT'], show: { flag: 'tamVisited', met: 'mio' } }, 'PL-PEARL': { name: 'Pearl Center', pin: ['asagaya', 38, 54], show: { flag: 'tamVisited', met: 'mio' } }, 'PL-TORA': { name: 'Tofu shop', pin: ['asagaya', 27, 80], show: { flag: 'tamVisited', met: 'mio' } },
-    'PL-PARK': { name: 'Park', pin: ['asagaya', 62, 12] }, 'PL-KARAOKE': { name: 'Karaoke', pin: ['hongo', 56, 64] }, 'PL-ASAKUSA': { name: 'Asakusa', pin: ['tokyo', 74, 49] }, 'PL-HOSP': { name: 'Hospital', pin: ['asagaya', 86, 82], show: { flag: 'fx:B-16' } }, /* r3.0.1: visiting Tora-san after the fire */ /* r3.0.0 */ 'PL-IZAKAYA': { name: 'Izakaya', pin: ['asagaya', 14, 46] },
+    'PL-PARK': { name: 'Park', pin: ['asagaya', 62, 12] }, 'PL-KARAOKE': { name: 'Karaoke', pin: ['hongo', 56, 64] }, 'PL-ASAKUSA': { name: 'Asakusa', pin: ['tokyo', 74, 49] }, 'PL-HOSP': { name: 'Hospital', pin: ['asagaya', 86, 82], show: { flag: 'fx:B-16' } }, /* visiting Tora-san after the fire */ 'PL-IZAKAYA': { name: 'Izakaya', pin: ['asagaya', 14, 46] },
     'PL-KORAKUEN': { name: 'Korakuen', pin: ['tokyo', 55, 33] }, JIM: { name: 'Jimbocho', pin: ['tokyo', 32, 46], places: ['PL-JIMBOCHO', 'PL-LEGAL'] }, 'PL-KAPPABASHI': { name: 'Kappabashi', pin: ['tokyo', 66, 45] }, 'PL-AKARI-HOME': { name: "Akari's apartment", pin: ['tokyo', 31, 31], show: { home: 'PL-AKARI-HOME' } }, 'PL-HARUKA-HOME': { name: "Haruka's home", pin: ['tokyo', 12, 55], show: { home: 'PL-HARUKA-HOME' } }, 'PL-NISHI': { name: 'Nishi-Kasai', pin: ['tokyo', 88, 60], show: { seen: ['anand', 'meena'] } }
   },
-  knownFromStart: ['raghav'], /* r2.10 (owner: "I know him before coming to Japan as per story"): never shown as a stranger */
-  links: [['tokyo', 'hongo', 52, 15], ['tokyo', 'asagaya', 15, 27], ['hongo', 'tokyo', 82, 95] /* r2.9.1: moved off the Station label */, ['asagaya', 'tokyo', 45, 30]], // [on map, opens map, x%, y%]: r2.1.5 placed on the owner's pictures
+  knownFromStart: ['raghav'], /* never shown as a stranger */
+  links: [['tokyo', 'hongo', 52, 15], ['tokyo', 'asagaya', 15, 27], ['hongo', 'tokyo', 82, 95] /* moved off the Station label */, ['asagaya', 'tokyo', 45, 30]], // [on map, opens map, x%, y%]: placed on the owner's pictures
   mapShape: { hongo: '768/1152', asagaya: '1024/754', tokyo: '768/1152' },
-  favourEvery: 14, favourCap: 2, // r2.1.5: one map favour per person per 14 days; it can lift rapport to 'friendly' (2) at most
+  favourEvery: 14, favourCap: 2, // one map favour per person per 14 days; it can lift rapport to 'friendly' (2) at most
   energy: { max: 5, start: 5, afterLate: 3, tired: 1, nightAt: 1380 },
-  /* r2.8.0 (owner: "do these actions even help?"): every number has a job. Tune here, not in code.
+  /* every number has a job. Tune here, not in code.
      study: one coursework point a day; per points = Standing +1; no study for slipDays in term = Standing −1.
-     r2.8.1 (owner, QA D-2/D-3/D-4): at most pay.perWeek shifts in any 7 days; the Standing rise from coursework comes at most once every study.upEvery days (shared with the Study focus, canon Q5).
+     at most pay.perWeek shifts in any 7 days; the Standing rise from coursework comes at most once every study.upEvery days.
      pay: one shift a day at Tamayura. learnFrom: below this energy Yash is worn out. endDayFrom: "End the day" is offered from this minute. */
   study: { per: 3, slipDays: 7, upEvery: 7 }, pay: { cash: 4000, meals: 1500, perWeek: 3, warms: ['sumire', 'koji'] }, learnFrom: 2, endDayFrom: 1080,
   acts: [
@@ -60,7 +60,7 @@ G.world = {
     { id: 'read', label: 'Read a novel', icon: 'book', at: ['PL-RES-304', 'PL-LIB', 'PL-PARK', 'PL-KORAKUEN'], hours: { 'PL-LIB': [540, 1260], 'PL-PARK': [480, 1080], 'PL-KORAKUEN': [540, 1020] }, mins: 60, energy: 1, once: true, lines: ['A Japanese novel with a dictionary open beside it. Three pages an hour, and every one of them earned.', 'You read until the sentences start arriving in Japanese before English.', 'A short story about a man who misses his last train. You know the feeling.'] },
     { id: 'call', label: 'Call home', icon: 'phone', at: ['PL-RES-304'], hours: { 'PL-RES-304': [1080, 1380] }, mins: 30, energy: 1, once: true, lines: ['Mummy asks three questions and answers two of them herself. Papa just wants to see the room again.', 'Dadi is on speaker and makes you show her the view. It is a fire escape. She approves.', 'Diya steals the phone to tell you a story about school that takes twenty minutes and is worth it.'] },
     { id: 'wish', label: 'Make a wish', icon: 'wish', at: ['PL-SHRINE'], mins: 10, energy: 1, yen: 5, once: true, lines: ['A five-yen coin, two bows, two claps. You keep the wish to yourself, which is the point.', 'The rope bell is louder than you expect. A crow on the roof complains, and something in your chest unknots.'] },
-    { id: 'laundry', label: 'Do your laundry', icon: 'hour', at: ['PL-RES-LAUNDRY'], mins: 45, energy: 0, yen: 200, once: true, lines: ['The machines run all night whether you need them or not. Yours finishes with a shudder and a beep in a key nobody chose.', 'Someone has left one sock on top of the dryer for a week. It has become a kind of landmark.'] }, /* r3.0.0: more to do (zero calls) */
+    { id: 'laundry', label: 'Do your laundry', icon: 'hour', at: ['PL-RES-LAUNDRY'], mins: 45, energy: 0, yen: 200, once: true, lines: ['The machines run all night whether you need them or not. Yours finishes with a shudder and a beep in a key nobody chose.', 'Someone has left one sock on top of the dryer for a week. It has become a kind of landmark.'] }, /* more to do (zero calls) */
     { id: 'sing', label: 'Sing a few songs', icon: 'sound', at: ['PL-KARAOKE'], mins: 60, energy: 1, yen: 1000, once: true, lines: ['An hour alone in a booth with a tambourine. You find your key on the fourth song and lose it on the fifth.', 'The scoring machine gives you a 71 and a cartoon bear looks disappointed. You sing the next one louder.'] },
     { id: 'darbar', label: 'Eat at Delhi Darbar', icon: 'food', at: ['PL-NISHI'], hours: { 'PL-NISHI': [690, 1290] }, mins: 50, yen: 1200, meal: true, lines: ['Dal makhani that tastes like a Sunday at home. Anand-uncle refuses to let the bread basket go empty.', 'A thali, a lassi, a television showing a cricket match from six time zones away.'] },
     { id: 'soymilk', label: 'Drink warm soy milk at the counter', icon: 'coffee', at: ['PL-TORA'], mins: 15, yen: 150, energy: 1, once: true, lines: ['Warm, thick, faintly sweet. Tora-san watches you drink it like it is a test, and nods.', 'Steam off the vats, baseball on the radio, a cup of soy milk that tastes of morning.'] },
@@ -71,23 +71,23 @@ G.world = {
     { id: 'sleep', label: 'Go to sleep', icon: 'bed', at: ['PL-RES-304'], after: 1260, effect: 'sleep', lines: ['You are asleep before you finish deciding to be.'] }
   ]
 };
-/* r3.0.0 Happenings: the city's seasonal events, as data (zero calls). In range they show in the place's live notes and the calendar, add a thing to do, and the writer is told when a scene is there. */
+/* Happenings: the city's seasonal events, as data (zero calls). In range they show in the place's live notes and the calendar, add a thing to do, and the writer is told when a scene is there. */
 G.happenings = [
   { id: 'azalea', from: 8, to: 30, place: 'PL-YANAKA', label: 'the azaleas are out at Nezu Shrine', act: { label: 'See the azaleas at Nezu', icon: 'wish', mins: 40, yen: 500, energy: 1, hours: [570, 1050], lines: ['A whole hillside of azaleas in every pink there is. You stop taking photos after the third because none of them are it.', 'Crowds on the paths, an old couple sharing one umbrella for shade, the shrine gates glowing red behind the flowers.'] } },
   { id: 'sanja', from: 45, to: 47, place: 'PL-ASAKUSA', label: 'the Sanja Matsuri: portable shrines through the streets', act: { label: 'Watch the mikoshi go by', icon: 'people', mins: 60, energy: 1, hours: [600, 1200], lines: ['A portable shrine heaves past on forty shoulders, everyone chanting. The street sways with it.', 'Happi coats, sweat, drums, a festival stall selling something on a stick that you eat without asking what it is.'] } },
   { id: 'ajisai', from: 67, to: 75, place: 'PL-SHRINE', label: 'hydrangeas in bloom along the shrine paths', act: { label: 'Walk among the hydrangeas', icon: 'rain', mins: 30, energy: 1, hours: [540, 1080], lines: ['Blue and violet heads of hydrangea, heavy with last night\'s rain. A snail is making its way across a leaf like it has an appointment.', 'Rain season colours: blue, mauve, a white one nobody photographs. You photograph it.'] } },
-  /* r3.0.1: after the fire, and July (free roam) */
+  /* after the fire, and July (free roam) */
   { id: 'aftermath', from: 85, to: 99, place: 'PL-PEARL', needs: 'done.B-16', label: 'police tape and soot where the tofu shop stood; the neighbours sweeping' },
   { id: 'tanabata', from: 96, to: 98, place: 'PL-SHRINE', label: 'Tanabata: bamboo hung with paper wishes', act: { label: 'Write a wish and tie it on', icon: 'wish', mins: 20, yen: 100, energy: 1, hours: [540, 1260], lines: ['You write something in English and then, embarrassed, something in Hindi. You tie them both on the same branch.', 'Strips of coloured paper turning in a hot wind, a child\'s wish for a dog next to an office worker\'s wish for a raise.'] } },
   { id: 'hozuki', from: 100, to: 101, place: 'PL-ASAKUSA', label: 'the hozuki market at Senso-ji: lantern plants and wind chimes', act: { label: 'Walk the lantern-plant market', icon: 'wish', mins: 45, energy: 1, hours: [480, 1260], lines: ['Rows of orange lantern plants in pots and glass wind chimes ringing in the heat. One visit today counts as forty-six thousand days of prayer, the sign says.', 'You buy nothing and carry the sound of the wind chimes home anyway.'] } },
   { id: 'fireworks', from: 116, to: 116, place: 'PL-ASAKUSA', label: 'the Sumida River fireworks tonight', act: { label: 'Watch the fireworks from the river bank', icon: 'people', mins: 90, energy: 1, hours: [1110, 1230], lines: ['A million people, the river, the sky going gold and green over the Skytree. Everyone says "tamaya" and you say it too, late.', 'Yukata everywhere, the smell of gunpowder and grilled corn, the last big shell hanging in the air for a second too long.'] } }
 ];
-/* r3.0.0: dated messages as data (a day, a sender, the words); each arrives once, in the morning or at its minute */
+/* dated messages as data (a day, a sender, the words); each arrives once, in the morning or at its minute */
 G.pings = [
   { day: 76, from: 'vermas', at: 1290, text: 'Mummy: Papa had a small fever, he is fine now. Don\'t call him, he will only say he is fine. Call me instead.' }
 ];
 G.meetAs = { tanabe: 'the Student Office clerk', genda: 'the Residence manager', ihara: 'the housekeeper', raghav: 'an Indian PhD student', hiro: 'a nervous engineering student', minh: 'a quiet resident', rika: 'a sharp-eyed assistant', ono: 'a man in a dark suit', hamada: 'a coach with a stopwatch', natsu: 'a loud sprinter', miyu: 'a student with flyers', priya: 'a PhD student with folders', koji: 'the barista', sumire: 'an old woman at the mahjong table', tora: 'the tofu maker', ume: 'the alterations lady', anand: 'a booming host', meena: 'a woman at the till', amit: 'a young man in a polo shirt', hayase: 'a detective with a notebook', fujita: 'a heavy-set police sergeant' };
-G.packs = { // r2.1.5: pre-written texts (zero-call). Owner reviews claude/TEXT-PACKS.md; off until switched on in Menu. Each: id · why (thinking/unseen/plan/any) · when (am/pm/eve/late) · wx · dow (0 Sun..6 Sat) · cap (0 friendly, 1 flirty: needs her chat heat cap 1) · T/D minimum · t her bubbles · r three replies [Yash's line, her answer]. Every line must stay heat 0 in words (checked at build); slots: {planday}. r2.1.5b context: at (her map place now) · desc (words in her routine now) · after (minute) · notDow · knows (a side character Yash knows) · tamDays (days Yash has been to Tamayura) · notToday (not if he was at Tamayura or saw her today).
+G.packs = { // pre-written texts (zero-call). Owner reviews claude/TEXT-PACKS.md; off until switched on in Menu. Each: id · why (thinking/unseen/plan/any) · when (am/pm/eve/late) · wx · dow (0 Sun..6 Sat) · cap (0 friendly, 1 flirty: needs her chat heat cap 1) · T/D minimum · t her bubbles · r three replies [Yash's line, her answer]. Every line must stay heat 0 in words (checked at build); slots: {planday}. context: at (her map place now) · desc (words in her routine now) · after (minute) · notDow · knows (a side character Yash knows) · tamDays (days Yash has been to Tamayura) · notToday (not if he was at Tamayura or saw her today).
   airi: [
     { id: 'a-window', why: 'thinking', when: 'pm', at: 'PL-LIB', cap: 0, t: ['library, window seat', 'if you need me i am not available', 'unless it is important. or a little important'], r: [['Save me the seat next to it?', ['ehh it is not a reservation system', '…fine. saved. the librarian is terrifying, be quiet']], ['What are you reading?', ['a 1962 paperback with someone’s pressed leaf inside', 'i have so many questions for this stranger']], ['Did you eat, or is the onigiri still in your bag?', ['did i eat. that is my line', 'yes. one onigiri. it counts']]] },
     { id: 'a-rain', why: 'thinking', wx: 'rain', cap: 0, t: ['is it raining where you are', 'it is raining where i am', 'we are probably in the same rain. silly text. sending it anyway'], r: [['Not silly. Same rain.', ['ok good', 'i am keeping that one']], ['Umbrella status?', ['i have half an umbrella', 'the other half left in april']], ['Want me to bring you one?', ['no!! i mean. that is nice. no', 'i will run. i am fast in the rain']]] },
@@ -131,7 +131,7 @@ G.sideLife = {
   anand: [[1, 'Sunday thali at Delhi Darbar feeds half of Nishi-Kasai'], [154, 'Namaste India preparations have taken over the kitchen']],
   meena: [[1, 'keeps the books and an eye on everyone'], [154, 'matchmaking for Amit, discreetly and constantly']],
   amit: [[1, 'job hunting; the interviews go worse than the Japanese'], [184, 'a second-round interview; nervous, gelled']] };
-G.planAliases = { /* r2.9: other names people use for a place, read by E.placeNamed (typed moves, @PLAN where=, plans); map pin names and place names are read too */
+G.planAliases = { /* other names people use for a place, read by E.placeNamed (typed moves, @PLAN where=, plans); map pin names and place names are read too */
   'PL-GATE': ['gate', 'Akamon gate', 'main gate'],
   'PL-LIB': ['library', 'the stacks'],
   'PL-TAM-CAFE': ['Tamayura', 'Tamayura cafe', 'Tamayura café', 'the café', 'the cafe'],
@@ -150,7 +150,7 @@ G.planAliases = { /* r2.9: other names people use for a place, read by E.placeNa
   'PL-TRACK': ['track', 'the track', 'athletics ground']
 };
 G.questOutcomes = { 'Q-AIRI-1': { step: 5, words: ['delayed', 'partial', 'full'], with: ['airi', 'mio'], bridge: 3, full: 55, partial: 40 } };
-/* r2.6.0 (owner: no writer facts): quest steps that follow from what the game already records. if: friction (hers reaches 20, or he made it right today) · mended (he made it right with her today, in a later scene than the last step) · knowsOther (she knows of another of his romances) · planKept (a plan with her kept) · dayAfter (a scene with her on a later day than the last step) · watcher (that person, in the scene with her, suspects or knows). fear: what it does to her fear arc */
+/* quest steps that follow from what the game already records. if: friction (hers reaches 20, or he made it right today) · mended (he made it right with her today, in a later scene than the last step) · knowsOther (she knows of another of his romances) · planKept (a plan with her kept) · dayAfter (a scene with her on a later day than the last step) · watcher (that person, in the scene with her, suspects or knows). fear: what it does to her fear arc */
 G.milestones = [
   { q: 'Q-MIO-3', n: 1, who: 'mio', if: 'friction', fear: 'touched' },
   { q: 'Q-MIO-3', n: 2, who: 'mio', if: 'mended', fear: 'answered' },
@@ -161,7 +161,7 @@ G.milestones = [
 ];
 G.avoids = { airi: { places: /^PL-TAM/, quest: 'Q-AIRI-1', after: { full: 'all', partial: { places: ['PL-TAM-CAFE'], slots: ['M', 'A'] }, delayed: 'none' } } };
 G.lifeUntil = { tora: 85 };
-/* r3.0.1 dated days (Presence): lines for given days that come before anyone's ordinary day, so the world does not snap back after the fire.
+/* dated days (Presence): lines for given days that come before anyone's ordinary day, so the world does not snap back after the fire.
    [[first day, last day], from, to, place (null = off the map), what, { fx: [event, [outcomes]] } (only when the page-fixed outcome matches)].
    Tamayura itself is closed on 24–25 Jun (closedOn), so Koji's and Grandma's ordinary lines skip those days by themselves. */
 G.lifeDated = {
@@ -204,7 +204,7 @@ G.statWords = {
   R: ['dismissive', 'neutral', 'regards him', 'admires something real', 'defers on her own ground', 'treats him as an equal'],
   X: ['none', 'spark: teasing friction', 'friction: sharp, competitive', 'hurt: visible injury', 'strain: intimacy blocked', 'rupture: only repair possible']
 };
-/* Read the room (EN-21): qualitative only, composed by engine */
+/* Read the room: qualitative only, composed by engine */
 G.room = {
   T: ['keeps something between you: a counter, a bag, a polite distance', 'polite, answers what you ask and no more', 'meets your eyes easily; hands you things without thinking', 'lets a small true thing slip and doesn\'t take it back', 'lets you see her get something wrong', 'stands where she\'d take a hit for you'],
   D: ['nothing in the air you could point to', 'her glance lands on you a beat longer than it needs to', 'she is aware exactly where your hands are', 'her body leans in before her words do', 'she is holding very still, which is not calm', 'the air between you has weight'],

@@ -1,23 +1,23 @@
 /* ---------- Arc A events (31 §3). brief = safe hook; never spine text ---------- */
-const EV = (o) => Object.assign({ slot: null, force: false, hidden: false, who: [], needs: 'true', never: '', sets: [], quest: null, enters: null }, o); /* r3.2.1: optional arrives (ids who come in later, as the brief says: they join once they speak) and leaves (ids who go during the opening turn) */
+const EV = (o) => Object.assign({ slot: null, force: false, hidden: false, who: [], needs: 'true', never: '', sets: [], quest: null, enters: null }, o); /* optional arrives (ids who come in later, as the brief says: they join once they speak) and leaves (ids who go during the opening turn) */
 G.events = [
   EV({ id: 'A-00', from: 1, to: 1, slot: 'M', force: true, place: 'PL-TRAIN', who: [], title: 'Hold Baggage',
     brief: 'Prologue on the Skyliner from the airport: the dabba on Yash\'s lap, Raghav\'s "survival folder" open on his phone, Mummy\'s messages stacking, Tokyo flowing by. Close as the train slows: the city bigger than the map.',
     fixedMenu: [['heart', '[Heart] Reread the letter Dadi dictated and Mummy folded into the dabba.'], ['wit', '[Wit] Rehearse your self-introduction in Japanese. With jokes, which is the mistake.'], ['hands', '[Hands] Check each of the dabba\'s seven compartments against Mummy\'s labels.'], ['nerve', '[Nerve] Close the folder, look out the window, and decide not to apologise before noon.']],
     never: 'a stat dump' }),
-  EV({ id: 'A-01', from: 1, to: 1, slot: 'A', force: true, place: 'PL-RES-LOBBY', who: ['genda', 'ihara', 'kanzaki'], arrives: ['raghav'], leaves: ['kanzaki'], title: 'Rules Are Rules', /* r3.2.1 (day-1 trail): the brief's own entrance and exit are data, so the roster agrees with it */
+  EV({ id: 'A-01', from: 1, to: 1, slot: 'A', force: true, place: 'PL-RES-LOBBY', who: ['genda', 'ihara', 'kanzaki'], arrives: ['raghav'], leaves: ['kanzaki'], title: 'Rules Are Rules', /* the brief's own entrance and exit are data, so the roster agrees with it */
     brief: 'The sign over the door reads HONGO-TACHIBANA. Genda with clipboard and flashlight, the rules sheet, keys, the lease. A courteous man in a tidy suit with unusually clean hands is finishing a quiet word with Genda; Genda stiffens; the man nods to Yash as if he knew him, and leaves (a plant only, never explained). The scene stays in the lobby. Raghav (Yash\'s neighbour in 305, an old friend from home) knocks at the end: dry welcome, "Delhi Darbar tonight, seven. I\'m paying, don\'t argue."',
     sets: ['C01', 'K-GLIMPSE'], never: 'explaining the man; naming him' }),
-  EV({ id: 'A-02R', from: 1, to: 1, slot: 'E', at: 1140, host: 'raghav', place: 'PL-NISHI', who: ['raghav', 'anand', 'meena'], title: 'Welcome Dinner', /* r3.4.0: an invitation (host) is sticky: map, agenda, his chat; 19:00 so A-01 and his texts agree on one time */
+  EV({ id: 'A-02R', from: 1, to: 1, slot: 'E', at: 1140, host: 'raghav', place: 'PL-NISHI', who: ['raghav', 'anand', 'meena'], title: 'Welcome Dinner', /* an invitation (host) is sticky: map, agenda, his chat; 19:00 so A-01 and his texts agree on one time */
     hook: 'Raghav\'s welcome dinner at Delhi Darbar (he insists on paying)',
     brief: 'Delhi Darbar in Nishi-Kasai, the first evening: Raghav brings Yash to the Kapoors. Anand-uncle\'s enormous welcome, too much food; Meena-aunty at the till, watching. Raghav pays and will not discuss it. He may ask "Did you read the back?" of the lease: only honest answers about what Yash did. Close on a small promise: Yash will cook for Raghav one Sunday soon.', never: 'Raghav explaining anything about the building',
     plan: { day: 19, slot: 'E', who: 'raghav', where: 'PL-RES-KITCH', what: 'you cook for Raghav' } }),
   EV({ id: 'A-03', from: 2, to: 2, slot: 'M', at: 540, force: true, place: 'PL-ISO', who: ['tanabe', 'hiro'], title: 'Orientation',
     brief: 'International Student Office: forms, stamps, a survival lecture. Tanabe ("That would need a stamp"); Hiro with a laminated map and a stammer. The handbook\'s section on outside activities (permission needed) is in a font that wants to be skimmed.', never: 'a lecture' }),
-  EV({ id: 'A-04', from: 2, to: 2, slot: 'A', force: true, place: 'PL-GATE', moves: ['PL-ECON1'], who: ['airi'], enters: 'airi', arrives: ['miyu'], /* r3.3.0 (day-2 trail): the brief has her friend Miyu calling her back, so Miyu is cast */ title: 'The Welcome Desk',
+  EV({ id: 'A-04', from: 2, to: 2, slot: 'A', force: true, place: 'PL-GATE', moves: ['PL-ECON1'], who: ['airi'], enters: 'airi', arrives: ['miyu'], /* the brief has her friend Miyu calling her back, so Miyu is cast */ title: 'The Welcome Desk',
     brief: 'A showery spring day, the pavement wet; the Letters volunteers\' welcome tent. Yash is lost; his dabba falls open on the pavement and cardamom and cumin stop three people. A young woman with an open-book pendant and a clipboard of maps laughs, then kneels to help. She\'s on her break; her friend Miyu is calling her back. She offers to walk him to Economics 1. Live question: does he let her? If he does, they walk there together and the scene ends at its door. She does not mention Tamayura; she avoids the direction of Asagaya if Suginami comes up.',
     never: 'the pod, palm, umbrella or blush-to-pink images' }),
-  EV({ id: 'A-06', alsoQuest: [['Q-MIO-1', 1]], from: 3, to: 12, place: 'PL-TAM-CAFE', who: ['mio', 'sumire', 'koji'], enters: 'mio', title: 'Tamayura, First Visit', needs: 'dow!=2', mapHook: 'A café in Asagaya: Tamayura', /* r2.10.1: reachable from the map, not only from a morning hub */
+  EV({ id: 'A-06', alsoQuest: [['Q-MIO-1', 1]], from: 3, to: 12, place: 'PL-TAM-CAFE', who: ['mio', 'sumire', 'koji'], enters: 'mio', title: 'Tamayura, First Visit', needs: 'dow!=2', mapHook: 'A café in Asagaya: Tamayura', /* reachable from the map */
     hook: 'Koji\'s flyer / Raghav\'s tip: the only decent coffee in Suginami, run by a woman who insults you',
     brief: 'The BANNED chalkboard, Mochi on the best stool, honey-coloured light. Mio\'s first look at Yash is an invoice. On the shelf behind the bar, a mug hand-lettered AI, dusted weekly, never used (Mio notices him noticing). Live question: who holds ground?',
     never: 'Mio explaining the rift', quest: ['Q-AIRI-1', 1] }),
@@ -130,7 +130,7 @@ G.events = [
   EV({ id: 'B-LEG', from: 31, to: 83, slot: 'A', place: 'PL-LEGAL', who: [], title: 'The Registry', needs: 'flag.C08-ARC-B-OPEN && dow>=1 && dow<=5 && !holiday && (flag.lead-registry || rap.raghav>=2)',
     hook: 'the Legal Affairs Bureau: a land-registry copy for the Residence (¥600, a ticket, a wait)',
     brief: 'The Legal Affairs Bureau in Kudan: a numbered ticket, a fee, a clerk who has seen everything twice. Paying for the registry copy is a page button; until he does, nobody names an owner. When he reads it, he reads it the way he reads a bill: a face going blank, then the walk out into ordinary sun. Nobody explains anything.', never: 'a briefing; anyone else in the scene explaining what it means' }),
-  /* ---------- r3.0.0 Volume 1: May fill-ins and June (Arc B to the fire). Days: Jun 1 = 62 … Jun 24 = 85. Design: docs/STORY-V1-EXPANSION.md ---------- */
+  /* ---------- Volume 1: May fill-ins and June (Arc B to the fire). Days: Jun 1 = 62 … Jun 24 = 85. Design: docs/STORY-V1-EXPANSION.md ---------- */
   EV({ id: 'B-09', from: 48, to: 80, slot: 'A', place: 'PL-TAM-CAFE', who: ['airi', 'mio', 'sumire'], title: 'Three at the Table', mapHook: 'Tamayura with Airi (café hours)', needs: "met.airi && met.mio && dow!=2 && (wake=='full' || wake=='partial')",
     hook: 'Airi at Tamayura by daylight, Mio behind the counter',
     brief: 'After the Wake: Airi back at the counter by daylight, Mio pretending this is ordinary, Sumire pretending not to watch. The old rhythm half returns: Mio finishes Airi\'s sentences wrong on purpose. Mio makes a joke about "the three of us" (a dare with nothing behind it yet); Airi laughs into her hand and goes very polite; Yash has to answer it somehow. It stays a conversation and a joke: nobody acts on it, and that is a good scene.', never: 'anything physical between the women or as a three; a speech about the rift; deciding what they are' }),
@@ -143,7 +143,7 @@ G.events = [
     hook: 'the storm over Asagaya; Tamayura still open',
     brief: 'Saturday 13 June, a thunderstorm parks over Asagaya. Around half past nine the arcade\'s power dies. The bar empties except for the stubborn. Candles in old sake glasses, Koji\'s phone torch, Mio swearing at the breaker box by name. Sumire decides it is a mahjong night and teaches everyone by candlelight, then beats them all. Pure fun: rain on the arcade roof, the cat on the warmest lap, nobody going home. Small truths come out easier in the dark.', never: 'danger; the fire foreshadowed; anyone hurt',
     offscreen: 'POWER WENT OUT. we played mahjong by candle. grandma won everything. EVERYTHING. you missed history', offFrom: 'koji', offNeeds: 'met.mio' }),
-  EV({ id: 'B-12', from: 70, to: 82, pri: 1, place: 'PL-PEARL', who: [], title: 'Shutters', /* r3.0.1: first in the hub's six hooks (the fire's preparation depends on it) */ needs: 'flag.tamVisited && met.mio',
+  EV({ id: 'B-12', from: 70, to: 82, pri: 1, place: 'PL-PEARL', who: [], title: 'Shutters', /* the fire's preparation depends on it */ needs: 'flag.tamVisited && met.mio',
     hook: 'the arcade in the late light, half the shutters down',
     brief: 'A quiet hour in the arcade. A man in a delivery uniform and cap is photographing the shutter locks one by one, and the gap above the back door of Tora-san\'s tofu shop. No van, no parcel. If Yash watches or asks, the man says he is "measuring for a delivery", smiles with the bottom half of his face only, and walks off at an ordinary pace. Nobody else noticed. It is a small wrong thing, nothing more on the page.', sets: ['K-SHUTTERS'], never: 'his face; a name; who sent him; a chase; anyone explaining what it means' }),
   EV({ id: 'B-13', from: 72, to: 72, slot: 'A', at: 960, force: true, place: 'PL-RES-304', who: [], arrives: ['genda', 'ihara'], title: 'Inspection', onOpen: 'inspection',
@@ -256,9 +256,9 @@ G.clues = {
   C21: { plain: 'Kaede\'s roof-repair loan was arranged by one bank and ends with a lender called Daikoku Credit.' },
   'K-GLIMPSE': { plain: 'A courteous man spoke quietly with Genda on your first day.' },
   'FENCE-SEEN': { plain: 'A woman in a grey coat watched you at the track.' },
-  'K-SHUTTERS': { plain: 'A man in a delivery uniform photographed the arcade\'s shutter locks and the back door of Tora-san\'s shop.' } /* r3.0.0: canon C19 as a plant only (no face, name or role) */
+  'K-SHUTTERS': { plain: 'A man in a delivery uniform photographed the arcade\'s shutter locks and the back door of Tora-san\'s shop.' } /* canon C19 as a plant only (no face, name or role) */
 };
-/* r2.6.0 (owner: the engine owns facts; canon 31 §3/§5, 33 §3/§7/§8): a clue or quest step is found only by the player's tap, offered by the page where canon puts its route.
+/* a clue or quest step is found only by the player's tap, offered by the page where canon puts its route.
    at: event ids where it is offered, 'free' (outside events) or 'any'. who: offered when one of them is here. eff: what it costs (rapport, yen). The writer only shows it: through an object or a face, never a briefing. */
 G.deeds = [
   { id: 'lease-back', at: ['A-01'], clue: 'C03', eff: { rap: { genda: -1 } }, text: '[Story] Ask for the lease and read the back', note: 'Genda hands it over slowly and watches him read.' },
@@ -287,14 +287,14 @@ G.deeds = [
   { id: 'wake-mio', at: 'any', who: ['mio'], needs: 'met.airi', step: ['Q-AIRI-1', 3], text: '[Heart] Ask Mio whether she would see Airi', note: 'She may refuse; it is hers to decide.' },
   { id: 'wake-again', at: 'any', who: ['airi', 'mio'], all: true, wake: true, text: '[Heart] Sit with Airi and Mio together again' },
   { id: 'saki-run', at: 'any', place: 'PL-TRACK', who: ['saki'], step: ['Q-SAKI-1', 2], text: '[Nerve] Ask Saki if you can run with her on Sundays' },
-  { id: 'airi-chosen', at: ['B-10'], who: ['airi'], step: ['Q-AIRI-2', 2], text: '[Heart] Give up what you had planned for yourself tonight, and don\'t mention it', note: 'She is not told. Whether she notices is hers.' }, /* r3.0.0 */
-  { id: 'warn-tora', at: 'any', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireWarned', before: [84, 1400], eff: { rap: { tora: 1 } }, text: '[Story] Tell Tora-san about the man photographing his back door', note: 'Tora-san grunts, looks at his back door for a long moment, and says he will check the lock.' }, /* r3.0.0: preparation is a page button; the fire's outcome reads it */
+  { id: 'airi-chosen', at: ['B-10'], who: ['airi'], step: ['Q-AIRI-2', 2], text: '[Heart] Give up what you had planned for yourself tonight, and don\'t mention it', note: 'She is not told. Whether she notices is hers.' },
+  { id: 'warn-tora', at: 'any', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireWarned', before: [84, 1400], eff: { rap: { tora: 1 } }, text: '[Story] Tell Tora-san about the man photographing his back door', note: 'Tora-san grunts, looks at his back door for a long moment, and says he will check the lock.' }, /* preparation is a page button; the fire's outcome reads it */
   { id: 'extinguisher', at: 'any', place: 'PL-TORA', who: ['tora'], needs: 'flag.K-SHUTTERS', flag: 'fireExt', before: [84, 1400], eff: { yen: -3000 }, text: '[Hands] Buy an extinguisher and mount it by Tora-san\'s back door', note: 'He protests, then holds the bracket while Yash drills.' },
-  { id: 'night-rota', at: 'any', who: ['mio', 'koji'], needs: 'flag.K-SHUTTERS && done.B-03', flag: 'fireWatch', before: [84, 1080], /* r3.0.1: a rota needs a day to start: not after 18:00 on the 23rd */ text: '[Nerve] Suggest a night rota for the arcade', note: 'It is the neighbours\' call: Mio says yes, grudgingly; Koji takes the first nights and makes a chart.' },
+  { id: 'night-rota', at: 'any', who: ['mio', 'koji'], needs: 'flag.K-SHUTTERS && done.B-03', flag: 'fireWatch', before: [84, 1080], /* a rota needs a day to start: not after 18:00 on the 23rd */ text: '[Nerve] Suggest a night rota for the arcade', note: 'It is the neighbours\' call: Mio says yes, grudgingly; Koji takes the first nights and makes a chart.' },
   { id: 'airi-notebook', at: 'any', who: ['airi'], needs: 'rel.airi.bond>=40', step: ['Q-AIRI-3', 1], text: '[Heart] Ask Airi to show you something she has written' }
 ];
 G.wakeWords = { full: 'full: both speak, one touches; something is mended', partial: 'partial: civil and wounded; the door is left ajar', delayed: 'delayed: nobody moves yet; the mug stays on the shelf' };
-/* r3.0.0 page-fixed outcomes (arithmetic from the save, never the writer). The fire: a rota (fireWatch) > a warning or an extinguisher (fireWarned / fireExt) > nothing. Only Tora-san is hurt; nobody dies (canon). */
+/* page-fixed outcomes (arithmetic from the save, never the writer). The fire: a rota (fireWatch) > a warning or an extinguisher (fireWarned / fireExt) > nothing. Only Tora-san is hurt; nobody dies (canon). */
 G.fire = {
   watch: 'Koji, on the rota, sees smoke early and hammers on Tora-san\'s door; Tora-san gets out, then goes back for his ledger box and burns both hands carrying it. Only the back room is lost; the rest of the row is saved; Ume-san\'s stall is untouched. An ambulance takes Tora-san as a precaution.',
   warned: 'Tora-san wakes to smoke and fights it at the back door himself before anyone arrives; he gets a burned forearm and a lot of smoke. The shop is gutted; Ume-san\'s stall next door is scorched but standing. An ambulance takes him.',
@@ -305,12 +305,12 @@ G.inspect = {
   spared: 'Genda sees the Tamayura apron, looks at it for a long second, and writes "no findings". He never mentions it again.',
   clean: 'There is nothing to find. Genda writes "no findings" and looks almost disappointed.'
 };
-G.endWords = { lover: 'lovers now, in their own way', close: 'close: more than a friend, not yet named', friend: 'a friend', distant: 'distant', hurt: 'hurt and keeping her distance' }; /* r3.0.0: the epilogue's words for each woman (from Bond, friction and the ledger) */
+G.endWords = { lover: 'lovers now, in their own way', close: 'close: more than a friend, not yet named', friend: 'a friend', distant: 'distant', hurt: 'hurt and keeping her distance' }; /* the epilogue's words for each woman (from Bond, friction and the ledger) */
 G.gatedSquash = [['daikoku', 'C10|C21'], ['kanzaki', 'K-NAMED'], ['kuroda', 'C12'], ['sakurazaka', 'C03'], ['miraitrust', 'K-MIRAI'], ['tachibanaland', 'C08'], ['fencewoman', 'K-FENCE']];
-G.gatedNames = [['Daikoku', 'C10|C21'], ['Kanzaki', 'K-NAMED'], ['Mei', 'C12'], ['Kuroda', 'C12'], ['Sera', 'C19'], ['Daigo', 'C19'], ['Yui', 'C14'], ['Sakurazaka', 'C03'], ['Tachibana Land', 'C08'], ['Land and Development', 'C08'], ['Mirai Trust', 'K-MIRAI'], ['Fence Woman', 'K-FENCE']]; /* r2.1.6 (S-08): every reserved name; any case, letters split by a hyphen or dot, words by spaces or hyphens */
-/* r2.1.6 (S-09): an identity told only to someone allowed to know it. a and b in one line; pov: who must not hear it without the flag ('*' = nobody); speakers: who may say it */
-/* r2.2: secrets in the knowledge registry (beside the 'rom:<woman>' facts the engine derives from the ledger). owner: whose secret; tellOnly: only she can tell it */
-/* r2.2 (canon 02 §9, 15, 16): who suspects at Cover 2 and who knows at Cover 3; null = "someone with a motive", never named on the page by the engine */
+G.gatedNames = [['Daikoku', 'C10|C21'], ['Kanzaki', 'K-NAMED'], ['Mei', 'C12'], ['Kuroda', 'C12'], ['Sera', 'C19'], ['Daigo', 'C19'], ['Yui', 'C14'], ['Sakurazaka', 'C03'], ['Tachibana Land', 'C08'], ['Land and Development', 'C08'], ['Mirai Trust', 'K-MIRAI'], ['Fence Woman', 'K-FENCE']]; /* every reserved name; any case, letters split by a hyphen or dot, words by spaces or hyphens */
+/* an identity told only to someone allowed to know it. a and b in one line; pov: who must not hear it without the flag ('*' = nobody); speakers: who may say it */
+/* secrets in the knowledge registry (beside the 'rom:<woman>' facts the engine derives from the ledger). owner: whose secret; tellOnly: only she can tell it */
+/* (canon 02 §9, 15, 16): who suspects at Cover 2 and who knows at Cover 3; null = "someone with a motive", never named on the page by the engine */
 G.coverWatch = { akari: { at2: 'rika', at3: 'rika' }, haruka: { at2: 'ono', at3: null } };
 G.secrets = { 'saki-knee': { owner: 'saki', ev: /\b(knee|knees|acl|ligament\w*|injur\w*|surgery|surgeries|tore|torn|rebuilt|operation|rehab)\b/i, label: "Saki's old knee injury", rule: 'Hers to tell (CH-11); never eroticised; nobody tells it for her.', tellOnly: true } };
 G.reveals = [
@@ -319,7 +319,7 @@ G.reveals = [
   { id: 'fence-woman', a: /\b(grey|gray) coat\b|\bfence woman\b|\bwoman (at|by) the fence\b/i, b: /\b(her name is|she'?s called|named|works (for|at)|is from|photographer|investigator|detective|private eye)\b/i, pov: '*', flag: 'K-FENCE' },
   { id: 'chai-boy', a: /\bchai[- ]?boy\b/i, b: null, origin: 'mio', label: 'Chai-boy (Mio\'s nickname for Yash; she coined it)', flag: 'K-CHAIBOY' }
 ];
-G.ropeLocked = ['kaede']; /* r2.1.6 (LAW-1, SC-17): rope stays locked until her checklist is built */
+G.ropeLocked = ['kaede']; /* rope stays locked until her checklist is built */
 G.gated = [
   [/\bDaikoku\b/i, 'C10|C21'], [/\bKanzaki\b/i, 'K-NAMED'], [/\bMei\b|\bKuroda\b/i, 'C12'], [/\bSera\b|\bDaigo\b/i, 'C19'], [/\bYui\b/i, 'C14'],
   [/Sakurazaka/i, 'C03'], [/Tachibana Land|Land (&|and) Development/i, 'C08'], [/Mirai Trust/i, 'K-MIRAI'], [/Fence Woman/i, 'K-FENCE']

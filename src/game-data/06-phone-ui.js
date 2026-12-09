@@ -1,4 +1,4 @@
-/* ---------- Pulse (r1.2): zero-call social feed in each person's voice; never the spine ---------- */
+/* ---------- Pulse: zero-call social feed in each person's voice; never the spine ---------- */
 G.pulse = {
   mio: ['Today\'s special: whatever the supplier didn\'t screw up. (It\'s the mackerel. It\'s good.)', 'BANNED board update: people who say "just water" after sitting for two hours.', 'Closed Tuesday. Don\'t knock. Mochi will judge you through the glass.', 'New tongs. I have named them. You will not be told the name.', 'Grandma beat three regulars at mahjong before 10 a.m. Pray for them.'],
   koji: ['Tamayura gossip hour!! (there is no gossip) (there is a little gossip)', 'Mochi sat on the receipt printer again. Productivity: zero. Morale: maximum.', 'Latte art attempt #41: it is a cloud. It was meant to be a cat.'],
@@ -13,7 +13,7 @@ G.pulse = {
   kapoors: ['Delhi Darbar: Sunday thali is back. Anand says come hungry. Meena says come on time.', 'Namaste Tokyo! Fresh rotis today. Round ones, even.']
 };
 
-/* ---------- UI words and colours (r1.1). Presentation only; never read by rules or prompts ---------- */
+/* ---------- UI words and colours . Presentation only; never read by rules or prompts ---------- */
 G.ui = {
   arcName: { A: 'Fine Print', B: 'Closing Time' },
   focus: { study: ['Study', 'Standing up a step (once a week, shared with coursework)'], meals: ['Tamayura shifts, for meals', 'Saves about ¥1,500. No risk.'], cash: ['Tamayura shifts, for cash', '+¥4,000. Until permission comes, cash work can raise Exposure.'], companion: ['Time with someone', 'Bond +3 with her. Once a fortnight each.'], investigate: ['Investigate', 'Opens a lead to follow up (costs ¥600).'], rest: ['Rest', 'Clears late nights. Cooking at home saves about ¥1,000.'], family: ['Family', 'Long calls home: Heart practice.'] },
@@ -38,7 +38,7 @@ G.ui = {
   }
 };
 
-/* r2.0.12: zero-call helpers for a natural story */
+/* zero-call helpers for a natural story */
 G.motifs = [
   ['the dabba or the spice tin', /\bdabba\b|\bspice (tin|box)\b|\bsteel (tin|box)\b/i],
   ['asking whether he has eaten', /\bhave you eaten\b|\bdid you eat\b|\beat something\b|\blunch photo\b|\bwith (a )?vegetable\b/i],
@@ -59,12 +59,11 @@ G.persona = [ // how Yash comes across, read from the player's last 40 choices (
   ['warm', 'cool', { tags: { heart: 2, romance: 1 }, plus: /\b(warm|kind|gentle|caring|sweet|sincere|soft|reassur)/i, minus: /\b(cold|blunt|dry|curt|distant|aloof)/i }],
   ['bold', 'careful', { tags: { nerve: 2, heat: 1, romance: 1 }, plus: /\b(bold|brave|daring|direct|confident|flirt|cheeky|reckless)/i, minus: /\b(careful|cautious|quiet|shy|polite|safe|hesitant|patient)/i }],
   ['playful', 'earnest', { tags: { wit: 2 }, plus: /\b(teas|joke|joking|funny|playful|silly|light|cheeky|wry)/i, minus: /\b(earnest|serious|honest|plain|sincere|straight)/i }]];
-/* r2.3.8 "Scene Lab" (owner 2026-11-19): a standalone scene from the title screen, outside the story. Personalities, voices and the
+/* "Scene Lab": a standalone scene from the title screen, outside the story. Personalities, voices and the
    relationships web come from the cards above; the setup declares the history. Consent, protection, stop, the reader and every other
-   safety check run exactly as in the story. Groups: any mix of up to four of the six with Yash (owner 2026-11-19: "a female or a
-   combination of them"); 19 §3's state items are declared by the setup, its on-page items (each woman's own words this scene, nobody else
+   safety check run exactly as in the story. Groups: any mix of up to four of the six with Yash; 19 §3's state items are declared by the setup, its on-page items (each woman's own words this scene, nobody else
    there, a private place) are checked every turn. */
-G.days = [ /* r2.4.2 "Her own day": general human states; the page gives each woman one per day (story) or per lab scene, never the same twice running; true to her card, shown, never announced */
+G.days = [ /* "Her own day": general human states; the page gives each woman one per day (story) or per lab scene, never the same twice running; true to her card, shown, never announced */
   'had a good day and it shows', 'tired, slower and a little more honest than usual', 'restless; would rather do something than talk',
   'quietly preoccupied with something of her own, which she may or may not mention', 'in a teasing mood', 'soft and affectionate, in no hurry',
   'a bit irritable at the world (not at him), easy to cheer up', 'unusually confident', 'shyer than usual', 'bolder than usual, and a little surprised at herself',
@@ -91,12 +90,12 @@ G.lab = {
   },
   seasons: { spring: [20, 'April'], summer: [111, 'July'], autumn: [204, 'October'], winter: [295, 'January'] },
   times: { M: [600, 'Morning'], A: [900, 'Afternoon'], E: [1170, 'Evening'], N: [1350, 'Late night'] },
-  outfits: { o1: 'Everyday', o2: 'Beach', o3: 'Yukata', o4: 'At home', o5: 'After Dark' }, openingFit: { already: 'o5', invited: 'o5', bath: 'o5', morning: 'o5' }, /* r2.6.1: an intimate opening starts in her After Dark set (where her pictures exist) */
+  outfits: { o1: 'Everyday', o2: 'Beach', o3: 'Yukata', o4: 'At home', o5: 'After Dark' }, openingFit: { already: 'o5', invited: 'o5', bath: 'o5', morning: 'o5' }, /* an intimate opening starts in her After Dark set (where her pictures exist) */
   knowsWhen: [[['mio', 'akari'], 'K-MIO-REDPEN']],
-  /* r2.5.1 (owner): one master card per woman: G.chars[id].facts (who she is, lab-safe) + .core (her nature and range); the lab reads it here, the story card adds her story threads */
-  get who() { return Object.fromEntries(['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'].map((id) => [id, G.chars[id].facts + ' ' + G.chars[id].core + (G.chars[id].talk ? ' HOW SHE TALKS: ' + G.chars[id].talk : '')])); }, /* r3.2.2: how she talks, from the same master card */
-  yashWho: '21, from Jaipur, a Todai economics student on a scholarship. Not a seducer: women choose him because he listens, notices, cooks and is bad at hiding feeling. How he talks (three rails): 1) fast and plain; nervous, he over-explains, then stops himself mid-sentence; 2) earnest imperfect Japanese; a Hinglish word only under real stress, rarely; 3) he shows care by doing, never by speeches.', /* r2.3.11b: Yash in the lab, without his story threads */
-  famAlias: { kissing: 'kiss', kisses: 'kiss', makeout: 'kiss', undress: 'A', undressing: 'A', strip: 'A', touch: 'A', touching: 'A', grope: 'A', groping: 'A', foreplay: 'A', grind: 'A', grinding: 'A', breasts: 'A', oral: 'B', blowjob: 'B', cunnilingus: 'B', lick: 'B', licking: 'B', fingering: 'C', fingers: 'C', handjob: 'C', hands: 'C', toy: 'Ctoy', toys: 'Ctoy', vibrator: 'Ctoy', sex: 'D', vaginal: 'D', penetration: 'D', intercourse: 'D', anal: 'E', rough: 'F', spanking: 'F', cum: 'G1', mess: 'G1', worship: 'H', scarf: 'I1', blindfold: 'I1', ties: 'I1', bondage: 'I2', denial: 'I2', roleplay: 'frame', group: 'J' }, /* r2.3.11b: the writer's plain word for a family; it then goes through every check like the code */ /* together in the lab, Mio knows who "Red Pen" is */
+  /* one master card per woman: G.chars[id].facts (who she is, lab-safe) + .core (her nature and range); the lab reads it here, the story card adds her story threads */
+  get who() { return Object.fromEntries(['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'].map((id) => [id, G.chars[id].facts + ' ' + G.chars[id].core + (G.chars[id].talk ? ' HOW SHE TALKS: ' + G.chars[id].talk : '')])); }, /* how she talks, from the same master card */
+  yashWho: '21, from Jaipur, a Todai economics student on a scholarship. Not a seducer: women choose him because he listens, notices, cooks and is bad at hiding feeling. How he talks (three rails): 1) fast and plain; nervous, he over-explains, then stops himself mid-sentence; 2) earnest imperfect Japanese; a Hinglish word only under real stress, rarely; 3) he shows care by doing, never by speeches.', /* Yash in the lab, without his story threads */
+  famAlias: { kissing: 'kiss', kisses: 'kiss', makeout: 'kiss', undress: 'A', undressing: 'A', strip: 'A', touch: 'A', touching: 'A', grope: 'A', groping: 'A', foreplay: 'A', grind: 'A', grinding: 'A', breasts: 'A', oral: 'B', blowjob: 'B', cunnilingus: 'B', lick: 'B', licking: 'B', fingering: 'C', fingers: 'C', handjob: 'C', hands: 'C', toy: 'Ctoy', toys: 'Ctoy', vibrator: 'Ctoy', sex: 'D', vaginal: 'D', penetration: 'D', intercourse: 'D', anal: 'E', rough: 'F', spanking: 'F', cum: 'G1', mess: 'G1', worship: 'H', scarf: 'I1', blindfold: 'I1', ties: 'I1', bondage: 'I2', denial: 'I2', roleplay: 'frame', group: 'J' }, /* the writer's plain word for a family; it then goes through every check like the code */ /* together in the lab, Mio knows who "Red Pen" is */
   voice: { /* canon 12–17 §6 condensed: lexicon, filth signature, aftermath (only in intimate lab turns) */
     airi: 'words in her range (a few, never all; vary every scene): pussy, tits, oppai, manko (a whisper that shocks her), iku, motto, kimochii, daisuki, dripping, "fill me", "cum inside me" whispered; "Yash-kun" when she wants his attention. Shy first, then asks for more in her own words.',
     mio: 'words in her range (a few, never all; vary every scene): chinko, manko, kuso, baka, iku; tits, rack, dick, load, wet, dripping, greedy cunt; a kitchen verdict on him now and then, not every scene. Orders first, melts when he turns it; praise is what breaks her.',
@@ -122,9 +121,9 @@ G.lab = {
 };
 G.frameApart = [['kaede', 'airi']]; /* canon 17 LAW: Kaede's frame never runs with Airi in the room */
 G.txt.labGroup = `GROUP ({N} women with Yash). The setup made it: they chose this together, so nobody asks permission or makes a speech; it starts from the opening, in voice (a dare, an order, a laugh, a hand pulling someone in). Each keeps her own voice, pace, wants and peak; watching is taking part. Keep the room readable by name (who is where, touching whom); they touch each other too, not only him; no attention by quota. Each turn one leads at full voice (the one the move is about); the others answer and spur her in shorter lines; the lead passes, so each gets her own climb and peak. Group menus: follow one woman's lead, follow another's, bring two of them together, step back and watch, change position.`;
-G.txt.groupPlay = `BETWEEN THEM IN THE ACT (r3.2.1): they want him and each other, and it shows as play: they compete for him (who makes him finish, who he takes next, who he can't resist, who lasts longest), steal the lead, bicker and tease, team up on him or on one of them, show off for each other, direct each other, bet and pay forfeits, kiss and touch each other, and pull him by the hair or the shirt to where they want him. Jealousy flashes, is said aloud and turns into wanting more, never into real cruelty. Each pair plays it their own way (BETWEEN THE WOMEN: rivals fight for him, old friends share, an idol is worshipped). In a menu, one option comes from one of them wanting him for herself.`;
+G.txt.groupPlay = `BETWEEN THEM IN THE ACT: they want him and each other, and it shows as play: they compete for him (who makes him finish, who he takes next, who he can't resist, who lasts longest), steal the lead, bicker and tease, team up on him or on one of them, show off for each other, direct each other, bet and pay forfeits, kiss and touch each other, and pull him by the hair or the shirt to where they want him. Jealousy flashes, is said aloud and turns into wanting more, never into real cruelty. Each pair plays it their own way (BETWEEN THE WOMEN: rivals fight for him, old friends share, an idol is worshipped). In a menu, one option comes from one of them wanting him for herself.`;
 G.txt.lab = `SCENE LAB (a standalone scene outside the story): no plot, clues, quests, events, plans, money or calendar; nobody else arrives unless the player asks. The setup is history they lived: build on it, never contradict it. Write them as the people their cards describe, never as a list of traits. A sandbox: everything is open between them, nothing is off the table, and nobody refuses or stalls; they want it and show it plainly. Anything else they all want is open too, within the safety core, even an act the palette does not name (tag it with its closest family). The first touch comes in the first turn and each turn goes further unless the player slows it; talk is short. Every spoken line in quotes; every act on the page gets its @ACT line, after "===". Only the player ends it (Finish; never @END scene here): after a peak, a short landing, then the next round.`;
-G.labNext = ['D', 'F', 'E', 'Ctoy', 'H', 'I1', 'G2', 'I2', 'frame']; /* r2.13.1 (owner trail day 204: a deep lab scene never reached sex): the THIS TURN line names up to three open families not yet played tonight, in this order, so one menu option can lead there */
+G.labNext = ['D', 'F', 'E', 'Ctoy', 'H', 'I1', 'G2', 'I2', 'frame']; /* the THIS TURN line names up to three open families not yet played tonight, in this order, so one menu option can lead there */
 G.warnings = { place: 'PL-ISO', perm: { approved: 'Your permission for outside work came back from MEXT: approved. The stamp is very round. Congratulations.', conditional: 'Your permission for outside work came back from MEXT: approved with conditions (hours limited, monthly report). That would need a stamp each month.', denied: 'I am sorry. MEXT did not approve the outside work. Cash work stays a risk. If anything changes, we can apply again.' }, from: 'tanabe', standing: 'Mr. Verma, the scholarship office asked me to check in. Your attendance and coursework flags need attention this month. Please come by the office. — Tanabe', exposure: 'Mr. Verma, a routine reminder: scholarship students may only work with a permit. If anything is unclear, please ask me before it becomes a problem. — Tanabe' };
 return G;
 })();

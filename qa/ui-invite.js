@@ -6,7 +6,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   const p = await b.newPage({ viewport: { width: 393, height: 739 } }); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto('file://' + process.argv[2]); await p.waitForTimeout(800); let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
   await p.evaluate(async () => { try { await IO.init(); } catch (e) {} const S = E.fresh(1); E.bondInit(S); S.seed = 'inv'; for (const id of GAME.romance) { Object.assign(S.rel[id], { met: true, bond: 90, interlude: true }); S.knows['num:' + id] = ['yash']; }
-    S.clock.day = 100; S.clock.min = 1290; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; S.today.day = 100; S.today.hubWritten = true; S.yash.purse = 40000; S.scene.place = 'PL-RES-304'; UI.S = S; UI.showMap(); });
+    S.clock.day = 100; S.clock.min = 1290; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; S.today.day = 100; S.today.freeOpen = true; S.yash.purse = 40000; S.scene.place = 'PL-RES-304'; UI.S = S; UI.showMap(); });
   await p.waitForTimeout(500);
   const btn = await p.$('button:has-text("Invite someone")'); ok(!!btn, 'U1 the map offers "Invite someone"'); if (btn) await btn.click(); await p.waitForTimeout(300);
   const airi = await p.$('.cardov button:has-text("Airi")'); ok(!!airi, 'U1 a card lists the women with numbers'); if (airi) await airi.click(); await p.waitForTimeout(300);

@@ -59,7 +59,7 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
   ok(r === 'free' && S.clock.min === 736, 'C1 the afternoon stays playable: free time opens at 12:16', [r, S.clock.min]);
   const T = welcome(); E.closeScene(T); T.eventsDone.push('A-03', 'A-04'); T.clock.min = 990; T.today.played = ['M', 'A']; const r2 = E.nextSlot(T);
   ok(r2 === 'free' && T.clock.min === 1020 && !T.today.bridge, 'C1 near the end of a slot: on to the next (under an hour, no line)', [r2, T.clock.min, T.today.bridge]);
-  const U = welcome(); E.closeScene(U); U.eventsDone.push('A-03', 'A-04'); U.clock.min = 900; U.today.hubWritten = true; U.today.played = ['M', 'A']; E.nextSlot(U);
+  const U = welcome(); E.closeScene(U); U.eventsDone.push('A-03', 'A-04'); U.clock.min = 900; U.today.freeOpen = true; U.today.played = ['M', 'A']; E.nextSlot(U);
   ok(/^15:00–17:00 · the rest of the afternoon/.test(U.today.bridge || ''), 'C1 a jump of an hour or more is said', U.today.bridge); }
 
 /* V1 the data can't regress: the new validateGame rules are clean, and catch each class */

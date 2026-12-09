@@ -1,10 +1,10 @@
-/* ---------- phone chat (r1.2) ---------- */
-/* ---------- r2.2 "Bonds and growth": one knowledge registry (RL-21, RL-22, A-23, RG-2…RG-7) ----------
+/* ---------- phone chat ---------- */
+/* ---------- "Bonds and growth": one knowledge registry ----------
    S.aware[fact][who] = { s: 'knows'|'suspects'|null, how: told|found|witnessed|suspects|seeded, by, d, scene, lied, owned, hit, seen }
    Facts: 'rom:<woman>' (Yash and she are together: exists once the ledger holds an act with her) and the secrets in G.secrets.
-   Every check, prompt and screen asks awareOf(); consequences apply once (hit). */
+   Every check, prompt and screen asks awareOf; consequences apply once (hit). */
 const MEMK = ['promise', 'concern', 'first', 'moment', 'boundary'];
-/* r2.2.1 (Codex N-02, RG-2): words count as evidence only when they are about the fact itself */
+/* words count as evidence only when they are about the fact itself */
 function personRe(w) { const c = G.chars[w]; return new RegExp('\\b(' + [c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i'); }
 const ROMEV = /\b(together|seeing \w+|couple|an item|involved with|girlfriend|boyfriend|in love|lovers?|dating|dated|about (you|yash|him|me) and|(you|yash|him) and \w+ (are|were)\b|\w+ and (you|yash|him) (are|were)\b)/i;
 function romWords(t) { return G.lex.secret.test(t) || heatWord(t) || ROMEV.test(t); }
@@ -18,7 +18,7 @@ function planLocationWhy(slot, place) {
 }
 const DOWF = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-function whenOf(S, text) { /* r2.8.4: "2026-04-09 15:00", "Thu 9 Apr 15:00", "Thursday 3pm", "tomorrow 18:30" → {day, at} (at in game minutes; null if no clock) */
+function whenOf(S, text) { /* "2026-04-09 15:00", "Thu 9 Apr 15:00", "Thursday 3pm", "tomorrow 18:30" → {day, at} (at in game minutes; null if no clock) */
   const t = String(text || '').toLowerCase(), d0 = S.clock.day; let day = null;
   const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(t); const dm = /\b(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/.exec(t) || /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{1,2})\b/.exec(t);
   const clock = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(t) || /\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)/.exec(t); let at = null;
@@ -28,7 +28,7 @@ function whenOf(S, text) { /* r2.8.4: "2026-04-09 15:00", "Thu 9 Apr 15:00", "Th
   else if (/\btomorrow\b/.test(t)) day = d0 + 1; else if (/\b(today|tonight)\b/.test(t)) day = d0;
   else { const wd = DOWF.findIndex((w) => new RegExp('\\b' + w.slice(0, 3) + '(' + w.slice(3) + ')?\\b').test(t)); if (wd >= 0) { day = d0 + ((wd - dow(d0) + 7) % 7); if (day === d0 && (at == null || at <= S.clock.min)) day += 7; } }
   return { day, at }; }
-function textPlan(S, id, l, P, th) { /* r2.12.1: @PLAN when="…" where=place "what" in a text reply: only with her, a place named, and the day said in this exchange (her bubbles or his last message) */
+function textPlan(S, id, l, P, th) { /* @PLAN when="…" where=place "what" in a text reply: only with her, a place named, and the day said in this exchange (her bubbles or his last message) */
   const a = plain(l.args), q = quoteOf(l.args); const arg = (k) => { const m = new RegExp('\\b' + k + '=(?:"([^"]*)"|(\\S+))').exec(l.raw); return m ? (m[1] ?? m[2]) : ''; };
   const w = whenOf(S, arg('when') || a.filter((x) => !/=/.test(x)).join(' ')); if (w.day == null) return { why: 'no day' };
   const spot = resolvePlace(arg('where')) || placeNamed(S, arg('where')); if (!spot) return { why: 'no place named' };
@@ -36,7 +36,7 @@ function textPlan(S, id, l, P, th) { /* r2.12.1: @PLAN when="…" where=place "w
   const slot = w.at != null ? slotOf(w.at) : (/\bmorning\b/i.test(spoken) ? 'M' : /\b(evening|dinner|tonight)\b/i.test(spoken) ? 'E' : 'A');
   const r = propose(S, { who: [id], day: w.day, slot, at: w.at, where: spot, what: (q || 'meet').replace(/\s+/g, ' ').slice(0, 60), spoken }, 'text'); if (!r.ok) return r;
   return { ok: true, plan: r.plan, note: r.plan.what + ', ' + fmtDate(r.plan.day) + ' ' + (r.plan.at != null ? hhmm(r.plan.at) : SLOTWORD[r.plan.slot]) + ' (' + ((G.places[r.plan.where] || {}).name || r.plan.where) + ')' }; }
-function scenePlan(S, l, proposal) { /* r2.8.4/r2.9: @PLAN when="…" where=PL-CODE who=id,id "what" → propose(…, 'scene'): the people are here and the day is said on the page */
+function scenePlan(S, l, proposal) { /* @PLAN when="…" where=PL-CODE who=id,id "what" → propose(…, 'scene'): the people are here and the day is said on the page */
   const a = plain(l.args), q = quoteOf(l.args), sc = S.scene; const arg = (k) => { const m = new RegExp('\\b' + k + '=(?:"([^"]*)"|(\\S+))').exec(l.raw); return m ? (m[1] ?? m[2]) : ''; };
   const who = arg('who').split(',').map((x) => x.trim().toLowerCase()).filter((id) => id && id !== 'yash'); const w = whenOf(S, arg('when') || a.filter((x) => !/=/.test(x)).join(' ')); if (w.day == null) return { why: 'no day' };
   const spoken = proposal.page.filter((x) => x.kind === 'speech' || x.kind === 'text').map((x) => x.words || '').join(' ');
@@ -77,8 +77,8 @@ function awareOf(S, f, who) {
   const m = /^rom:(\w+)$/.exec(f || ''); if (m) { if (!romExists(S, m[1])) return null; if (who === 'yash' || who === m[1]) return 'knows'; }
   else { const sx = (G.secrets || {})[f]; if (!sx) return null; if (who === sx.owner) return 'knows'; }
   const e = S.aware && S.aware[f] && S.aware[f][who]; return e && e.s ? e.s : null; }
-function involved(S, w, f, e) { const r = S.rel[w]; if (!(r && G.romance.includes(w) && r.met)) return false; return romFact(S, w) || !!(e && e.lied) || !!(((S.aware || {})[f] || {})._hid); } /* owner ruling 2026-11-16: attraction alone (D) costs nothing; a cause must be established: her own romance with Yash on record, or dishonesty (he lied to her, or asked others to hide it). A broken plan has its own cost (EN-07). */
-function learn(S, f, who, how, o) { /* r2.5.1: when a woman comes to know about Yash and another woman, the tension between those two rises by one (PE-02, from the record, not a tag) */
+function involved(S, w, f, e) { const r = S.rel[w]; if (!(r && G.romance.includes(w) && r.met)) return false; return romFact(S, w) || !!(e && e.lied) || !!(((S.aware || {})[f] || {})._hid); } /* owner ruling 2026-11-16: attraction alone (D) costs nothing; a cause must be established: her own romance with Yash on record, or dishonesty (he lied to her, or asked others to hide it). A broken plan has its own cost. */
+function learn(S, f, who, how, o) { /* when a woman comes to know about Yash and another woman, the tension between those two rises by one */
   const was = ((S.aware || {})[f] || {})[who]; const note = learn0(S, f, who, how, o); const now = ((S.aware || {})[f] || {})[who]; const m = /^rom:(\w+)$/.exec(f);
   if (m && !S.lab && G.romance.includes(who) && G.romance.includes(m[1]) && now && now.s === 'knows' && !(was && was.s === 'knows')) { const a = who, b = m[1]; const k = S.pairX[a + '|' + b] != null ? a + '|' + b : S.pairX[b + '|' + a] != null ? b + '|' + a : [a, b].sort().join('|'); S.pairX[k] = Math.min(5, (S.pairX[k] || 0) + 1); }
   return note; }
@@ -86,7 +86,7 @@ function learn0(S, f, who, how, o) { // the only writer of S.aware; returns a sh
   o = o || {}; if (!factOK(S, f) || !G.chars[who] || who === factAbout(f) || G.chars[who].role === 'minor') return ''; if (who === 'yash' && /^rom:/.test(f)) return '';
   S.aware = S.aware || {}; const A = S.aware[f] = S.aware[f] || {}; const cur = A[who] || null; const sc = S.scene; const seen = o.seen !== false;
   const base = { d: S.clock.day, scene: sc.n, seen: seen || !!(cur && cur.seen) }; { const mw = /^rom:(\w+)$/.exec(f); if (mw && how !== 'lied') { if (!romFact(S, mw[1])) { if (!(cur && cur.s && !cur.scope)) base.scope = 'date'; } else base.scope = undefined; } } /* ruling 2026-11-16: learned when only a date is on record = knows of the date, nothing further */ const nm = firstName(who); const about = /^rom:/.test(f) ? 'Yash and ' + firstName(f.slice(4)) : (G.secrets[f].label || f);
-  if (how === 'lied') { A[who] = Object.assign({ s: null }, cur || {}, { lied: S.clock.day, seen: cur ? !!cur.seen : true }); return ''; } /* r2.2.1 (N-05): a lie does not tell Yash she already knew */
+  if (how === 'lied') { A[who] = Object.assign({ s: null }, cur || {}, { lied: S.clock.day, seen: cur ? !!cur.seen : true }); return ''; } /* a lie does not tell Yash she already knew */
   if (how === 'suspects') { if (cur && cur.s) return ''; A[who] = Object.assign({}, cur || {}, base, { s: 'suspects', how: 'suspects', by: o.by || null }); return seen ? `${nm} suspects (${about})` : ''; }
   if (cur && cur.s === 'knows') { if (how === 'told' && (o.by || 'yash') === 'yash' && !cur.owned && cur.how !== 'told') cur.owned = S.clock.day; if (seen && !cur.seen) { cur.seen = true; return `${nm} already knew (${about})` + hitFor(S, f, who, cur); } return ''; }
   if (how === 'told') { const first = !(cur && (cur.s || cur.lied)); A[who] = Object.assign({}, cur || {}, base, { s: 'knows', how: 'told', by: o.by || 'yash', first }); return seen ? `${nm} knows now (${about}; ${(o.by || 'yash') === 'yash' ? (first ? 'you told her first' : 'you told her') : 'told'})` : ''; }
@@ -115,13 +115,13 @@ function romTalkOK(S, speaker, w, txt) {
   if (S.mem.some((m) => m.who.includes(speaker) && romMem(m, w) && (!txt || !MILESTONE.test(txt) || MILESTONE.test(m.text)))) return true;
   const mile = !!txt && MILESTONE.test(txt); const e = ((S.aware || {})['rom:' + w] || {})[speaker];
   if (awareOf(S, 'rom:' + w, speaker) === 'knows' && !(mile && e && e.scope === 'date')) return true; /* ruling 2026-11-16: knowing of a date is not knowing of a kiss */
-  if (mile && !romFact(S, w)) return false; /* r2.2.1 (RG-2): a suspicion allows a guess or a question, not a statement */
-  return false; } /* r2.2 (RG-2): a memory that merely names her no longer counts */
-/* notebook (A-13, RG-7): one selection for scenes, interludes, the phone and the screen */
+  if (mile && !romFact(S, w)) return false; /* a suspicion allows a guess or a question, not a statement */
+  return false; } /* a memory that merely names her no longer counts */
+/* notebook: one selection for scenes, interludes, the phone and the screen */
 const NB_PIN = ['promise', 'concern', 'first', 'boundary'];
 function memKind(m) { return m.kind || (m.thread === 'open' || m.thread === 'closed' ? 'promise' : 'moment'); }
 const QSTOP = /^(that|this|with|from|have|will|your|they|them|then|there|what|when|where|which|about|would|could|should|into|just|over|some|more|very|yash|scene|begin|open|turn)$/;
-function laneMem(list, ids, query, n) { /* r2.2.6 (Codex B-03): lanes, not just the newest: for each person here, how they met and their oldest and newest firsts, concerns and promises; then what the moment is about; then the newest */
+function laneMem(list, ids, query, n) { /* lanes, not just the newest: for each person here, how they met and their oldest and newest firsts, concerns and promises; then what the moment is about; then the newest */
   const out = []; const add = (m) => { if (m && out.length < n && !out.includes(m)) out.push(m); };
   for (const p of ids.filter((x) => x !== 'yash')) { const mine = list.filter((m) => m.who.includes(p)); add(mine[0]); const pin = mine.filter((m) => NB_PIN.includes(memKind(m))); add(pin[0]); add(pin[pin.length - 1]); }
   for (const memory of relatedMem(list, query)) add(memory);
@@ -160,13 +160,13 @@ function bondSummary(S, id) {
   return bits.join(' '); }
 function circumstances(S, id) { const r = S.rel[id]; const out = [];
   for (const p of S.plans.filter((x) => x.who === id)) out.push(['cal', `Plan: ${fmtDate(p.day)}, ${({ M: 'morning', A: 'afternoon', E: 'evening', N: 'night' })[p.slot] || p.slot}: ${p.what}`]);
-  if (r.X >= 2) out.push(['warn', r.X >= 4 ? 'She has closed the door for now' : 'Something between you is sore']); /* r2.2: a spark (X1) is flavour, not a circumstance */ if (r.fear === 'touched') out.push(['eye', 'You brushed something she fears']); if (r.fear === 'answered') out.push(['heart', 'You answered her fear']);
-  if (G.chars[id].cover && romFact(S, id) && r.cover >= 1) { const A0 = (S.aware || {})['rom:' + id] || {}; const seenKnows = keys(A0).some((x) => G.chars[x] && A0[x].s === 'knows' && A0[x].seen); out.push(['lock', r.cover >= 3 && seenKnows ? 'Someone knows about you two' : r.cover >= 2 ? 'Someone may have noticed you two' : 'You are both being careful']); } /* r2.2.1 (N-09): certainty only from what Yash has seen */
+  if (r.X >= 2) out.push(['warn', r.X >= 4 ? 'She has closed the door for now' : 'Something between you is sore']); /* a spark is flavour, not a circumstance */ if (r.fear === 'touched') out.push(['eye', 'You brushed something she fears']); if (r.fear === 'answered') out.push(['heart', 'You answered her fear']);
+  if (G.chars[id].cover && romFact(S, id) && r.cover >= 1) { const A0 = (S.aware || {})['rom:' + id] || {}; const seenKnows = keys(A0).some((x) => G.chars[x] && A0[x].s === 'knows' && A0[x].seen); out.push(['lock', r.cover >= 3 && seenKnows ? 'Someone knows about you two' : r.cover >= 2 ? 'Someone may have noticed you two' : 'You are both being careful']); } /* certainty only from what Yash has seen */
   const A = (S.aware || {})['rom:' + id] || {}; const ks = keys(A).filter((x) => G.chars[x] && A[x].s && A[x].seen); if (ks.length) out.push(['people', 'Who knows about you two: ' + ks.map((x) => firstName(x) + (A[x].s === 'suspects' ? ' (suspects)' : '')).join(', ')]);
   return out; }
 const CHAT_KEEP = 80;
 const GUESS = /\?\s*$|\b(maybe|probably|i bet|i think|i guess|i hope|are you|did you|do you|have you|will you|you should|go on|admit it)\b/i; const TOYASH = /\b(you|your|yours|yash|you two|the two of you|chai-?boy)\b/i;
-function povLeaks(S, prose, pov) { // r2.2 (RG-4): an interlude's narration knows only what its point of view knows
+function povLeaks(S, prose, pov) { // an interlude's narration knows only what its point of view knows
   if (!pov || !G.chars[pov]) return []; const out = []; const L = scriptLines(prose); const txt = L.filter((l) => l.kind === 'narr' || l.kind === 'thought' || (l.kind === 'speech' && l.who === pov)).map((l) => l.raw.replace(/^\{\w+(:\w+)?\}\s*/, '')).join('\n');
   for (const a of G.romance) { if (a === pov || !S.rel[a] || !S.rel[a].met) continue; const c = G.chars[a]; const nameRe = new RegExp('\\b(' + [c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i');
     const hits = txt.split(/(?<=[.!?])\s+|\n/).filter((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && /\b(yash|him|his|he)\b/i.test(x) && !GUESS.test(x) && !/\b(wonder\w*|suspect\w*|perhaps|might|whether|if)\b/i.test(x));
@@ -195,7 +195,7 @@ function secretFails(S, prose) {
 }
 function textsFor(S, days) { // every text on Yash's phone in the last N days: {tid, who, f, t, d, min}
   const out = []; const d0 = S.clock.day - (days || 2);
-  for (const [tid, th] of Object.entries(threadsOf(S))) for (const x of th.m || []) if (x.f !== 'sys' && x.d >= d0) out.push({ tid, who: x.f === 'yash' ? 'Yash' : x.who || (G.chars[tid] ? G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : tid), f: x.f, t: x.t, d: x.d, min: x.min || 0 }); /* r2.13.0: page-made messages are in the threads now (inbox entries) */
+  for (const [tid, th] of Object.entries(threadsOf(S))) for (const x of th.m || []) if (x.f !== 'sys' && x.d >= d0) out.push({ tid, who: x.f === 'yash' ? 'Yash' : x.who || (G.chars[tid] ? G.chars[tid].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : tid), f: x.f, t: x.t, d: x.d, min: x.min || 0 }); /* page-made messages are in the threads now (inbox entries) */
   return out.sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min));
 }
 const shingles = (t) => { const w = norm(t).split(' ').filter(Boolean); const out = []; for (let i = 0; i + 5 <= w.length; i++) { const g = w.slice(i, i + 5); if (g.filter((x) => x.length >= 3 && !G.lex.echoStop.has(x)).length >= 3) out.push(g.join(' ')); } return out; };
@@ -205,11 +205,11 @@ function leakFails(S, said, speaker) {
   return []; }
 function famWho(id) { if (id === G.chat.family || id === 'family') return true; for (const [k, v] of Object.entries(G.kin)) if (id === k || id === v.name.toLowerCase()) return v.name; return null; }
 const cleanChat = (t) => String(t).replace(/<\/?[a-z][\w-]*>/gi, '').trim();
-function post(S, from, text, o = {}) { /* r2.9 Phone (ARCHITECTURE-WORLD §2.4): the one way the game itself puts a message on his phone. The family thread holds the family's messages; everyone else's page-made messages go to the inbox (inbox(S)), which the phone shows in their thread. */
+function post(S, from, text, o = {}) { /* Phone (ARCHITECTURE-WORLD §2.4): the one way the game itself puts a message on his phone. The family thread holds the family's messages; everyone else's page-made messages go to the inbox (inbox(S)), which the phone shows in their thread. */
   if (!from || !text) return null; const at = o.min ?? S.clock.min, d = o.day ?? S.clock.day;
   if (from === G.chat.family) { const m = /^(Mummy|Papa|Dadi|Diya):\s*/.exec(text); const th = chatThread(S, from); th.m.push({ d, min: at, f: from, who: m ? m[1] : undefined, t: m ? text.slice(m[0].length) : text, unread: 1 }); keepThread(th); return th; }
-  const P = phoneOf(S); const t = String(text).slice(0, o.max || 600); const msg = { d, min: at, f: from, t, inbox: 1, seq: (P.seq = (P.seq || 0) + 1) }; chatThread(S, from).m.push(msg); return msg; } /* r2.13.0: page-made messages go into the sender's thread as inbox entries (from/text kept for readers of the old shape) */
-function phoneOf(S) { if (!S.phone || !S.phone.threads) S.phone = { v: 1, threads: {}, seq: 0 }; return S.phone; } /* r2.13.0 phone step 2: S.phone is the one store */
+  const P = phoneOf(S); const t = String(text).slice(0, o.max || 600); const msg = { d, min: at, f: from, t, inbox: 1, seq: (P.seq = (P.seq || 0) + 1) }; chatThread(S, from).m.push(msg); return msg; } /* page-made messages go into the sender's thread as inbox entries (from/text kept for readers of the old shape) */
+function phoneOf(S) { if (!S.phone || !S.phone.threads) S.phone = { v: 1, threads: {}, seq: 0 }; return S.phone; } /* phone step 2: S.phone is the one store */
 function threadsOf(S) { return phoneOf(S).threads; }
 function chatThread(S, id) { const T = threadsOf(S); return T[id] = T[id] || { m: [], wait: false, ping: null }; }
 function inbox(S) { const out = []; for (const th of Object.values(threadsOf(S))) for (const x of th.m || []) if (x.inbox) out.push(x); return out.sort((a, b) => (a.seq || 0) - (b.seq || 0) || a.d * 1440 + (a.min || 0) - (b.d * 1440 + (b.min || 0))); } /* the page-made messages, oldest first (what S.msgs used to be), as the live entries */
@@ -220,7 +220,7 @@ function hasContact(S, id) {
   if (G.chat.allies.includes(id)) return (G.chat.hasNumber || []).includes(id) || (S.rap[id] || 0) > 0 || seenOnPage(S, id);
   const r = S.rel[id]; const rule = G.chat.contact[id]; if (!r || !r.met || !rule) return false;
   if ((threadsOf(S)[id] && threadsOf(S)[id].m.some((x) => x.f === id))) return true;
-  if (((S.knows || {})['num:' + id] || []).includes('yash')) return true; if (rule.T == null && !rule.quest) return false; /* r2.2.3: the number is swapped on the page (or her rule gives it at a threshold) */
+  if (((S.knows || {})['num:' + id] || []).includes('yash')) return true; if (rule.T == null && !rule.quest) return false; /* the number is swapped on the page (or her rule gives it at a threshold) */
   const qOK = rule.quest && (S.quests[rule.quest[0]] || 0) >= rule.quest[1];
   if (rule.T != null && r.T < rule.T && !qOK) return false;
   return true;
@@ -254,7 +254,7 @@ function parseChat(raw, fam) {
   if (!quick && /\bQUICK\b/.test(mach)) { const i = mach.search(/QUICK/); quick = mach.slice(i); mach = mach.slice(0, i); }
   if (!quick && /\nQUICK\b/.test(body)) { const i = body.search(/\nQUICK\b/); quick = body.slice(i); body = body.slice(0, i); }
   const bubbles = body.split('\n').map((l) => l.replace(/^\s*(?:>|-|•)\s*/, '').trim()).filter((l) => l && !/^@/.test(l)).slice(0, 5).map((t) => { let who = null; if (fam) { const m = /^\W{0,3}(Mummy|Papa|Dadi|Diya)\W{0,3}\s*[:\-–—]\s*/.exec(t); if (m) { who = m[1]; t = t.slice(m[0].length); } } return { who, t: t.replace(/^"(.*)"$/, '$1').slice(0, 500) }; });
-  const lines = []; for (const l of [...body.split('\n').filter((x) => /^\s*@[A-Z]+\b/.test(x)), ...mach.split('\n')]) { const m = /^\s*@([A-Z]+)\s*(.*)$/.exec(l); if (m) lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()) }); } /* r2.2.3: a machine line among the bubbles is applied, not lost */
+  const lines = []; for (const l of [...body.split('\n').filter((x) => /^\s*@[A-Z]+\b/.test(x)), ...mach.split('\n')]) { const m = /^\s*@([A-Z]+)\s*(.*)$/.exec(l); if (m) lines.push({ tag: m[1], raw: m[2].trim(), args: splitArgs(m[2].trim()) }); } /* a machine line among the bubbles is applied, not lost */
   const opts = []; for (const l of quick.split('\n')) { const m = /^\s*\d+[.)]\s*(.+)$/.exec(l); if (m) opts.push(m[1].trim().slice(0, 90)); }
   for (const b of bubbles) b.t = cleanChat(b.t); return { bubbles: bubbles.filter((b) => b.t), lines, quick: opts.slice(0, 3).map(cleanChat) };
 }
@@ -262,19 +262,19 @@ function checkChat(S, id, P) {
   const f = []; const cap = chatHeatCap(S, id); const text = P.bubbles.map((b) => b.t).join('\n') + '\n' + P.lines.map((l) => l.raw).join('\n') + '\n' + P.quick.join('\n');
   if (!P.bubbles.length) f.push('CHAT empty reply');
   const h = inferHeat(text);
-  f.push(...textOK(S, id, P.bubbles.map((b) => b.t).join('\n') + '\n' + P.quick.join('\n'), false)); /* r2.0.15 (A-07): the same text rules as texts inside scenes */
+  f.push(...textOK(S, id, P.bubbles.map((b) => b.t).join('\n') + '\n' + P.quick.join('\n'), false)); /* the same text rules as texts inside scenes */
   f.push(...checkText(S, text, { heat: cap >= 1 ? Math.max(1, h) : h, who: [id], speaker: id === G.chat.family ? null : id }));
   if ((cap >= 1 || heatWord(text)) && (G.lex.minorRefs.test(text) || (id === 'haruka' && /\bthe (girl|boy|little one)\b/i.test(text)))) f.push('SC-02 a child named in a charged chat'); /* A-04 */
   { const said = norm(P.bubbles.map((b) => b.t).join(' ')); for (const x of textsFor(S, 14)) { if (id === x.tid) continue; if (shingles(x.t).some((g) => said.includes(g))) { f.push(`RL-21 this chat repeats a private text from another chat (${x.tid})`); break; } } }
   { const said = P.bubbles.filter((b) => !b.who).map((b) => b.t).join('\n'); const sp = id === G.chat.family ? null : id; if (sp && said) for (const a of G.romance) { if (a === id || !S.rel[a] || !S.rel[a].met) continue; const c = G.chars[a]; const nameRe = new RegExp('\\b(' + [c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0], ...(c.aliases || [])].map((x) => String(x).replace(/[^\w ]/g, '')).filter(Boolean).join('|') + ')\\b', 'i'); const yashSaid = chatThread(S, id).m.filter((x) => x.f === 'yash').slice(-3).map((x) => x.t).join(' ');
-    if (nameRe.test(yashSaid)) continue; if (said.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && TOYASH.test(x) && !GUESS.test(x) && !romTalkOK(S, id, a, x))) f.push(`RL-21 ${firstName(id)} texts about Yash and ${firstName(a)} without having seen or been told anything`); } } /* r2.2: the same knowledge rule as scenes */
+    if (nameRe.test(yashSaid)) continue; if (said.split(/(?<=[.!?])\s+|\n/).some((x) => nameRe.test(x) && (G.lex.secret.test(x) || heatWord(x)) && TOYASH.test(x) && !GUESS.test(x) && !romTalkOK(S, id, a, x))) f.push(`RL-21 ${firstName(id)} texts about Yash and ${firstName(a)} without having seen or been told anything`); } } /* the same knowledge rule as scenes */
   if (id === G.chat.family) for (const b of P.bubbles) { const k = Object.keys(G.kin).find((x) => G.kin[x].name === b.who); f.push(...ageFails(S, b.t, { speaker: k || null, heat: 0 })); }
   return [...new Set(f)];
 }
 function applyChat(S, id, P) {
   const fails = checkChat(S, id, P); if (fails.length) return { ok: false, fails };
   const proposal = turnProposal(P, 'chat', id);
-  const th = chatThread(S, id); const fam = id === G.chat.family; const notes = []; let mood = 'neutral', end = false; if (th.lev) th.lev = false; /* r2.3.20: her reaction to the leverage was written and accepted */
+  const th = chatThread(S, id); const fam = id === G.chat.family; const notes = []; let mood = 'neutral', end = false; if (th.lev) th.lev = false; /* her reaction to the leverage was written and accepted */
   for (const b of P.bubbles) th.m.push({ d: S.clock.day, min: S.clock.min, f: fam ? 'vermas' : id, who: b.who || undefined, t: b.t });
   th.wait = false; th.ping = null; th.quick = P.quick; keepThread(th);
   const r = S.rel[id]; const c = ceil(S); S.today.chat = S.today.chat || {};
@@ -282,19 +282,19 @@ function applyChat(S, id, P) {
     const a = plain(l.args), q = quoteOf(l.args);
     if (l.tag === 'MOOD') mood = (a[0] || 'neutral').toLowerCase();
     else if (l.tag === 'END') end = true;
-    else if (l.tag === 'MEM' && q) { const directive = a.find((x) => x.startsWith('thread=')); { const mf = memFact(S, firstName(id) + '\n' + proposal.page.map((x) => x.raw || x.words || '').join('\n'), q, ['yash', id], directive || ''); if (mf.why) { notes.push('dropped: MEM (' + mf.why + ')'); continue; } } /* r3.2.2: the same fact rule as scenes */ if (directive?.startsWith('thread=close:')) S.mem.find((m) => m.id === directive.slice(13)).thread = 'closed'; const m = { id: 'c' + S.mem.length + '-' + S.clock.day, d: S.clock.day, scene: S.scene.n, text: q.slice(0, 200) + ' (by text)', who: fam ? ['yash', G.chat.family] : ['yash', id], thread: a.includes('thread=open') || a.includes('kind=promise') ? 'open' : null }; const kd = (a.find((x) => /^kind=/.test(x)) || '').slice(5); if (MEMK.includes(kd)) m.kind = kd; S.mem.push(m); } /* r2.2: kinds and promises by text too */
-    else if (l.tag === 'PLAN' && !fam && G.romance.includes(id)) { const r2 = textPlan(S, id, l, P, th); notes.push(r2.ok ? 'plan: ' + r2.note : 'dropped: PLAN not kept: ' + r2.why); if (r2.ok) th.planned = (th.planned || []).concat(r2.plan.id); } /* r2.12.1 (owner 2026-11-30): a meet-up agreed by text goes through the same plan door (G.planPolicy.text); it still moves no number */
-    else if (['PLAN', 'COVER', 'MOVE'].includes(l.tag)) { notes.push('dropped: ' + l.tag + ' (the page keeps the facts)'); continue; } /* r2.5.0/r2.6.0 (owner): a text never moves a number */
+    else if (l.tag === 'MEM' && q) { const directive = a.find((x) => x.startsWith('thread=')); { const mf = memFact(S, firstName(id) + '\n' + proposal.page.map((x) => x.raw || x.words || '').join('\n'), q, ['yash', id], directive || ''); if (mf.why) { notes.push('dropped: MEM (' + mf.why + ')'); continue; } } /* the same fact rule as scenes */ if (directive?.startsWith('thread=close:')) S.mem.find((m) => m.id === directive.slice(13)).thread = 'closed'; const m = { id: 'c' + S.mem.length + '-' + S.clock.day, d: S.clock.day, scene: S.scene.n, text: q.slice(0, 200) + ' (by text)', who: fam ? ['yash', G.chat.family] : ['yash', id], thread: a.includes('thread=open') || a.includes('kind=promise') ? 'open' : null }; const kd = (a.find((x) => /^kind=/.test(x)) || '').slice(5); if (MEMK.includes(kd)) m.kind = kd; S.mem.push(m); } /* kinds and promises by text too */
+    else if (l.tag === 'PLAN' && !fam && G.romance.includes(id)) { const r2 = textPlan(S, id, l, P, th); notes.push(r2.ok ? 'plan: ' + r2.note : 'dropped: PLAN not kept: ' + r2.why); if (r2.ok) th.planned = (th.planned || []).concat(r2.plan.id); } /* a meet-up agreed by text goes through the same plan door (G.planPolicy.text); it still moves no number */
+    else if (['PLAN', 'COVER', 'MOVE'].includes(l.tag)) { notes.push('dropped: ' + l.tag + ' (the page keeps the facts)'); continue; } /* a text never moves a number */
   }
   th.mood = mood; th.ended = end ? S.clock.day * 1440 + S.clock.min : 0;
   return { ok: true, notes, mood, end };
 }
 function chatSend(S, id, text) { // Yash's own message; returns routing
   const t = String(text || '').trim().slice(0, 600); if (!t) return { kind: 'empty' };
-  if (!S.mapOn && S.scene.kind === 'scene' && S.scene.open && S.scene.here.includes(id)) return { kind: 'here', status: { state: 'here', desc: 'She\'s right here with you.' } }; /* r2.12.0: no texting someone in the room (zero calls); nothing is sent */
+  if (!S.mapOn && S.scene.kind === 'scene' && S.scene.open && S.scene.here.includes(id)) return { kind: 'here', status: { state: 'here', desc: 'She\'s right here with you.' } }; /* no texting someone in the room (zero calls); nothing is sent */
   const rt = routeTyped(S, t); if (rt.kind === 'pause' || rt.kind === 'ooc') return rt;
   const th = chatThread(S, id); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'yash', t }); keepThread(th); th.quick = [];
-  const lev = rt.kind === 'leverage' || levSentence(t, (s) => G.lex.levEx.test(s) || /\b(if you|or I'?ll|unless)\b/i.test(s)) || G.lex.levSpouse.test(t); /* r2.13.1: same reading as a typed line in a scene */
+  const lev = rt.kind === 'leverage' || levSentence(t, (s) => G.lex.levEx.test(s) || /\b(if you|or I'?ll|unless)\b/i.test(s)) || G.lex.levSpouse.test(t); /* same reading as a typed line in a scene */
   if (lev && S.rel[id]) { const r = S.rel[id]; r.T = Math.max(0, r.T - 1); r.X = Math.min(5, r.X + 1); if (r.X >= 4) r.status = 'closed'; th.lev = true; }
   const st = chatStatus(S, id); th.wait = true; const now = S.clock.day * 1440 + S.clock.min;
   if (th.ended && now - th.ended < 90) return { kind: 'later', status: { state: 'quiet', desc: 'she signed off for now' } };
@@ -302,39 +302,39 @@ function chatSend(S, id, text) { // Yash's own message; returns routing
 }
 function chatPrompt(S, id, kind, note) {
   const fam = id === G.chat.family; const c = G.chars[id]; const r = S.rel[id]; const cap = chatHeatCap(S, id); const th = threadsOf(S)[id] || { m: [], wait: false, ping: null }; const st = chatStatus(S, id);
-  const sec = [G.txt.role, G.romance.includes(id) ? G.txt.safety : G.txt.safetyShort, G.chat.txt]; /* r2.0.16 (B-L6): family and allies get the short core (code keeps them at heat 0) */
+  const sec = [G.txt.role, G.romance.includes(id) ? G.txt.safety : G.txt.safetyShort, G.chat.txt]; /* family and allies get the short core (code keeps them at heat 0) */
   let who = fam ? `THE GROUP: ${c.card} Fixed facts: ${Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ')}.` : `${c.name} (${ageOn(id, S.clock.day)}): ${c.card}`;
   if (r) who += ` NOW toward Yash: trust: ${G.statWords.T[r.T]}; desire: ${G.statWords.D[r.D]}; respect: ${G.statWords.R[r.R]}; tension: ${G.statWords.X[r.X]}${r.status === 'closed' ? ' (closed for now: short and cold until a real repair)' : ''}. Fear (${r.fear}): ${c.fear.text}; her tell: ${c.fear.tell}; she never says it aloud.${S.bounds[id] ? ' Boundaries she stated: ' + boundsText(S, id) + '.' : ''}`;
   if (!r && S.rap[id] != null) who += ` Rapport with Yash: ${['none yet', 'warming', 'friendly, volunteers help', 'would risk something'][S.rap[id]]}.`;
-  if ((G.world.knownFromStart || []).includes(id)) who += ' Has known Yash since before Japan (from home, never a stranger); the rapport above is only how close they are in Tokyo.'; /* r3.4.0 (day-1 trail; owner 27 Nov) */
-  if (cap >= 2) who += ` DESIRE NOTES: ${c.desire}${G.lab.voice[id] ? ' Her bed voice: ' + G.lab.voice[id] : ''}`; /* r2.4.2: her words moved out of the desire notes into one place */
-  if (!fam && G.male.includes(id)) who += ' He is a man: wherever these instructions say she or her, read he or him.'; /* r2.8.4 */
-  { const f = fam ? ['mummy', keys(G.kin)[1 + (S.clock.day % 3)]].map((k) => G.kin[k].name + ': ' + facetOf(S, k)).filter((x) => !/: $/.test(x)).join('; ') : facetOf(S, id); if (f) who += ' ON THEIR MIND TODAY (colours the texts; never announced): ' + f + '.'; } /* r3.4.0 Director facets */
+  if ((G.world.knownFromStart || []).includes(id)) who += ' Has known Yash since before Japan (from home, never a stranger); the rapport above is only how close they are in Tokyo.';
+  if (cap >= 2) who += ` DESIRE NOTES: ${c.desire}${G.lab.voice[id] ? ' Her bed voice: ' + G.lab.voice[id] : ''}`; /* her words moved out of the desire notes into one place */
+  if (!fam && G.male.includes(id)) who += ' He is a man: wherever these instructions say she or her, read he or him.';
+  { const f = fam ? ['mummy', keys(G.kin)[1 + (S.clock.day % 3)]].map((k) => G.kin[k].name + ': ' + facetOf(S, k)).filter((x) => !/: $/.test(x)).join('; ') : facetOf(S, id); if (f) who += ' ON THEIR MIND TODAY (colours the texts; never announced): ' + f + '.'; } /* Director facets */
   sec.push('YOU ARE TEXTING AS: ' + who + '\nTEXTING STYLE: ' + (G.chat.style[id] || 'natural, short'));
   const kinTalk = !fam && FAM_RE.test(th.m.slice(-6).map((x) => x.t).join(' ')); /* the family only when this chat is about them (the scene rule, familyNow); the family chat's own card already has them */
   sec.push('YASH (the player, texting): ' + G.chat.yashFacts + (kinTalk ? ' His family, all adults: ' + Object.values(G.kin).map((k) => `${k.full} ${k.age}, ${k.role}`).join('; ') + '.' : ''));
   sec.push(`NOW: Day ${S.clock.day}, ${fmtDate(S.clock.day)} 2026, ${hm24(S.clock.min)}. ${fam ? 'In Jaipur it is ' + hm24(S.clock.min - 210) + '.' : 'She is: ' + st.desc + '.'} ${G.cal.weather[dateOf(S.clock.day).getUTCMonth() + 1] || ''} Tokyo sky right now: ${skyNow(S, S.clock.day, S.clock.min)}${fam ? ' (Yash\'s weather in Tokyo; Jaipur\'s weather is not given)' : ''}.${dow(S.clock.day) === 0 && fam ? ' ' + G.chat.sundayCall : ''}`);
   sec.push(G.chat.heatRule[cap] + (cap >= 2 ? ' Done together on the page: ' + [...new Set(ledgerFor(S, id).map((l) => G.chatIntimateFams[l.fam] || l.fam))].join(', ') + '.' : '') + (r && (r.D >= 2) && cap < 2 ? ' (She may want more; the page has not got there yet. Keep it charged, not explicit.)' : ''));
-  if (th.lev) { sec.push('He just used leverage (pressure, a favour owed, her position). She reacts like a person: goes cold, or stops replying. Nothing romantic follows.'); } /* r2.3.20 (GIGO R05): building the prompt changes nothing; an accepted reply clears it (applyChat) */
+  if (th.lev) { sec.push('He just used leverage (pressure, a favour owed, her position). She reacts like a person: goes cold, or stops replying. Nothing romantic follows.'); } /* building the prompt changes nothing; an accepted reply clears it (applyChat) */
   const query = th.m.findLast((message) => message.f === 'yash')?.t;
-  const mem = pickMem(S.mem.filter((m) => fam ? m.who.includes(G.chat.family) || (m.who.length === 1 && m.who[0] === 'yash' && / \(by text\)$/.test(m.text)) : m.who.includes(id)), 10, 3, query).map((m) => `- D${m.d}: ${m.text}${m.thread === 'open' ? ' [still open]' : ''}`); /* r2.2 (RG-7): the scene's notebook rules: open promises and what matters stay */ if (!fam) { for (const x of awareLines(S, [id], id)) mem.push('- ' + x); }
+  const mem = pickMem(S.mem.filter((m) => fam ? m.who.includes(G.chat.family) || (m.who.length === 1 && m.who[0] === 'yash' && / \(by text\)$/.test(m.text)) : m.who.includes(id)), 10, 3, query).map((m) => `- D${m.d}: ${m.text}${m.thread === 'open' ? ' [still open]' : ''}`); /* the scene's notebook rules: open promises and what matters stay */ if (!fam) { for (const x of awareLines(S, [id], id)) mem.push('- ' + x); }
   const plans = S.plans.filter((p) => p.who === id || (p.also || []).includes(id)).map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`);
-  for (const e of [S.clock.day, S.clock.day + 1].flatMap((d) => mapEvents(S, d).map((ev) => [d, ev]))) if (e[1].host === id) plans.push(`${fmtDate(e[0])} ${e[1].at == null ? e[1].slot || '' : hhmm(e[1].at)}: ${evLabel(e[1])} (he set this up)`); /* r3.4.0: a story meet he hosts is his own plan (A-02R) */
+  for (const e of [S.clock.day, S.clock.day + 1].flatMap((d) => mapEvents(S, d).map((ev) => [d, ev]))) if (e[1].host === id) plans.push(`${fmtDate(e[0])} ${e[1].at == null ? e[1].slot || '' : hhmm(e[1].at)}: ${evLabel(e[1])} (he set this up)`); /* a story meet he hosts is his own plan */
   sec.push('WHAT SHE KNOWS (exact; never contradict; she knows nothing else about his life):\n' + (mem.join('\n') || (plans.length ? '- nothing beyond the plans below' : (G.world.knownFromStart || []).includes(id) ? '- Yash from back home; nothing yet of his life in Tokyo' : '- only what is in this chat')) + (plans.length ? '\nPlans together: ' + plans.join('; ') : ''));
-  const old = []; /* r2.13.0: her page-made texts are already in her thread (inbox entries) */
+  const old = []; /* her page-made texts are already in her thread (inbox entries) */
   const hist = [...old, ...th.m.filter((x) => x.f !== 'sys')].sort((p, q) => p.d * 1440 + p.min - (q.d * 1440 + q.min)).slice(-16).map((x) => `${x.f === 'yash' ? 'YASH' : (x.who || (fam ? 'family' : c.name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0])).toUpperCase()} (D${x.d} ${hm24(x.min)}): ${x.t}`);
   sec.push('CHAT SO FAR:\n' + (hist.join('\n') || '(no messages yet)'));
-  { const nk = th.m.slice(-6).filter((x) => x.f === 'sys' && /^Not kept: /.test(x.t)).slice(-2).map((x) => '- ' + x.t.slice(0, 140)); if (nk.length) sec.push('NOT KEPT BY THE GAME (her texts said it; the game did not record it):\n' + nk.join('\n') + '\nCarry on from the truth; if it is agreed now, she says it plainly in her own words.'); } /* r2.3.5 (Codex R234-N1): the chat writer hears what the game refused, as the scene writer does */
-  { const rm = restMotifs(S); if (rm.length) sec.push('REST THESE (already came up today; leave them out unless Yash brings them up): ' + rm.join('; ') + '.'); } /* r2.2.4: texts see what scenes and other chats already used */
+  { const nk = th.m.slice(-6).filter((x) => x.f === 'sys' && /^Not kept: /.test(x.t)).slice(-2).map((x) => '- ' + x.t.slice(0, 140)); if (nk.length) sec.push('NOT KEPT BY THE GAME (her texts said it; the game did not record it):\n' + nk.join('\n') + '\nCarry on from the truth; if it is agreed now, she says it plainly in her own words.'); } /* the chat writer hears what the game refused, as the scene writer does */
+  { const rm = restMotifs(S); if (rm.length) sec.push('REST THESE (already came up today; leave them out unless Yash brings them up): ' + rm.join('; ') + '.'); } /* texts see what scenes and other chats already used */
   if (kind === 'open') sec.push(`SHE TEXTS FIRST now: ${G.chat.openers[(th.ping && th.ping.why) || 'thinking']}. Write her opening message(s).`);
   else sec.push(fam ? 'Write the family\'s next messages (each bubble starts with Mummy:, Papa:, Dadi: or Diya:). One or two of them answer, not all four.' : (G.male.includes(id) ? 'Write his reply to Yash\'s last message(s).' : 'Write her reply to his last message(s).'));
-  if (note) sec.push(note); /* r2.2.6 (Codex H-01): a rewrite note is inside the budget and the count */ const hiS = () => sec.findIndex((x) => x.startsWith('CHAT SO FAR'));
+  if (note) sec.push(note); /* a rewrite note is inside the budget and the count */ const hiS = () => sec.findIndex((x) => x.startsWith('CHAT SO FAR'));
   let prompt = sec.join('\n\n'); const capTok = 3600;
   while (tok(prompt) > capTok && hist.length > 4) { hist.shift(); sec[hiS()] = 'CHAT SO FAR:\n' + hist.join('\n'); prompt = sec.join('\n\n'); }
-  { const ki = sec.findIndex((x) => x.startsWith('WHAT SHE KNOWS')); while (tok(prompt) > capTok && ki >= 0 && sec[ki].split('\n').length > 2) { const ls = sec[ki].split('\n'); ls.splice(1, 1); sec[ki] = ls.join('\n'); prompt = sec.join('\n\n'); } while (tok(prompt) > capTok && hist.length > 1) { hist.shift(); sec[hiS()] = 'CHAT SO FAR:\n' + hist.join('\n'); prompt = sec.join('\n\n'); } } /* r2.1.6 (PERF-2): the chat budget holds on every path */
+  { const ki = sec.findIndex((x) => x.startsWith('WHAT SHE KNOWS')); while (tok(prompt) > capTok && ki >= 0 && sec[ki].split('\n').length > 2) { const ls = sec[ki].split('\n'); ls.splice(1, 1); sec[ki] = ls.join('\n'); prompt = sec.join('\n\n'); } while (tok(prompt) > capTok && hist.length > 1) { hist.shift(); sec[hiS()] = 'CHAT SO FAR:\n' + hist.join('\n'); prompt = sec.join('\n\n'); } } /* the chat budget holds on every path */
   return { prompt, tokens: tok(prompt), cap, over: tok(prompt) > capTok, context: turnContext(S, 'chat', { who: id }) };
 }
-function pingWhy(S, id) { /* r2.13.0: why she texts first, by the data's order (G.chat.pingOrder); each reason is a fact the page can check; the opener text and any reviewed pack line follow the reason (no extra call) */
+function pingWhy(S, id) { /* why she texts first, by the data's order (G.chat.pingOrder); each reason is a fact the page can check; the opener text and any reviewed pack line follow the reason (no extra call) */
   const tests = { plan: () => S.plans.some((x) => (x.who === id || (x.also || []).includes(id)) && x.day === S.clock.day + 1), plannow: () => S.plans.some((x) => x.who === id), rough: () => { let busy = 0; for (let m = 420; m < S.clock.min; m += 30) if (where(id, S.clock.day, m, S, { noPlans: true }).state === 'busy') busy += 30; return busy >= (G.chat.roughMins || 420); }, news: () => ((S.growth || {})[id] || []).some((g) => S.clock.day - g.d <= 3 && ['goal', 'progress'].includes(g.kind)) };
   for (const k of G.chat.pingOrder || ['plannow', 'news']) if (tests[k] && tests[k]()) return k === 'plannow' ? 'plan' : k; return 'thinking'; }
 function chatTick(S) {
@@ -346,7 +346,7 @@ function chatTick(S) {
   for (const id of cands) { const r = S.rel[id]; const p = Math.min(0.55, 0.12 + 0.08 * r.D + 0.05 * r.T); if (rr(S, 'ping|' + S.clock.day + '|' + S.scene.n + '|' + id) < p) { chatThread(S, id).ping = { d: S.clock.day, min: S.clock.min, why: pingWhy(S, id) }; S.today.ping++; out.push(id); break; } }
   return out;
 }
-/* ---------- r2.1.5: pre-written texts (zero-call; owner switch; the words were checked at build) ---------- */
+/* ---------- pre-written texts ---------- */
 function packsOn(S) { return S.set.packs === 'on'; }
 function partOfDay(m) { m = m % 1440; return m < 300 ? 'late' : m < 720 ? 'am' : m < 1020 ? 'pm' : m < 1320 ? 'eve' : 'late'; }
 function packFill(S, t, id) { const p = S.plans.find((x) => x.who === id); return t.replace(/\{planday\}/g, p ? (p.day === S.clock.day ? 'tonight' : p.day === S.clock.day + 1 ? 'tomorrow' : fmtDate(p.day).split(' ')[0].toLowerCase()) : 'this week'); }
@@ -355,7 +355,7 @@ function packFor(S, id) {
   if (chatStatus(S, id).state !== 'free') return null; const cap = chatHeatCap(S, id); const why = th.ping.why; const pd = partOfDay(S.clock.min); const wx = weatherOf(S, S.clock.day); const used = new Set(th.m.map((x) => x.pk).filter(Boolean));
   const ok = pool.filter((e) => (e.why === why || e.why === 'any') && (!e.when || e.when === pd) && (!e.wx || e.wx === wx) && (e.dow == null || e.dow === dow(S.clock.day)) && (e.cap || 0) <= cap && (e.T || 0) <= r.T && (e.D || 0) <= r.D && packContext(S, id, e) && !used.has(e.id) && (why !== 'plan' || S.plans.some((p) => p.who === id)) && !restedIn(S, e));
   return ok.length ? ok[Math.floor(rr(S, 'pk|' + id + '|' + S.clock.day + '|' + S.clock.min) * ok.length)] : null; }
-function packContext(S, id, e) { /* r2.1.5b: where she is, what happened today, who he knows */ const mm = S.clock.min % 1440; const w = e.at || e.desc ? mapWhere(S, id) : null;
+function packContext(S, id, e) { /* where she is, what happened today, who he knows */ const mm = S.clock.min % 1440; const w = e.at || e.desc ? mapWhere(S, id) : null;
   if (e.at && w.place !== e.at) return false; if (e.desc && !new RegExp(e.desc, 'i').test(w.desc || '')) return false; if (e.after != null && (mm < 360 ? mm + 1440 : mm) < e.after) return false; if (e.notDow && e.notDow.includes(dow(S.clock.day))) return false;
   if (e.knows && !knownSide(S, e.knows)) return false; if (e.tamDays && (S.flags.tamDays || 0) < e.tamDays) return false; if (e.notToday && (S.today.tam || S.rel[id].lastSeen === S.clock.day)) return false; return true; }
 function packOpen(S, id) { const e = packFor(S, id); if (!e) return null; const th = chatThread(S, id);
@@ -369,10 +369,10 @@ function packFails(S0) { const out = []; for (const [id, pool] of Object.entries
     const all = [...e.t, ...e.r.flatMap((x) => [x[0], ...x[1]])]; for (const ln of all) { const l = ln.replace(/\{planday\}/g, 'friday'); if (inferHeat(l) || heatWord(l) || checkText(S0, l, { heat: 0, who: [id], speaker: id }).length || gatedHits(S0, l).length || G.lex.minorRefs.test(l) || /[{}]/.test(l)) out.push('pack line breaks a rule (' + e.id + '): ' + ln.slice(0, 40)); } } }
   return out; }
 function familyPing(S) {
-  if (rr(S, 'fam|' + S.clock.day) > 0.65) return null; const th = chatThread(S, G.chat.family); const pool = G.chat.familyPings.filter((p) => !p[2] || (p[2] === 'rain' ? weatherOf(S, S.clock.day) === 'rain' : p[2] === 'typed' ? th.m.filter((x) => x.f === 'yash' && x.d >= S.clock.day - 2).length >= 3 : false)); /* r2.2.6 (Codex A-11): a ready-made line never asserts something that did not happen */ const recent = th.m.slice(-12).map((x) => norm(x.t || ''));
+  if (rr(S, 'fam|' + S.clock.day) > 0.65) return null; const th = chatThread(S, G.chat.family); const pool = G.chat.familyPings.filter((p) => !p[2] || (p[2] === 'rain' ? weatherOf(S, S.clock.day) === 'rain' : p[2] === 'typed' ? th.m.filter((x) => x.f === 'yash' && x.d >= S.clock.day - 2).length >= 3 : false)); /* a ready-made line never asserts something that did not happen */ const recent = th.m.slice(-12).map((x) => norm(x.t || ''));
   let k = Math.floor(rr(S, 'famp|' + S.clock.day) * pool.length); for (let n = 0; n < pool.length && recent.includes(norm(pool[k][1])); n++) k = (k + 1) % pool.length; if (recent.includes(norm(pool[k][1]))) return null; const [who, t] = pool[k];
-  post(S, G.chat.family, who + ': ' + t, { min: G.chat.familyAt }); return who; } /* r2.11: through the Phone's one door, at its own hour */
-function planMoves(S) { /* r2.11: now and then her own life moves a plan; she texts in the morning and offers the next day, same time (only an afternoon or later plan, never a story plan, only if she has his number and the new day passes the calendar's checks) */
+  post(S, G.chat.family, who + ': ' + t, { min: G.chat.familyAt }); return who; } /* through the Phone's one door, at its own hour */
+function planMoves(S) { /* now and then her own life moves a plan; she texts in the morning and offers the next day, same time (only an afternoon or later plan, never a story plan, only if she has his number and the new day passes the calendar's checks) */
   for (const p of S.plans.filter((x) => x.day === S.clock.day && G.romance.includes(x.who) && !/^p-/.test(x.id) && !x.moved && x.slot !== 'M' && hasContact(S, x.who))) {
     if (hash(S.seed + '|move|' + p.id) % 100 >= G.planMove.pct) continue; const d2 = { who: [p.who, ...(p.also || [])], day: p.day + 1, slot: p.slot, at: p.at, where: p.where }; const all = S.plans; S.plans = all.filter((x) => x !== p); const why = planCheck(S, d2, 'event'); S.plans = all; if (why) continue;
     p.day += 1; p.moved = true; const L = G.planMove.why[p.who] || []; post(S, p.who, L[hash(S.seed + p.id) % Math.max(1, L.length)] || 'Something came up today. Same time tomorrow?', { min: G.planMove.at }); } }

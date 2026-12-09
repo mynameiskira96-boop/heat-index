@@ -6,7 +6,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   const p = await b.newPage({ viewport: { width: 393, height: 739 } }); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto('file://' + process.argv[2]); await p.waitForTimeout(800); let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
   await p.evaluate(async () => { try { await IO.init(); } catch (e) {} const S = E.fresh(1); E.bondInit(S); S.seed = 'keep'; for (const id of GAME.romance) S.rel[id].met = true; S.clock.day = 85; S.clock.min = 1320; S.arc = 'B';
-    S.eventsDone.push('B-16', 'B-17', 'V1-EPI'); S.flags['fx:B-16'] = 'warned'; S.flags.volume1 = true; S.flow = 'volumeEnd'; S.today.day = 85; S.today.hubWritten = true; S.scene.place = 'PL-RES-304';
+    S.eventsDone.push('B-16', 'B-17', 'V1-EPI'); S.flags['fx:B-16'] = 'warned'; S.flags.volume1 = true; S.flow = 'volumeEnd'; S.today.day = 85; S.today.freeOpen = true; S.scene.place = 'PL-RES-304';
     for (let i = 0; i < 60; i++) S.log.push({ kind: 'note', d: 85, text: 'page ' + i }); IO.deviceSave(S); localStorage.removeItem('hi:r1:v1end:s1'); });
   await p.evaluate(() => UI.cont(1)); await p.waitForTimeout(1500);
   const a = await p.evaluate(() => ({ head: IO.keepHead(1), toast: (document.querySelector('.toast') || {}).textContent || '', flow: UI.S && UI.S.flow }));

@@ -1,11 +1,11 @@
 /* ---------- save helpers ---------- */
 function sha(str) { return hash(str).toString(16); }
 const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
-function schemaErr(s) { /* r2.1.7 (ST-7): every field this release knows must have its type (structures exactly; plain values may also be null) */ const f = fresh(1); const bad = (want, got) => (want === 'array' || want === 'object' ? got !== want : want !== 'null' && want !== 'undefined' && (got === 'array' || got === 'object'));
+function schemaErr(s) { /* every field this release knows must have its type (structures exactly; plain values may also be null) */ const f = fresh(1); const bad = (want, got) => (want === 'array' || want === 'object' ? got !== want : want !== 'null' && want !== 'undefined' && (got === 'array' || got === 'object'));
   if ('log' in s && s.log !== undefined && !Array.isArray(s.log)) return 'log';
   for (const [k, v] of Object.entries(f)) { if (!(k in s) || s[k] === undefined) continue; if (bad(typeOf(v), typeOf(s[k]))) return k; if (typeOf(v) === 'object') for (const [k2, v2] of Object.entries(v)) { if (s[k][k2] === undefined) continue; if (bad(typeOf(v2), typeOf(s[k][k2]))) return k + '.' + k2; } }
   return null; }
-function validateBackup(obj) { if (!obj || obj.format !== 'HEATINDEX-SAVE' || obj.game !== G.id || !obj.slots || typeof obj.slots !== 'object') return 'This file is not a Heat Index backup.'; for (const [k, s] of Object.entries(obj.slots)) { if (!['1', '2', '3'].includes(k)) return 'This backup has an unknown slot.'; if (!s || typeof s !== 'object' || s.v !== SCHEMA) return 'This backup is from an older version of the game (before r3.3); it can\'t be loaded.'; const e = schemaErr(s); if (e) return 'This backup is damaged (slot ' + k + ': ' + e + '). Nothing was changed.'; } if (obj.hash !== sha(JSON.stringify(obj.slots))) return 'This backup is damaged (its check doesn\'t match).'; return null; }
+function validateBackup(obj) { if (!obj || obj.format !== 'HEATINDEX-SAVE' || obj.game !== G.id || !obj.slots || typeof obj.slots !== 'object') return 'This file is not a Heat Index backup.'; for (const [k, s] of Object.entries(obj.slots)) { if (!['1', '2', '3'].includes(k)) return 'This backup has an unknown slot.'; if (!s || typeof s !== 'object' || s.v !== SCHEMA) return 'This backup is from an older version of the game; it can\'t be loaded.'; const e = schemaErr(s); if (e) return 'This backup is damaged (slot ' + k + ': ' + e + '). Nothing was changed.'; } if (obj.hash !== sha(JSON.stringify(obj.slots))) return 'This backup is damaged (its check doesn\'t match).'; return null; }
 
 /* ---------- build-time data validation ---------- */
 

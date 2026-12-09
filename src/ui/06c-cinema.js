@@ -1,4 +1,4 @@
-/* r3.2.0 "Cinema moments" and "Phone & map" (claude/UI-REVAMP.md §3, owner 2026-12-02: "finish the entire thing").
+/* "Cinema moments" and "Phone & map".
    One module for the moments around the stage: foley and the heartbeat, @NEAR, the interlude shift, choice chips,
    the voice bar, the multi close-up strip, the text banner and invite ticket, the map's sky, rings and route arc, and the card queue (one full-screen card at a time).
    It only READS the world and the turn on record; it decides no fact and writes nothing to the save (its own switches live on the device). */
@@ -78,7 +78,7 @@ const CIN = (() => {
     requestAnimationFrame(() => { if (!s.isConnected) return; let len = 0; try { len = p.getTotalLength(); } catch (e) {} if (!len) return; g.style.strokeDasharray = len; g.style.strokeDashoffset = mo() ? len : 0; g.getBoundingClientRect(); g.style.transition = mo() ? 'stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1)' : 'none'; g.style.strokeDashoffset = 0;
       const t0 = performance.now(); const step = (t) => { if (!dot.isConnected) return; const q = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - q, 3), pt = p.getPointAtLength(len * e); dot.style.left = pt.x + '%'; dot.style.top = pt.y + '%'; if (q < 1) requestAnimationFrame(step); }; mo() ? requestAnimationFrame(step) : step(t0 + 2000); });
     if (label) { const lb = h('span', { class: 'cnrtlbl', style: `left:${cx}%;top:${Math.max(4, cy)}%` }, label); box.append(lb); } }
-  /* ---------- the card queue: one full-screen card at a time (r3.2.0 owner: "no overlapping transitions between scenes or days").
+  /* ---------- the card queue: one full-screen card at a time.
      A day card, an arrival, a story card or a ticket owns the screen while it shows; the next card waits for it, and a scene card
      that would only repeat the arrival is skipped. Every card removes itself (the longest is 4.2 s), so a wait never hangs; 9 s is only a safety net. ---------- */
   const BLOCK = '.dayov,.arrive,.cnticket,.vcard.cg';

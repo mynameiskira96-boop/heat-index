@@ -1,4 +1,4 @@
-/* r3.2.0 "Stage & bodies" (claude/UI-REVAMP.md, owner 2026-12-02): the look of the story stage as one module.
+/* "Stage & bodies": the look of the story stage as one module.
    It only READS the world (clock, weather, place, the turn's heat, who is on stage) and draws; it decides no fact and writes nothing to the save.
    Parts: light layer · heat grammar · camera push + finger parallax · photo mode · smooth picture swaps · GPU breathing · tap-to-inspect pill.
    Motion off or Reduce Motion: no parallax, no breathing, no pulses; swaps become plain dissolves. */

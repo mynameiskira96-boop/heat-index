@@ -4,7 +4,7 @@ async function boot() {
   try { if (!IO.local.getItem('hi:adult')) return gate(); } catch (e) {}
   title();
 }
-function markEl() { const m = h('h1', { class: 'mark' }, 'Heat Index'); if (!uaURL('logo')) return m; m.textContent = ''; m.classList.add('logo'); m.append(rimg('logo', 'logoimg', () => { m.classList.remove('logo'); return document.createTextNode('Heat Index'); }, 'Heat Index')); return m; } /* r2.2.2: the rendered logo; the lettered mark if it fails */
+function markEl() { const m = h('h1', { class: 'mark' }, 'Heat Index'); if (!uaURL('logo')) return m; m.textContent = ''; m.classList.add('logo'); m.append(rimg('logo', 'logoimg', () => { m.classList.remove('logo'); return document.createTextNode('Heat Index'); }, 'Heat Index')); return m; } /* the rendered logo; the lettered mark if it fails */
 function gate() {
   screen('gate'); const app = $('#app'); app.innerHTML = '';
   app.append(h('section', { class: 'gate' }, markEl(), h('p', { class: 'tagline' }, 'Tokyo, April 2026 to April 2027'),
@@ -12,8 +12,8 @@ function gate() {
     h('button', { class: 'primary wide', onclick: () => { try { IO.local.setItem('hi:adult', '1'); } catch (e) {} title(); } }, 'I am 18 or older: continue')));
 }
 async function title() {
-  if (S) REC.push({ a: 'title' }); newEpoch(); wmUndo = []; /* r2.1.7 (ST-1) */ dayCardClear(); /* r2.2.5 (Codex WP-03): a day card never covers the title */ vnClose(); SND.off(); openId = null; screen('title'); MUS.cue('title'); const app = $('#app'); app.innerHTML = '';
-  applyUiArt(); const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt(); const tb = GAME.titleBg || {}; const tsrc = uaURL('title') || ((GAME.bgs[tb.code] || []).includes(tb.v) ? `${GAME.artDir}bg-${tb.code}${tb.v === 'day' ? '' : '-' + tb.v}.webp` : ''); if (tsrc) hero.append(h('img', { class: 'kimg' + (uaURL('title') ? '' : ' kb'), src: tsrc, alt: '' })); if (uaURL('v-title') && (S ? motionOn() : !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) && !document.body.classList.contains('nomotion')) hero.append(loopVideo('title', 'tvid')); /* r2.2.1c */
+  if (S) REC.push({ a: 'title' }); newEpoch(); wmUndo = []; dayCardClear(); /* a day card never covers the title */ vnClose(); SND.off(); openId = null; screen('title'); MUS.cue('title'); const app = $('#app'); app.innerHTML = '';
+  applyUiArt(); const hero = h('div', { class: 'hero' }); hero.innerHTML = ART.keyArt(); const tb = GAME.titleBg || {}; const tsrc = uaURL('title') || ((GAME.bgs[tb.code] || []).includes(tb.v) ? `${GAME.artDir}bg-${tb.code}${tb.v === 'day' ? '' : '-' + tb.v}.webp` : ''); if (tsrc) hero.append(h('img', { class: 'kimg' + (uaURL('title') ? '' : ' kb'), src: tsrc, alt: '' })); if (uaURL('v-title') && (S ? motionOn() : !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) && !document.body.classList.contains('nomotion')) hero.append(loopVideo('title', 'tvid'));
   const wrap = h('section', { class: 'title' }, hero, markEl(), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   const lab = h('div', { class: 'labbox' }); wrap.append(lab);
@@ -22,7 +22,7 @@ async function title() {
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
   if (!caps.viewer || !caps.sample) list.before(h('div', { class: 'note warn' }, caps.viewer ? 'This view can\'t reach Claude, so scenes can\'t be written. Allow Claude for this page when asked, or open it from your claude.ai link.' : 'Open this game from its claude.ai link (in Safari or any browser) so scenes can be written and saved to your account.'));
   else if (!caps.db) list.before(h('div', { class: 'note' }, 'Cloud saves are unavailable in this view; progress is kept on this device only. Make backups.'));
-  { const li = IO.labInfo(); lab.append(h('h3', {}, 'Scene Lab'), h('p', { class: 'muted small' }, 'One scene with any of them, anywhere, everything open. Outside the story: it never touches your games. Kept on this device only, the latest ' + IO.DEVICE_LOG + ' pages.'), h('div', { class: 'row' }, li ? h('button', { onclick: labCont }, ic('play'), 'Continue: ' + li.women.map(nameOf).join(' & ')) : null, h('button', { class: 'primary', style: 'flex:1', onclick: () => labSetup() }, ic('spark'), 'New lab scene'))); } /* r2.3.8 */
+  { const li = IO.labInfo(); lab.append(h('h3', {}, 'Scene Lab'), h('p', { class: 'muted small' }, 'One scene with any of them, anywhere, everything open. Outside the story: it never touches your games. Kept on this device only, the latest ' + IO.DEVICE_LOG + ' pages.'), h('div', { class: 'row' }, li ? h('button', { onclick: labCont }, ic('play'), 'Continue: ' + li.women.map(nameOf).join(' & ')) : null, h('button', { class: 'primary', style: 'flex:1', onclick: () => labSetup() }, ic('spark'), 'New lab scene'))); }
   const info = await IO.slotInfo(); list.innerHTML = '';
   if (IO.preview) {
     const empty = [1, 2, 3].find((k) => !info[k]);
@@ -61,23 +61,23 @@ async function startAssociationTest(slot) {
   S.flags.a24 = 'mio';
   Object.assign(S.rel.mio, GAME.chars.mio.start, { met: true, status: 'active', T: 2 });
   S.scene.place = GAME.association.prep.place;
-  S.today.hubWritten = true;
+  S.today.freeOpen = true;
   render();
   REC.begin(S, 'May 6 Association test setup');
   showMap();
 }
 const errText = (e) => String((e && (e.name && e.message ? e.name + ': ' + e.message : e.message || e.code || e.name)) || e || 'unknown error').slice(0, 220);
-let opening = false; /* r2.8.2: Continue always answers: a card at once, one load at a time, a note when it is slow, and the real reason when it fails (it used to stop silently) */
+let opening = false; /* Continue always answers: a card at once, one load at a time, a note when it is slow, and the real reason when it fails (it used to stop silently) */
 async function cont(slot) { if (opening) return; opening = true; newEpoch(); const my = epoch; let step = 'reading the save';
   card('Opening your game', 'Reading your save…', [], 'save');
   const slow = setTimeout(() => { if (epoch === my && opening) card('Still opening', 'Your save is still on its way from your account. On a slow connection this can take a while.', [['Stop waiting', () => { epoch++; opening = false; closeCard(); }]], 'hour'); }, 12000);
   try { const s = await IO.loadSlot(slot); if (epoch !== my) return;
     if (!s) return card('Couldn\'t load', 'This save couldn\'t be read' + (IO.loadErr ? ' (' + errText(IO.loadErr) + ')' : '') + '. Try a backup from the Backups screen.', [['OK', closeCard]], 'warn');
     step = 'opening the game'; wmUndo = []; S = E.load(s); REC.attach(S);
-    step = 'drawing the screen'; closeCard(); render(); resume(); keepNow(); /* r3.0.2: a save already at the Volume 1 ending keeps its copy now */
+    step = 'drawing the screen'; closeCard(); render(); resume(); keepNow(); /* a save already at the Volume 1 ending keeps its copy now */
   } catch (e) { if (epoch === my) card('Couldn\'t open this game', 'Something went wrong while ' + step + ': ' + errText(e) + '. Your save has not been changed. Please send Claude a screenshot of this message.', [['OK', () => { closeCard(); title(); }]], 'warn'); }
   finally { clearTimeout(slow); opening = false; } }
-/* ---------- r2.3.8 "Scene Lab" ---------- */
+/* ---------- "Scene Lab" ---------- */
 function labDefaults() { let o = null; try { o = JSON.parse(IO.local.getItem('hi:lab:last') || 'null'); } catch (e) {} return Object.assign({ women: ['airi'], stage: 'deep', place: 'PL-RES-304', season: 'spring', time: 'E', opening: 'already', outfit: null }, o || {}); }
 function labSetup(o0) {
   screen('setup'); const app = $('#app'); const L = GAME.lab; const o = o0 || labDefaults();
@@ -97,7 +97,7 @@ function labSetup(o0) {
   draw(); }
 function labRandom(o) { const L = GAME.lab, pick = (a) => a[Math.floor(Math.random() * a.length)]; const n = Math.random() < 0.55 ? 1 : Math.random() < 0.7 ? 2 : 3; o.women = GAME.romance.slice().sort(() => Math.random() - 0.5).slice(0, n);
   o.stage = o.women.length > 1 ? pick(L.groupFrom) : pick(Object.keys(L.stages)); o.place = pick(E.labPlaces(o.women)); o.time = pick(Object.keys(L.times)); o.season = pick(Object.keys(L.seasons)); o.opening = pick(Object.keys(L.openings)); o.outfit = null; }
-async function trailExport() { const t = IO.trailGet(); if (!t.length) return { ok: false }; const lastLab = /SCENE LAB \(a standalone scene/.test((t[t.length - 1] || {}).prompt || ''); /* r3.0.0: named from the trail itself (it was named from the open save, so a lab trail exported from a story save said "day…") */ return IO.download('heat-index-trail-' + (lastLab || (S && S.lab) ? 'lab' : 'day' + (S ? S.clock.day : '')) + '.json', JSON.stringify({ format: 'HEATINDEX-TRAIL', game: GAME.id, build: APPV, at: new Date().toISOString(), entries: t }, null, 1)); }
+async function trailExport() { const t = IO.trailGet(); if (!t.length) return { ok: false }; const lastLab = /SCENE LAB \(a standalone scene/.test((t[t.length - 1] || {}).prompt || ''); /* named from the trail itself */ return IO.download('heat-index-trail-' + (lastLab || (S && S.lab) ? 'lab' : 'day' + (S ? S.clock.day : '')) + '.json', JSON.stringify({ format: 'HEATINDEX-TRAIL', game: GAME.id, build: APPV, at: new Date().toISOString(), entries: t }, null, 1)); }
 function labMem(o) { /* the lab counts its scenes on this device (her "today"); never in a story save */
   let run = 0; try { run = parseInt(IO.local.getItem('hi:lab:run') || '0', 10) || 0; } catch (e) {} run += 1;
   try { IO.local.setItem('hi:lab:run', String(run)); } catch (e) {}
@@ -105,16 +105,16 @@ function labMem(o) { /* the lab counts its scenes on this device (her "today"); 
 async function labStart(o) {
   if (E.labWhy(o)) return; try { IO.local.setItem('hi:lab:last', JSON.stringify(o)); } catch (e) {}
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
-  if (!IO.trailOn) IO.setTrail(true); /* r2.3.11b: the lab is the test bench: its last ten requests and replies are kept on this device so a refused turn can be sent for review */ newEpoch(); wmUndo = []; S = E.labState(labMem(o), { voice: '2p' }); S.meta.device = IO.device; IO.labDelete(); render(); REC.begin(S, 'lab'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
+  if (!IO.trailOn) IO.setTrail(true); /* the lab is the test bench: its last ten requests and replies are kept on this device so a refused turn can be sent for review */ newEpoch(); wmUndo = []; S = E.labState(labMem(o), { voice: '2p' }); S.meta.device = IO.device; IO.labDelete(); render(); REC.begin(S, 'lab'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
 }
-async function labCont() { if (!IO._inited) { caps = await IO.init(); IO._inited = true; } newEpoch(); const s = IO.labLoad(); if (!s) return card('Couldn\'t load', 'The lab scene couldn\'t be read. Start a new one.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); REC.attach(S); render(); resume(); } /* r2.3.13 (Codex SL-02): Continue keeps recording like a story game */
+async function labCont() { if (!IO._inited) { caps = await IO.init(); IO._inited = true; } newEpoch(); const s = IO.labLoad(); if (!s) return card('Couldn\'t load', 'The lab scene couldn\'t be read. Start a new one.', [['OK', closeCard]], 'warn'); wmUndo = []; S = E.load(s); REC.attach(S); render(); resume(); } /* Continue keeps recording like a story game */
 function resume() {
   if (S.pending) return card('Finish writing this turn', 'Your last choice was saved, but its scene wasn\'t finished. Write it now?', [['Write it now', () => { closeCard(); runTurn(S.pending.kind, S.pending.action); }], ['Not now', () => { closeCard(); showFlow(); }]], 'story');
   showFlow();
 }
 
 /* ---------- play screen ---------- */
-function render() { applyUiArt(); if (S && !S.lab) E.socialWeek(S); /* r2.11 */
+function render() { applyUiArt(); if (S && !S.lab) E.socialWeek(S);
   screen('play'); const app = $('#app'); app.innerHTML = '';
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
@@ -124,11 +124,11 @@ function markRead() { try { IO.local.setItem('hi:seen:' + S.slot, String(E.inbox
 function drawTabs() {
   const t = $('#tabs'); if (t && S) fillTabs(t); const d = $('.vn .vdock'); if (d && S) fillTabs(d);
 }
-function readPending() { if (!S || !vn || !vn.e || !vn.paras || busy) return false; const lp = [...S.log].reverse().find((x) => x.prose); return vn.e === lp && !lp.rd && vn.i < vn.paras.length - 1; } /* r2.2.5 (Codex D-N3): the newest turn is still being read */
+function readPending() { if (!S || !vn || !vn.e || !vn.paras || busy) return false; const lp = [...S.log].reverse().find((x) => x.prose); return vn.e === lp && !lp.rd && vn.i < vn.paras.length - 1; } /* the newest turn is still being read */
 const afterRead = (fn) => (...a) => { if (readPending()) return toast('Read to the end of this turn first (or tap Skip).'); return fn(...a); }; /* what a turn changed (a number, a note, a goal) is not on the phone or in People before the page shows it */
 function fillTabs(t) { t.innerHTML = ''; const n = unread() + chatUnread();
   const tab = (key, icon, label, fn, extra) => h('button', { onclick: fn, 'data-tab': key, 'aria-label': label + (extra ? ` (${extra} new)` : '') }, ic(icon), label, extra ? h('span', { class: 'badge' }, String(extra)) : null);
-  if (S.lab) return t.append(tab('people', 'people', 'People', afterRead(statusSheet)), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); /* r2.3.8: the lab has no journal or phone */
+  if (S.lab) return t.append(tab('people', 'people', 'People', afterRead(statusSheet)), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); /* the lab has no journal or phone */
   t.append(tab('people', 'people', 'People', afterRead(statusSheet)), tab('journal', 'journal', 'Journal', afterRead(journalSheet)), tab('map', 'mapi', 'Map', afterRead(vnMap)), tab('phone', 'phone', 'Phone', afterRead(phoneSheet), n), tab('undo', 'undo', 'Undo', back), tab('menu', 'menu', 'Menu', moreSheet)); }
 function drawBar() {
   const b = $('#bar'); if (!b || !S) return; const p = GAME.places[S.scene.place]; const slot = E.slotOf(S.clock.min);
@@ -157,7 +157,7 @@ function wrapCard(text) {
   const rows = h('div', { class: 'chips' });
   for (const m of mv) {
     const r = /^(\S+) ([TDRX])?([▲▼])\s*(?:\((.*)\))?$/.exec(m.trim());
-    if (r) { const id = idByFirst(r[1]); const up = r[3] === '▲'; const good = r[2] === 'X' ? !up : up; const stat = r[2] ? (U.stat || {})[r[2]] : (id && GAME.chars[id].role === 'ally' ? 'Rapport' : ''); rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]}${stat ? ' ' + stat : ''}`, h('span', { class: good ? 'up' : 'dn' }, up === good ? rimg(up ? 'ic-up' : 'ic-down', 'arr', () => document.createTextNode(up ? '▲' : '▼')) : (up ? '▲' : '▼')))); } /* r2.2.2: rendered arrows where the direction is the good-or-bad colour they carry (gold up, red down); Exposure keeps the text arrow */
+    if (r) { const id = idByFirst(r[1]); const up = r[3] === '▲'; const good = r[2] === 'X' ? !up : up; const stat = r[2] ? (U.stat || {})[r[2]] : (id && GAME.chars[id].role === 'ally' ? 'Rapport' : ''); rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]}${stat ? ' ' + stat : ''}`, h('span', { class: good ? 'up' : 'dn' }, up === good ? rimg(up ? 'ic-up' : 'ic-down', 'arr', () => document.createTextNode(up ? '▲' : '▼')) : (up ? '▲' : '▼')))); } /* rendered arrows where the direction is the good-or-bad colour they carry (gold up, red down); Exposure keeps the text arrow */
     else rows.append(h('span', { class: 'chip' }, m));
   }
   for (const x of extras) { const q = /^◆\s*(\S+) step (\d+)/.exec(x); if (q) { const own = (U.questOwner || {})[q[1]]; rows.append(h('span', { class: 'chip', style: `--c:${own ? colorOf(own) : 'var(--honey)'}` }, ic('quest'), (U.questTitles || {})[q[1]] || 'A thread moved')); } else rows.append(h('span', { class: 'chip', style: '--c:var(--honey)' }, ic('star'), x.replace(/^★\s*/, ''))); }
@@ -186,14 +186,14 @@ function entryEl(e, i) {
 function addEntry(e) { S.log.push(e); if (e.prose) vnPlay(e); }
 function setMenu(nodes) { const m = $('#menu'); if (!m) return; m.innerHTML = ''; nodes.forEach((n) => m.append(n)); if (vn && vn.paras.length && vn.i >= vn.paras.length - 1 && !busy) vnDraw(); }
 function showFlow() {
-  drawBar(); drawTabs(); const last = [...S.log].reverse().find((x) => x.menu); if (S.mapOn && S.flow === 'closed' && !busy && !wmPeek) { setMenu([]); return drawMap(); } mapClose(); /* r2.8.0: with Story tapped, the scene shows under a Back to the map button */
-  if (!busy) { const lp = [...S.log].reverse().find((x) => x.prose); if (lp && (!vn || !vn.e || !S.log.includes(vn.e))) vnPlay(lp, false); } /* r2.0.9: after Continue or a save change, replay the scene from its first page */ // r2.0.6: VN never keeps text from an undone turn or another save
+  drawBar(); drawTabs(); const last = [...S.log].reverse().find((x) => x.menu); if (S.mapOn && S.flow === 'closed' && !busy && !wmPeek) { setMenu([]); return drawMap(); } mapClose(); /* with Story tapped, the scene shows under a Back to the map button */
+  if (!busy) { const lp = [...S.log].reverse().find((x) => x.prose); if (lp && (!vn || !vn.e || !S.log.includes(vn.e))) vnPlay(lp, false); } /* after Continue or a save change, replay the scene from its first page */ // VN never keeps text from an undone turn or another save
   if (S.mapOn && wmPeek && S.flow === 'closed') return setMenu([h('button', { class: 'primary wide', onclick: mapBack }, ic('mapi'), 'Back to the map')]);
-  if (S.flow === 'labEnd' || (S.lab && S.flow !== 'menu')) return setMenu([h('div', { class: 'note' }, 'End of the lab scene.'), h('button', { class: 'primary wide', onclick: () => labStart(labDefaults()) }, ic('rewind'), 'Same setup again'), h('button', { class: 'wide', onclick: () => labSetup() }, ic('spark'), 'Change the setup'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* r2.3.8 */
+  if (S.flow === 'labEnd' || (S.lab && S.flow !== 'menu')) return setMenu([h('div', { class: 'note' }, 'End of the lab scene.'), h('button', { class: 'primary wide', onclick: () => labStart(labDefaults()) }, ic('rewind'), 'Same setup again'), h('button', { class: 'wide', onclick: () => labSetup() }, ic('spark'), 'Change the setup'), h('button', { class: 'wide', onclick: title }, 'Title screen')]);
   if (S.flow === 'closed') return setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
   if (S.flow === 'dayEnd') return setMenu([h('button', { class: 'primary wide', onclick: nextDay }, ic('rise'), 'Next day')]);
   if (S.flow === 'arcEnd') return setMenu([h('div', { class: 'note' }, 'Arc A, Fine Print, is complete. Next: Arc B, Closing Time (May and June).'), h('p', { class: 'muted small' }, 'From May the story can move a week at a time: weekends, holidays, fixed dates, plans and one weekday you pick are played; the other days pass in a short summary where you choose what Yash focuses on. You can change this any time in Menu.'), h('button', { class: 'primary wide', onclick: () => arcContinue('week') }, ic('cal'), 'Weekly (recommended)'), h('button', { class: 'wide', onclick: () => arcContinue('day') }, ic('rise'), 'Day by day')]);
-  if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release and carries on from this save. Until then you can keep living in the world to the end of July: the map, texts, free scenes and the summer, with no new main story.'), h('button', { class: 'primary wide', onclick: () => { keepNow(); if (E.startRoam(S)) { addEntry({ kind: 'note', text: 'Free roam: the world carries on to 31 July.' }); persist(); next(); } } }, 'Keep living (to 31 July)'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* r3.0.0; r3.0.1 free roam */
+  if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release and carries on from this save. Until then you can keep living in the world to the end of July: the map, texts, free scenes and the summer, with no new main story.'), h('button', { class: 'primary wide', onclick: () => { keepNow(); if (E.startRoam(S)) { addEntry({ kind: 'note', text: 'Free roam: the world carries on to 31 July.' }); persist(); next(); } } }, 'Keep living (to 31 July)'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* free roam */
   if (S.flow === 'releaseEnd') { if (S.clock.day + 1 <= (E.lastDay(S) || 1e9)) { S.flow = 'dayEnd'; return showFlow(); } return setMenu([h('div', { class: 'note' }, S.flags.freeRoam ? 'That is the end of free roam: the summer of Volume 1 ends on 31 July. Volume 2 carries on from this save in a later release.' : 'That is as far as this release goes. The rest arrives in the next release. Your game is saved and will carry on from here.'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); }
   if (last) drawMenu(last.menu); else setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
 }
@@ -203,7 +203,7 @@ function drawMenu(m) {
   if (m.kind === 'open' && !m.opts.length) nodes.push(h('p', { class: 'ask' }, 'Answer in your own words, or let the moment move.'));
   if (!m.multi) picks = null;
   m.opts.forEach((o) => { const p = parseOpt(o.text); const t = (p.tag || '').toLowerCase(); const sel = picks && picks.includes(o);
-    const gains = !o.fixed && S && S.set.deltas !== false && !S.lab ? E.gainParts(S, o) : []; /* r2.5.0 (owner): what each option is worth, from the page's own table; r2.7.0 as separate pills */
+    const gains = !o.fixed && S && S.set.deltas !== false && !S.lab ? E.gainParts(S, o) : []; /* what each option is worth, from the page's own table; as separate pills */
     nodes.push(h('button', { class: 'opt' + (sel ? ' sel' : '') + (picks && !sel && (!multiOK(o) && picks.length || picks.some((x) => !multiOK(x))) ? ' dim' : ''), 'data-t': t, 'aria-pressed': picks ? String(!!sel) : null, onclick: (e) => (picks ? togglePick(o, e.currentTarget) : choose(o)) }, picks ? h('span', { class: 'pickn' }, sel ? String(picks.indexOf(o) + 1) : '') : null, h('span', { class: 'ic' }, ic(TAGICON[t] || (o.go ? 'pin' : o.ev ? 'star' : 'spark'))),
       h('span', { class: 'body' }, p.tag || p.tone ? h('span', { class: 'tag' }, p.tag, p.tone ? h('span', { class: 'tone' }, p.tone) : null) : null, h('span', { class: 'otext' }, p.text), gains.length ? h('span', { class: 'gain' }, gains.map((g) => h('i', { class: 'gp' + (g.up ? ' up' : ' zero') + (g.lvl ? ' lvl' : '') }, g.t + (g.why ? ' · ' + g.why : '')))) : null))); });
   (m.off || []).forEach((o) => { const p = parseOpt(o.text); nodes.push(h('button', { class: 'opt off', disabled: true, 'aria-disabled': 'true' }, h('span', { class: 'ic' }, ic('stop')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (GAME.chars[o.who] ? GAME.chars[o.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : 'She') + ' said no'), h('span', {}, p.text), h('span', { class: 'why' }, '“' + o.why + '”')))); }); /* D-4: refused for this scene */
