@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs');
 const store = new Map();
 const LS = { get length() { return store.size; }, key: (i) => [...store.keys()][i], getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 global.window = global; global.localStorage = LS;
-const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[4] || 'dist/prev/engine.cjs'));
+const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const docs = new Map();

@@ -25,8 +25,8 @@ const classDay = (day) => isWeekday(day) && day >= G.cal.classFrom && !(G.cal.su
 function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; const [mm, dd] = c.born.split('-').map(Number); const t = dateOf(day).getTime(), t0 = dateOf(1).getTime(); let a = c.age; for (const y of [2026, 2027]) { const b = Date.UTC(y, mm - 1, dd); if (b > t0 && b <= t) a++; } return a; }
 
 /* ---------- fresh state (SV-07) ---------- */
-/* r3.3.0 Foundation Reset (owner, 2026-12-03: "past saves do not matter"): one save schema; a save of any other schema is cleared on load, never migrated */
-const SCHEMA = 33;
+/* one save schema; a save of any other schema is cleared on load, never migrated (owner: past saves do not matter). r4.0: 34, a new game */
+const SCHEMA = 34;
 function fresh(slot, set) {
   const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, tbArc: null, gestureScene: -9, focusDay: -99, interlude: false, status: 'unmet' }; });
   const rap = {}; G.allies.forEach((id) => { rap[id] = 0; });

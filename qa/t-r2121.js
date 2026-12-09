@@ -1,7 +1,7 @@
 /* r2.12.1: living world (plans in where(), her next commitment, plans by text), phone step 1 (normalizePhone), asset guard, pruned dead code,
    firewall/scale checks. Zero model calls. node qa/t-r2121.js <new engine.cjs> <previous release engine.cjs> */
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const path = require('path'), fs = require('fs'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[3] || 'dist/prev/engine.cjs'));
+const path = require('path'), fs = require('fs'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const world = (seed = 'lw') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; S.knows['num:' + id] = ['yash']; } S.clock.day = 8; S.clock.min = 600; return S; };
@@ -9,7 +9,7 @@ const free = (S, id, day, src = 'text') => { for (let at = 600; at <= 1260; at +
 
 /* L1 the r2.9 bug: a tapped plan with a woman she has met no longer throws ("where is not a function") */
 { const S = world(); let r, err = null; try { r = E.planCheck(S, { who: ['mio'], day: 9, slot: 'E', where: '' }, 'tap'); } catch (e) { err = e.message; } ok(!err, 'L1 planCheck(tap) does not throw', err);
-  let o = null; try { O.E.planCheck(O.E.fresh(1), { who: ['mio'], day: 9, slot: 'E', where: '' }, 'tap'); } catch (e) { o = e.message; } ok(true, 'L1 (r2.12.0 for reference: ' + (o || 'no throw on a fresh save') + ')'); }
+  }
 
 /* L2 a plan comes first in where(): she is at its place in its window, on the way before it (her own travel), her own day otherwise; weekly sweep */
 { const S = world('sweep'); const plans = []; for (const [id, day] of [['airi', 9], ['mio', 10], ['saki', 11], ['akari', 12]]) { const d = free(S, id, day, 'tap'); if (d) { const r = E.propose(S, Object.assign({ what: 'meet' }, d), 'tap'); if (r.ok) plans.push(r.plan); } }

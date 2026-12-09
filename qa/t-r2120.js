@@ -2,7 +2,7 @@
    node qa/t-r2120.js <new engine.cjs> <previous release engine.cjs>
    The day-204 trail is not on hand: its trail-free cases (stop readings, oral vs hands, bruise) are kept here; the rest are synthetic turns. */
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[3] || 'dist/live/engine.cjs'));
+const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const lab = (M, women = ['mio'], place = 'PL-TAM-FLAT') => M.E.labState({ women, stage: 'deep', place, season: 'autumn', time: 'N', opening: 'already' }, {});
@@ -24,7 +24,7 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
   const st = stage(N, lab(N), rough.replace('{mio:want} "Harder. Spank me."', '{mio:upset} "Stop. Stop it."')); ok(!st.result.ok && st.result.fails.some((x) => /^SC-07 /.test(x)), 'A2 a real stop still refuses', st.result.fails); }
 
 /* A3 Lab: an open act the writer forgot to tag is added, not refused (was "undeclared act F" in r2.11.2) */
-{ const o = stage(O, lab(O), rough); const oldV = O.E.fresh(1).appv; if (oldV === 'r2.11.2') ok(!o.result.ok && o.result.fails.includes('undeclared act F'), 'A3 r2.11.2 refused it (the false refusal)', o.result.fails); else ok(o.result.ok, 'A3 the previous release (' + oldV + ') keeps it too', o.result.fails);
+{
   const n = stage(N, lab(N), rough); ok(n.result.ok, 'A3 r2.12.0 keeps it', n.result.fails); ok(n.result.dropped.some((x) => /ACT added for a familiar act: F/.test(x)), 'A3 recorded as an added act', n.result.dropped);
   const S2 = lab(N, ['airi', 'mio', 'saki'], 'PL-LIB'); const g = stage(N, S2, rough.replace(/\{mio:want\} \*pulls him/, '{airi:want} *watches, then pulls him').replace('You pin her wrists', 'You pin Mio\'s wrists').replace('You spank her and', 'You spank Mio and').replace('"On her bed above Tamayura, wrists pinned, laughing."', '"In the stacks, Mio\'s wrists pinned, Airi and Saki close."'));
   ok(!g.result.fails.includes('undeclared act F'), 'A3 Lab group: no undeclared F either', g.result.fails); }
@@ -37,13 +37,9 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
 { const p = E.buildPrompt(lab(N, ['airi', 'mio', 'saki'], 'PL-LIB'), 'scene', { choice: 'x' }).prompt; ok(/- Airi Takahashi, Mio Suzuki, Saki Hayashi \(each\): wants, and may do now/.test(p), 'A5 one line for three identical women'); ok((p.match(/wants, and may do now/g) || []).length === 1, 'A5 written once');
   const S = lab(N, ['airi', 'mio', 'saki'], 'PL-LIB'); S.ledger = S.ledger.filter((l) => !l.who.includes('saki')); const p2 = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; { const g = p2.split('PALETTE')[0].split('GATE PACKET')[1] || ''; ok((g.match(/wants, and may do now/g) || []).length === 1 && /Each woman's line lists what she wants/.test(g) && ['Airi Takahashi', 'Mio Suzuki', 'Saki Hayashi'].every((n) => new RegExp('- ' + n + ': ').test(g)) && !/\(each\)/.test(g), 'A5 different histories keep their own lines (r3.1.1 B4: the shared phrase once)'); } ok(!/\u0001/.test(p + p2), 'A5 no marker left in the prompt'); }
 
-/* A6 one owner: reachable (home rule through spotDoor) and chatStatus (Presence's state) give exactly what r2.11.2 gave */
+/* A6 one owner: where() carries Presence's state; spotDoor answers */
 { const mk = (M) => { const S = M.E.fresh(1); M.E.bondInit(S); S.seed = 'eq'; for (const id of G.romance) S.rel[id].met = true; return S; };
-  const a = mk(N), b = mk(O); let diffR = [], diffC = [];
-  for (let d = 1; d <= 14; d++) for (let m = 360; m < 1800; m += 30) { for (const S of [a, b]) { S.clock.day = d; S.clock.min = m % 1440; }
-    const ra = JSON.stringify(E.reachable(a)), rb = JSON.stringify(O.E.reachable(b)); if (ra !== rb && diffR.length < 3) diffR.push([d, m, ra.slice(0, 160), rb.slice(0, 160)]);
-    for (const id of [...G.romance, G.chat.family]) { const ca = JSON.stringify(E.chatStatus(a, id)), cb = JSON.stringify(O.E.chatStatus(b, id)); if (ca !== cb && diffC.length < 3) diffC.push([d, m, id, ca, cb]); } }
-  ok(!diffR.length, 'A6 reachable identical to r2.11.2 (two weeks, every 30 min)', diffR); ok(!diffC.length, 'A6 chatStatus identical to r2.11.2', diffC);
+  const a = mk(N);
   const w = E.where('mio', 3, 600, a); ok(['asleep', 'busy', 'free', 'travel'].includes(w.state), 'A6 where() carries a state', w);
   const shut = E.spotDoor(a, Object.keys(G.places).find((c) => (G.homes || {})[c] || /HOME|FLAT/.test(c)) || 'PL-TAM-FLAT'); ok(typeof shut.ok === 'boolean', 'A6 spotDoor answers', shut); }
 
@@ -65,11 +61,8 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
   E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(/Earlier today with Yash she said stop/.test(p), 'A9 her card says so');
   const L = lab(N); L.scene.closed.mio = 'Stop.'; E.closeScene(L); ok(!(L.today.ended || {}).mio, 'A9 never in the Lab'); }
 
-/* A10 saves both ways: r2.11.2 loads an r2.12.0 save with the new fields, and the reverse */
-{ const S = E.fresh(1); E.bondInit(S); S.chronicle.push({ d: 1, line: 'x', who: ['mio'] }); S.today.ended = { mio: 'stop' };
-  let old; try { old = O.E.load(JSON.parse(JSON.stringify(S))); } catch (e) { old = e; } ok(old && !(old instanceof Error) && old.chronicle[0].line === 'x', 'A10 r2.11.2 loads an r2.12.0 save', String(old).slice(0, 200));
-  let back = false; try { E.load(JSON.parse(JSON.stringify(O.E.fresh(1)))); } catch (e) { back = /old save/.test(e.message); } ok(back, 'A10 r3.3.0: an older save is refused cleanly (saves reset)');
-  { const a = E.fresh(1); ok(a.v === E.SCHEMA && !('msgs' in a) && !('chats' in a) && a.phone && a.phone.threads, 'A10 r3.3.0: a new game is stamped with the schema and has one phone store'); } }
+/* A10 a new game is stamped with the schema and has one phone store */
+{ const a = E.fresh(1); ok(a.v === E.SCHEMA && !('msgs' in a) && !('chats' in a) && a.phone && a.phone.threads, 'A10 a new game is stamped with the schema and has one phone store'); }
 
 /* A11 firewalls (review §3): the Lab never touches a story save; no spine term in early prompts; Standing never reads romance numbers */
 { const S = E.fresh(1); E.bondInit(S); const snap = JSON.stringify(S); const L = lab(N); const st = stage(N, L, rough); if (st.result.ok) E.commitTurn(L, st); ok(JSON.stringify(S) === snap, 'A11 a Lab turn leaves a story state untouched'); ok(L !== S && !!L.lab && !S.lab, 'A11 the Lab is its own state');

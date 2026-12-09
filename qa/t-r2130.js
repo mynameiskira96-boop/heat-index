@@ -2,7 +2,7 @@
    (world beats, spotting, ping reasons, getting home), IN-01 in code, the reading-mode typed box. Zero model calls.
    node qa/t-r2130.js <new engine.cjs> <previous release engine.cjs> [page-script.js] */
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const path = require('path'), fs = require('fs'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[3] || 'dist/prev/engine.cjs'));
+const path = require('path'), fs = require('fs'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const PAGE = process.argv[4] || 'dist/page-script.js';
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
@@ -16,10 +16,10 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
   ok(m && m.inbox === 1 && m.seq === 1 && th.m.includes(m) && m.f === 'mio' && m.t === 'Library at six?' && !('text' in m) && !('from' in m), 'P1 post goes into her thread as one inbox entry, no duplicate fields', m);
   E.post(S, 'airi', 'Did you eat?'); ok(E.inbox(S).map((x) => x.t).join('|') === 'Library at six?|Did you eat?', 'P1 inbox() oldest first', E.inbox(S)); }
 
-/* P2 a save round-trips the phone; a save from before r3.3.0 is refused */
+/* P2 a save round-trips the phone */
 { const S = world(); E.post(S, 'mio', 'Library at six?'); E.chatThread(S, 'airi').m.push({ d: 8, min: 610, f: 'yash', t: 'Morning!' }); E.threadsOf(S).airi.note = 'kept';
   const back = E.load(save(N, S)); ok(back.phone.threads.airi.note === 'kept' && E.inbox(back).length === 1 && back.phone.threads.airi.m[0].t === 'Morning!', 'P2 the phone is kept as written', back.phone.threads.airi);
-  let threw = false; try { E.load(JSON.parse(JSON.stringify(O.E.fresh(1)))); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'P2 an older save is refused (saves reset in r3.3.0)'); }
+  }
 
 /* P3 keepThread trims chat only; page-made messages stay; texts are counted once */
 { const S = world(); const th = E.chatThread(S, 'mio'); E.post(S, 'mio', 'first page message', { day: 2, min: 600 });

@@ -2,7 +2,7 @@
    story conditions (rain, wake, done, q, seen), fixed weather, happenings, new activities and places, dated messages, the walk from Apr 1 to the epilogue.
    Zero model calls. node qa/t-r300.js <new engine.cjs> <previous release engine.cjs> */
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[3] || 'dist/prev/engine.cjs'));
+const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const world = (day = 70, min = 600, seed = 'v1') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; S.knows['num:' + id] = ['yash']; } S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.tamVisited = true; return S; };
@@ -102,10 +102,6 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
   for (const e of fresh) { const t = [e.brief, e.hook, e.offscreen, e.ping && e.ping.text].filter(Boolean).join(' '); ok(!GATED.test(t), 'B1 no spine name in ' + e.id); ok(!/\b(rin|sora)\b/i.test(t), 'B1 no children in ' + e.id); }
   for (const id of ['hayase', 'fujita']) ok(G.chars[id] && G.chars[id].role !== 'romance' && G.chars[id].age >= 18, 'B1 ' + id + ' adult, never romance'); }
 
-/* S1 saves: the new fields are flags only (fx:*, b17, fire*, volume1); the previous release loads a new save and the new one loads an old save */
-{ const S = world(85, 480); Object.assign(S.flags, { 'fx:B-16': 'watch', 'fx:B-13': 'report', b17: 'saw', fireWatch: true, volume1: true }); S.clues.push('K-SHUTTERS');
-  let okOld = true; try { const L = O.E.load(JSON.parse(JSON.stringify(S))); okOld = !!L && L.flags.b17 === 'saw'; } catch (e) { okOld = false; } ok(okOld, 'S1 r2.13.1 loads an r3.0.0 save');
-  const P = O.E.fresh(1); P.clock.day = 61; let okNew = false; try { E.load(JSON.parse(JSON.stringify(P))); } catch (e) { okNew = /old save/.test(e.message); } ok(okNew, 'S1 r3.3.0: an older save is refused cleanly (saves reset)'); }
 
 /* Z1 the walk: from Apr 1 every fixed point opens and closes without a writer, through the fire and the morning after, to the epilogue */
 { const S = E.fresh(1); E.bondInit(S); S.seed = 'walk'; const errs = []; let guard = 0;

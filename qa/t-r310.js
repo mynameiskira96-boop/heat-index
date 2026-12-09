@@ -2,7 +2,7 @@
    invites (solo, multi, gates S1–S7 / M1–M4, plans, Presence, no bilocation) and shared nights in free roam (M3; Airi and Kaede allowed; Kaede's frame
    never with Airi). Zero model calls. node qa/t-r310.js <engine.cjs> <previous engine.cjs> */
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[3] || 'dist/prev/engine.cjs'));
+const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const text = (p) => (typeof p === 'string' ? p : (p.system || '') + (p.user || p.prompt || ''));
@@ -87,8 +87,4 @@ const scene = (S, place, here, heat = 2) => { E.openScene(S, { place }); Object.
   const S = roam(); close(S, ['mio', 'kaede']); S.today.grpWith = ['mio', 'kaede']; scene(S, 'PL-HOTEL', ['mio', 'kaede']); const r = stage(S, body); ok(r.result ? r.result.ok : r.ok, 'G6 a shared act in a shared night passes the gate', (r.result || r).fails);
   const T = roam(); close(T, ['mio', 'kaede']); T.today.grpWith = []; scene(T, 'PL-HOTEL', ['mio', 'kaede']); const t = stage(T, body); const tf = (t.result || t); ok(!tf.ok && tf.fails.some((f) => /IN-12|SC-01|gate/.test(f)), 'G6 the same act without the shared night is refused', tf.fails); }
 
-/* S saves */
-{ const S = roam(); close(S, ['airi', 'kaede']); E.act(S, { type: 'invite', who: ['airi', 'kaede'], where: 'PL-HOTEL', together: true }); const back = O.E.load(JSON.parse(JSON.stringify(Object.assign(E.snapshot(S), { log: [] }))));
-  ok(back.plans.some((p) => p.where === 'PL-HOTEL') && back.today.grpWith, 'S1 the previous release loads a save with an invite plan (extra fields kept)');
-  let threw = false; try { E.load(JSON.parse(JSON.stringify(Object.assign(O.E.snapshot(O.E.fresh(1)), { log: [] })))); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 r3.3.0: a save from before the reset is refused cleanly (owner: past saves do not matter)'); }
 console.log(`t-r310: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

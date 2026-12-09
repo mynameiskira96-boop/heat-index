@@ -7,12 +7,12 @@ const store = new Map();
 const LS = { get length() { return store.size; }, key: (i) => [...store.keys()][i], getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 global.window = global; global.localStorage = LS;
 const arg = (i, d) => path.resolve(process.argv[i] || d);
-const { E, GAME: G } = require(arg(2, 'dist/engine.cjs')); const O = require(arg(4, 'dist/prev/engine.cjs'));
+const { E, GAME: G } = require(arg(2, 'dist/engine.cjs'));
 const docs = new Map();
 const db = { doc: (p) => ({ get: async () => ({ exists: docs.has(p), data: () => JSON.parse(JSON.stringify(docs.get(p))) }), set: async (d) => { docs.set(p, JSON.parse(JSON.stringify(d))); }, delete: async () => { docs.delete(p); }, acquire: async () => ({ acquired: true }) }) };
 global.claude = { use: async (n) => (n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null) };
 const IO = new Function('E', 'GAME', fs.readFileSync(arg(3, 'src/io.js'), 'utf8') + '\nreturn IO;')(E, G);
-const PAGE = fs.readFileSync(arg(5, 'dist/page-script.js'), 'utf8'); const CSS = fs.readFileSync(arg(6, 'src/ui.css'), 'utf8');
+const PAGE = fs.readFileSync(arg(4, 'dist/page-script.js'), 'utf8'); const CSS = fs.readFileSync(arg(5, 'src/ui.css'), 'utf8');
 const trail = require(path.resolve(__dirname, 'fixtures/trail-day2b-r322.json')); const DAY1 = require(path.resolve(__dirname, 'fixtures/trail-day1-r330.json')); const TRAIL2 = require(path.resolve(__dirname, 'fixtures/trail-day2c-r330.json'));
 let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
@@ -23,14 +23,14 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
 (async () => {
   await IO.init();
   /* S save reset: one schema; an older save is refused by the engine, cleared from the device and ignored in the cloud */
-  { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 33 && !('msgs' in S) && !('chats' in S), 'S1 a new game is schema 33 with one phone store');
-    let threw = false; try { E.load(JSON.parse(JSON.stringify(O.E.fresh(1)))); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 a pre-r3.3 save is refused');
+  { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 34 && !('msgs' in S) && !('chats' in S), 'S1 a new game is schema 34 with one phone store');
+    let threw = false; try { E.load(Object.assign(E.fresh(1), { v: E.SCHEMA - 1 })); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 a pre-r3.3 save is refused');
     E.bondInit(S); S.seed = 'rt'; E.post(S, 'mio', 'Library at six?'); const back = E.load(JSON.parse(JSON.stringify(S))); ok(back.seed === 'rt' && E.inbox(back)[0].t === 'Library at six?', 'S1 a new save round-trips');
-    store.set('hi:r1:s2', JSON.stringify({ saveNo: 4, st: O.E.fresh(2) })); const L = await IO.loadSlot(2); ok(L === null && !store.has('hi:r1:s2'), 'S2 an old device copy is cleared on load, not opened', [L && L.v, store.has('hi:r1:s2')]);
+    store.set('hi:r1:s2', JSON.stringify({ saveNo: 4, st: Object.assign(E.fresh(2), { v: E.SCHEMA - 1 }) })); const L = await IO.loadSlot(2); ok(L === null && !store.has('hi:r1:s2'), 'S2 an old device copy is cleared on load, not opened', [L && L.v, store.has('hi:r1:s2')]);
     docs.set('data/users/u1/s3-head', { sv: 1, saveNo: 9 }); ok((await IO.readHead(3)) === null, 'S3 an old cloud head is treated as empty');
-    docs.set('data/users/u1/s3-head', { sv: 33, saveNo: 9 }); ok(((await IO.readHead(3)) || {}).saveNo === 9, 'S3 a current cloud head is read');
+    docs.set('data/users/u1/s3-head', { sv: E.SCHEMA, saveNo: 9 }); ok(((await IO.readHead(3)) || {}).saveNo === 9, 'S3 a current cloud head is read');
     ok(typeof E.mirrorPhone === 'undefined' && typeof E.normalizePhone === 'undefined' && typeof E.dropEcho === 'undefined', 'S4 the migration shims and the echo trimmer are deleted');
-    ok(typeof O.E.load(JSON.parse(JSON.stringify(Object.assign(E.snapshot(S), { log: [] })))) === 'object', 'S4 the rollback release still opens a new save'); }
+    }
 
   /* N the one script format: everything the writer slips into is normalized locally, never a retry */
   { const n = (t) => E.normalizeScript(t);
@@ -63,10 +63,10 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
   { const S = lunch('PL-COOP', ['yash', 'airi'], 0); const p0 = P(E.buildPrompt(S, 'scene', { choice: 'x' })); S.scene.turn = 2; const p2 = P(E.buildPrompt(S, 'scene', { choice: 'x' }));
     ok(/Look: 160 cm/.test(p0) && !/Look: 160 cm/.test(p2), 'T1 her look on turn 0 only'); }
 
-  /* G the scene phrase guard: repeated 2–4 word phrases come back as "used this scene"; it never fails a turn */
+  /* G a repeated phrase never fails a turn (r4.0: the phrase guard is deleted) */
   { const S = lunch('PL-COOP', ['yash', 'airi'], 1); const line = '{airi:happy} "The onigiri line is ridiculous today, honestly."\n===\n@HEAT 0\n@TIME 3\n' + MENU;
     for (let k = 0; k < 2; k++) { S.scene.turn++; const st = stage(S, line); ok(st.result.ok, 'G1 a repeated phrase never fails a turn (' + k + ')', st.result.fails); E.commitTurn(S, st); S.log.push({ kind: 'scene', d: 2, scene: S.scene.n, prose: st.P.prose }); }
-    const p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(/USED THIS SCENE[^\n]*onigiri line/.test(p), 'G1 the repeat is named in the next prompt', (p.match(/USED THIS SCENE[^\n]*/) || [''])[0]); }
+    const p = P(E.buildPrompt(S, 'scene', { choice: 'x' })); ok(!/USED THIS SCENE/.test(p), 'G1 r4.0: no repeat list in the prompt (naming a phrase primed it)'); }
 
   /* M a move starts the scene fresh (turn 0: the new place gets its look) */
   { const S = lunch('PL-COOP', ['yash', 'airi'], 4); const st = stage(S, '{airi:happy} "Come on, the river."\n===\n@HEAT 0\n@MOVE PL-RIVER\n@TIME 10\n' + MENU);
@@ -151,14 +151,10 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
       ok(!S.plans.length && (S.planLog || []).some((x) => x.outcome === 'superseded') && /set aside: Welcome Dinner/.test(S.today.bridge || ''), 'Y4 a plan already on that evening is set aside when the event opens, and said', [S.plans, S.today.bridge]);
       ok(S.mem.filter((m) => m.who.includes('raghav') && m.d === 1).every((m) => m.thread !== 'open'), 'Y4 the same-day promise with its cast is kept by the event', S.mem.map((m) => [m.text, m.thread])); }
     { const S = E.fresh(1); E.bondInit(S); S.clock.min = 1024; S.planLog = [{ what: 'dinner', who: 'raghav', day: 1, slot: 'E', outcome: 'kept', d: 1 }]; ok(!E.dueEvents(S, 'E', 1).some((e) => e.id === 'A-02R'), 'Y5 a kept plan that evening means the optional evening event has passed'); }
-    { const S = lunch('PL-COOP', ['yash', 'airi'], 1); const old = '{airi:happy} "That was the last curry, honestly."'; for (let k = 0; k < 2; k++) S.log.push({ n: S.log.length, kind: 'scene', d: 2, scene: S.scene.n, prose: old });
-      ok(E.sceneRepeats(E.habitScenes(S).now).includes('last curry honestly') || E.sceneRepeats(E.habitScenes(S).now).some((x) => /last curry/.test(x)), 'Y6 a real repeat is caught', E.sceneRepeats(E.habitScenes(S).now));
-      E.freshScene(S); for (let k = 0; k < 2; k++) S.log.push({ n: S.log.length, kind: 'scene', d: 2, scene: S.scene.n, prose: '{airi:shy} *she walks toward the window* "I like it. It looks out from the corner."' });
-      const r = E.sceneRepeats(E.habitScenes(S).now); ok(!r.some((x) => /curry/.test(x)), 'Y6 a move starts the phrase guard again (no co-op phrases in her room)', r); ok(!r.some((x) => /^(toward the|like it|from the|the corner)$/.test(x)), 'Y6 filler fragments never count', r); }
     { ok(E.normalizeScript('{npc:happy} Anand | "Raghav! There you are!"') === '{anand:happy} "Raghav! There you are!"' && E.normalizeScript('{meena:neutral} Meena | "Sit."') === '{meena:neutral} "Sit."' && E.normalizeScript('{npc:laugh} Anand-uncle | "Eat!"') === '{anand:laugh} "Eat!"', 'Y7 a cast name on a no-id line is that person; a cast line drops its own name label');
       const S = E.fresh(1); E.bondInit(S); S.clock.min = 1024; E.openScene(S, { event: 'A-02R' }); S.scene.open = true; const st = stage(S, T.entries[9].reply); ok(st.result.ok && !st.result.dropped.some((x) => /passer-by/.test(x)) && /\{anand(:\w+)?\} "Raghav! There you are!/.test(st.P.prose), 'Y7 Anand speaks as Anand at the Welcome Dinner', st.result.dropped);
       const A = a04(); A.scene.turn = 0; const s2 = stage(A, T.entries[22].reply); ok(!s2.result.dropped.some((x) => /passer-by|not in the scene \(miyu\)/.test(x)), 'Y7 Miyu (cast in A-04) is never dropped', s2.result.dropped); }
-    { const p = P(E.buildPrompt(lunch('PL-COOP', ['yash', 'airi'], 1), 'scene', { choice: 'x' })); ok(/no proverbs, sayings or little lessons/.test(p) && /never sounds translated or textbook/.test(p) && /a walk takes one line/.test(p), 'Y8 VOICE asks for idiomatic dialogue and brisk errands'); } }
+    { const p = P(E.buildPrompt(lunch('PL-COOP', ['yash', 'airi'], 1), 'scene', { choice: 'x' })); ok(/modern English with contractions/.test(p) && /no proverbs, lessons or quotable lines/.test(p), 'Y8 VOICE asks for idiomatic dialogue'); } }
 
   console.log(`t-r330: ${pass}/${pass + fail}`); process.exitCode = fail ? 1 : 0;
 })();

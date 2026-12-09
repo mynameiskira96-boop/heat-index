@@ -2,7 +2,7 @@
    (an interrupting fixed point, who was with Yash, who calls), B-12's hub priority and the deed cutoffs, free roam to 31 July
    (July holidays, happenings, the summer break, no story fields touched). Zero model calls. node qa/t-r301.js <new engine> <previous engine> */
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
-const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[3] || 'dist/prev/engine.cjs'));
+const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const world = (day = 85, min = 600, seed = 'v1') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; } S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.tamVisited = true; return S; };
@@ -64,9 +64,5 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
   const H = world(98, 700); H.flags.freeRoam = true; H.flags.volume1 = true; ok(E.actsAt(H, 'PL-SHRINE').some((a) => a.id === 'h-tanabata'), 'R1 Tanabata wishes'); H.clock.day = 116; H.clock.min = 1140; ok(E.actsAt(H, 'PL-ASAKUSA').some((a) => a.id === 'h-fireworks'), 'R1 the Sumida fireworks'); H.clock.min = 700; ok(!E.actsAt(H, 'PL-ASAKUSA').some((a) => a.id === 'h-fireworks'), 'R1 fireworks only in the evening');
   const W = world(105, 360); W.flags.freeRoam = true; W.flags.volume1 = true; W.pace = 'week'; const mp = E.montagePlan(W); ok(mp && mp.days.length >= 1 && mp.days.every((d) => d <= 122), 'R1 the weekly pace runs in July', mp); W.flags.freeRoam = false; ok(!E.montagePlan(W), 'R1 and not past the volume without free roam'); }
 
-/* S1 saves both ways with r3.0.0 */
-{ const S = world(100, 600); Object.assign(S.flags, { volume1: true, freeRoam: true, roamFrom: 85, 'fx:B-16': 'none', 'with:B-16': 'mio', 'call:B-16': 'koji', 'from:B-16': 'PL-RES-304', 'late:B-16': 3 });
-  let a = true; try { const L = O.E.load(JSON.parse(JSON.stringify(S))); a = !!L && L.flags.freeRoam === true && L.clock.day === 100; } catch (e) { a = false; } ok(a, 'S1 r3.0.0 loads an r3.0.1 roam save');
-  const P = O.E.fresh(1); P.clock.day = 84; let b = false; try { E.load(JSON.parse(JSON.stringify(P))); } catch (e) { b = /old save/.test(e.message); } ok(b, 'S1 r3.3.0: an older save is refused cleanly (saves reset)'); }
 
 console.log(`t-r301: ${pass}/${pass + fail}`); if (fail) process.exit(1);

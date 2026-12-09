@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs');
 const store = new Map(); let full = null; /* full: a key prefix whose writes fail (a full phone) */
 const LS = { get length() { return store.size; }, key: (i) => [...store.keys()][i], getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { if (full && k.startsWith(full)) throw new Error('QuotaExceeded'); store.set(k, String(v)); }, removeItem: (k) => store.delete(k) };
 global.window = global; global.localStorage = LS;
-const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs')); const O = require(path.resolve(process.argv[4] || 'dist/prev/engine.cjs'));
+const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 300) : ''); } };
 /* in-memory cloud: doc(path).get/set/delete/acquire */
@@ -38,8 +38,7 @@ const ending = (pages = 420) => { const S = E.fresh(1); E.bondInit(S); S.seed = 
     ok(k.keep.log.length === IO.DEVICE_LOG && k.keep.logBase === 420 - IO.DEVICE_LOG && k.keep.log[k.keep.log.length - 1].text === S.log[S.log.length - 1].text, 'K4 the last pages kept, numbered from the whole history');
     ok(!k.keep.log.some((e) => e.snap || e.snapD || e.snapS), 'K4 no undo points inside');
     const st = Object.assign({}, k.keep.st, { log: k.keep.log }); const L = E.load(JSON.parse(JSON.stringify(st)));
-    ok(L.flags.volume1 && !L.flags.freeRoam && L.flow === 'volumeEnd' && L.clock.day === 85 && L.rel.mio.bond === 70, 'K4 the kept ending loads as a game at the volume\'s end', { f: L.flags.volume1, fl: L.flow, d: L.clock.day });
-    const L2 = O.E.load(JSON.parse(JSON.stringify(st))); ok(L2.flags.volume1 && L2.clock.day === 85, 'K4 the previous release loads it too'); }
+    ok(L.flags.volume1 && !L.flags.freeRoam && L.flow === 'volumeEnd' && L.clock.day === 85 && L.rel.mio.bond === 70, 'K4 the kept ending loads as a game at the volume\'s end', { f: L.flags.volume1, fl: L.flow, d: L.clock.day }); }
   /* K5 free roam never touches the kept ending */
   { ok(E.startRoam(S) && S.flags.freeRoam, 'K5 roam begins'); S.clock.day = 110; S.log.push({ kind: 'note', text: 'a July day' }); const r3 = await IO.keepV1(S); ok(!r3.wrote, 'K5 nothing written in free roam');
     const k = await IO.keepLoad(1); ok(k.keep.day === 85 && !k.keep.st.flags.freeRoam && k.keep.logLen === 420, 'K5 the copy is still the ending, not July'); }

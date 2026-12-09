@@ -111,4 +111,10 @@ ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || [])].every((c) => G.pla
 /* U3 one line for what is still ahead */
 { const S = room(); S.clock.min = 1050; ok(/^Still ahead today: 7:00 p\.m\.: Raghav's welcome dinner/.test(E.aheadToday(S)), 'U3 the HERE screen and hub say the dinner is ahead', E.aheadToday(S)); S.clock.min = 1200; ok(!/Raghav/.test(E.aheadToday(S)), 'U3 not once it has passed'); }
 
+/* W1 r4.0: rituals stay data keyed on the schedule's own words; each pattern must still match a real line (her day, a dated day or an outing), so rewording a schedule cannot silently orphan one */
+{ const descs = []; const rows = (R) => { for (const r of R || []) { descs.push(r[4] || ''); for (const a of ((r[5] || {}).alt || [])) descs.push(a[1] || ''); } };
+  for (const R of Object.values(G.life || {})) rows(R); for (const R of Object.values(G.lifeDated || {})) rows(R); descs.push(...Object.values(G.outingActs || {}));
+  const orphan = []; for (const [id, L] of Object.entries(G.rituals || {})) for (const [re] of L) if (!descs.some((d) => re.test(d))) orphan.push(id + ' ' + re);
+  ok(!orphan.length, 'W1 every ritual pattern matches a real schedule line', orphan); }
+
 console.log(`t-r340: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
