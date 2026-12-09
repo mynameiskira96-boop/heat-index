@@ -46,7 +46,7 @@ G.events = [
       'On the shelf behind the bar, a mug hand-lettered AI, dusted weekly, never used. Mio notices him noticing.',
       'The visit ends on Mio\'s terms: the last word is hers.'],
     never: 'Mio explaining the rift', quest: ['Q-AIRI-1', 1] }),
-  EV({ id: 'A-07', quest: ['Q-AKARI-1', 1], from: 6, to: 6, slot: 'M', force: true, place: 'PL-ECON1', who: ['akari', 'rika'], enters: 'akari', title: 'First Seminar',
+  EV({ id: 'A-07', quest: ['Q-AKARI-1', 1], from: 6, to: 6, slot: 'M', at: 630, force: true, place: 'PL-ECON1', who: ['akari', 'rika'], enters: 'akari', title: 'First Seminar',
     brief: 'Japanese Economic History in Economics 1; the syllabus marked in red. Rika notes who looks at whom.',
     beats: [
       'Introductions around the table: Yash must say who he is, to strangers and a professor who listens closely.',
@@ -264,7 +264,7 @@ G.events = [
       { t: 'Through the window, the stained blue tarp over the roof. She sees him see it.', decide: true },
       'His question lands; she answers what she chooses to, and nothing more.'],
     decisions: [['her', 'Ask how she is', null, 'At the ryokan Yash asked Kaede how she was, not about the roof'], ['roof', 'Ask about the roof', null, 'At the ryokan Yash asked Kaede about the roof']], never: 'Kaede as anyone\'s mother figure to Yash; papers taken or read without her choice' }),
-  EV({ id: 'B-14', from: 55, to: 55, slot: 'M', force: true, place: 'PL-ECON1', who: ['akari', 'rika'], title: 'Midterm',
+  EV({ id: 'B-14', from: 55, to: 55, slot: 'M', at: 630, force: true, place: 'PL-ECON1', who: ['akari', 'rika'], title: 'Midterm',
     brief: 'The seminar\'s midterm in Economics 1. Standing follows preparation and honest argument, never anything personal. If a second marker has been set, Rika marks Yash\'s work and the page shows it plainly.',
     beats: [
       'The written answer; the room silent but for pens.',
