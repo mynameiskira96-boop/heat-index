@@ -103,7 +103,7 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
 
 /* ---------- M3 content ---------- */
 /* C1 data hygiene: every pack belongs to someone real, every place exists */
-ok(G.romance.every((id) => G.rituals[id] && G.rituals[id].length && G.noticing[id] && G.noticing[id].length === 3), 'C1 all six have rituals and three noticing tiers');
+ok(G.romance.every((id) => G.rituals[id] && G.rituals[id].length && G.noticeHer[id] && G.noticeHer[id].length >= 8) && G.noticeMode.length === 3 && G.noticeHim.length >= 8, 'C1 all six have rituals and eight noticed details; three registers');
 ok(G.glimpses.every(([id, a, b, t]) => G.romance.includes(id) && a <= b && t), 'C1 glimpses name a romance woman and a window');
 ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || []), ...G.hubRoutines.map((r) => r.go).filter((g) => g !== 'here')].every((c) => G.places[c]), 'C1 every place in the packs exists');
 ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G.chars[id].entrance); return !ev || b <= Math.max(ev.to, ev.from + 30); }), 'C1 no glimpse runs long past her entrance window');
@@ -111,11 +111,16 @@ ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G
 { let S, rit = '', found = false; for (let d = 9; d <= 15 && !found; d++) for (let m = 480; m < 1380 && !found; m += 30) { S = sceneAt(['mio'], { day: d, min: m, bond: 20, place: 'PL-TAM-CAFE' }); const w = E.mapWhere(S, 'mio'); if (w.place === 'PL-TAM-CAFE') { rit = E.ritualOf(S, 'mio'); found = !!rit; } }
   ok(found && G.rituals.mio.some((x) => x[1] === rit), 'C2 Mio at Tamayura by her schedule: the early ritual', rit);
   const S2 = sceneAt(['mio'], { day: 9, min: 600, bond: 20, place: 'PL-LIB' }); ok(!E.ritualOf(S2, 'mio'), 'C2 not where her day does not put her'); }
-/* C3 noticing by desire, none before desire or after a closed door */
+/* C3 noticing: by desire, cycled (no repeat until the list goes round), crude only at 3+, never before desire or after a closed door */
 { const S = sceneAt(['saki'], { bond: 5 }); S.rel.saki.D = 0; ok(!E.noticeOf(S, 'saki'), 'C3 no look before desire');
-  S.rel.saki.D = 1; const a = E.noticeOf(S, 'saki'); ok(G.noticing.saki[0].includes(a), 'C3 desire 1: a first-tier look', a);
-  S.rel.saki.D = 4; ok(G.noticing.saki[2].includes(E.noticeOf(S, 'saki')), 'C3 desire 4: the frank tier');
-  S.rel.saki.status = 'closed'; ok(!E.noticeOf(S, 'saki'), 'C3 none while things are closed between them'); }
+  S.rel.saki.D = 1; const a = E.noticeOf(S, 'saki'); ok(a && a.tier === 1 && /suggestive/.test(a.reg), 'C3 desire 1: suggestive', a);
+  S.rel.saki.D = 4; const c = E.noticeOf(S, 'saki'); ok(c.tier === 3 && /crude and explicit/.test(c.reg), 'C3 desire 4: crude and explicit', c);
+  const seen = []; for (let n = 0; n < 12; n++) { S.scene.n = n; const x = E.noticeOf(S, 'saki'); seen.push(x.detail); }
+  const hers = seen.filter((d) => G.noticeHer.saki.includes(d)); ok(new Set(hers).size === hers.length && hers.length >= 6, 'C3 her details never repeat across a run of scenes', seen);
+  ok(seen.some((d) => G.noticeHim.includes(d)), 'C3 sometimes she is the one looking at him');
+  S.rel.saki.status = 'closed'; ok(!E.noticeOf(S, 'saki'), 'C3 none while things are closed between them');
+  const T = sceneAt(['mio'], { bond: 60 }); T.rel.mio.D = 3; T.scene.here.push('koji'); const b = sect(P(E.buildPrompt(T, 'scene', { choice: 'x' })), 'BEAT (');
+  ok(/NOTICING \(desire 3\)[^\n]*nothing anyone else here can hear or see/.test(b), 'C3 with others there: private only', b); }
 /* C4 situations: only when the world allows, about one scene in three, stable in a scene */
 { let hits = 0, n = 0; for (let k = 0; k < 60; k++) { const S = sceneAt(['airi'], { day: 12, min: 1240, bond: 30, place: 'PL-LIB', seed: 'c4-' + k }); S.scene.n = k; const t = E.situationOf(S); n++; if (t) { hits++; ok(G.situations.some((x) => x.text === t), 'C4 a known situation', t); } }
   ok(hits > 5 && hits < 40, 'C4 situations are occasional', hits);
@@ -124,5 +129,17 @@ ok(G.glimpses.every(([id, a, b]) => { const ev = G.events.find((e) => e.id === G
 { const S = sceneAt(['airi', 'mio'], { bond: 30 }); ok(/BETWEEN THEM: Airi and Mio/.test(sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT (')), 'C5 two women: the rivalry line');
   const H = room(); H.clock.min = 900; E.openHub(H); ok(/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 day 1: a glimpse of a woman not yet met', E.hubScript(H));
   H.rel.airi.met = true; H.rel.mio.met = true; ok(!/welcome-desk posters|TAMAYURA/.test(E.hubScript(H)), 'C5 never once she is met'); }
+
+/* ---------- M4 the page ---------- */
+/* U1 the promise survives every step: reply → options → final menu → button pill */
+{ const S = room(); const Pp = E.parseReply(CALL); E.repair(S, Pp); E.typeOptions(S, Pp, 'fork'); const fm = E.finalMenu(S, Pp); const o = fm.opts.find((x) => /Papa/.test(x.text));
+  ok(o && o.promise && o.promise.who === 'mummy', 'U1 the final menu keeps the promise', o);
+  ok(E.gainParts(S, o).some((g) => /promise/.test(g.t)), 'U1 the button shows it', E.gainParts(S, o)); }
+/* U2 finished activities leave the HERE screen; blocked ones stay */
+{ const S = room(); S.clock.min = 760; E.openScene(S, { place: 'PL-RES-LOBBY' }); const fav = E.actsAt(S, 'PL-RES-LOBBY').find((a) => /Genda/.test(a.label));
+  if (fav) { S.flags = S.flags || {}; const before = fav.done; ok(!before, 'U2 a fresh favour is not done'); } 
+  const v = E.actsAt(S, 'PL-RES-LOBBY'); ok(v.every((a) => !a.done || /today|lately|this week/.test(a.why)), 'U2 done only for finished reasons', v.map((a) => [a.label, a.why, a.done])); }
+/* U3 one line for what is still ahead */
+{ const S = room(); S.clock.min = 1050; ok(/^Still ahead today: 7:00 p\.m\.: Raghav's welcome dinner/.test(E.aheadToday(S)), 'U3 the HERE screen and hub say the dinner is ahead', E.aheadToday(S)); S.clock.min = 1200; ok(!/Raghav/.test(E.aheadToday(S)), 'U3 not once it has passed'); }
 
 console.log(`t-r340: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);

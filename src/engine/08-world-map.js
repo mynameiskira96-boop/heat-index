@@ -37,9 +37,9 @@ function knownNow(S) { /* r2.10 Presence view: everyone Yash knows and where the
   for (const id of keys(G.routine || {})) { const c = G.chars[id]; if (!c || G.props[id] || c.role === 'minor' || c.role === 'antagonist' || G.romance.includes(id) || !knownSide(S, id)) continue; const w = where(id, S.clock.day, S.clock.min, S); const pin = w.place && pinOf(w.place); out.push({ id, place: pin && pinShown(S, pin.key) ? w.place : null, desc: w.desc || '' }); }
   return out; }
 function spotName(code) { const p = G.places[code] || {}; const n = p.short || (p.name || code).replace(/\s*\(.*\)$/, '').replace(/^A |^The /, ''); return n[0].toUpperCase() + n.slice(1); }
-function worldBeats(S, code) { /* r2.13.0 (zero calls): one or two facts about this place in the next hour or so, from Presence, the place's hours and the sky; r3.4.0 M3: plus one noticing look from a woman here (owner-reviewed pack, DIRECTOR-PACKS.md) */
+function worldBeats(S, code) { /* r2.13.0 (zero calls): one or two facts about this place in the next hour or so, from Presence, the place's hours and the sky; r3.4.0 M3: plus one noticed detail of a woman here (DIRECTOR-PACKS.md) */
   const out = [], d = S.clock.day, m = S.clock.min, later = m + 60;
-  { const w = G.romance.find((x) => S.rel[x] && S.rel[x].met && (where(x, d, m, S) || {}).place === code); const nt = w ? noticeOf(S, w, 'here') : ''; if (nt) out.push(nt); }
+  { const w = G.romance.find((x) => S.rel[x] && S.rel[x].met && (where(x, d, m, S) || {}).place === code); const nt = w ? noticeOf(S, w, 'here') : null; if (nt && nt.hers) out.push(firstName(w) + ': ' + nt.detail); }
   for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met)) { const now = where(id, d, m, S); if (now.place === code) continue; for (const t of [m + 20, m + 45]) { const soon = where(id, d, Math.min(t, 1439), S); if (soon.place === code || soon.to === code) { out.push(`${firstName(id)} is due here soon`); break; } } if (out.length) break; }
   if (later < 1440 && placeOpen(code, d, m) && !placeOpen(code, d, later)) out.push('it closes within the hour');
   { const a = skyNow(S, d, m), b = skyNow(S, d, Math.min(m + 120, 1439)); if (a && b && a !== b && /rain|snow|storm|shower/i.test(b)) out.push(`${b} later`); }
@@ -99,14 +99,14 @@ function actsAt(S, code) {
     if (a.need === 'work' && !(S.flags.tamWorked || S.yash.cashShifts > 0)) continue; if (a.after && mm < a.after && e > 0) continue;
     if (a.favour && !whoAt(S, code).some((p) => p.id === a.favour && !p.stranger)) continue;
     { const c = closeAt(code, S.clock.day); if (c != null && a.id !== 'sleep' && a.id !== 'wait' && mm + (a.mins || 0) > c) continue; } /* r2.1.5b: nothing runs past closing */
-    const v = actView(S, a); out.push({ id: a.id, label: a.label, icon: a.icon, mins: a.mins || 0, yen: a.yen || 0, energy: a.energy || 0, why: v.why, parts: v.parts }); }
+    const v = actView(S, a); out.push({ id: a.id, label: a.label, icon: a.icon, mins: a.mins || 0, yen: a.yen || 0, energy: a.energy || 0, why: v.why, parts: v.parts, ...(v.done ? { done: true } : {}) }); }
   return out; }
 function actView(S, a) { /* r2.8.0: what a solo activity does right now, shown on its button; mapAct applies exactly this (one source, like practiceView). r2.8.1: Late and the late-evening energy cost both show when both apply */
   const e = energyOf(S), t = S.today, fx = a.effect || '', parts = [], W = WD(); let why = '';
   if ((fx === 'meals' || fx === 'cash') && (t.acts || {}).work) why = 'Worked today.'; else if ((fx === 'meals' || fx === 'cash') && shiftsThisWeek(S) >= W.pay.perWeek) why = W.pay.perWeek + ' shifts this week.';
   else if (a.favour && favourDue(S, a.favour) > S.clock.day) why = 'Helped lately.'; else if (a.hard && e <= W.energy.tired) why = 'Too tired.'; else if (a.yen && S.yash.purse < a.yen) why = 'Not enough money.';
   else if (a.once && (t.acts || {})[a.id]) why = 'Done today.'; else if (fx === 'study' && studyView(S).done) why = 'Studied today.';
-  if (why || fx === 'sleep') return { why, parts };
+  if (why || fx === 'sleep') return { why, parts, done: /^(Worked today|Helped lately|Done today|Studied today)\.$|shifts this week\.$/.test(why) }; /* r3.4.0 (day-1 screenshot): a finished activity is done, not blocked; the HERE screen leaves it out */
   if (a.yen) parts.push({ t: '¥' + a.yen.toLocaleString('en'), k: 'cost' });
   if (fx === 'cash' || fx === 'meals') { parts.push({ t: '+¥' + W.pay[fx].toLocaleString('en'), k: 'up' }, { t: 'shift ' + Math.min(W.pay.perWeek, shiftsThisWeek(S) + 1) + '/' + W.pay.perWeek + ' this week', k: 'up' }); const n = S.yash.cashShifts + 1; if (fx === 'cash' && !S.flags.permOK && (n === 1 || n % 3 === 0) && S.yash.exposure < 3) parts.push({ t: 'Exposure ▲', k: 'warn' }); }
   if (a.energy) parts.push({ t: (a.energy > 0 ? '+' : '−') + Math.abs(a.energy) + ' energy', k: a.energy > 0 ? 'up' : 'cost' });
