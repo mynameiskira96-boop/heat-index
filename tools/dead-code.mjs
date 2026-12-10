@@ -1,7 +1,8 @@
 // Dead-code finder: node tools/dead-code.mjs [--css]  (exit 1 when anything is found)
 // Parses the page's script as the build assembles it (src/ only; tests do not count as use) and lists:
 //   functions and constants never referenced; exported names nothing outside their module uses; GAME keys written but never read;
-//   with --css, class selectors in ui.css that no script or the shell can produce. Always: names used that nothing declares.
+//   with --css, class selectors in ui.css that no script or the shell can produce. Always: names used that nothing declares;
+//   data fields (keys of the story data's records) that no code reads; save fields (keys of the saved state) written but never read.
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url); const acorn = require('/opt/npm-tools/node_modules/acorn'); const walk = require('/opt/npm-tools/node_modules/acorn-walk');
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -35,7 +36,7 @@ walk.full(ast, (n) => {
 walk.full(ast, (n) => { if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && !n.left.computed && (n.left.object.name === 'G' || n.left.object.name === 'GAME')) gRead.set(n.left.property.name, (gRead.get(n.left.property.name) || 0) - 1); });
 const inExport = new Map(); for (const [m, ex] of exportsOf) for (const nm of ex.set) bump(inExport, nm);
 
-const out = { unused: [], exportOnly: [], gameKeys: [], css: [], undeclared: [] };
+const out = { unused: [], exportOnly: [], gameKeys: [], css: [], undeclared: [], dataFields: [], saveFields: [] };
 const IGNORE = new Set(['GAME', 'APPV', ...MODULES]);
 for (const [name, ds] of decls) { if (IGNORE.has(name)) continue; const r = (refs.get(name) || 0) - (inExport.get(name) || 0);
   const exported = [...exportsOf].filter(([, ex]) => ex.set.has(name)).map(([m]) => m);
@@ -62,5 +63,54 @@ if (process.argv.includes('--css')) {
   const miss = new Map(); walk.full(ast, (n) => { if (n.type === 'Identifier' && !declIds.has(n) && !bound.has(n.name) && !known.has(n.name)) bump(miss, n.name); });
   /* acorn-walk visits labels and shorthand keys as identifiers too; those are bound or never used here */
   out.undeclared = [...miss.keys()]; }
+
+{ /* data fields: a key of a record in the story data that nothing reads. Map keys (ids, codes) are skipped: an object is a map
+     when code indexes it by a computed key or iterates it (Object.keys/entries/values, for…in). */
+  const dataSrc = part('game-data.js'); const dataAst = acorn.parse(dataSrc, { ecmaVersion: 'latest', sourceType: 'script' });
+  const codeSrc = ['art-index.js', 'engine.js', 'io.js', 'art.js', 'pics.js', 'ui.js'].map(part).join('\n');
+  const codeAst = acorn.parse(codeSrc, { ecmaVersion: 'latest', sourceType: 'script' });
+  const read = new Set();
+  const lastName = (e) => !e ? null : e.type === 'Identifier' ? e.name : e.type === 'MemberExpression' && !e.computed ? e.property.name : e.type === 'LogicalExpression' ? lastName(e.left) : null;
+  const maps = new Set(); const isMapUse = (n) => {
+    if (n.type === 'MemberExpression' && n.computed && !(n.property.type === 'Literal' && typeof n.property.value === 'number')) { const m = lastName(n.object); if (m) maps.add(m); }
+    if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'Object' && /^(keys|entries|values|assign)$/.test(n.callee.property.name) && n.arguments[0]) { const m = lastName(n.arguments[n.callee.property.name === 'assign' ? 1 : 0]); if (m) maps.add(m); }
+    if (n.type === 'ForInStatement') { const m = lastName(n.right); if (m) maps.add(m); } };
+  const readsIn = (ast, isData) => walk.full(ast, (n) => { isMapUse(n);
+    if (n.type === 'MemberExpression') { if (!n.computed && n.property.type === 'Identifier') read.add(n.property.name); else if (n.property.type === 'Literal') read.add(String(n.property.value)); }
+    if (n.type === 'ObjectPattern') n.properties.forEach((q) => q.key && read.add(q.key.name || q.key.value));
+    if (!isData && n.type === 'Literal' && typeof n.value === 'string' && /^[A-Za-z_]\w*$/.test(n.value)) read.add(n.value); /* r[k] over a list of names */
+    if (n.type === 'BinaryExpression' && n.operator === 'in' && n.left.type === 'Literal') read.add(String(n.left.value)); });
+  readsIn(codeAst, false); readsIn(dataAst, true); /* functions inside the data read their own records too */
+  const alias = new Map(); for (const a of [codeAst, dataAst]) walk.full(a, (n) => { if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && n.init) { const m = lastName(n.init); if (m) alias.set(n.id.name, m); } });
+  for (const [x, m] of alias) if (maps.has(x)) maps.add(m); /* const F = G.fam; F[f] */
+  const found = new Map(); const ids = new Set(); /* a key of any map is an id (a family code, a char id) wherever it appears */
+  const visit = (obj, owner) => { /* owner: the key or G name this object literal is stored under */
+    const isMap = owner && maps.has(owner);
+    for (const p of obj.properties) { if (p.type !== 'Property' || p.computed) continue; const k = p.key.name ?? p.key.value; if (typeof k !== 'string') continue;
+      if (isMap) ids.add(k); else if (/^[A-Za-z_]\w*$/.test(k) && !read.has(k)) bump(found, k);
+      walkVal(p.value, maps.has(k) || !isMap ? k : owner + '[]'); } };
+  const walkVal = (v, owner) => { if (!v) return; if (v.type === 'ObjectExpression') visit(v, owner); else if (v.type === 'ArrayExpression') v.elements.forEach((e) => walkVal(e, owner + '[]'));
+    else if (v.type === 'CallExpression') v.arguments.forEach((a) => walkVal(a, owner)); };
+  walk.full(dataAst, (n) => { if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && n.left.object.name === 'G') walkVal(n.right, n.left.property.name);
+    if (n.type === 'VariableDeclarator' && n.init) { if (n.init.type === 'ObjectExpression' || n.init.type === 'ArrayExpression') walkVal(n.init, n.id.name);
+      if (/Function/.test(n.init.type) && n.init.body && n.init.body.type === 'CallExpression') walkVal(n.init.body, n.id.name); } });
+  out.dataFields = [...found.keys()].filter((k) => !ids.has(k)); }
+{ /* save fields: a key the saved state carries (fresh() and every S.… / sc.… / r.… assignment) that nothing ever reads */
+  const engineSrc = part('engine.js'); const eAst = acorn.parse(engineSrc, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true });
+  const written = new Set(); const readK = new Set(); const targets = new WeakSet();
+  const ln = (e) => !e ? null : e.type === 'Identifier' ? e.name : e.type === 'MemberExpression' && !e.computed ? e.property.name : e.type === 'LogicalExpression' ? ln(e.left) : null;
+  const smaps = new Set(); walk.full(ast, (n) => { if (n.type === 'MemberExpression' && n.computed && !(n.property.type === 'Literal' && typeof n.property.value === 'number')) { const m = ln(n.object); if (m) smaps.add(m); }
+    if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'Object' && /^(keys|entries|values)$/.test(n.callee.property.name) && n.arguments[0]) { const m = ln(n.arguments[0]); if (m) smaps.add(m); } });
+  const freshKeys = (obj, isMap) => { for (const p of obj.properties) { if (p.type !== 'Property' || p.computed) continue; const k = p.key.name ?? p.key.value; if (!isMap) written.add(k); const v = p.value.type === 'CallExpression' && p.value.arguments[0] && p.value.arguments[0].type === 'ObjectExpression' ? p.value.arguments[0] : p.value; if (v.type === 'ObjectExpression') freshKeys(v, smaps.has(k)); } };
+  walk.full(eAst, (n) => { if (n.type === 'FunctionDeclaration' && n.id.name === 'fresh') walk.full(n, (m) => { if (m.type === 'ReturnStatement' && m.argument && m.argument.type === 'ObjectExpression') freshKeys(m.argument, false); });
+    if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression') { if (!n.left.computed) { targets.add(n.left); if (n.operator === '=') written.add(n.left.property.name); }
+      if (n.operator === '=' && n.right.type === 'ObjectExpression' && !smaps.has(ln(n.left.computed ? n.left.object : n.left))) freshKeys(n.right, false); }
+    if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'Object' && n.callee.property.name === 'assign' && n.arguments[0] && n.arguments[0].type !== 'ObjectExpression') n.arguments.slice(1).forEach((a) => a.type === 'ObjectExpression' && freshKeys(a, false)); });
+  walk.full(ast, (n) => { if (n.type === 'MemberExpression' && !targets.has(n)) { if (!n.computed) readK.add(n.property.name); else if (n.property.type === 'Literal') readK.add(String(n.property.value)); }
+    if (n.type === 'AssignmentExpression' && n.operator !== '=' && n.left.type === 'MemberExpression' && !n.left.computed) readK.add(n.left.property.name);
+    if (n.type === 'UpdateExpression' && n.argument.type === 'MemberExpression' && !n.argument.computed) readK.add(n.argument.property.name);
+    if (n.type === 'ObjectPattern') n.properties.forEach((q) => q.key && readK.add(q.key.name || q.key.value));
+    if (n.type === 'Literal' && typeof n.value === 'string' && /^[A-Za-z_]\w*$/.test(n.value)) readK.add(n.value); });
+  out.saveFields = [...written].filter((k) => typeof k === 'string' && /^[A-Za-z_]\w*$/.test(k) && !readK.has(k)); }
 let n = 0; for (const [k, v] of Object.entries(out)) if (v.length) { n += v.length; console.log(`${k} (${v.length}): ${v.sort().join(', ')}`); }
 console.log(n ? `\n${n} finding(s)` : 'dead-code: none found'); process.exit(n ? 1 : 0);
