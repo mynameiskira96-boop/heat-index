@@ -1,6 +1,6 @@
 # HEAT INDEX — FULL ARCHITECTURE & DATA FLOW (for independent review)
 
-**Release:** r3.0.1 "Summer" (live 2026-12-02; first written for r2.11.2, brought up to date for r3.0.1) · **Author:** Claude (lead developer) · **Audience:** an AI or engineer reviewing the whole project cold.
+**Release:** r3.0.1 "Summer" (live 2026-12-02; first written for r2.11.2); §5–§9 and §15 brought up to date for the r5.1 core (beta) · **Author:** Claude (lead developer) · **Audience:** an AI or engineer reviewing the whole project cold.
 
 Numbers in this document were measured from the live page (r3.0.1, sha256 `47440ca8…5da8b3972`) and the project's binding docs (story pass: `STORY-V1-EXPANSION.md`): `DEV-NOTES.md` (status), `02-ENGINE-BASELINE.md` (architecture rules), `ARCHITECTURE-WORLD.md` (world modules), `OWNER-DIRECTIVES.md` (owner decisions), `CANON-INDEX.md` (every binding canon rule, by ID).
 
@@ -96,8 +96,8 @@ The engine never names a character or place in code; names live in `G`. The engi
 | Cast | `G.romance` (6 women), allies, side cast, ages/looks/identity facts, voice palettes, `G.meetAs` (descriptions before a name is known) |
 | Relationships | `G.pairs` (15 woman–woman pairs: bond, tag, tension), `G.pairCap` (pair bond by arc), `G.bond` (what each Bond opens, pace by Burn, friction thresholds, `place`: the closeness rule), `G.deeds`, `G.milestones` |
 | World | `G.world.pins` (map places), `G.places` (spots with hours, hosts, keys, privacy P1–P3), `G.world.areas` (travel), `G.homes`, `G.placeMood` (crowd by hour) |
-| Living world | `G.life` (every woman's whole day 06:00–30:00), `G.lifeDated` (dated days, e.g. after the fire, per page-fixed outcome), `G.routine` + `G.lifeBase` (side cast), `G.ties` (friends), `G.likes` (outing places), `G.socialRate`, `G.together`, `G.planPolicy`, `G.planMove`, `G.happenings` (seasonal city events with a thing to do) |
-| Calendar | `G.cal` (dates, income, turn minutes, playable-to 85, roam-to 122, fixed weather, rainy season, summer break, holidays), fixed points FP-01…, events (window, needs, roster, fixed points, decisions, page-fixed outcomes `onOpen`, `interrupt`, `violence`, `unannounced`, `epilogue`), `G.fire`/`G.inspect`/`G.endWords`, `G.pings` (dated messages), birthdays |
+| Living world | `G.life` (every woman's whole day 06:00–30:00), `G.lifeDated` (dated days, e.g. after the fire, per page-fixed outcome), `G.routine` + `G.lifeBase` (side cast), `G.happenings` (seasonal city events with a thing to do) |
+| Calendar | `G.cal` (dates, turn minutes, plan cap, playable-to 85, roam-to 122, fixed weather, rainy season, summer break, holidays), fixed points FP-01…, events (window, needs, roster, fixed points, decisions, page-fixed outcomes `onOpen`, `interrupt`, `violence`, `unannounced`, `epilogue`), `G.fire`/`G.endWords`, `G.pings` (dated messages), birthdays |
 | Lab | `G.lab` (stages, setups, canon voice lines) |
 | Voice | `G.voiceClimb`, `G.voiceTalk`, `G.voiceHold`, `G.privacyHold`, `G.crowdHold`, `G.nearMax`, `G.burnVoice` |
 | Prompt texts | `G.txt.*` (role, safety core, format, turn laws, reader, redraft notes), reviewed text packs |
@@ -114,13 +114,13 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 | Field | Holds |
 |---|---|
 | `seed` | per-playthrough seed; all randomness = `rr(key)` hash → exact replay/rewind |
-| `clock {day, min}`, `arc`, `pace` | time (minutes since 00:00, past 24:00 allowed for night) |
+| `clock {day, min}`, `arc` | time (minutes since 00:00, past 24:00 allowed for night) |
 | `scene` | current scene: place, roster `here[]`, event, `beat`/`beatPlayed` (r5.0), heat, held/linger, firsts, will, refused, close-ups, `near` … |
-| `today` | slots played, gains, drinks, Late, the diary's facts (`got`: met, decisions, plans) |
+| `today` | slots played, gains, drinks, the diary's facts (`got`: met, decisions, plans) |
 | `rel[woman]` | met, `metDay`, **Bond** (0–100, the one number), friction (`fric`, 0–100, a hurt), fear stage, protection, cover, `alone` (a scene alone with her), status. Her trust/desire/tension words are derived from Bond and friction (`feel`), never stored (r5.1) |
 | `rap`, `bond`, `pairX` | ally rapport; pair bonds and pair tension |
 | `yash` | `lastArea` only (r5.1: no energy, standing, exposure, coursework or shifts) |
-| `plans[]` | calendar plans (who, when, where, source, moved) |
+| `plans[]` | calendar plans (who, when, where; a story event's plan carries `src: 'story'`) |
 | `doors`, `bounds`, `keys`, `ledger`, `last3` | intimacy doors opened, boundaries, place keys, intimacy ledger |
 | `mem[]`, `knows`, `aware`, `chronicle` | the page's memory (dates, firsts) with **who knows it**; per-character knowledge; the diary. The writer writes no memory (r5.0) |
 | `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden); a clue is a flag with a plain line in `G.clues` (`cluesOf`, r5.1); a decision is a flag (`dec:<event>`, or the event's `decideFlag`) |
@@ -205,7 +205,7 @@ One automatic redraft with a specific note (quotes the words read as a stop, say
 
 - Per woman: **Bond** (0–100, the one number) and **friction** (a hurt: a broken plan, leverage, finding out). Her trust, desire and tension words for the writer and the profile come from them (`feel`, `G.statWords`). Fear stage and cover stay as records (r5.1).
 - Pace: Bond per day by Burn, repeats earn 0, no passive decay; friction falls only by Make it right. What each act needs is `G.bond.ceil`; the top acts also need one personal beat (`bondBeat`).
-- **Bond points and milestones:** progress is arithmetic from deeds the engine sees; the **intimacy ceiling** rises only at milestones. **No scene text or phone message can move the numbers.**
+- **Bond is arithmetic** from the player's choices the engine sees (option tags, a scene seen through, a kept or broken plan). **No scene text or phone message can move the numbers.**
 - Options show what they would change before the player picks.
 - Institutional firewall: no institutional matter (grades, scholarship, housing) is ever tied to romance.
 - **The day they meet is for meeting** (`metToday`, r5.1): nothing physical, no first move, no noticing. **One closeness rule** (`closeWhy`, r5.1): every plan, invite and Go somewhere with her needs her Bond for the kind of place (`G.bond.place`: public 10, somewhere private 40, a home 55, a hotel 70), never on the day they met, never while sore.
@@ -235,7 +235,7 @@ Design: **one owner per fact, one door per change.**
               │
    ┌──────────┼───────────────┬────────────┬──────────┐
  Presence  Calendar        Movement      Phone     Activities
- (who/where)(plans)       (routes,time) (messages) (study, work…)
+ (who/where)(plans)       (routes,time) (messages) (pass time, favours)
    + Places (spotDoor) · Clock (timePasses) · Rapport
               │
  views (map, HERE, Who's where, calendar, phone, prompt) only READ
@@ -254,9 +254,8 @@ Design: **one owner per fact, one door per change.**
 
 - **Whole days:** `G.life[id]` lines `[days, from, to, place, what, opts]` cover 06:00–30:00 with seeded variety (`alt`), holidays, travel shown as "on the way to …".
 - **Dated days (r3.0.1):** `G.lifeDated[id]` lines `[[first, last], from, to, place, what, {fx}]` come before the ordinary day; `fx` makes a line hold only for a page-fixed outcome (Tora-san in hospital for 3/6/11 days by the fire's result; Ume-san's stall). A place can be closed on given days (`closedOn`: Tamayura on 24–25 Jun).
-- **Summer break (r3.0.1):** from 25 Jul the listed students' weekdays run like holidays (`inBreak`, `offDay`); Yash has no class block (`classDay`) and no study week.
+- **Summer break (r3.0.1):** from 25 Jul the listed students' weekdays run like holidays (`inBreak`, `offDay`); Yash has no class block (`classDay`).
 - **Happenings (r3.0.0):** `G.happenings` add a thing to do, the place's first live note, a calendar line and a phrase in the writer's place line, only on their days (some need a story fact).
-- **Plan moves:** some afternoon/evening plans move a day by her morning text, through `planCheck`; never story plans.
 - **Children's schedules** feed only the minor-presence check; a household with children is never a venue.
 - **`lifeCheck`** validates coverage, real places, opening hours, no child on the map (a build-time check run by the tests; since r3.1.1 it lives in `qa/validate-game.js`).
 - **Adding a person, place or schedule needs no engine code.**
