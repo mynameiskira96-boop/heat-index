@@ -22,12 +22,6 @@ function mapHooks(here) { /* the day's plan and story hooks, one list (both scre
   if (!S.lab && GAME.invite && GAME.romance.some((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w))) out.push(h('button', { class: 'mhook', onclick: inviteWho }, ic('phone'), h('span', {}, 'Invite someone'), h('small', {}, 'call or text her over')));
   for (const event of E.mapEvents(S)) { const trip = mapEventTrip(event); out.push(h('button', { class: 'mhook', disabled: !!trip.no, onclick: () => mapOp(['event', event.id]) }, ic('story'), h('span', {}, mapEventLabel(event) + (event.at == null ? '' : ' · ' + E.hhmm(event.at))), h('small', {}, trip.no ? trip.no : trip.mins ? trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : 'here'))); }
   for (const event of E.placeEvents(S)) out.push(h('button', { class: 'mhook here-story', onclick: () => mapOp(['event', event.id]) }, ic('story'), h('span', {}, event.title), h('small', {}, 'here, now'))); /* a scene due where he stands */
-  const roles = E.associationRoles(S);
-  if (roles.length) out.push(h('div', { class: 'note' }, 'Mio has one job you can take on before the meeting.'), ...roles.map(([id, role]) => h('button', { class: 'mhook', onclick: () => mapOp(['association', 'prepare', id]) }, ic('story'), h('span', {}, role.label))));
-  else if (E.associationPrep(S) && here !== GAME.association.prep.place) { const prep = GAME.association.prep.place; const trip = E.travelTo(S, prep); if (E.placeOpen(prep, S.clock.day, S.clock.min + trip.mins)) out.push(h('button', { class: 'mhook', onclick: () => mapOp(['go', prep]) }, ic('story'), h('span', {}, 'Ask Mio about preparations at the café'))); }
-  if (S.clock.day === E.evById(GAME.association.supper).from && E.associationInvited(S)) out.push(h('button', { class: 'mhook', onclick: () => mapOp(['association', 'pass']) }, ic('story'), h('span', {}, 'Pass on the supper invitation')));
-  const handoff = S.plans.find((p) => p.id === GAME.association.handoff.id);
-  if (handoff && (S.clock.day < handoff.day || (S.clock.day === handoff.day && S.clock.min <= handoff.at))) out.push(h('button', { class: 'mhook', onclick: () => mapOp(['association', 'cancel']) }, ic('story'), h('span', {}, 'Tell Mio you cannot bring the draft')));
   return out; }
 function framedFace(x) { const cx = whoColor(x); return uaURL('ic-mpin-frame') ? h('span', { class: 'mfr', style: `--c:${cx}` }, face(x.id, 'neutral', 'sm'), rimg('ic-mpin-frame', 'frm')) : face(x.id, 'neutral', 'sm'); } /* the rendered portrait frame, the drawn face if it is missing */
 const whoName = (x) => x.stranger ? x.stranger[0].toUpperCase() + x.stranger.slice(1) : nameOf(x.id);
@@ -110,7 +104,6 @@ function mapEventTrip(event) {
     if (S.clock.min < start) return { no: event.at == null ? 'From ' + E.hhmm(start) : 'Later today' };
     if (S.clock.min + travel.mins >= end) return { no: 'Too late to get there' };
   }
-  if (event.associationInvite && E.planDue(S)) return { no: 'Keep or call off your existing plan first' };
   { const d = E.spotDoor(S, event.place, { min: S.clock.min + (travel.mins || 0) }); if (!d.ok && !d.hidden) return { no: d.why }; } /* the place must be open when he gets there (Tamayura opens at 08:00) */
   return travel;
 }
@@ -125,10 +118,6 @@ function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'end') re
     const trip = E.act(S, { type: 'go', place: event.place });
     if (trip.ok && trip.next === 'map' && E.storyEvents(S).includes(event)) trip.event = event.id;
     return trip;
-  }); if (op[0] === 'association') return mapDo(() => {
-    if (!['prepare', 'pass', 'cancel'].includes(op[1])) return { ok: false };
-    const r = E.associationStep(S, { step: op[1], choice: op[2] });
-    return r.ok ? { ok: true, line: r.text, next: 'map' } : { ok: false, why: 'That option is no longer available.' };
   }); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* map actions as plain data, so a recording can repeat them */
 function mapDo(fn) { if (busy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
@@ -147,16 +136,6 @@ function mapUndoLast_() { if (busy) return; const u = wmUndo.pop(); if (!u) retu
 function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
 function talkTo_(code, id) { if (busy) return; const r = E.act(S, { type: 'talk', place: code, who: id }); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); const st = E.whoAt(S, code).find((x) => x.id === id && x.stranger); const desc = w.desc || (st || {}).desc || ((GAME.regulars[code] || []).find((x) => x[0] === id) || [])[1]; return runTurn('scene', { choice: st ? `Say hello to ${st.stranger}` : `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${desc ? ' (right now: ' + desc + ')' : ''}. Start as he arrives; they are in the middle of their own day.${st ? ' They have never met: a first meeting; Yash learns the name only when it is said.' : ''}` }); }
 function planGo(p) {
-  if (p.id === GAME.association.handoff.id) {
-    const travel = E.travelTo(S, p.where);
-    if (S.clock.min + travel.mins > p.at) return { ok: false, why: 'You cannot arrive by the agreed time.' };
-    const trip = E.act(S, { type: 'go', place: p.where });
-    if (trip.ok && trip.next === 'map') {
-      const r = E.associationStep(S, { step: 'keep' });
-      if (r.ok) trip.line = r.text;
-    }
-    return trip;
-  }
   const place = p.where || S.scene.place;
   const trip = E.act(S, { type: 'go', place });
   if (!trip.ok || trip.next !== 'map') return trip;
@@ -214,13 +193,6 @@ let lastPick = null; /* the choice just made, echoed on the writing card */ let 
 function choose(o) { return REC.act('choose', [o], () => choose_(o)); }
 function choose_(o) {
   if (busy) return;
-  if (o.association) {
-    const result = E.associationStep(S, { step: 'decision', choice: o.association });
-    if (!result.ok) return showFlow();
-    addEntry({ n: S.log.length, kind: 'scene', d: S.clock.day, min: S.clock.min,
-      loc: S.scene.place, source: S.association.result.id, prose: result.prose, choice: o.text, heat: 0 });
-    return endScene('scene');
-  }
   if (!['T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D', 'B'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }

@@ -73,14 +73,9 @@ async function runTurn(kind, action, retry) {
   S.pending = null; busy = false; curBase = null;
   if (S.lab && S.set.labChecks !== false && r.dropped && r.dropped.length) setTimeout(() => toast('Lab checks, set aside: ' + [...new Set(r.dropped)].join('; ')), 700); /* the test bench says what the page refused */
   if (r.dropped && r.dropped.length) { const dg = S.meta.diag = S.meta.diag || { dropped: {} }; for (const x of r.dropped) dg.dropped[x] = (dg.dropped[x] || 0) + 1; } /* rejected tags counted for the developer (Audit), never shown in the story */
-  let fm = E.finalMenu(S, P); const ev = S.scene.event ? E.evById(S.scene.event) : null;
-  if (ev?.associationInvite) fm = {
-    opts: E.associationChoices(S).map(([id, text], i) => ({ k: String(i + 1), text, association: id })),
-    extra: [{ k: 'T', text: 'Type your own' }]
-  };
+  const fm = E.finalMenu(S, P);
   const entry = { n: S.log.length, d: S.clock.day, min: S.clock.min, kind: 'scene', choice: action.choice || action.typed || '', prose: E.restyle(P, S), heat: S.scene.heat, menu: fm, notes }; if (P.md && P.md.length) entry.md = P.md; { if (r.ic) entry.ic = [r.ic.line, r.ic.k, r.ic.cls, r.ic.w, r.ic.act]; if (kind === 'scene') entry.hx = r.hx || 0; /* this turn's own intensity, 0 included */ } /* the cutaway starts on its beat */ /* the picture changes on the beat where Yash arrives, not for the whole turn */
   entry.loc = r.placeFrom;
-  if (ev?.associationInvite) entry.source = ev.id;
   if (r.clockMarks.length > 1) {
     entry.tm = r.clockMarks.map(([line, min]) => [line, min]);
   }

@@ -5,150 +5,10 @@ function homeOwner(code) { return (G.homes || {})[code] || null; }
 function homeKnown(S, code) { const o = homeOwner(code); return !o || ((S.knows || {})['home:' + o] || []).includes('yash') || S.plans.some((p) => p.where === code && p.who === o); }
 function homeShut(S, code, here) { const o = homeOwner(code); return !!o && !(here || []).includes(o) && !homeKnown(S, code); } /* her home: only with her, once he has been there with her, or with a plan there */
 function homeLearn(S, code, here) { const o = homeOwner(code); if (!o || !(here || []).includes(o)) return; S.knows = S.knows || {}; const k = 'home:' + o; S.knows[k] = [...new Set([...(S.knows[k] || []), 'yash', o])]; }
-/* The Closing Table: authored effects share the turn's staging and commit boundary. */
-function associationPrep(S, day = S.clock.day) {
-  const { from, to } = G.association.prep;
-  return !S.lab && S.rel.mio.met && !S.association?.role && day >= from && day <= to;
-}
-function associationKnown(S) {
-  return !!((S.association?.role && S.association.role.choice !== 'decline') || S.eventsDone.includes(G.association.meeting));
-}
-function associationInvited(S) {
-  return !S.lab && S.rel.mio.met && associationKnown(S) && S.association?.setback && !S.association.result && !S.association?.passed;
-}
-function associationProtected(S, day) {
-  if (S.lab) return false;
-  return associationPrep(S, day) ||
-    (day === G.association.setback.day && associationKnown(S) && !S.association?.setback) ||
-    (day === evById(G.association.supper).from && associationInvited(S));
-}
-function associationRoles(S) {
-  const { prep, handoff, roles } = G.association;
-  if (!associationPrep(S) || S.scene.place !== prep.place || !placeOpen(prep.place, S.clock.day, S.clock.min)) return [];
-  return Object.entries(roles).filter(([id]) => id !== 'appointment' ||
-    (S.plans.length < 3 && (S.clock.day < handoff.day || (S.clock.day === handoff.day && S.clock.min <= handoff.at)) &&
-      !S.plans.some((p) => p.day === handoff.day && p.slot === handoff.slot)));
-}
-function associationChoices(S) {
-  if (S.lab || S.scene.event !== G.association.supper || !S.scene.open || S.association?.result || !associationInvited(S)) return [];
-  const role = S.association?.role;
-  return Object.entries(G.association.choices).filter(([id]) => id !== 'leaflet' ||
-    role?.choice === 'leaflet' || (role?.choice === 'appointment' && role.outcome === 'kept'));
-}
-function applyAssociation(S, { step, choice, plan }) {
-  const a = S.association || {};
-  const { roles, handoff, setback, supper, outcomes, callback } = G.association;
-  const ev = evById(supper);
-  const source = (id) => ({ id, d: S.clock.day, min: S.clock.min });
-  if (S.lab || (S.pending && step !== 'plan-outcome')) return { ok: false };
-  let text = '', prose = '';
-  switch (step) {
-    case 'prepare': {
-      if (!associationRoles(S).some(([id]) => choice === id)) return { ok: false };
-      a.role = { ...source('association-prep'), choice };
-      if (choice === 'appointment') S.plans.push({ ...handoff, notice: false });
-      text = roles[choice].text;
-      break;
-    }
-    case 'keep':
-    case 'cancel': {
-      const p = S.plans.find((x) => x.id === handoff.id);
-      if (a.role?.choice !== 'appointment' || a.role.outcome || !p) return { ok: false };
-      if (step === 'keep' && (S.clock.day !== p.day || S.clock.min > p.at ||
-          slotOf(S.clock.min) !== p.slot || S.scene.place !== p.where || !placeOpen(p.where, p.day, p.at))) return { ok: false };
-      if (step === 'cancel' && (S.clock.day > p.day || (S.clock.day === p.day && S.clock.min > p.at))) return { ok: false };
-      if (step === 'keep') S.clock.min = p.at;
-      a.role.outcome = step === 'keep' ? 'kept' : 'called off';
-      S.plans = S.plans.filter((x) => x !== p);
-      logPlan(S, p, a.role.outcome);
-      text = step === 'keep' ? 'At three, you hand Mio your draft at the café. She reads it and puts it aside for the table.' :
-        'You leave word at Tamayura that you cannot bring the draft. Mio calls off the handoff.';
-      break;
-    }
-    case 'plan-outcome':
-      if (plan !== handoff.id || a.role?.choice !== 'appointment' || a.role.outcome ||
-          !['kept', 'missed', 'called off'].includes(choice)) return { ok: false };
-      a.role.outcome = choice;
-      break;
-    case 'setback':
-      if (a.setback || a.result || S.clock.day < setback.day || S.clock.day > ev.from) return { ok: false };
-      a.setback = { id: 'association-setback', d: setback.day, min: setback.at };
-      if (associationKnown(S)) text = setback.text;
-      break;
-    case 'pass':
-      if (S.clock.day !== ev.from || !associationInvited(S)) return { ok: false };
-      a.passed = source(supper);
-      text = 'You pass on Mio’s invitation. The neighbors will still have supper.';
-      break;
-    case 'decision':
-    case 'deadline': {
-      if (a.result || !a.setback) return { ok: false };
-      const attended = step === 'decision';
-      if (attended ? !S.scene.moved.associationDiscussed || !associationChoices(S).some(([id]) => id === choice) ||
-          S.clock.day !== ev.from || S.scene.place !== ev.place ||
-          !ev.who.every((id) => S.scene.here.includes(id)) :
-          S.clock.day < ev.from || (S.clock.day === ev.from && S.clock.min < G.cal.slots[ev.slot][1])) return { ok: false };
-      const kind = attended && choice === 'leaflet' ? 'public' : attended && choice === 'private' ? 'private' : 'delay';
-      const answer = outcomes[kind];
-      a.result = {
-        id: supper, d: ev.from, min: attended ? S.clock.min : ev.at, kind,
-        ...(attended ? { scene: S.scene.n } : {}),
-        witnesses: attended ? ['yash', ...ev.who] : [...ev.who],
-        ...(kind === 'public' ? { signers: answer.approvals.map(([id]) => id), posted: true } : {}),
-        ...(kind === 'private' ? { holder: 'mio', members: answer.approvals.map(([id]) => id) } : {})
-      };
-      if (attended) {
-        prose = answer.approvals.map(([id, words]) => `{${id}} "${words}"`).join('\n');
-        if (kind === 'public') prose += `\nMio copies "${answer.wording}" onto the sheet with her name and Tora-san’s. She pins it inside the arcade window.`;
-        if (kind === 'private') prose += '\nUme-san gives the sheet to Mio. Mio locks it in the drawer. No names go in the window.';
-        if (kind === 'delay') prose += '\nMio folds the draft and leaves the window empty.';
-      }
-      break;
-    }
-    case 'callback':
-      if (!a.result || a.callback || (S.clock.day < callback.day)) return { ok: false };
-      a.callback = { id: callback.event, d: callback.day, min: callback.at };
-      text = outcomes[a.result.kind].programme;
-      break;
-    default: return { ok: false };
-  }
-  S.association = a;
-  return { ok: true, text, prose };
-}
-function associationStep(S, opt) {
-  const staged = stageTurn(S, null, 'association', opt);
-  return commitTurn(S, staged) ? staged.result : { ok: false };
-}
-function associationClock(S, notes) {
-  if (S.lab || S.clock.day < G.association.setback.day) return;
-  const a = S.association;
-  if (!a?.setback && S.clock.day <= evById(G.association.supper).from) {
-    const r = associationStep(S, { step: 'setback' });
-    if (r.text) notes.push(r.text);
-  }
-  if (S.association?.setback && !S.association.result) associationStep(S, { step: 'deadline' });
-  if (S.association?.result && !S.association.callback && S.clock.day >= G.association.callback.day) {
-    const r = associationStep(S, { step: 'callback' });
-    if (r.text) notes.push(r.text);
-  }
-}
-function associationBrief(S, event) {
-  const a = S.association;
-  const { meeting, supper, callback, outcomes, roles } = G.association;
-  if (a?.callback && event === callback.event) return outcomes[a.result.kind].programme;
-  if (a?.role && (event === meeting || event === supper)) {
-    return `Yash’s preparation: ${roles[a.role.choice].text}` +
-      (a.role.outcome ? ` The draft appointment was ${a.role.outcome}.` : '') +
-      (event === supper ? ' Ume-san has asked that her name stay off anything posted.' : '');
-  }
-  return event === supper ? 'Ume-san has asked that her name stay off anything posted.' : '';
-}
-
 function stageTurn(S, proposal, kind, opt = {}) {
   const before = snapshot(S);
   const draft = { ...clone(before), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
-  const result = kind === 'association' ? applyAssociation(draft, opt) :
-    applyReply(draft, proposal, kind, opt);
+  const result = applyReply(draft, proposal, kind, opt);
   return { before, draft, result };
 }
 /* ---------- Bond: progress is arithmetic the player can see; the writer's words never move it ---------- */
@@ -227,22 +87,15 @@ function replyRead(T) { /* tidy the reply and read its declarations: what the pa
   const proposal = turnProposal(P, mode);
   Object.assign(T, { heatDecl, acts, actWomen, proposal });
 }
-function replyFrame(T) { /* the scene frame: the Association supper, homes, violence, drinks, a frame act */
-  const { S, P, mode, fails, sc, tags, heatDecl, acts, proposal } = T;
-  const associationSupper = mode === 'scene' && sc.open && sc.event === G.association.supper;
-  if (associationSupper && (heatDecl || P.lines.some((l) => l.tag !== 'HEAT'))) {
-    fails.push('The supper discussion cannot change the roster, commitments or decision');
-  }
-  if (associationSupper && !proposal.page.some((line) => line.kind === 'speech' && sc.here.includes(line.who))) {
-    fails.push('The supper discussion needs dialogue from someone at the table');
-  }
+function replyFrame(T) { /* the scene frame: homes, violence, drinks, a frame act */
+  const { S, mode, sc, tags, acts } = T;
   const hereBefore = sc.here.slice(); const isMinor = (h) => G.chars[h] && G.chars[h].role === 'minor';
   /* the cast is the engine's: fixed when the scene opens, changed only by the event's beats (data). No machine line or prose adds or removes anyone. */
   homeLearn(S, sc.place, sc.here); /* she is here at her home with him: he knows the way now */
   if (tags('VIOLENCE').length) { sc.violence = true; S.today.violence = true; } /* A-16: for the rest of the day */
   for (const l of tags('DRINK')) { const [id, n] = plain(l.args); if (id) S.today.drinks[id] = (S.today.drinks[id] || 0) + clamp(+n || 1, 1, 5); }
   { const fa = acts.find((a) => a.fam === 'frame'); const fw = fa && fa.who.find((x) => x !== 'yash' && G.romance.includes(x)); if (fw && (mode === 'scene' || mode === 'heatpass') && sc.here.includes(fw)) sc.frame = fw; } /* a frame act turns the frame guards on before this turn's text is checked */
-  Object.assign(T, { associationSupper, hereBefore, isMinor });
+  Object.assign(T, { hereBefore, isMinor });
 }
 function replyMenu(T) { /* options and notes: each passes the text checks; a heat or romance option offers only open families, at most one new */
   const { S, P, dropped, sc, heatDecl } = T;
@@ -256,10 +109,9 @@ function replyMenu(T) { /* options and notes: each passes the text checks; a hea
     if (n0 && !P.menu.opts.length) { dropped.push('every option broke a rule (the page\'s own options instead)'); P.menu.fallback = true; } /* no paid retry for the menu alone; the scene stays open with the page's options, which never offer Linger past a stop or after violence (finalMenu) */ }
 }
 function replyCheck(T) { /* the page itself: heat, children, safety words, leaks, secrets, reveals, act labels, undeclared acts */
-  const { S, P, mode, opt, fails, dropped, sc, tags, heatDecl, acts, actWomen, proposal, associationSupper, hereBefore, isMinor } = T;
+  const { S, P, mode, opt, fails, dropped, sc, tags, heatDecl, acts, actWomen, proposal, hereBefore, isMinor } = T;
   const textAll = [P.prose, ...P.menu.opts.map((o) => o.text), ...P.lines.map((l) => l.raw)].join('\n\n');
   const inferred = inferHeat(P.prose); const heat = Math.max(heatDecl, inferred); const L = proposal.page; const anyHeat = heat >= 1 || heatWord(textAll); /* the script read once */
-  if (associationSupper && anyHeat) fails.push('Keep this meeting to ordinary conversation');
   if ((sc.here.some(isMinor) || minorNear(S))) { if (anyHeat) fails.push('SC-02 a child is here or near: nothing charged'); if (P.lines.some((l) => ['ACT', 'WILL', 'DOOR', 'TIER', 'RISK'].includes(l.tag) && !(l.tag === 'WILL' && /^(notnow|no)$/.test(plain(l.args)[1] || '')))) fails.push('SC-02 a child is here or near: no intimacy tags'); }
   if ((sc.here.some((h) => isMinor(h) && !hereBefore.includes(h)) || (mode === 'scene' || mode === 'heatpass') && keys(G.chars).some((id) => isMinor(id) && nameRe(id).test(P.prose))) && (sc.heat >= 1 || heat >= 1)) fails.push('SC-02 a child cannot join a charged scene'); /* the cast is fixed, and a child named on the page of a charged scene is refused outright */
   const grant = deedGrant(S, opt); // the clue found by this turn's tap, or the event's own discovery
@@ -378,7 +230,7 @@ function commitMemory(T) { /* commit: boundaries and nicknames heard */
   nickHeard(S, L); /* ruling 2026-11-16: a nickname spreads only to those who hear it */
 }
 function commitEnd(T) { /* commit: the event's quest step, the page's decision, the next beat or the scene's end (the engine's, never the writer's), last seen */
-  const { S, mode, opt, sc, awareNotes, proposal, associationSupper, moves } = T;
+  const { S, mode, opt, sc, awareNotes, proposal, moves } = T;
   if (sc.event && evById(sc.event).quest && proposal.page.length) sc.moved.eventQuest = true; /* an event's quest step is the event itself, recorded when its scene is played; the writer never moves quests or clues */
   const dev = evById(sc.event), decisions = decisionsOf(S, dev), df = decideFlag(dev); /* any event may carry a page-made decision */
   if (mode === 'scene' && decisions && !S.flags[df] && decisions.some(([id]) => id === opt?.decision)) { S.flags[df] = opt.decision; (S.today.got = S.today.got || []).push({ k: 'dec', t: decisions.find(([id]) => id === opt.decision)[3] }); } /* the decision is a fact: the flag, the diary, later scenes' STATE */
@@ -390,7 +242,6 @@ function commitEnd(T) { /* commit: the event's quest step, the page's decision, 
   else if ((opt && opt.closing) || (mode === 'scene' && mustGo(S, T.before.clock.min) && T.before.scene.heat < 2)) end = 'scene'; /* a free scene ends when the player says goodbye, or when a woman here has to go */
   if (mode === 'scene' && S.lab && S.lab.women.every((w) => sc.closed[w])) end = 'scene'; /* the Lab is for them: once every woman has stopped, it ends */
   if (decisions && !S.flags[df]) end = null; /* never past an open decision */
-  if (associationSupper) { end = null; sc.moved.associationDiscussed = true; }
   for (const id of sc.here) if (S.rel[id] && S.rel[id].met) S.rel[id].lastSeen = S.clock.day;
   { const ws = sc.here.filter((h) => h !== 'yash'); const w = ws.length === 1 && G.romance.includes(ws[0]) ? S.rel[ws[0]] : null; if (mode === 'scene' && !S.lab && w && w.met && w.bond >= G.bond.ceil.kiss) w.alone = true; } /* a scene alone with her once a kiss is open: the milestone the gate reads */
   moves.push(...awareNotes.filter(Boolean));

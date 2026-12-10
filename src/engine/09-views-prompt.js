@@ -132,12 +132,6 @@ function outContract(S, kind, intimate) { const sc = S.scene, O = G.txt.out, sto
     .replace('{KEY}', p.key || '').replace('{PLACE}', sc.place).replace('{KEYNAME}', p.key ? firstName(p.key) : '');
   const rules = O.rules.filter(([c]) => on[c]).map(([, t]) => t).join(' ');
   return scriptFor(S) + (intimate ? '\n' + G.txt.intimExample : '') + '\n' + O.head + '\n' + tags + '\n' + O.menu + '\n' + rules; }
-function contractFor(S, kind, intimate) {
-  if (kind === 'scene' && S.scene.event === G.association.supper) {
-    const speakers = ['yash', ...S.scene.here].join(', ');
-    return `REPLY: Write the supper discussion one beat per line. Format speech as {id} "words" on its own line. Use these speaker IDs: ${speakers}. Include at least one neighbor speaking. Follow the prose with === and @HEAT 0 on its own line; write no options. Keep the room and time. End on what someone asks or considers. The game supplies the choices and records the decision in the next beat. Do not write that anything was signed or posted, that the list changed hands, or that anybody made a new commitment.`;
-  }
-  return outContract(S, kind, intimate); }
 function frameSection(S, kind, fam) { const d = S.clock.day, m = S.clock.min; const p = G.places[S.scene.place] || {}; const mov = (!p.privateRoom && S.scene.heat < 2 && !(S.scene.acts || []).length); /* place codes only where moving is a real choice */ const cues = constraintCues(S);
   return `NOW: ${S.lab ? '' : 'Day ' + d + ', '}${fmtDate(d)} 2026, ${hm24(m)}${S.lab ? '' : ' (' + slotOf(m) + ' slot), Arc ' + S.arc}. Place: ${p.name || S.scene.place}${(() => { const md = placeMood(S.scene.place, d, m); return md ? ' [' + md.level + ': ' + md.what + ']' : ''; })()}${happeningsOn(S, d, S.scene.place).map((h) => ' (today: ' + h.label + ')').join('')}${p.texture && !p.privateRoom && (!S.scene.turn || (S.scene.moved || {}).at === S.scene.turn) ? ' (' + p.texture + ')' : ''}. ${G.cal.weather[dateOf(d).getUTCMonth() + 1] && !p.privateRoom && (!S.scene.turn || (S.scene.moved || {}).at === S.scene.turn) ? G.cal.weather[dateOf(d).getUTCMonth() + 1] + '. ' : ''}Sky right now: ${skyNow(S, d, m)} (rain only when the sky says so).${S.lab || !fam ? '' : ' Jaipur (family): ' + hm24(m - 210 < 0 ? m + 1230 : m - 210) + '.'}${S.lab ? ' Stay in this place unless the player moves; about ' + G.cal.turnMin + ' minutes a turn.' : ''}${S.lab || !mov ? '' : ' Nearby place codes: ' + (keys(G.places).filter((c) => (G.places[c].area === p.area || G.places[c].area === 'any') && c !== S.scene.place && placeOpen(c, d, m) && !G.places[c].key && (!G.places[c].privacy || G.places[c].privacy === 'P3' || c === G.cal.home)).slice(0, 8).join(', ') || 'none') + '.'} Length: ${S.scene.heat >= 2 ? 'up to 24 script lines' : '6–12 script lines of quick back-and-forth (up to 16 for a first meeting or a turning point)'}, never padded. Voice: ${S.set.voice === '3p' ? 'close third person past' : 'second person present (narration calls Yash "you", never "Yash" or "he"; his ~ thoughts are first person)'}.${S.scene.held ? ' This moment is HELD: time slows, no interruptions, prefer Beats and Opens.' : ''}${cues ? ' CUES: ' + cues : ''}`; }
 function constraintCues(S) { const m = S.clock.min % 1440, out = []; const p = G.places[S.scene.place] || {}; if (S.lab) return ''; /* the lab has no calendar and nobody arrives unasked: no last train, curfew round or closing time (privacy is the gate packet's and placeIntimateOK's) */
@@ -229,10 +223,6 @@ function directorLines(S, kind) { /* the page's fixed facts for this scene: its 
   const out = []; const sc = S.scene; const ev = sc.event ? evById(sc.event) : null;
   if (ev && (kind === 'scene' || kind === 'heatpass')) out.push(`EVENT ${ev.id} "${ev.title}": ${ev.brief}${ev.never ? ' Never: ' + ev.never + '.' : ''}`); /* the scene's situation; its beats come one a turn (BEAT) */
   if (ev && ev.quest && G.questOutcomes[ev.quest[0]] && ev.quest[1] === G.questOutcomes[ev.quest[0]].step - 1 && kind === 'scene') out.push('THE OUTCOME (fixed by the page; they choose their own words): ' + G.wakeWords[wakeOutcome(S)] + '. Nobody explains; at most one hard sentence each.');
-  if (ev && (kind === 'scene' || kind === 'heatpass')) {
-    const brief = associationBrief(S, ev.id);
-    if (brief) out.push('ASSOCIATION · established: ' + brief);
-  }
   { const fx = fixedOutcome(S, ev); if (fx && (kind === 'scene' || kind === 'heatpass')) out.push('FIXED BY THE PAGE (write toward it; never contradict it): ' + fx); }
   if (ev && ev.interrupt && kind === 'scene') { const sn = startNote(S, ev); if (sn) out.push(sn); }
   if (ev && ev.recall && kind === 'scene') { const fx = fixedOutcome(S, evById(ev.recall)); if (fx) out.push('LAST NIGHT (fixed by the page): ' + fx); }
@@ -275,7 +265,7 @@ function buildPrompt(S, kind, action = {}) {
   const sec = [];
   /* CORE: who writes, the safety core, the format with its rules, the voice */
   sec.push(G.txt.role); sec.push(safetyFor(S, kind, action));
-  sec.push(contractFor(S, kind, intimate));
+  sec.push(outContract(S, kind, intimate));
   sec.push(G.txt.voice);
   /* NOW */
   const fam = familyNow(S, action);

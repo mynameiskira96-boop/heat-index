@@ -26,9 +26,6 @@ function whenOf(S, text) { /* "2026-04-09 15:00", "Thu 9 Apr 15:00", "Thursday 3
   else { const wd = DOWF.findIndex((w) => new RegExp('\\b' + w.slice(0, 3) + '(' + w.slice(3) + ')?\\b').test(t)); if (wd >= 0) { day = d0 + ((wd - dow(d0) + 7) % 7); if (day === d0 && (at == null || at <= S.clock.min)) day += 7; } }
   return { day, at }; }
 function logPlan(S, p, outcome) {
-  if (p.id === G.association.handoff.id && !S.association?.role?.outcome) {
-    associationStep(S, { step: 'plan-outcome', plan: p.id, choice: outcome });
-  }
   for (const old of S.planLog || []) if (old.outcome === 'kept' && DATEW.test(old.what || '')) rememberDate(S, old);
   if (outcome === 'kept') rememberDate(S, p);
   S.planLog = [...(S.planLog || []), { what: p.what, who: p.who, day: p.day, slot: p.slot, ...(p.where ? { where: p.where } : {}), ...(p.at == null ? {} : { at: p.at }), outcome, d: S.clock.day }].slice(-12); }

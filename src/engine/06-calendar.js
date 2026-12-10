@@ -34,7 +34,7 @@ function epilogueFacts(S) { const out = [], fn = (id) => firstName(id);
   for (const id of G.romance) { const st = endState(S, id); if (st) out.push(`${fn(id)}: ${G.endWords[st]}`); }
   if (S.rel.airi.met && S.rel.mio.met) { const w = S.flags['qout:Q-AIRI-1']; out.push('Airi and Mio: ' + (w ? G.wakeWords[w].split(':')[1].trim() : 'nothing mended yet; the mug still on the shelf')); }
   const allies = G.allies.filter((a) => (S.rap[a] || 0) >= 2).map((a) => a === 'kapoors' ? 'the Kapoors' : fn(a)); if (allies.length) out.push('Friends he has earned: ' + allies.join(', '));
-  const as = S.association && S.association.result; if (as) out.push('The arcade: ' + ({ public: 'the joint statement is still in the window', private: 'Mio keeps the neighbours\' list behind the bar', delay: 'the window space is still blank' }[as.kind] || ''));
+  const as = S.flags[decideFlag(evById('B-03s'))]; if (as) out.push('The arcade: ' + ({ public: 'the joint statement is still in the window', private: 'Mio keeps the neighbours\' list behind the bar', wait: 'the window space is still blank' }[as] || ''));
   const fx = S.flags['fx:B-16']; if (fx) out.push('Last night: ' + ({ watch: 'the rota caught it early; only the back of the tofu shop was lost', warned: 'Tora-san fought it himself; the tofu shop is gutted', none: 'the tofu shop and Ume-san\'s stall burned' }[fx]) + '; Tora-san is in hospital and will live');
   const b = S.flags.b17; if (b) out.push('This morning, to Det. Hayase: ' + ({ saw: 'he told her about the man at the shutters', arcade: 'he told her about the offers and the neighbours', sheet: 'he told her about Raghav\'s spreadsheet', later: 'he took her card and asked for a day' }[b] || ''));
   return out; }
@@ -57,8 +57,7 @@ function dueEvents(S, slot, day = S.clock.day) {
   const state = day === S.clock.day ? S : { ...S, clock: { ...S.clock, day } };
   const keptSlots = new Set((S.planLog || []).filter((x) => x.outcome === 'kept' && x.day === day).map((x) => x.slot));
   return G.events.filter((e) => !S.eventsDone.includes(e.id) && day >= e.from && day <= e.to && !(e.slot && !e.force && keptSlots.has(e.slot)) &&
-    (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs) &&
-    (!e.associationInvite || associationInvited(state)));
+    (!slot || !e.slot || e.slot === slot) && evalNeeds(state, e.needs));
 }
 function requiredHandoff(S) {
   if (S.lab) return null;
@@ -185,8 +184,6 @@ function agenda(S, day) { /* everything Yash could know is on a day, as typed it
   const out = [], dw = dow(day), push = (kind, title, o = {}) => out.push(Object.assign({ kind, day, title }, o));
   for (const [id, d, v, t] of G.fixedPoints) if (d === day && v === 'P') push('public', t, { id });
   for (const ev of mapEvents(S, day)) push('event', evLabel(ev), { id: ev.id, slot: ev.slot, at: ev.at ?? null, where: ev.place, binding: !!ev.force });
-  if (associationPrep(S, day)) push('event', 'Association preparations at Tamayura café', { where: G.association.prep.place });
-  { const cb = S.association && S.association.callback; if (cb && cb.d === day) push('event', associationBrief(S, cb.id)); }
   for (const p of S.plans.filter((x) => x.day === day).sort((a, b) => (a.at ?? G.cal.slots[a.slot][0]) - (b.at ?? G.cal.slots[b.slot][0]))) push('plan', p.what, { id: p.id, slot: p.slot, at: p.at ?? null, who: [p.who, ...(p.also || [])], where: p.where, binding: true });
   for (const id of birthdaysOn(S, day)) push('birthday', (id === 'yash' ? 'Your' : firstName(id) + '\'s') + ' birthday', { who: [id] });
   if (G.cal.holidays[day]) push('holiday', G.cal.holidays[day]);
@@ -215,7 +212,6 @@ function startDay(S) {
   for (const e of G.events) { const pg = e.ping; if (!pg || pg.day !== S.clock.day || S.eventsDone.includes(e.id) || (pg.needs && !evalNeeds(S, pg.needs))) continue;
     post(S, pg.from, pg.text, { min: pg.at || 600 }); }
   for (const pg of G.pings || []) if (pg.day === S.clock.day && (!pg.needs || evalNeeds(S, pg.needs))) post(S, pg.from, pg.text, { min: pg.at || 600 }); /* dated messages are data */
-  associationClock(S, notes);
   return notes;
 }
 /* a story scene moves only when the player picks it. The people who come are fixed by that tap: the women
@@ -259,7 +255,7 @@ function openScene(S, o) {
   if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* a page-fixed outcome, computed once from the save */
   if (ev) applyBeat(S, (beatsOf(ev) || [])[0]); /* the first beat's entrances and exits */
   if (ev && ev.enters && !S.rel[ev.enters].met) { (S.today.got = S.today.got || []).push({ k: 'met', w: ev.enters }); const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, metDay: S.clock.day, status: 'active', lastSeen: S.clock.day }); }
-  if (!ev?.associationInvite) for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* the same query as rosterAt */
+  for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* the same query as rosterAt */
   const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); S.mapOn = false;
   markTam(S, S.scene.place); homeLearn(S, S.scene.place, S.scene.here);
   return S.scene;

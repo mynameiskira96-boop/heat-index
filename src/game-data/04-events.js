@@ -35,7 +35,7 @@ G.events = [
       'Yash is lost; his dabba falls open on the wet pavement and cardamom and cumin stop three people. A young woman with an open-book pendant and a clipboard of maps laughs, then kneels to help.',
       { t: 'She is on her break; her friend Miyu calls her back from the tent. She offers to show him the way to Economics 1 herself.', enter: ['miyu'], decide: true },
       'His answer plays out at the tent: she hands Miyu the clipboard and they set off together, or she draws him the way on a map and goes back to work. Either way, she looks back once.'],
-    decisions: [['walk', 'Let her walk you to Economics 1', null, 'Yash let Airi walk him to Economics 1 on his first day'], ['alone', 'Thank her and find it yourself', null, 'Yash thanked Airi and found Economics 1 alone on his first day']],
+    decisions: [['walk', 'Let her walk you to Economics 1', null, 'Yash let Airi walk him to Economics 1 on his first day on campus'], ['alone', 'Thank her and find it yourself', null, 'Yash thanked Airi and found Economics 1 alone on his first day on campus']],
     never: 'the pod, palm, umbrella or blush-to-pink images' }),
   EV({ id: 'A-06', alsoQuest: [['Q-MIO-1', 1]], from: 3, to: 12, place: 'PL-TAM-CAFE', who: ['mio', 'sumire', 'koji'], enters: 'mio', title: 'Tamayura, First Visit', needs: 'dow!=2', mapHook: 'A café in Asagaya: Tamayura', /* reachable from the map */
     hook: 'Koji\'s flyer / Raghav\'s tip: the only decent coffee in Suginami, run by a woman who insults you',
@@ -214,15 +214,19 @@ G.events = [
     beats: [
       'A leaflet nobody can agree on; tea going cold.',
       'A list of who will sign what; Ume-san and Tora-san disagree about whose name goes first.',
-      'They turn to Yash, the outsider who reads the backs of things: what does he bring?',
-      'The table decides what it decides by tiles and silence; the leaflet is still unfinished.'], never: 'a war council; anyone naming who is behind the offer' }),
-  EV({ id: 'B-03s', from: 42, to: 42, slot: 'E', at: 1140, place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora'],
-    title: 'Invited supper at the Closing Table', mapHook: true, associationInvite: true,
-    hook: 'Mio’s invitation for 7 p.m. on Tuesday. Public service is closed.',
-    brief: 'Write the discussion before the decision. Leave the outcome to the next engine-owned beat. No publication, signatures, custody transfers, appointments or decisions about the result in this draft. Keep the roster and the room unchanged. Stay in ordinary, non-romantic conversation.',
+      { t: 'They turn to Yash, the outsider who reads the backs of things: what will he do?', decide: true },
+      'His answer plays out at the table; the leaflet is still unfinished, and Mio asks them all to supper on Tuesday to settle what goes in the window.'],
+    decisions: [['leaflet', 'Offer to draft the leaflet', null, 'At the Association, Yash offered to draft the leaflet; Mio decides what to keep'], ['supper', 'Help Sumire keep Tuesday\'s supper simple', null, 'At the Association, Yash agreed to help Sumire with Tuesday\'s supper'], ['listen', 'Leave it to the neighbours', null, 'At the Association, Yash left it to the neighbours and only listened']], never: 'a war council; anyone naming who is behind the offer' }),
+  EV({ id: 'B-03s', from: 42, to: 42, slot: 'E', at: 1140, place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora'], needs: 'done.B-03',
+    title: 'Supper at the Closing Table', mapHook: true,
+    hook: 'Mio\u2019s invitation for 7 p.m. on Tuesday. Public service is closed.',
+    brief: 'Supper after closing, by Mio\'s invitation: the neighbours decide what goes in the arcade window. Ordinary, non-romantic conversation; Mio owns the wording.',
     beats: [
-      'A concrete disagreement at supper about whose name can be used and what the neighbours can actually do; Mio owns the wording.'],
-    never: 'a settled result, a new appointment, a public opening, or Yash speaking for the neighbours' }),
+      'A concrete disagreement at supper about whose name can be used and what the neighbours can actually do; Ume-san wants her name kept out of the window.',
+      { t: 'Before Mio decides, they turn to Yash for his view.', decide: true },
+      'Mio decides and the table follows; each of them says plainly where they stand.'],
+    decisions: [['public', 'Propose a joint statement for the arcade window', null, 'At the supper, the neighbours put a joint statement in the arcade window, signed by Mio and Tora-san: "We will keep this row of shops open and ask to be heard together."'], ['private', 'Suggest they coordinate in private, through Mio', null, 'At the supper, the neighbours chose to coordinate in private: Mio keeps the list behind the bar and no names go in the window'], ['wait', 'Leave the question open and hear their decision', null, 'At the supper there was no wording they could all stand behind; the window space stays blank']],
+    never: 'romance; a war council; anyone naming who is behind the offer; Yash speaking for the neighbours' }),
   EV({ id: 'B-04', from: 41, to: 54, place: 'PL-TRACK', who: ['saki', 'natsu', 'hamada'], title: 'The Knee', mapHook: 'Visit the track', needs: 'met.saki',
     hook: 'the track, where Saki trains', quest: ['Q-SAKI-2', 1],
     brief: 'A training session at the track. The right thing is not to ask and not to fuss (no pity, no "be careful", no carrying her bag). A dare between them can become something only as far as the gate packet allows; otherwise it stays a dare.',
@@ -456,51 +460,6 @@ G.events = [
       'He is confidently wrong about who; Mio keeps score of Yash\'s denials.',
       'Sumire says six words that end it.'], never: 'Koji naming any real relationship or secret; anyone humiliated' })
 ];
-G.association = {
-  prep: { from: 36, to: 38, place: 'PL-TAM-CAFE' },
-  handoff: { id: 'p-association-leaflet', day: 38, slot: 'A', at: 900, who: 'mio', where: 'PL-TAM-CAFE', what: 'Bring Mio the draft leaflet' },
-  meeting: 'B-03',
-  setback: { day: 41, at: 360, text: 'Ume-san will still help at the table, but asks Mio to keep her name off anything in the window.' },
-  supper: 'B-03s',
-  callback: { day: 46, at: 360, event: 'B-06' },
-  roles: {
-    leaflet: { label: 'Work up a draft to bring to supper', text: 'You agree to bring a draft to the table. Mio will decide what to keep.' },
-    appointment: { label: 'Agree to bring a draft Friday at 3:00 p.m.', text: 'Mio agrees to meet you at Tamayura café at 3:00 p.m. on Friday, May 8, to read the draft.' },
-    meal: { label: 'Help Sumire plan the supper', text: 'Sumire tells you to leave space at the end of the table. You agree to help her keep supper simple.' },
-    invitations: { label: 'Help with invitations', text: 'Mio agrees you can help with the wording of the invitations. She and the neighbors will decide whom to ask.' },
-    decline: { label: 'Leave it to the neighbors', text: 'You tell Mio you cannot help prepare. She folds the paper once. She and the neighbors will carry on.' }
-  },
-  choices: {
-    leaflet: '[Story] Put your draft on the table for Mio to consider',
-    private: '[Story] Ask if the neighbors want a way to coordinate in private',
-    listen: '[Story] Leave the question open and hear their decision'
-  },
-  outcomes: {
-    public: {
-      wording: 'We will keep this row of shops open and ask to be heard together.',
-      approvals: [
-        ['mio', 'That is the line I want in the window. Put my name under it.'],
-        ['tora', 'Put mine there too. I will stand behind that.']
-      ],
-      programme: 'May Festival programme: Tamayura and Tora’s shop have put their joint statement in the arcade window.'
-    },
-    private: {
-      approvals: [
-        ['mio', 'I will hold the list here. Nobody posts it or hands out the names. Leave messages with me.'],
-        ['ume', 'I agree. I will take messages through you. Keep my name off the window.']
-      ],
-      programme: 'May Festival programme: The arcade stall directs messages to Tamayura. The handbill lists no participants.'
-    },
-    delay: {
-      approvals: [
-        ['mio', 'There is no wording we can all stand behind tonight. I am leaving the window empty.'],
-        ['tora', 'All right. I will wait.']
-      ],
-      programme: 'May Festival programme: The arcade has a stall. Its space for a joint statement is still blank.'
-    }
-  }
-};
-
 G.fixedPoints = [['FP-01', 1, 'P', 'Arrival; the Residence'], ['FP-02', 2, 'P', 'Orientation'], ['FP-03', 6, 'P', 'First seminar'], ['FP-04', 10, 'P', 'Foundation welcome tea (evening)'], ['FP-05', 22, 'P', "Principal's tea for scholarship students"], ['FP-06', 24, 'H', 'offer'], ['FP-07', 29, 'P', 'Showa Day; Pearl Center holiday sale'], ['FP-08', 30, 'H', 'lapse'], ['FP-09', 35, 'P', "Mio's birthday (Tamayura closed)"], ['FP-10', 46, 'P', 'May Festival (Todai), Sat–Sun'], ['FP-11', 68, 'P', "Airi's birthday"], ['FP-B13', 72, 'H', 'inspection'], ['FP-12', 84, 'H', 'fire'], ['FP-13', 85, 'H', 'morning after']];
 G.clues = {
   C01: { plain: 'The Residence is named Hongo-Tachibana.' },

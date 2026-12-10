@@ -76,6 +76,7 @@ G.happenings = [
 ];
 /* dated messages as data (a day, a sender, the words); each arrives once, in the morning or at its minute */
 G.pings = [
+  { day: 41, from: 'mio', at: 600, needs: 'done.B-03 && rel.mio.bond>=10', text: 'ume-san will still help at the table. she wants her name off anything in the window. supper is still tuesday, 7.' },
   { day: 76, from: 'vermas', at: 1290, text: 'Mummy: Papa had a small fever, he is fine now. Don\'t call him, he will only say he is fine. Call me instead.' }
 ];
 G.meetAs = { tanabe: 'the Student Office clerk', genda: 'the Residence manager', ihara: 'the housekeeper', raghav: 'an Indian PhD student', hiro: 'a nervous engineering student', minh: 'a quiet resident', rika: 'a sharp-eyed assistant', ono: 'a man in a dark suit', hamada: 'a coach with a stopwatch', natsu: 'a loud sprinter', miyu: 'a student with flyers', priya: 'a PhD student with folders', koji: 'the barista', sumire: 'an old woman at the mahjong table', tora: 'the tofu maker', ume: 'the alterations lady', anand: 'a booming host', meena: 'a woman at the till', amit: 'a young man in a polo shirt', hayase: 'a detective with a notebook', fujita: 'a heavy-set police sergeant' };

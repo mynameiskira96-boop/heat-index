@@ -60,8 +60,7 @@ function turnContext(S, route, input = {}) {
     day: S.clock.day, minute: S.clock.min, cast: Object.freeze(cast), people: Object.freeze(people),
     intent: Object.freeze({ kind: input.typed ? 'typed' : 'choice', text: query, advance: advanceRequested(input) }),
     prior: route === 'chat' || route === 'display' ? '' :
-      priorText(S.log.findLast((e) => e.prose &&
-        (e.source !== G.association.supper || (sc.event === e.source && sc.open && e.d === S.clock.day)))),
+      priorText(S.log.findLast((e) => e.prose)),
     accepted: Object.freeze(sc.acts.slice()),
     group: groupOpen(S), paused: Object.freeze(cast.filter((id) => sc.closed[id] || sc.will[id] === 'notnow')),
     knowledge: Object.freeze({ audience: Object.freeze([...actors]), available: selected.length, withheld: S.mem.length - selected.length }),

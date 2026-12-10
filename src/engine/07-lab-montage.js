@@ -70,12 +70,11 @@ function closeScene(S) {
   const sc = S.scene; const out = { status: null, notes: [] }; sc.closedAt = S.clock.min; sc.closedDay = S.clock.day; /* when it ended (the fire's handoff reads it) */
   const ev = sc.event ? evById(sc.event) : null;
   if (!S.lab && sc.kind === 'scene' && sc.open && S.today) (S.today.got = S.today.got || []).push({ k: 'scene', ev: sc.event || null, place: sc.place, who: (sc.here || []).filter((h) => h !== 'yash' && G.chars[h] && G.chars[h].role !== 'minor' && G.chars[h].role !== 'antagonist') }); /* the diary is built from what the page committed */
-  if (ev?.associationInvite && (!S.association?.result || !sc.open || S.eventsDone.includes(ev.id))) return out;
   { const dl = decisionsOf(S, ev); if (dl && !dl.some(([id]) => id === S.flags[decideFlag(ev)])) return out; }
   sc.open = false;
   if (!S.lab) for (const id of sc.here.filter((h) => G.romance.includes(h))) { const how = sc.closed[id] ? 'stop' : S.ledger.some((l) => l.scene === sc.n && l.who.includes(id)) ? 'intimate' : null; if (how) { S.today.ended = S.today.ended || {}; S.today.ended[id] = how; } } /* how today's last scene with her ended, from the page's own records (additive; cleared with the day) */
   if (ev) { S.eventsDone.push(ev.id); for (const f of ev.sets || []) S.flags[f] = true; /* a clue is a flag with a plain line (G.clues) */ if (ev.quest && sc.moved.eventQuest && !(S.quests[ev.quest[0]] >= ev.quest[1])) { S.quests[ev.quest[0]] = ev.quest[1]; sc.qsteps.push(`◆ ${ev.quest[0]} step ${ev.quest[1]}`); const qo = G.questOutcomes[ev.quest[0]]; if (qo && ev.quest[1] === qo.step - 1 && !S.flags['qout:' + ev.quest[0]]) { S.flags['qout:' + ev.quest[0]] = wakeOutcome(S); S.quests[ev.quest[0]] = qo.step; sc.qsteps.push(`◆ ${ev.quest[0]}: ${S.flags['qout:' + ev.quest[0]]}`); } } if (sc.moved.eventQuest || ev.questOnPlay) for (const [qid, qn] of ev.alsoQuest || []) if (!S.lab && (S.quests[qid] || 0) < qn) { S.quests[qid] = qn; sc.qsteps.push(`◆ ${qid} step ${qn}`); } /* the event is the step; the outcome is arithmetic (wakeOutcome) */ if (ev.plan) eventPlan(S, ev); }
-  for (const plan of S.plans.filter((p) => p.id !== G.association.handoff.id && planKept(S, p))) {
+  for (const plan of S.plans.filter((p) => planKept(S, p))) {
     S.plans = S.plans.filter((p) => p !== plan);
     logPlan(S, plan, 'kept');
     out.notes.push(`Plan kept with ${firstName(plan.who)}`); out.notes.push(...questMilestones(S, plan.who)); rapport(S, plan.who, 1); /* a kept plan is a fact; allies warm to it too */ { const n = bump(S, plan.who, G.bond.planKept, 'plan kept'); if (n) out.notes.push(n); }
@@ -117,7 +116,6 @@ function tick(S, out) {
     post(S, e.offFrom, e.offscreen); /* the event names its sender (data) */
     if (e.hidden && e.quest && !(S.quests[e.quest[0]] >= e.quest[1])) S.quests[e.quest[0]] = e.quest[1];
   }
-  associationClock(S, out.notes);
 }
 
 function recordA24(S) {
