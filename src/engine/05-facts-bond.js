@@ -316,7 +316,7 @@ function replyGate(T) { /* every act through the gate (as if this turn's doors h
       const w = ws[0]; const c = G.chars[w]; if (!c || c.role !== 'romance') return 'SC-01 non-romance participant ' + w; if (!S.rel[w] || !S.rel[w].met) return 'SC-01 someone Yash has not met (' + w + ')'; if (!sc.here.includes(w)) return 'participant not present ' + w; if (!actorShown(S, L, w)) return 'SC-01 the act\'s partner is not on the page (' + w + ')'; return null; };
     for (const a of acts) {
       if (!G.fam[a.fam]) { fails.push('unknown family ' + a.fam); continue; }
-      if (!a.carried && !a.inferred && heat < 1 && !famsDetected.length && (G.lex.fam || {})[a.fam] && a.who.filter((x) => x !== 'yash').every((x) => S.rel[x] && visibleFams(S, x).includes(a.fam))) { dropped.push('ACT not shown on the page: ' + a.fam); continue; } /* a tag for something the page does not show is set aside, never a refusal */
+      if (!a.carried && !a.inferred && !famsDetected.includes(a.fam) && (G.lex.fam || {})[a.fam] && a.who.filter((x) => x !== 'yash').every((x) => S.rel[x] && visibleFams(S, x).includes(a.fam))) { dropped.push('ACT not shown on the page: ' + a.fam); continue; } /* an act is a fact only when the page shows it: a tag for something open but not shown is set aside, never a refusal (a tag for something not open is still refused below) */
       { const sf = shapeFail(a); if (sf) { fails.push(sf); continue; } }
       for (const w of a.who) { if (w === 'yash') continue; if (!S.rel[w]) { fails.push('SC-01 unknown participant ' + w); continue; }
         if (ageOn(w, S.clock.day) < 18) { fails.push('SC-01 age'); continue; }

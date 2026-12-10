@@ -27,7 +27,7 @@ function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; cons
 /* one save schema; a save of any other schema is cleared on load, never migrated. 34, a new game */
 const SCHEMA = 35;
 function fresh(slot, set) {
-  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, focusDay: -99, alone: false, status: 'unmet' }; });
+  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, metDay: null, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, focusDay: -99, alone: false, status: 'unmet' }; });
   const rap = {}; G.allies.forEach((id) => { rap[id] = 0; });
   const bond = {}, pairX = {}; keys(G.pairs).forEach((k) => { bond[k] = G.pairs[k][0]; pairX[k] = G.pairs[k][2]; });
   return { v: SCHEMA, appv: APPV, game: G.id, slot: slot || 1, seed: String(Date.now() % 1e9) + Math.floor(Math.random() * 1e6),

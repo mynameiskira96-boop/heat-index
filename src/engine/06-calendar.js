@@ -273,7 +273,7 @@ function openScene(S, o) {
   if (ev && ev.violence) { S.scene.violence = true; S.today.violence = true; } /* a violent event closes intimacy for the rest of the day (the existing lock) */
   if (ev && ev.onOpen && OPENERS[ev.onOpen] && !S.flags['fx:' + ev.id]) { const r = OPENERS[ev.onOpen](S); S.flags['fx:' + ev.id] = r.k; if (r.note) S.scene.moves.push(r.note); } /* a page-fixed outcome, computed once from the save */
   if (ev) applyBeat(S, (beatsOf(ev) || [])[0]); /* the first beat's entrances and exits */
-  if (ev && ev.enters && !S.rel[ev.enters].met) { (S.today.got = S.today.got || []).push({ k: 'met', w: ev.enters }); const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, status: 'active', lastSeen: S.clock.day }); }
+  if (ev && ev.enters && !S.rel[ev.enters].met) { (S.today.got = S.today.got || []).push({ k: 'met', w: ev.enters }); const r = S.rel[ev.enters]; Object.assign(r, G.chars[ev.enters].start, { met: true, metDay: S.clock.day, status: 'active', lastSeen: S.clock.day }); }
   if (!ev?.associationInvite) for (const x of occupants(S, S.scene.place)) if (x.woman && !S.scene.here.includes(x.id)) S.scene.here.push(x.id); /* the same query as rosterAt */
   const sl = slotOf(S.clock.min); if (!S.today.played.includes(sl)) S.today.played.push(sl); S.today.slotScenes = Object.assign({}, S.today.slotScenes, { [sl]: ((S.today.slotScenes || {})[sl] || 0) + 1 }); S.mapOn = false;
   markTam(S, S.scene.place); homeLearn(S, S.scene.place, S.scene.here);

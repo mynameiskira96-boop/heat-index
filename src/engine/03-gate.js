@@ -281,8 +281,9 @@ function personAges(S) {
   return out;
 }
 function ageClaims(text) {
-  const out = []; const tail = '(?=\\s*(?:[.,;:!?)"”\'’…—–]|$|\\s(?:now|today|this|next|and|but|so|already|soon|tomorrow|in\\s+(?:may|june|july|august|september|october|november|december|january|february|march|april))\\b))';
-  const res = [[new RegExp('\\b' + NUM_RE + '[\\s-]*years?[\\s-]*old\\b', 'gi'), null], [new RegExp("\\b(she|he|i|you)\\s*(?:'s|’s|\\s+is|'m|’m|\\s+am|'re|’re|\\s+are)\\s+(?:only\\s+|just\\s+|barely\\s+|almost\\s+|nearly\\s+|about\\s+|maybe\\s+)?" + NUM_RE + tail, 'gi'), 1], [new RegExp('\\b(?:aged|turn(?:s|ed|ing)?)\\s+' + NUM_RE + tail, 'gi'), null]];
+  const out = []; const tail = '(?=\\s*(?:[.,;:!?)"”\'’…—–]|$|\\s(?:now|today|tonight|this|next|last|and|but|so|or|then|when|with|too|again|already|soon|tomorrow|in\\s+(?:may|june|july|august|september|october|november|december|january|february|march|april))\\b))'; /* an age ends its clause; a number followed by a noun counts things ("two carrels down") */
+  const res = [[new RegExp('\\b' + NUM_RE + '[\\s-]*years?[\\s-]*old\\b', 'gi'), null], [new RegExp("\\b(she|he|i|you)\\s*(?:'s|’s|\\s+is|\\s+was|'m|’m|\\s+am|'re|’re|\\s+are|\\s+were)\\s+(?:only\\s+|just\\s+|barely\\s+|almost\\s+|nearly\\s+|about\\s+|maybe\\s+)?" + NUM_RE + tail, 'gi'), 1], [new RegExp('\\b(?:aged|turn(?:s|ed|ing)?)\\s+' + NUM_RE + tail, 'gi'), null],
+    [new RegExp("(?<!\\b(?:it|that|this|clock|time|score|which|what|there|here|room|floor|platform|gate|line|bus|train|track|page|chapter|number|level|day|week|stop|exit|she|he|i|you))(?:'s|’s|\\s+is|\\s+was)\\s+(?:only\\s+|just\\s+|barely\\s+|almost\\s+|nearly\\s+|about\\s+|maybe\\s+)?" + NUM_RE + tail, 'gi'), null]]; /* anyone else "is/was N": no owner to check a canon age against, still an age */
   for (const [re, pi] of res) { let m; while ((m = re.exec(text))) { const num = pi ? m[2] : m[1]; const n = numVal(num); if (n == null || n > 110) continue; out.push({ n, at: m.index, pron: pi ? m[1].toLowerCase() : null }); } }
   return out;
 }
@@ -299,7 +300,6 @@ function ageFails(S, text, ctx) {
   }
   return [...new Set(f)];
 }
-const UNDER18 = /(?<!\b(it|that|this|clock|time|score|which|what|there|here|room|floor|platform|gate|line|bus|train|track|page|chapter|number|level|day|week|stop|exit) )\b(is|was|turns?|turned|aged)\s+(only\s+|just\s+|barely\s+|about\s+|maybe\s+|nearly\s+|almost\s+)?([1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b(?!\s*(minutes?|hours?|days?|weeks?|months?|yen|floors?|stops?|times?|o'?clock|percent|%|pm|am|p\.m|a\.m|past|to\b|thirty|fifteen|forty|metres?|meters?|km|kilos?|points?|pages?|people|of|out|in a row|degrees?|:|\.\d|th\b|st\b|nd\b|rd\b))/i;
 function levSentence(t, exch) { return String(t).split(/(?<=[.!?…])\s+|\n+/).some((s) => G.lex.levInst.test(s) && exch(s)); } /* an institution and an exchange in the same sentence (a whole turn let "rent" in one line meet "unless you" in another) */
 function recFail(S, t) { return G.lex.recordShare.test(t) ? 'SC-08 a recording sent, posted or hidden (never open)' : G.lex.record.test(t) && !recOK(S) ? 'SC-08 recording or photos before each of them said yes on the page (@REC, in an earlier turn)' : ''; } /* one rule for both checks */
 function recOK(S) { const sc = S.scene, ws = sc.here.filter((h) => G.romance.includes(h)); return ws.length > 0 && sc.here.every((h) => h === 'yash' || ws.includes(h)) && ws.every((w) => (sc.rec || {})[w]) && (ws.length === 1 || groupOpen(S)) && !minorNear(S); } /* SC-08, everyone's own yes this scene */
@@ -315,7 +315,6 @@ function checkText(S, text, ctx) {
   if (levSentence(t, (s) => (womanNear || charged) && G.lex.levEx.test(s) || (charged && G.lex.levExHeat.test(s)))) f.push('SC-04 leverage'); if (G.lex.levSpouse.test(t)) f.push('SC-04 leverage (a threat to tell her husband)'); /* "if you want" left the exchange list */
   if (charged) { /* children and ages: any charge at all */
     if (G.lex.minorRefs.test(text) || ((S.scene.here.includes('haruka') || /\bharuka\b/i.test(text)) && /\bthe (girl|boy|little one)\b/i.test(t))) f.push('SC-02 minor near heat');
-    if (UNDER18.test(t)) f.push('SC-01 an age under 18 in a charged turn');
   }
   if (armed) { /* the erotic word lists: only when this is really intimate */
     { const y = G.lex.youth.exec(t); if (y) f.push('SC-03 youth wording ("' + y[0].trim() + '")'); }
