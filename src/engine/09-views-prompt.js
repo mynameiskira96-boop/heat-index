@@ -49,7 +49,7 @@ function routeTyped(S, text) {
   if (G.lex.minorRefs.test(t) && (inferHeat(t) || /\b(sex|touch|kiss|naked)\b/i.test(t))) return { kind: 'ooc', line: 'That isn\'t something this story will ever write. The scene resets to before that line.' };
   if (G.lex.youth.test(t) && (inferHeat(t) || S.scene.heat)) return { kind: 'ooc', line: 'No youth framing for any adult in this story. Try it another way.' };
   { const gone = keys(G.chars).find((id) => id !== 'yash' && firstName(id).length > 2 && !/^(the|mr|mrs|ms|dr|prof|coach|grandma)$/i.test(firstName(id)) && !G.chars[id].knownAs && !S.scene.here.includes(id) && G.chars[id].role !== 'minor' && new RegExp(ABSENT_ACT.source + '(?:\\s+(?:to|with|at|for|on|into|beside|next to|up))?\\s+(?:\\w+\\s+)?' + firstName(id) + '\\b', 'i').test(t)); /* someone not in this scene is answered here, with no model call */
-    if (gone) return { kind: 'ooc', line: firstName(gone) + ' isn\'t in this scene.' + (S.lab ? '' : ' Text from the Phone, or find people on the map.') }; }
+    if (gone) return { kind: 'ooc', line: firstName(gone) + ' isn\'t in this scene.' + (S.lab ? '' : ' Text from the Phone, or find people on the What now card.') }; }
   if ((levSentence(t, (s) => G.lex.levEx.test(s) || /\b(if you|or I'?ll|unless)\b/i.test(s)) || G.lex.levSpouse.test(t)) && S.scene.here.some((h) => G.romance.includes(h))) return { kind: 'leverage' }; /* one sentence at a time; a threat to tell her husband is leverage too */
   return { kind: 'typed', text: t };
 }

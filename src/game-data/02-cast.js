@@ -67,7 +67,7 @@ G.chars = {
 };
 G.romance = ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'];
 /* Calendar: who may propose a plan and on what terms (engine planCheck). tap: Make a plan (Bond 10+, she isn't busy, the side cast once known); scene: a meet-up agreed on the page (everyone here, the day said aloud); event: a story event's own plan. */
-G.talkRules = { /* who can't simply be walked up to on the map, and why (engine talkOK reads this). T: the trust she needs unless a plan brings you; why: what the map says */
+G.talkRules = { /* who can't simply be walked up to, and why (engine talkOK reads this). T: the trust she needs unless a plan brings you; why: what the What now card says */
   haruka: { why: 'Appointments go through Mr. Ono.' }, kaede: { T: 1, why: 'You would need a reason to call at the inn.' } };
 /* cap: EN-07 (canon LAW) holds three open plans whoever makes them */
 /* Presence (ARCHITECTURE-WORLD §2.1): where each routine line puts her, as data (the engine names nobody). [pattern on the routine words, place, from, to]: the first match wins; from/to (minutes) narrow it to part of the slot. */

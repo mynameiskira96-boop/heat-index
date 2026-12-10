@@ -24,19 +24,18 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   r.journalSegs = await p.evaluate(() => [...document.querySelectorAll('.sheet .seg button, .sheet [role=tab]')].map((x) => x.textContent.trim()));
   await p.screenshot({ path: out + '/2-journal.png' });
   await p.evaluate(() => { const s = document.querySelector('.sheet'); if (s) s.remove(); });
-  // the map, then walk to Econ 1 (Airi is there on Friday 10:40)
-  await p.evaluate(() => UI.showMap()); await p.waitForTimeout(600); await p.screenshot({ path: out + '/3-here-304.png' });
-  await p.evaluate(() => UI.mapOp(['go', 'PL-ECON1'])); await p.waitForTimeout(2500);
-  r.here = await p.evaluate(() => ({ title: (document.querySelector('.hv-title') || {}).textContent, mood: (document.querySelector('.hv-mood') || {}).textContent, who: [...document.querySelectorAll('.wmap .who-card, .wmap [data-who], .hv-who *')].slice(0, 6).map((x) => x.textContent.trim()).filter(Boolean).slice(0, 4), airiAt: E.where('airi', 3, UI.S.clock.min, UI.S).place, clock: E.hhmm(UI.S.clock.min) }));
-  await p.screenshot({ path: out + '/4-here-econ1.png' });
-  // a scene in progress: the Map tab asks before leaving
-  await p.evaluate(() => { const S = UI.S; S.mapOn = false; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash']; S.flow = 'menu'; document.querySelectorAll('.wmap').forEach((x) => x.remove()); UI.render(); });
-  await p.waitForTimeout(400); await p.evaluate(() => { document.body.inert = false; document.querySelectorAll('[inert]').forEach((x) => (x.inert = false)); const b = [...document.querySelectorAll('#tabs button')].find((x) => /Map/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(500);
-  r.leaveCard = await p.evaluate(() => (document.querySelector('.card, .ovl, [role=dialog]') || {}).textContent || null);
-  await p.screenshot({ path: out + '/5-leave-card.png' });
-  await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Leave'); if (b) b.click(); }); await p.waitForTimeout(1500);
-  r.afterLeave = await p.evaluate(() => ({ open: UI.S.scene.open, mapOn: UI.S.mapOn }));
-  await p.screenshot({ path: out + '/6-after-leave.png' });
+  // the What now card (r5.2), the map picture, then go to Airi (the stubbed writer opens the scene)
+  await p.evaluate(() => UI.showNow()); await p.waitForTimeout(600); await p.screenshot({ path: out + '/3-now.png' });
+  r.now = await p.evaluate(() => ({ title: (document.querySelector('.wnow .hv-title h2') || {}).textContent, rows: [...document.querySelectorAll('.wnow .psrow')].map((x) => x.textContent.trim().slice(0, 70)), bar: [...document.querySelectorAll('.wnow .hv-bar button')].map((x) => x.textContent.trim()) }));
+  await p.evaluate(() => UI.mapView()); await p.waitForTimeout(700); await p.screenshot({ path: out + '/4-map.png' });
+  r.mapPins = await p.evaluate(() => [...document.querySelectorAll('.wmapv .mpin')].map((x) => x.textContent.trim()).slice(0, 8)); await p.evaluate(() => document.querySelector('.wmapv').remove());
+  await p.evaluate(() => UI.nowOp(['meet', 'airi'])); await p.waitForTimeout(2500);
+  r.met = await p.evaluate(() => ({ open: UI.S.scene.open, here: UI.S.scene.here, place: UI.S.scene.place, mapOn: UI.S.mapOn, clock: E.hhmm(UI.S.clock.min), card: !!document.querySelector('.wnow') }));
+  await p.screenshot({ path: out + '/5-met-airi.png' });
+  // a scene in progress: the Map tab shows the picture and never ends the scene
+  await p.evaluate(() => { document.body.inert = false; document.querySelectorAll('[inert]').forEach((x) => (x.inert = false)); const b = [...document.querySelectorAll('#tabs button')].find((x) => /Map/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(700);
+  r.mapInScene = await p.evaluate(() => ({ map: !!document.querySelector('.wmapv'), open: UI.S.scene.open })); await p.screenshot({ path: out + '/6-map-in-scene.png' });
+  await p.evaluate(() => { const m = document.querySelector('.wmapv'); if (m) m.remove(); });
   r.small = await p.evaluate(() => [...document.querySelectorAll('button')].filter((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.height < 40 || b.width < 40); }).map((x) => (x.textContent || x.getAttribute('aria-label') || '').trim().slice(0, 20)).slice(0, 10));
   /* the retry flow: two refused drafts keep the player's tap and show Try again; Try again then counts one turn; a stream the page stops is in the trail with its reason */
   { await p.evaluate(async () => { document.querySelectorAll('.wmap,.sheet,.cardov').forEach((x) => x.remove()); await IO.init(); const S = E.labState({ women: ['airi', 'mio'], stage: 'deep', place: 'PL-LIB', season: 'autumn', time: 'E', opening: 'tease' }); UI.S = S; UI.render(); });

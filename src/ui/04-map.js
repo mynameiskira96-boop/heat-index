@@ -1,167 +1,81 @@
-/* ---------- "World I": the live map. Zero calls; a scene (one call a turn) starts only when he talks to someone. ---------- */
-let wmSel = null, wmTab = null, wmUndo = [], wmPeek = false;
-function mapPeek() { wmPeek = true; mapClose(); showFlow(); }
-function mapBack() { wmPeek = false; showFlow(); }
-function mapClose() { const m = $('.wmap'); if (m) m.remove(); }
-function showMap() { return REC.act('showMap', [], () => showMap_()); }
-function showMap_() { S.mapOn = true; S.flow = 'closed'; wmSel = null; wmTab = null; wmPeek = false; wmView = 'here'; setMenu([]); drawMap(); persist(); }
+/* ---------- What now (ARCHITECTURE-WORLD §2.4): free time is one card of real choices (E.whatNow); a tap runs E.act and opens the scene. The map is a picture of who is where; nothing on it to tap. Zero calls until a scene opens. UI state only (nowPeeking, mapTab, nowUndo), never saved. ---------- */
+let nowUndo = [], nowPeeking = false, mapTab = null;
+function nowPeek() { nowPeeking = true; nowClose(); showFlow(); }
+function nowBack() { nowPeeking = false; showFlow(); }
+function nowClose() { const m = $('.wnow'); if (m) m.remove(); }
+function showNow() { return REC.act('showNow', [], () => showNow_()); }
+function showNow_() { S.mapOn = true; S.flow = 'closed'; nowPeeking = false; setMenu([]); drawNow(); persist(); }
 function placeShort(code) { return (GAME.places[code] || {}).name ? GAME.places[code].name.replace(/\s*\(.*\)$/, '').replace(/, the Residence$/, '').replace(/^A |^The /, '') : code; }
-/* ---------- "Places and spots".
-   Two screens, both views of the engine: HERE (the spot you stand in: who is here, the other spots of this place, things to do, leave) and the MAP (places only; a place opens a sheet of its spots).
-   Every walk is E.act go (src 'tap'); every "may he walk in" is E.spotDoor; every face is E.whoAt. UI state only (wmView, wmSel), never saved. */
-let wmView = 'here';
-function drawMap() { mapClose(); if (!S || !S.mapOn || wmPeek) return; if (wmView === 'map') return drawWorld(); return drawHere(); }
 function mapHead() {
   const wx = { rain: 'rain', cloud: 'cloudy', clear: 'clear' }[wxNow(S.clock.day, S.clock.min)] || '';
   return CIN.skyEl(h('div', { class: 'mhead' }, h('div', { class: 'mwhen' }, h('b', {}, E.hhmm(S.clock.min)), h('span', { class: 'muted small' }, E.fmtDate(S.clock.day) + (wx ? ' · ' + wx : '') + (E.weatherOf(S, S.clock.day) === 'rain' && wxNow(S.clock.day, S.clock.min) !== 'rain' ? ' (showers today)' : ''))))); } /* the sky over the header */
-function mapFoot() { return h('div', { class: 'mfoot' }, h('button', { onclick: mapPeek }, ic('story'), 'Story'), h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: mapUndoLast, disabled: !wmUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu')); }
-function mapHooks(here) { /* the day's plan and story hooks, one list (both screens) */
-  const out = []; const plan = E.planDue(S);
-  if (plan) out.push(h('button', { class: 'mplan', onclick: () => mapOp(['plan']) }, ic('ticket'), h('span', {}, `Plan ${plan.at == null ? 'now' : E.hhmm(plan.at)}: ${nameOf(plan.who)}${plan.where ? ', ' + placeShort(plan.where) : ''}`), h('b', {}, 'Go')));
-  else { const nx = E.agenda(S, S.clock.day).find((it) => (it.kind === 'plan' || it.binding) && (it.at != null ? it.at > S.clock.min : it.slot && GAME.cal.slots[it.slot][1] > S.clock.min)); if (nx) out.push(h('div', { class: 'mplan soon' }, ic('ticket'), h('span', {}, 'Later today ' + E.agendaLine(nx)))); } /* from the agenda */
-  if (!S.lab && GAME.invite && GAME.romance.some((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w))) out.push(h('button', { class: 'mhook', onclick: inviteWho }, ic('phone'), h('span', {}, 'Invite someone'), h('small', {}, 'call or text her over')));
-  for (const event of E.mapEvents(S)) { const trip = mapEventTrip(event); out.push(h('button', { class: 'mhook', disabled: !!trip.no, onclick: () => mapOp(['event', event.id]) }, ic('story'), h('span', {}, mapEventLabel(event) + (event.at == null ? '' : ' · ' + E.hhmm(event.at))), h('small', {}, trip.no ? trip.no : trip.mins ? trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : 'here'))); }
-  for (const event of E.placeEvents(S)) out.push(h('button', { class: 'mhook here-story', onclick: () => mapOp(['event', event.id]) }, ic('story'), h('span', {}, event.title), h('small', {}, 'here, now'))); /* a scene due where he stands */
-  return out; }
-function framedFace(x) { const cx = whoColor(x); return uaURL('ic-mpin-frame') ? h('span', { class: 'mfr', style: `--c:${cx}` }, face(x.id, 'neutral', 'sm'), rimg('ic-mpin-frame', 'frm')) : face(x.id, 'neutral', 'sm'); } /* the rendered portrait frame, the drawn face if it is missing */
-const whoName = (x) => x.stranger ? x.stranger[0].toUpperCase() + x.stranger.slice(1) : nameOf(x.id);
-const whoColor = (x) => x.stranger ? '#8a8190' : colorOf(x.id);
-function faceDots(ppl, n) { return ppl.length ? h('span', { class: 'fdots' }, ...ppl.slice(0, n || 3).map((x) => h('i', { class: x.stranger ? 'new' : null, style: `--c:${whoColor(x)}` }, x.stranger ? '?' : face(x.id, 'neutral', 'xs'))), ppl.length > (n || 3) ? h('b', {}, '+' + (ppl.length - (n || 3))) : null) : null; }
-function spotTile(c, from) { /* one spot of a place, as a tile: its photo, who is in it, and whether he can walk in */
-  const d = c.door; const tr = E.travelTo(S, c.code); const t = d.ok ? tr.mins + ' min' : d.why;
-  return h('button', { class: 'stile' + (d.ok ? '' : ' shut') + (c.people.length ? ' busy' : ''), style: `--i:${from}`, 'aria-label': E.spotName(c.code) + ', ' + t + (c.people.length ? ', ' + c.people.map(whoName).join(', ') : ''), onclick: () => d.ok && !tr.no ? mapOp(['go', c.code]) : toast(d.why || tr.no || 'Not now.') },
-    placePhoto(c.code, 'st-ph', null, 3), h('span', { class: 'st-n' }, E.placeEvents(S, c.code).length ? '★ ' : '', E.spotName(c.code)), faceDots(c.people, 3), h('span', { class: 'st-t' }, d.ok ? null : ic(d.why === 'Staff only' || /invitation|’s room| is out/.test(d.why) ? 'lock' : 'hour'), d.knock ? 'Knock · ' + t : t)); }
-function drawHere() { /* the spot he is standing in */
-  const here = S.scene.place, pin = E.pinOf(here), p = GAME.places[here] || {}; const pk = pin ? pin.key : null; const multi = !!(pin && pin.places && pin.places.length > 1);
-  const ppl = E.whoAt(S, here).filter((x) => !((pin || {}).hide || []).includes(x.id));
-  const people = ppl.map((x, i) => { const t = E.talkOK(S, x.id, here); return h('button', { class: 'hwho' + (x.stranger ? ' new' : ''), style: `--c:${whoColor(x)};--i:${i}`, disabled: !t.ok, onclick: () => talkTo(here, x.id) }, face(x.id, 'neutral', 'lg'), h('span', { class: 'hw-n' }, whoName(x)), h('span', { class: 'hw-d' }, x.desc || ''), h('span', { class: 'hw-b' }, t.ok ? (x.stranger ? 'Say hello' : 'Talk') : t.why)); });
-  const spots = multi ? E.spotsOf(S, pk).filter((c) => !c.here) : [];
-  const acts = E.actsAt(S, here).filter((a) => !a.done).sort((a, b) => (a.id === 'sleep' ? -1 : b.id === 'sleep' ? 1 : 0) || (!!a.why - !!b.why)).map((a) => h('button', { class: 'mact', disabled: !!a.why, onclick: () => mapOp(['act', a.id]) }, ic(a.icon || 'hour'), h('span', { class: 'mbody' }, h('span', { class: 'mlbl' }, a.label, a.why || a.mins ? h('span', { class: 'muted small' }, ' · ' + (a.why || a.mins + ' min')) : null), a.parts && a.parts.length ? h('span', { class: 'gain' }, a.parts.map((g) => h('i', { class: 'gp' + ({ up: ' up', lvl: ' lvl', zero: ' zero', cost: ' cost', warn: ' warn' }[g.k] || '') }, g.t + (g.why ? ' · ' + g.why : '')))) : null))); /* every act says what it really does */
-  const hooks = mapHooks(here); const ahead = E.aheadToday(S); /* the next plan or invitation today, so nothing he agreed to is forgotten */
-  const title = h('div', { class: 'hv-title' }, pin && (multi || pin.name !== E.spotName(here)) ? h('div', { class: 'hv-place' }, pin.name) : null, h('h2', {}, multi ? E.spotName(here) : (pin && pin.name) || E.spotName(here)), (() => { const md = E.placeMood(here, S.clock.day, S.clock.min); return md ? h('p', { class: 'hv-mood' }, md.what) : null; })(), p.texture ? h('p', {}, p.texture) : null, ahead ? h('p', { class: 'hv-beat' }, ahead) : null, (() => { const bt = E.worldBeats(S, here); return bt.length ? h('p', { class: 'hv-beat' }, bt.map((x) => x[0].toUpperCase() + x.slice(1)).join(' · ') + '.') : null; })()); /* what the next hour holds here, from the page's facts */
-  const sec = (label, kids, cls) => kids.length ? h('div', { class: 'hsec ' + (cls || '') }, h('div', { class: 'hs-l' }, label), ...kids) : null;
-  const panel = h('div', { class: 'hv-panel' }, hooks.length ? h('div', { class: 'hsec' }, ...hooks) : null,
-    sec('Here now', [people.length ? h('div', { class: 'hrow' }, ...people) : h('p', { class: 'muted small hempty' }, 'Nobody you know is here right now.')]),
-    multi ? sec('Go to · ' + pin.name, [h('div', { class: 'sgrid' }, ...spots.map((c, i) => spotTile(c, i)))]) : null,
-    sec('Things to do', acts),
-    h('div', { class: 'hv-bar' }, h('button', { class: 'primary hv-map', onclick: () => { wmView = 'map'; wmSel = null; drawMap(); } }, ic('mapi'), multi ? 'Leave · Map' : 'Map'), h('button', { class: 'hv-end', onclick: mapEnd }, ic('bed'), 'End the day')));
-  const el = h('section', { class: 'wmap hv' + (hereSwap ? ' swap' : ''), 'aria-label': 'Where you are: ' + E.spotName(here) }, placePhoto(here, 'hv-bg', null, 0), h('div', { class: 'hv-shade' }), h('div', { class: 'hv-top' }, mapHead()), title, panel, mapFoot());
-  hereSwap = false; document.body.append(el); }
-let hereSwap = false;
-function drawWorld() { /* the map: places only; a place opens a sheet of its spots */
-  const W = GAME.world; const here = S.scene.place; const herePin = E.pinOf(here);
-  if (!wmTab) wmTab = herePin ? herePin.pin[0] : 'hongo';
-  const tabs = h('div', { class: 'mtabs', role: 'tablist' }, ...Object.entries(W.maps).map(([k, nm]) => h('button', { class: k === wmTab ? 'on' : '', role: 'tab', 'aria-selected': String(k === wmTab), onclick: () => { wmTab = k; wmSel = null; drawMap(); } }, nm)));
-  const hr = Math.floor(S.clock.min / 60) % 24; const tint = hr >= 19 || hr < 5 ? ' night' : hr >= 17 ? ' dusk' : ''; const shape = (W.mapShape || {})[wmTab] || '2/3';
-  const box = h('div', { class: 'mapbox' + tint + ((GAME.maps || {})[wmTab] ? '' : ' drawn d-' + wmTab), style: `aspect-ratio:${shape}`, onclick: (e) => { if (e.target === box || e.target.tagName === 'IMG') { wmSel = null; drawMap(); } } }); if ((GAME.maps || {})[wmTab]) box.append(h('img', { src: `${GAME.artDir}map-${wmTab}.webp`, alt: '', onerror: function () { this.remove(); box.classList.add('drawn', 'd-' + wmTab); } }));
-  const planToday = new Set(S.plans.filter((x) => x.day === S.clock.day && x.where).map((x) => x.where)); /* today's plan shows on its pin */
-  let n = 0;
-  for (const [key, p] of Object.entries(W.pins)) { if (p.pin[0] !== wmTab || !E.pinShown(S, key)) continue; const codes = p.places || [key];
-    const ppl = [...new Map(E.spotsOf(S, key).flatMap((c) => c.people).filter((x) => !(p.hide || []).includes(x.id)).map((x) => [x.id, x])).values()]; const open = E.pinOpen(S, key) || E.spotsOf(S, key).some((c) => c.door.ok); const story = codes.some((c) => E.placeEvents(S, c).length); /* a home is open when she is in */ const isHere = codes.includes(here); const planned = codes.some((c) => planToday.has(c));
-    for (const [code, [x, y]] of Object.entries(p.marks || {})) { const sp = E.spotsOf(S, key).find((c) => c.code === code); if (!sp) continue; box.append(h('button', { class: 'mmark' + (code === here ? ' here' : ''), style: `left:${x}%;top:${y}%`, 'aria-label': E.spotName(code), onclick: () => { wmSel = key; drawMap(); } }, h('span', {}, E.spotName(code)), sp.people.length ? h('i', { style: `--c:${whoColor(sp.people[0])}` }) : null)); }
-    const later = S.clock.min + 60; const closing = open && !isHere && codes.some((c) => E.placeOpen(c, S.clock.day, S.clock.min)) && later < 1440 && !codes.some((c) => E.placeOpen(c, S.clock.day, later)); /* open now, closed within the hour */
-    const rt = !isHere && open ? E.route(S, here, E.entryOf(key) || codes[0]) : null; const eta = rt && rt.mins ? `${rt.mins} min` : '';
-    box.append(h('button', { class: 'mpin' + (isHere ? ' here' : '') + (wmSel === key ? ' sel' : '') + (open ? '' : ' closed') + (closing ? ' closing' : '') + (planned && !isHere ? ' plan' : '') + (story ? ' story' : ''), style: `left:${p.pin[1]}%;top:${p.pin[2]}%;--i:${n++}`, 'aria-label': p.name + (ppl.length ? ', ' + ppl.map(whoName).join(', ') + ' here' : '') + (isHere ? ', you are here' : ''), onclick: () => { wmSel = key; drawMap(); } },
-      pinDot(isHere ? 'mpin-here' : planned ? 'mpin-plan' : open ? 'mpin' : 'mpin-closed'), h('span', { class: 'lbl' }, p.name), eta ? h('span', { class: 'eta' }, eta) : null, closing ? h('span', { class: 'eta soon' }, 'closing soon') : null, ppl.length ? h('span', { class: 'who' }, ...ppl.slice(0, 3).map((x) => h('i', { class: x.stranger ? 'new' : null, style: `--c:${whoColor(x)}` }, x.stranger ? '?' : nameOf(x.id)[0]))) : null)); }
-  for (const [onMap, target, x, y] of W.links || []) if (onMap === wmTab && target !== wmTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { wmTab = target; wmSel = null; drawMap(); } }, pinDot('mpin-link'), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
-  if (wmSel && W.pins[wmSel] && herePin && herePin.pin[0] === wmTab && W.pins[wmSel].pin[0] === wmTab && herePin.key !== wmSel) { const sp2 = W.pins[wmSel], rt2 = E.route(S, here, E.entryOf(wmSel) || (sp2.places || [wmSel])[0]); CIN.route(box, [herePin.pin[1], herePin.pin[2]], [sp2.pin[1], sp2.pin[2]], rt2 && rt2.mins ? `${rt2.mins} min` : ''); } /* the route arc to the chosen pin */
-  const top = h('div', { class: 'mv-top' }, h('button', { class: 'mv-back', onclick: () => { wmView = 'here'; wmSel = null; drawMap(); }, 'aria-label': 'Back to ' + E.spotName(here) }, ic('chev'), h('span', {}, h('small', {}, 'Back to'), h('b', {}, E.spotName(here)))), mapHead());
-  const hooks = mapHooks(here);
-  const sheet = wmSel === '@who' ? whoSheet() : wmSel && W.pins[wmSel] ? placeSheet(wmSel) : null;
-  const whoBtn = h('button', { class: 'mv-who' + (wmSel === '@who' ? ' on' : ''), onclick: () => { wmSel = wmSel === '@who' ? null : '@who'; drawMap(); } }, ic('people'), 'Who’s where');
-  const stage = h('div', { class: 'mv-stage' }, box, whoBtn);
-  document.body.append(h('section', { class: 'wmap mv' + (sheet ? ' has-sheet' : ''), 'aria-label': 'Map' }, placePhoto(here, 'mback'), top, hooks.length ? h('div', { class: 'mv-hooks' }, ...hooks) : null, tabs, stage, sheet, mapFoot()));
+function nowFoot() { return h('div', { class: 'mfoot' }, h('button', { onclick: nowPeek }, ic('story'), 'Story'), h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: nowUndoLast, disabled: !nowUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu')); }
+function drawNow() { /* the card: story first, then his class and plan, then each woman he knows (where she is, when he can be there), then favours; the slot's end at the bottom */
+  nowClose(); if (!S || !S.mapOn || nowPeeking) return; const here = S.scene.place, rows = E.whatNow(S), k = E.slotOf(S.clock.min), order = GAME.cal.slotOrder, nk = order[order.indexOf(k) + 1];
+  const when = (r) => r.at > S.clock.min + (r.mins || 0) ? 'from ' + E.hhmm(r.at) : r.mins ? r.mins + ' min' : 'here';
+  const row = (cls, place, title, sub, side, op, i) => h('button', { class: 'psrow ' + cls, style: `--i:${i}`, onclick: () => nowOp(op) }, placePhoto(place || here, 'ps-th', null, 3), h('span', { class: 'ps-b' }, h('b', {}, title), sub ? h('span', { class: 'ps-w' }, sub) : null), h('span', { class: 'ps-s' }, side));
+  const names = (ids) => ids.map(nameOf).join(' and ');
+  const top = rows.filter((r) => r.k === 'story' || r.k === 'class' || r.k === 'plan').map((r, i) => r.k === 'story' ? row('here', r.place, '★ ' + r.title, r.title.includes(placeShort(r.place)) ? '' : placeShort(r.place), when(r), ['story', r.id], i)
+    : r.k === 'class' ? row('class', r.place, r.title, r.place ? placeShort(r.place) + ' · ' + names(r.who) : 'the morning passes', r.place ? E.hhmm(r.at) : 'until noon', ['class'], i)
+      : row('here', r.place, 'Plan with ' + names(r.who), placeShort(r.place), when(r), ['keep'], i));
+  const her = rows.filter((r) => r.k === 'her').map((r, i) => h('button', { class: 'psrow who' + (r.why ? ' shut' : ''), style: `--c:${colorOf(r.who)};--i:${i + top.length}`, onclick: () => r.why ? toast(nameOf(r.who) + ': ' + r.why + '.') : nowOp(['meet', r.who]) }, face(r.who, 'neutral', 'md'), h('span', { class: 'ps-b' }, h('b', { style: 'color:var(--c)' }, nameOf(r.who)), h('span', { class: 'ps-w' }, (r.place ? placeShort(r.place) + (r.desc ? ' — ' : '') : '') + (r.desc || ''))), h('span', { class: 'ps-s' }, r.why || when(r))));
+  const fav = rows.filter((r) => r.k === 'favour').map((r, i) => row('fav', r.place, r.label, placeShort(r.place) + ' · ' + r.len + ' min', when(r), ['favour', r.id], i));
+  const sec = (label, kids) => kids.length ? h('div', { class: 'hsec' }, label ? h('div', { class: 'hs-l' }, label) : null, ...kids) : null; const ahead = E.aheadToday(S);
+  const invite = !S.lab && GAME.romance.some((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w));
+  const bar = h('div', { class: 'hv-bar' }, invite ? h('button', { class: 'hv-end', onclick: inviteWho }, ic('phone'), 'Invite') : null, nk ? h('button', { class: 'primary hv-map', onclick: nowSkip }, ic('hour'), 'Skip to ' + SLOTW[nk].toLowerCase()) : null, !nk || S.clock.min >= GAME.world.endDayFrom ? h('button', { class: nk ? 'hv-end' : 'primary hv-map', onclick: nowEnd }, ic('bed'), 'End the day') : null);
+  const el = h('section', { class: 'wmap hv wnow', 'aria-label': 'What now' }, placePhoto(here, 'hv-bg', null, 0), h('div', { class: 'hv-shade' }),
+    h('div', { class: 'hv-top' }, mapHead()),
+    h('div', { class: 'hv-title' }, h('div', { class: 'hv-place' }, placeShort(here)), h('h2', {}, 'What now?'), ahead ? h('p', { class: 'hv-beat' }, ahead) : null, h('button', { class: 'mv-back', onclick: mapView }, ic('mapi'), h('b', {}, 'Who’s where'))),
+    h('div', { class: 'hv-panel' }, sec('', top), sec('People', her), sec('Help out', fav), bar), nowFoot());
+  document.body.append(el); }
+function mapView() { /* the map as a picture: who is where right now; maps switch by tab or by the link pins */
+  const old = $('.wmapv'); if (old) old.remove(); const W = GAME.world, here = S.scene.place, herePin = E.pinOf(here); if (!mapTab) mapTab = herePin ? herePin.pin[0] : 'hongo';
+  const by = {}; for (const x of E.knownNow(S)) { const pin = x.place && E.pinOf(x.place); if (pin) (by[pin.key] = by[pin.key] || []).push(x); }
+  const story = new Set(E.whatNow(S).filter((r) => r.k === 'story' || r.k === 'plan').map((r) => (E.pinOf(r.place) || {}).key));
+  const hr = Math.floor(S.clock.min / 60) % 24, tint = hr >= 19 || hr < 5 ? ' night' : hr >= 17 ? ' dusk' : '', shape = (W.mapShape || {})[mapTab] || '2/3';
+  const box = h('div', { class: 'mapbox' + tint + ((GAME.maps || {})[mapTab] ? '' : ' drawn d-' + mapTab), style: `aspect-ratio:${shape}` }); if ((GAME.maps || {})[mapTab]) box.append(h('img', { src: `${GAME.artDir}map-${mapTab}.webp`, alt: '', onerror: function () { this.remove(); box.classList.add('drawn', 'd-' + mapTab); } }));
+  let n = 0; for (const [key, p] of Object.entries(W.pins)) { if (p.pin[0] !== mapTab || !E.pinShown(S, key)) continue; const ppl = (by[key] || []).filter((x) => !(p.hide || []).includes(x.id)), isHere = (p.places || [key]).includes(here); if (!isHere && !ppl.length && !story.has(key)) continue; /* only what matters now: him, the people he knows, the story */
+    box.append(h('div', { class: 'mpin' + (isHere ? ' here' : '') + (story.has(key) ? ' story' : ''), style: `left:${p.pin[1]}%;top:${p.pin[2]}%;--i:${n++}` }, pinDot(isHere ? 'mpin-here' : story.has(key) ? 'mpin-plan' : 'mpin'), h('span', { class: 'lbl' }, p.name), ppl.length ? h('span', { class: 'who' }, ...ppl.slice(0, 4).map((x) => h('i', { style: `--c:${colorOf(x.id)}` }, nameOf(x.id)[0]))) : null)); }
+  for (const [onMap, target, x, y] of W.links || []) if (onMap === mapTab && target !== mapTab) box.append(h('button', { class: 'mpin link', style: `left:${x}%;top:${y}%`, onclick: () => { mapTab = target; mapView(); } }, pinDot('mpin-link'), h('span', { class: 'lbl' }, W.maps[target] + ' ›')));
+  const tabs = h('div', { class: 'mtabs', role: 'tablist' }, ...Object.entries(W.maps).map(([k, nm]) => h('button', { class: k === mapTab ? 'on' : '', role: 'tab', 'aria-selected': String(k === mapTab), onclick: () => { mapTab = k; mapView(); } }, nm)));
+  const stage = h('div', { class: 'mv-stage' }, box);
+  document.body.append(h('section', { class: 'wmap mv wmapv', 'aria-label': 'Map' }, h('div', { class: 'mv-top' }, h('button', { class: 'mv-back', onclick: () => $('.wmapv').remove(), 'aria-label': 'Close the map' }, ic('chev'), h('b', {}, 'Who’s where · ' + E.hhmm(S.clock.min))), mapHead()), tabs, stage));
   const fit = () => { const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return; const [a, b] = shape.split('/').map(Number), ar = a / b; let w = r.width - 20, hh = w / ar; if (hh > r.height - 6) { hh = r.height - 6; w = hh * ar; } box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(hh) + 'px'; }; fit(); requestAnimationFrame(fit); } /* the picture fills what the screen has left, keeping its shape so the pins stay on their buildings */
-function whoSheet() { /* everyone he knows, where they are now, one tap to go there */
-  const here = S.scene.place; const all = E.knownNow(S); const on = all.filter((x) => x.place).sort((a, b) => (b.place === here) - (a.place === here) || (b.woman ? 1 : 0) - (a.woman ? 1 : 0)), off = all.filter((x) => !x.place);
-  const row = (x, i) => { const pin = x.place && E.pinOf(x.place); const tr = x.place && x.place !== here ? E.travelTo(S, x.place) : null; const d = x.place ? E.spotDoor(S, x.place, { min: S.clock.min + ((tr && tr.mins) || 0) }) : null; const can = tr && !tr.no && d && d.ok;
-    return h('button', { class: 'psrow who' + (x.place === here ? ' here' : '') + (x.place ? '' : ' shut'), style: `--i:${i};--c:${colorOf(x.id)}`, onclick: () => x.place === here ? (wmView = 'here', wmSel = null, drawMap()) : can ? mapOp(['go', x.place]) : x.place ? toast((d && d.why) || (tr && tr.no) || 'Not now.') : toast(nameOf(x.id) + ' is ' + (x.desc || 'out') + '.') },
-      face(x.id, 'neutral', 'md'), h('span', { class: 'ps-b' }, h('b', { style: 'color:var(--c)' }, nameOf(x.id)), h('span', { class: 'ps-w' }, x.place ? (pin && pin.places && pin.places.length > 1 ? pin.name + ' · ' : '') + E.spotName(x.place) + (x.desc ? ' — ' + x.desc : '') : (x.desc || 'out'))), h('span', { class: 'ps-s' }, x.place === here ? 'Here' : !x.place ? '' : can ? tr.mins + ' min' : (d && d.why) || (tr && tr.no) || '')); };
-  return h('div', { class: 'psheet', role: 'dialog', 'aria-label': 'Who’s where' }, h('button', { class: 'ps-x', 'aria-label': 'Close', onclick: () => { wmSel = null; drawMap(); } }, ic('x')), h('h3', { class: 'ps-h' }, 'Who’s where · ' + E.hhmm(S.clock.min)),
-    on.length ? h('div', { class: 'ps-rows' }, ...on.map(row)) : h('p', { class: 'muted small' }, 'Nobody you know is anywhere you can walk in right now.'), off.length ? h('div', { class: 'hs-l' }, 'Elsewhere') : null, off.length ? h('div', { class: 'ps-rows' }, ...off.map((x, i) => row(x, i + on.length))) : null); }
-function placeSheet(key) { /* a place and its spots: go to the entry, or straight to one spot */
-  const p = GAME.world.pins[key]; const here = S.scene.place; const codes = p.places || [key]; const inside = codes.includes(here); const entry = E.entryOf(S, key); const open = E.pinOpen(S, key) || (E.isDoor(entry) && E.spotDoor(S, entry).ok);
-  const spots = E.spotsOf(S, key); const tr = inside ? null : E.travelTo(S, entry); const door = E.spotDoor(S, entry, { min: S.clock.min + ((tr && tr.mins) || 0) });
-  const head = placePhoto(entry, 'ps-ph', [h('div', { class: 'ps-t' }, h('h3', {}, p.name), h('span', { class: 'small' }, inside ? 'You are here · ' + E.spotName(here) : E.isDoor(entry) ? (door.ok ? (door.why || 'Open') : door.why) + (door.ok && tr ? ' · ' + tr.mins + ' min' : '') : open ? 'Open now' + (tr ? ' · ' + tr.mins + ' min' : '') : E.opensText(entry, S.clock.day)))]);
-  const rows = codes.length > 1 ? spots.map((c, i) => { const d = c.door; const t2 = c.here ? null : E.travelTo(S, c.code); const can = !c.here && d.ok && t2;
-    return h('button', { class: 'psrow' + (c.here ? ' here' : '') + (d.ok ? '' : ' shut'), style: `--i:${i}`, onclick: () => c.here ? (wmView = 'here', wmSel = null, drawMap()) : can ? mapOp(['go', c.code]) : toast(d.why || (t2 && t2.no) || 'Not now.') },
-      placePhoto(c.code, 'ps-th', null, 3), h('span', { class: 'ps-b' }, h('b', {}, E.spotName(c.code)), h('span', { class: 'ps-w' }, c.people.length ? c.people.map(whoName).join(', ') : 'nobody you know'), ), faceDots(c.people, 2), h('span', { class: 'ps-s' }, E.placeEvents(S, c.code).length ? '★ ' : '', c.here ? 'You' : d.ok ? (t2.no || (d.knock ? 'Knock · ' : '') + t2.mins + ' min') : d.why)); }) : [];
-  const solo = codes.length === 1 ? (spots[0] || { people: [] }).people : [];
-  const go = inside ? h('button', { class: 'primary wide', onclick: () => { wmView = 'here'; wmSel = null; drawMap(); } }, ic('pin'), 'Back to ' + E.spotName(here)) : !door.ok ? (E.isDoor(entry) ? null : h('p', { class: 'note' }, door.why)) : h('button', { class: 'primary wide', onclick: () => mapOp(['go', entry]) }, ic('pin'), `Go to ${codes.length > 1 ? p.name + ' (' + E.spotName(entry) + ')' : p.name} · ${tr.mins} min`);
-  return h('div', { class: 'psheet', role: 'dialog', 'aria-label': p.name }, h('button', { class: 'ps-x', 'aria-label': 'Close', onclick: () => { wmSel = null; drawMap(); } }, ic('x')), head,
-    solo.length ? h('div', { class: 'ps-solo' }, ...solo.map((x) => h('span', { style: `--c:${whoColor(x)}` }, framedFace(x), h('b', {}, whoName(x)), h('small', {}, x.desc || '')))) : null,
-    rows.length ? h('div', { class: 'ps-rows' }, ...rows) : null, go); }
-
 function pinDot(k) { return rimg('ic-' + k, 'dot rp', () => h('span', { class: 'dot' })); } /* rendered map pins; the drawn dot if missing */
-function placePhoto(code, cls, kids, prio) { const b = E.bgFor(S, code, S.clock.min, S.clock.day); let im = null; if (b) { im = h('img', { alt: '', onerror: function () { this.remove(); } }); if (typeof PIC !== 'undefined' && PIC.owns(b.src)) PIC.set(im, b.src, prio == null ? 1 : prio); else im.src = b.src; } return h('div', { class: cls + (b ? '' : ' nopic') + (b && b.tint ? ' t-' + b.tint : '') }, im, ...(kids || [])); } /* prio — the spot you stand in first (1), thumbnails after (3) */ /* a place shows its picture on the map */
-function mapEnd() { const early = S.clock.min < GAME.world.endDayFrom, plan = S.plans.find((p) => p.day === S.clock.day && S.clock.min < (GAME.cal.slots[p.slot] || [0, 0])[1]), fixed = E.forcedAhead(S); const go = () => { closeCard(); mapOp(['end']); };
+function placePhoto(code, cls, kids, prio) { const b = E.bgFor(S, code, S.clock.min, S.clock.day); let im = null; if (b) { im = h('img', { alt: '', onerror: function () { this.remove(); } }); if (typeof PIC !== 'undefined' && PIC.owns(b.src)) PIC.set(im, b.src, prio == null ? 1 : prio); else im.src = b.src; } return h('div', { class: cls + (b ? '' : ' nopic') + (b && b.tint ? ' t-' + b.tint : '') }, im, ...(kids || [])); } /* prio — the spot you stand in first (1), thumbnails after (3) */
+function nowSkip() { const plan = E.planDue(S); if (!plan) return nowOp(['skip']); card('Skip ahead?', 'You have a plan with ' + nameOf(plan.who) + ' now: skipping breaks it.', [['Skip anyway', () => { closeCard(); nowOp(['skip']); }], ['Not yet', closeCard]], 'hour'); }
+function nowEnd() { const early = S.clock.min < GAME.world.endDayFrom, plan = S.plans.find((p) => p.day === S.clock.day && S.clock.min < (GAME.cal.slots[p.slot] || [0, 0])[1]), fixed = E.forcedAhead(S); const go = () => { closeCard(); nowOp(['end']); };
   if (!early && !plan && !fixed) return go(); card('End the day?', [fixed ? 'First, ' + fixed.title + ' still happens today; the time until then passes quietly.' : early ? 'It is only ' + E.hhmm(S.clock.min) + '; the rest of today passes quietly.' : '', plan ? 'You have a plan with ' + nameOf(plan.who) + ' today: ending the day breaks it (call it off on the Phone first).' : ''].filter(Boolean).join(' '), [['End the day', go], ['Not yet', closeCard]], 'bed'); }
-function mapEventLabel(event) { return E.evLabel(event); } /* one label owner (engine evLabel) */
-function mapEventTrip(event) {
-  const travel = E.travelTo(S, event.place);
-  if (event.slot) {
-    const [start, end] = GAME.cal.slots[event.slot];
-    if (S.clock.min < start) return { no: event.at == null ? 'From ' + E.hhmm(start) : 'Later today' };
-    if (S.clock.min + travel.mins >= end) return { no: 'Too late to get there' };
-  }
-  { const d = E.spotDoor(S, event.place, { min: S.clock.min + (travel.mins || 0) }); if (!d.ok && !d.hidden) return { no: d.why }; } /* the place must be open when he gets there (Tamayura opens at 08:00) */
-  return travel;
-}
-function arrive(code, tr) { /* arriving at a new place: its photo, the place › spot, how you came, who is there; tap or 1.3 s */ CIN.clear('.arrive,.vcard:not(.cg)'); dayCardClear(); /* the arrival replaces a day or scene card (you moved on); it never stacks on them */ const ppl = E.whoAt(S, code); const pin = E.pinOf(code); const multi = pin && pin.places && pin.places.length > 1;
-  const el = placePhoto(code, 'arrive', [h('div', { class: 'arr-t' }, tr && tr.mins ? h('div', { class: 'arr-k' }, ic('pin'), (tr.how === 'train' ? 'Train' : 'Walk') + ' · ' + tr.mins + ' min') : null, multi ? h('div', { class: 'arr-p' }, pin.name) : null, h('div', { class: 'arr-n' }, multi ? E.spotName(code) : (pin ? pin.name : (GAME.places[code] || {}).name || code)), h('div', { class: 'arr-s' }, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), ppl.length ? h('div', { class: 'arr-w' }, ...ppl.slice(0, 4).map((x, i) => h('span', { style: `--i:${i}` }, face(x.id, 'neutral', 'sm'), whoName(x)))) : h('div', { class: 'arr-s' }, 'Nobody you know here right now.'))]);
+function arrive(code, tr) { /* arriving at a new place: its photo, the place › spot, how you came, who is there; tap or 1.3 s */ CIN.clear('.arrive,.vcard:not(.cg)'); dayCardClear(); /* the arrival replaces a day or scene card (you moved on); it never stacks on them */ const ppl = E.whoAt(S, code).filter((x) => !x.stranger); const pin = E.pinOf(code); const multi = pin && pin.places && pin.places.length > 1;
+  const el = placePhoto(code, 'arrive', [h('div', { class: 'arr-t' }, tr && tr.mins ? h('div', { class: 'arr-k' }, ic('pin'), (tr.how === 'train' ? 'Train' : 'Walk') + ' · ' + tr.mins + ' min') : null, multi ? h('div', { class: 'arr-p' }, pin.name) : null, h('div', { class: 'arr-n' }, multi ? E.spotName(code) : (pin ? pin.name : (GAME.places[code] || {}).name || code)), h('div', { class: 'arr-s' }, E.fmtDate(S.clock.day) + ' · ' + E.hhmm(S.clock.min)), ppl.length ? h('div', { class: 'arr-w' }, ...ppl.slice(0, 4).map((x, i) => h('span', { style: `--i:${i}` }, face(x.id, 'neutral', 'sm'), nameOf(x.id)))) : null)]);
   el.onclick = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }; document.body.append(el); setTimeout(() => el.classList.add('out'), motionOn() ? 1300 : 700); setTimeout(() => el.remove(), motionOn() ? 1750 : 1000); }
-function mapOp(op) { return REC.act('map', [op], () => { if (op[0] === 'end') return mapDo(() => E.act(S, { type: 'endDay' })); if (op[0] === 'go') { const from = S.scene.place, pa = E.pinOf(from), pb = E.pinOf(op[1]), same = !!(pa && pb && pa.key === pb.key), tr = E.travelTo(S, op[1]); const was = [wmView, wmSel]; wmView = 'here'; wmSel = null; hereSwap = same; const r = mapDo(() => E.act(S, { type: 'go', place: op[1], src: 'tap' })); if (S.scene.place === from) { [wmView, wmSel] = was; hereSwap = false; } else if (S.mapOn && !same) { arrive(S.scene.place, tr); const sp = E.spottedOnWay(S, from, S.scene.place); if (sp) CIN.seq(() => card('You spot ' + nameOf(sp.id), `${nameOf(sp.id)} is ${sp.desc} — she hasn't seen you.`, [['Walk with her', () => { closeCard(); mapOp(['go', sp.to]); }], ['Let her go', () => closeCard()]], 'people')); } return r; } /* serendipity: zero calls; once a day each */ /* a spot in the same place cross-fades; a new place gets the arrival screen */ if (op[0] === 'act') return mapDo(() => E.act(S, { type: 'do', act: op[1] })); /* map taps go through E.act */ if (op[0] === 'event') return mapDo(() => {
-    const event = E.storyEvents(S).find((item) => item.id === op[1]);
-    if (!event) return { ok: false, why: 'That meeting is not happening now.' };
-    const travel = mapEventTrip(event);
-    if (travel.no) return { ok: false, why: travel.no };
-    const trip = E.act(S, { type: 'go', place: event.place });
-    if (trip.ok && trip.next === 'map' && E.storyEvents(S).includes(event)) trip.event = event.id;
-    return trip;
-  }); if (op[0] === 'plan') { const p = E.planDue(S); return p ? mapDo(() => planGo(p)) : toast('No plan now.'); } }); } /* map actions as plain data, so a recording can repeat them */
-function mapDo(fn) { if (busy) return; const snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = wmUndo[wmUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* only the newest map undo is a whole copy; older ones keep what differs */ wmUndo.push(snap); if (wmUndo.length > 20) wmUndo.shift();
+const NOW_ACT = { story: (a) => ({ type: 'story', id: a }), meet: (a) => ({ type: 'meet', who: a }), class: () => ({ type: 'class' }), keep: () => ({ type: 'keep' }), favour: (a) => ({ type: 'favour', id: a }), skip: () => ({ type: 'skip' }), end: () => ({ type: 'endDay' }) };
+function nowOp(op) { return REC.act('now', [op], () => NOW_ACT[op[0]] ? nowDo(() => E.act(S, NOW_ACT[op[0]](op[1]))) : toast('Not now.')); } /* card taps as plain data, so a recording can repeat them */
+function nowDo(fn) { if (busy) return; const from = S.scene.place, snap = { full: E.snapshot(S), log: S.log.length, slot: S.slot, seed: S.seed }; /* an undo point belongs to one game */ const r = fn(); if (!r || !r.ok) return toast((r && r.why) || 'Not now.'); { const p = nowUndo[nowUndo.length - 1]; if (p && p.full) { p.d = E.delta(p.full, snap.full) || {}; delete p.full; } } /* only the newest undo is a whole copy; older ones keep what differs */ nowUndo.push(snap); if (nowUndo.length > 20) nowUndo.shift();
   const text = [r.line, (r.notes || []).join(' · ')].filter(Boolean).join(' — '); if (text) { addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · ${text}` }); toast(text); }
-  if (r.meet) { setTimeout(() => toast(`${nameOf(r.meet)} is here.`), 900); } return mapAfter(r); }
-function mapAfter(r) {
-  if (r.talk) return; if (r.next === 'sleep') { mapClose(); S.mapOn = false; wmUndo = []; S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
+  if (S.scene.place !== from && r.next === 'map') arrive(S.scene.place, E.route(S, from, S.scene.place)); return nowAfter(r); }
+function nowAfter(r) {
+  if (r.next === 'sleep') { nowClose(); S.mapOn = false; nowUndo = []; S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
   if (r.event || r.next === 'forced') {
-    mapClose(); S.mapOn = false; wmUndo = []; wmPeek = false;
+    nowClose(); S.mapOn = false; nowUndo = []; nowPeeking = false;
     const ev = r.event ? E.evById(r.event) : E.forcedEvent(S) || E.requiredHandoff(S);
     E.openScene(S, { event: ev.id }); sayBridge();
     return runTurn('scene', { choice: 'begin the scene' });
   }
-  drawMap(); persist(); }
-function mapUndoLast() { return REC.act('mapUndo', [], () => mapUndoLast_()); }
-function mapUndoLast_() { if (busy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
-function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
-function talkTo_(code, id) { if (busy) return; const r = E.act(S, { type: 'talk', place: code, who: id }); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); const st = E.whoAt(S, code).find((x) => x.id === id && x.stranger); const desc = w.desc || (st || {}).desc || ((GAME.regulars[code] || []).find((x) => x[0] === id) || [])[1]; return runTurn('scene', { choice: st ? `Say hello to ${st.stranger}` : `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${desc ? ' (right now: ' + desc + ')' : ''}. Start as he arrives; they are in the middle of their own day.${st ? ' They have never met: a first meeting; Yash learns the name only when it is said.' : ''}` }); }
-function planGo(p) {
-  const place = p.where || S.scene.place;
-  const trip = E.act(S, { type: 'go', place });
-  if (!trip.ok || trip.next !== 'map') return trip;
-  if (p.at != null && S.clock.min < p.at) {
-    trip.notes.push('The meeting is at ' + E.hhmm(p.at) + '.');
-    return trip;
-  }
-  if (E.slotOf(S.clock.min) !== p.slot) return trip;
-  E.openScene(S, { place, here: [p.who, ...(p.also || [])].filter((id) => GAME.chars[id]) }); /* a plan made in a scene can hold more than one person */
-  S.mapOn = false;
-  mapClose();
-  wmUndo = [];
-  runTurn('scene', { choice: `Meet ${nameOf(p.who)} as planned`,
-    note: `PLAN: Yash meets ${[p.who, ...(p.also || [])].map(nameOf).join(' and ')} as planned (${p.what || ''}).` });
-  return Object.assign(trip, { talk: true });
-}
+  if (r.open) { nowClose(); nowUndo = []; return runTurn('scene', r.open); } /* the engine opened the scene and wrote its first note */
+  drawNow(); persist(); }
+function nowUndoLast() { return REC.act('nowUndo', [], () => nowUndoLast_()); }
+function nowUndoLast_() { if (busy) return; const u = nowUndo.pop(); if (!u) return toast('Nothing to undo.'); if (u.slot !== S.slot || u.seed !== S.seed) { nowUndo = []; return toast('Nothing to undo.'); } E.restore(S, u.full); { const p = nowUndo[nowUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawNow(); persist(); }
 function dayWrap() { if (!S.chronicle.some((c) => c.d === S.clock.day)) { const line = E.diaryLine(S); if (line) S.chronicle.push({ d: S.clock.day, line, who: E.diaryWho(S) }); } /* the diary from committed facts (it was stitched from quote fragments) */ addEntry({ kind: 'note', text: `End of Day ${S.clock.day}.` }); dayCardShow('night'); }
 function next() { return REC.act('next', [], () => next_()); }
 async function next_() {
   if (busy) return;
-  if (E.mapMode(S)) return showMap(); /* after the day's written opening, free time is the map at the real clock */
+  if (E.mapMode(S)) return showNow(); /* after the day's written opening, free time is the What now card at the real clock */
   const r = E.nextSlot(S);
   sayBridge(); /* the jump is said, never silent */
   if (r === 'dayEnd') { S.flow = 'dayEnd'; dayWrap(); showFlow(); return persist(); }
   if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); sayBridge(); return runTurn('scene', { choice: 'begin the scene' }); }
-  E.freeTime(S); return showMap(); /* a new slot is free time on the map */
+  E.freeTime(S); return showNow(); /* a new slot is free time: the What now card */
 }
 function arcContinue() { return REC.act('arcContinue', [], () => arcContinue_()); }
 function arcContinue_() {
@@ -174,7 +88,7 @@ async function nextDay_() {
   const handoff = E.requiredHandoff(S);
   if (handoff) {
     S.clock.min = Math.max(S.clock.min, GAME.cal.slots[handoff.slot][0]);
-    mapClose(); S.mapOn = false;
+    nowClose(); S.mapOn = false;
     if (S.scene.event === handoff.id && S.scene.open) {
       S.flow = 'menu'; showFlow(); return persist();
     }
@@ -218,21 +132,21 @@ function planSheet(who, inScene) { /* a plan is the player's tap and the page's 
     const th = E.chatThread(S, who); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: 'Plan: ' + what + '.' }); persist(); toast('Plan made: ' + what + '.'); return threadView(who); };
   card('Make a plan with ' + nm, 'Pick a day.', [...days.map((d) => [d === S.clock.day ? 'Today' : E.fmtDate(d), () => pickSlot(d)]), ['Cancel', back]], 'story'); }
 function inviteSheet(first, from) { /* call or text her over, go to her, or bring several together. The page decides (her day, the place, travel, Bond) */
-  const back = () => { closeCard(); from === 'map' ? showMap() : threadView(first); }; const who = [first];
+  const back = () => { closeCard(); from === 'now' ? showNow() : threadView(first); }; const who = [first];
   const others = () => GAME.romance.filter((w) => !who.includes(w) && S.rel[w] && S.rel[w].met && E.hasContact(S, w));
   const askMore = () => { const o = who.length < GAME.invite.max ? others() : []; if (!o.length) return pickSpot();
     card(who.length === 1 ? 'Just ' + nameOf(first) + '?' : 'Anyone else?', 'Invited so far: ' + who.map(nameOf).join(', ') + '.', [['No, that\u2019s all', pickSpot], ...o.map((w) => ['Ask ' + nameOf(w) + ' too', () => { who.push(w); askMore(); }]), ['Cancel', back]], 'phone'); };
   const pickSpot = () => { const tog = who.length > 1; const spots = E.inviteSpots(S, who); const res = spots.map((c) => [c, E.inviteCheck(S, { who, where: c, together: tog })]); const ok = res.filter(([, r]) => r.ok);
-    if (!ok.length) { closeCard(); toast('Not now: ' + (res[0] ? res[0][1].why : 'nowhere open') + '.'); return from === 'map' ? showMap() : threadView(first); }
+    if (!ok.length) { closeCard(); toast('Not now: ' + (res[0] ? res[0][1].why : 'nowhere open') + '.'); return from === 'now' ? showNow() : threadView(first); }
     const why = res.filter(([, r]) => !r.ok).map(([c, r]) => placeShort(c) + ': ' + r.why).slice(0, 3).join('; ');
     card('Where?', (tog ? who.map(nameOf).join(' and ') : nameOf(first)) + '. ' + (why ? 'Not possible: ' + why + '.' : ''), [...ok.map(([c, r]) => [placeShort(c) + ' · ' + E.hhmm(r.at), () => (tog ? pickMode(c, r) : done(c, false))]), ['Cancel', back]], 'phone'); };
   const pickMode = (c, r) => card('Tonight', r.group ? 'Every one of them is close enough to you and to each other for a night together.' : 'A night for all of you isn\u2019t open: ' + (r.groupWhy || 'not yet') + '. They come as company; anything more is one at a time, after the others have gone.', [...(r.group ? [['A night together', () => done(c, true)]] : []), ['Company', () => done(c, false)], ['Cancel', back]], 'phone');
   const done = (c, together) => { closeCard(); const r = E.act(S, { type: 'invite', who: who.slice(), where: c, together }); if (!r.ok) { toast('Not now: ' + r.why + '.'); return back(); }
     const what = placeShort(c) + ', ' + E.hhmm(r.at); for (const w of who) { const th = E.chatThread(S, w); th.m.push({ d: S.clock.day, min: S.clock.min, f: 'sys', t: (w === first ? 'Invite: ' : nameOf(first) + '\u2019s invite: ') + what + (who.length > 1 ? ' (with ' + who.filter((x) => x !== w).map(nameOf).join(', ') + ')' : '') + '. Yes.' }); }
     drawTabs(); persist(); try { CIN.ticket(c, r.at, who.slice()); } catch (e) {} /* the reservation card and the keycard chime */ toast((who.length > 1 ? who.map(nameOf).join(', ') : nameOf(first)) + ': yes. ' + what + '.');
-    return from === 'map' ? showMap() : threadView(first); };
+    return from === 'now' ? showNow() : threadView(first); };
   askMore(); }
-function inviteWho() { const ws = GAME.romance.filter((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w)); if (!ws.length) return toast('No numbers yet.'); card('Invite someone', 'Call or text her over, or go to her. The page checks her day, the place and the time.', [...ws.map((w) => [nameOf(w), () => inviteSheet(w, 'map')]), ['Cancel', closeCard]], 'phone'); }
+function inviteWho() { const ws = GAME.romance.filter((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w)); if (!ws.length) return toast('No numbers yet.'); card('Invite someone', 'Call or text her over, or go to her. The page checks her day, the place and the time.', [...ws.map((w) => [nameOf(w), () => inviteSheet(w, 'now')]), ['Cancel', closeCard]], 'phone'); }
 function goSheet() { /* the player takes the people with him somewhere private; who comes is his choice, not the next page's */
   const ws = S.scene.here.filter((x) => GAME.romance.includes(x)); const pick = (who) => { const list = E.goPlaces(S, who); if (!list.length) { closeCard(); toast('Nowhere private is open right now.'); return showFlow(); }
     card('Where to?', 'You go together. Everyone else stays here.', [...list.map((c) => [GAME.places[c].name, () => { closeCard(); goTo(c, who, ''); }]), ['Stay here', () => { closeCard(); showFlow(); }]], 'story'); };

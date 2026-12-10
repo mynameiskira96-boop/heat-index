@@ -27,7 +27,7 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
   ok(!E.placeOpen('PL-TAM-BAR', 85, 1200) && !E.placeOpen('PL-TAM-CAFE', 86, 600) && E.placeOpen('PL-TAM-CAFE', 87, 600), 'P1 Tamayura closed 24–25 Jun');
   M.social = { week: 0, items: [{ day: 85, who: ['mio', 'airi'], from: 600, to: 700, place: 'PL-JIMBOCHO', act: 'browsing' }] }; ok(at(M, 'mio', 85, 630).place === 'PL-PEARL', 'P1 a dated day wins over a planned outing');
   const H = world(84, 600); ok(!E.pinShown(H, 'PL-HOSP'), 'P1 no hospital pin before the fire'); H.flags['fx:B-16'] = 'none'; ok(E.pinShown(H, 'PL-HOSP'), 'P1 the hospital pin after it');
-  const A = world(86, 700); ok(!E.worldBeats(A, 'PL-PEARL').some((b) => /police tape/.test(b)), 'P1 no aftermath before the fire happened'); A.eventsDone.push('B-16'); ok(/police tape/.test(E.worldBeats(A, 'PL-PEARL')[0] || ''), 'P1 aftermath in the arcade\'s live notes');
+  const A = world(86, 700); ok(!E.happeningsOn(A, 86, 'PL-PEARL').length, 'P1 no aftermath before the fire happened'); A.eventsDone.push('B-16'); ok(/police tape/.test((E.happeningsOn(A, 86, 'PL-PEARL')[0] || {}).label || ''), 'P1 aftermath at the arcade once it has happened');
   ok(JSON.stringify(E.validateGame()) === '[]', 'P1 validateGame clean', E.validateGame()); }
 
 /* I1 the fire waits for its minute and ends an open scene there; who was with Yash comes with him; who calls */
@@ -60,7 +60,7 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
   const T = world(118, 600); ok(!/lecture|seminar|elective/.test(at(T, 'airi', 118, 600).desc || ''), 'R1 Airi on a summer Monday (27 Jul) has no lecture', at(T, 'airi', 118, 600)); ok(/lecture|seminar/.test(at(T, 'airi', 100, 600).desc || ''), 'R1 she does on 9 July', at(T, 'airi', 100, 600));
   ok(at(T, 'haruka', 118, 600).place === 'PL-ADMIN' && at(T, 'haruka', 104, 600).place === 'PL-ADMIN', 'R1 the Principal keeps working', at(T, 'haruka', 118, 600));
   let rain = 0; for (let d = 111; d <= 122; d++) if (E.weatherOf(T, d) === 'rain') rain++; ok(rain <= 6, 'R1 the rainy season is over by late July', rain); ok(E.weatherOf(T, 74) === 'rain', 'R1 the June storm unchanged');
-  const H = world(98, 700); H.flags.freeRoam = true; H.flags.volume1 = true; ok(E.actsAt(H, 'PL-SHRINE').some((a) => a.id === 'h-tanabata'), 'R1 Tanabata wishes'); H.clock.day = 116; H.clock.min = 1140; ok(E.actsAt(H, 'PL-ASAKUSA').some((a) => a.id === 'h-fireworks'), 'R1 the Sumida fireworks'); H.clock.min = 700; ok(!E.actsAt(H, 'PL-ASAKUSA').some((a) => a.id === 'h-fireworks'), 'R1 fireworks only in the evening'); }
+  const H = world(98, 700); H.flags.freeRoam = true; H.flags.volume1 = true; ok(E.happeningsOn(H, 98, 'PL-SHRINE').some((h) => h.id === 'tanabata') && E.happeningsOn(H, 116, 'PL-ASAKUSA').some((h) => h.id === 'fireworks'), 'R1 Tanabata and the Sumida fireworks in July'); }
 
 
 console.log(`t-r301: ${pass}/${pass + fail}`); if (fail) process.exit(1);

@@ -13,6 +13,11 @@ G.cal = {
   maxPlayedSlots: 4,
   bridgeMin: 90,                 // a scene ending with this many minutes left in its slot opens free time now (no silent jump)
   classFrom: 6,                  // weekday class blocks from Mon 6 Apr
+  classes: { /* his weekday mornings in term (What now card): a class with a woman he knows in it is a scene; otherwise the lectures just pass */
+    1: { at: 540, place: 'PL-ECON1', title: 'Fujisawa-sensei\u2019s seminar', note: 'Japanese Economic History, a small seminar; Fujisawa-sensei teaches and Yash is one of her students' },
+    2: { at: 540, title: 'Lectures' }, 3: { at: 540, title: 'Lectures' },
+    4: { at: 540, place: 'PL-ECON1', title: 'Fujisawa-sensei\u2019s seminar', note: 'Japanese Economic History, a small seminar; Fujisawa-sensei teaches and Yash is one of her students' },
+    5: { at: 630, place: 'PL-ECON1', title: 'The economics elective', note: 'Fujisawa-sensei\u2019s first-year elective; Airi takes it too' } },
   holidays: { 29: 'Showa Day', 34: 'Greenery Day', 35: "Children's Day", 36: 'Substitute holiday (end of Golden Week)', 111: 'Marine Day' },
   arcs: [{ id: 'A', name: 'Fine Print', from: 1, to: 30, tier: 2, pace: 'day' }, { id: 'B', name: 'Closing Time', from: 31, to: 85, tier: 3, pace: 'week' }],
   playableTo: 85,               // Volume 1 runs to Wed 24 Jun (the fire, the morning after, the epilogue)

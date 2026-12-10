@@ -1,6 +1,6 @@
 /* "Cinema moments" and "Phone & map".
    One module for the moments around the stage: foley and the heartbeat, @NEAR, choice chips,
-   the voice bar, the multi close-up strip, the text banner and invite ticket, the map's sky, rings and route arc, and the card queue (one full-screen card at a time).
+   the voice bar, the multi close-up strip, the text banner and invite ticket, the sky over the header, and the card queue (one full-screen card at a time).
    It only READS the world and the turn on record; it decides no fact and writes nothing to the save (its own switches live on the device). */
 const CIN = (() => {
   const mo = () => motionOn(), lp = (k) => { try { return IO.local.getItem(k); } catch (e) { return null; } }, sp = (k, v) => { try { IO.local.setItem(k, v); } catch (e) {} };
@@ -68,15 +68,8 @@ const CIN = (() => {
     const t = h('div', { class: 'cnticket', role: 'status', onclick: () => t.remove() }, h('div', { class: 'tk' }, h('div', { class: 'im' }, im), h('span', { class: 'stamp' }, 'CONFIRMED'),
       h('div', { class: 'bd' }, h('b', {}, (pl.name || 'Plan').replace(/\s*\(.*\)$/, '')), h('div', { class: 'rw' }, h('span', {}, E.hhmm(at)), h('span', {}, 'Confirmed')), h('div', { class: 'who' }, (who || []).map(nameOf).join(' · ')))));
     seq(() => { FX.chime(); document.body.append(t); setTimeout(() => t.classList.add('on'), 30); setTimeout(() => t.classList.add('ok'), 600); setTimeout(() => t.remove(), 4200); }); }
-  /* ---------- map: the sky over the header, rings where she is, the route arc to the chosen pin ---------- */
+  /* ---------- the sky over the header ---------- */
   function skyEl(head) { if (!head) return head; const m = S.clock.min % 1440, w = wxNow(S.clock.day, S.clock.min); head.dataset.sky = m >= 1140 || m < 300 ? 'night' : m >= 990 ? 'dusk' : m < 420 ? 'dawn' : 'day'; head.classList.toggle('rainy', w === 'rain'); return head; }
-  function route(box, from, to, label) { if (!box || !from || !to) return; const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'cnroute'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('preserveAspectRatio', 'none');
-    const [x1, y1] = from, [x2, y2] = to, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, cx = mx - (dy / L) * L * 0.3, cy = my + (dx / L) * L * 0.3 - 6;
-    const d = `M${x1} ${y1}Q${cx.toFixed(2)} ${cy.toFixed(2)} ${x2} ${y2}`; const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'rt'); const g = document.createElementNS(NS, 'path'); g.setAttribute('d', d); g.setAttribute('class', 'rg'); s.append(g, p); box.append(s);
-    const dot = h('i', { class: 'cntrav' }); box.append(dot); p.style.strokeDasharray = '1 8';
-    requestAnimationFrame(() => { if (!s.isConnected) return; let len = 0; try { len = p.getTotalLength(); } catch (e) {} if (!len) return; g.style.strokeDasharray = len; g.style.strokeDashoffset = mo() ? len : 0; g.getBoundingClientRect(); g.style.transition = mo() ? 'stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1)' : 'none'; g.style.strokeDashoffset = 0;
-      const t0 = performance.now(); const step = (t) => { if (!dot.isConnected) return; const q = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - q, 3), pt = p.getPointAtLength(len * e); dot.style.left = pt.x + '%'; dot.style.top = pt.y + '%'; if (q < 1) requestAnimationFrame(step); }; mo() ? requestAnimationFrame(step) : step(t0 + 2000); });
-    if (label) { const lb = h('span', { class: 'cnrtlbl', style: `left:${cx}%;top:${Math.max(4, cy)}%` }, label); box.append(lb); } }
   /* ---------- the card queue: one full-screen card at a time.
      A day card, an arrival, a story card or a ticket owns the screen while it shows; the next card waits for it, and a scene card
      that would only repeat the arrival is skipped. Every card removes itself (the longest is 4.2 s), so a wait never hangs; 9 s is only a safety net. ---------- */
@@ -84,5 +77,5 @@ const CIN = (() => {
   const showing = (sel = BLOCK) => [...document.querySelectorAll(sel)].some((el) => el.isConnected && !el.classList.contains('out'));
   function seq(fn, skip, max = 9000) { const t0 = Date.now(); const go = () => { if (!showing()) return fn(); if (Date.now() - t0 > max) return skip ? skip() : fn(); setTimeout(go, 120); }; go(); }
   const clear = (sel) => document.querySelectorAll(sel).forEach((x) => x.remove());
-  return { FX, page, chips, strip, ticket, skyEl, route, seq, showing, clear };
+  return { FX, page, chips, strip, ticket, skyEl, seq, showing, clear };
 })();

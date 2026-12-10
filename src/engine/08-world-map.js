@@ -1,4 +1,4 @@
-/* ---------- "World I": the live map (zero calls). The clock moves only when the player acts. ---------- */
+/* ---------- "World I": places, travel, the clock and free time (the What now card); zero calls. The clock moves only when the player acts. ---------- */
 const WD = () => G.world;
 /* Rapport changes in one place */
 function rapport(S, id, d, cap = 3) { const rid = (G.chars[id] && G.chars[id].of) || id; if (!(rid in S.rap)) return false; const was = S.rap[rid] || 0; const v = d > 0 ? Math.min(cap, Math.max(was, was + d)) : clamp(was + d, 0, 3); if (d > 0 && was >= cap) return false; S.rap[rid] = v; return v !== was; }
@@ -23,25 +23,11 @@ function spotDoor(S, code, o = {}) { /* {ok, why, hidden, knock}: may Yash walk 
   if (p.staff) { const there = pin && (pin.places || []).includes(at(p.staff)) && known(p.staff); if (there && (inPin || pinOpen(S, pin.key, min))) return { ok: true, why: 'With ' + firstName(p.staff) }; return { ok: false, why: 'Staff only' }; }
   if (p.key && !(S.keys || {})[code]) return { ok: false, why: 'By invitation (' + firstName(p.key) + ')' };
   return { ok: true }; }
-function spotsOf(S, key) { /* the spots of a place as Yash would see them now: [{code, door, here, people}] (hidden ones left out) */
-  const p = WD().pins[key]; if (!p) return []; return (p.places || [key]).map((code) => ({ code, door: spotDoor(S, code), here: code === S.scene.place })).filter((x) => !x.door.hidden).map((x) => Object.assign(x, { people: whoAt(S, x.code) })); }
 function knownNow(S) { /* Presence view: everyone Yash knows and where they are right now ({id, place|null, desc, woman}); place null = somewhere he can't walk in. Women by their routines (homes stay hers), side cast by G.routine; never a child, an antagonist or a stranger */
   const out = reachable(S).map((r) => ({ id: r.id, place: r.place && pinOf(r.place) && pinShown(S, pinOf(r.place).key) ? r.place : null, desc: r.home ? 'at home' : r.desc, woman: true }));
   for (const id of keys(G.routine || {})) { const c = G.chars[id]; if (!c || G.props[id] || c.role === 'minor' || c.role === 'antagonist' || G.romance.includes(id) || !knownSide(S, id)) continue; const w = where(id, S.clock.day, S.clock.min, S); const pin = w.place && pinOf(w.place); out.push({ id, place: pin && pinShown(S, pin.key) ? w.place : null, desc: w.desc || '' }); }
   return out; }
 function spotName(code) { const p = G.places[code] || {}; const n = p.short || (p.name || code).replace(/\s*\(.*\)$/, '').replace(/^A |^The /, ''); return n[0].toUpperCase() + n.slice(1); }
-function worldBeats(S, code) { /* (zero calls): one or two facts about this place in the next hour or so, from Presence, the place's hours and the sky; plus one noticed detail of a woman here (DIRECTOR-PACKS.md) */
-  const out = [], d = S.clock.day, m = S.clock.min, later = m + 60;
-  { const w = G.romance.find((x) => S.rel[x] && S.rel[x].met && (where(x, d, m, S) || {}).place === code); const nt = w ? noticeOf(S, w, 'here') : null; if (nt && nt.hers) out.push(firstName(w) + ': ' + nt.detail); }
-  for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met)) { const now = where(id, d, m, S); if (now.place === code) continue; for (const t of [m + 20, m + 45]) { const soon = where(id, d, Math.min(t, 1439), S); if (soon.place === code || soon.to === code) { out.push(`${firstName(id)} is due here soon`); break; } } if (out.length) break; }
-  if (later < 1440 && placeOpen(code, d, m) && !placeOpen(code, d, later)) out.push('it closes within the hour');
-  { const a = skyNow(S, d, m), b = skyNow(S, d, Math.min(m + 120, 1439)); if (a && b && a !== b && /rain|snow|storm|shower/i.test(b)) out.push(`${b} later`); }
-  return [...happeningsOn(S, d, code).map((h) => h.label), ...out].slice(0, 2); } /* a happening here comes first */
-function spottedOnWay(S, from, to) { /* serendipity (zero calls): on his way across town he may see a woman he knows on her own way somewhere; once a day each, seeded */
-  S.today.spotted = S.today.spotted || {}; const fa = placeArea(from), ta = placeArea(to);
-  for (const id of G.romance.filter((x) => S.rel[x] && S.rel[x].met && !S.today.spotted[x])) { const w = where(id, S.clock.day, S.clock.min, S); if (!w.travel || !w.to || w.to === to) continue; const areas = [placeArea(w.to), w.from ? placeArea(w.from) : null]; if (!areas.includes(fa) && !areas.includes(ta)) continue;
-    if (rr(S, 'spot|' + S.clock.day + '|' + id) >= (WD().spotChance || 0.4)) continue; S.today.spotted[id] = true; return { id, to: w.to, desc: w.desc }; }
-  return null; }
 function route(S, from, code) { /* Movement (ARCHITECTURE-WORLD §2.3): the one travel model ({mins, how}); the map, scene moves, plans and turn timing all use it */
   from = from || S.scene.place; if (code === from) return { mins: 0, how: 'here' }; { const pa = pinOf(code), pb = pinOf(from); if (pa && pb && pa.key === pb.key) return { mins: pa.inner || 2, how: 'walk', inner: true }; } /* another room in the same building; a place's own inner minutes (the campus is bigger) */
   const lg = areaLeg(from === S.scene.place ? curArea(S) : placeArea(from), placeArea(code)); return { mins: lg.mins, how: lg.walk ? 'walk' : 'train' }; }
@@ -49,7 +35,7 @@ function travelTo(S, code) { return route(S, S.scene.place, code); }
 /* ---------- Actions (ARCHITECTURE-WORLD §2.5): one door for every change to the world. Map taps, scene options, typed commands and plans call act; each type has one validator and one effect. ---------- */
 const ACTIONS = {
   go: (S, a) => (S.mapOn || S.scene.kind !== 'scene' || !S.scene.open) ? mapGo(S, a.place, { door: a.src === 'tap' || a.src === 'typed' }) : sceneMove(S, a.place, a.who || []), /* the player's own walk (a tap, a typed line) goes through the spot's door; plans and story events keep their own checks */
-  do: (S, a) => mapAct(S, a.act), talk: (S, a) => mapTalk(S, a.place || S.scene.place, a.who), endDay: (S) => mapEndDay(S),
+  story: (S, a) => storyGo(S, a.id), meet: (S, a) => meetGo(S, a.who), class: (S) => classGo(S), keep: (S) => planGo(S), favour: (S, a) => favourGo(S, a.id), skip: (S) => skipSlot(S), endDay: (S) => mapEndDay(S), /* the What now card's rows */
   plan: (S, a) => propose(S, a.plan, a.src || 'tap'), invite: (S, a) => invite(S, a), cancel: (S, a) => (a.id && callOff(S, a.id) ? { ok: true } : { ok: false, why: 'no plan like that' }) };
 function act(S, a) { const f = a && ACTIONS[a.type]; if (!f) return { ok: false, why: 'not something the game can do' }; return f(S, a) || { ok: false, why: 'not now' }; }
 function placeNamed(S, text) { /* a place from the words people use: codes, place names, map pin names, aliases; one clear answer or null */
@@ -78,24 +64,8 @@ function talkOK(S, id, code) { const p = Object.assign({}, WD().pins[(pinOf(code
   return { ok: true }; }
 /* Happenings (data G.happenings): the city's seasonal events. One reader for the map, the place's live notes, the calendar and the writer's place line. */
 function happeningsOn(S, day, code) { if (S.lab) return []; return (G.happenings || []).filter((h) => day >= h.from && day <= h.to && (!code || h.place === code) && (!h.needs || evalNeeds(S, h.needs))); } /* a happening may need a story fact (the fire's aftermath) */
-function allActs(S) { return [...WD().acts, ...happeningsOn(S, S.clock.day).filter((h) => h.act).map((h) => Object.assign({ once: true }, h.act, { id: 'h-' + h.id, at: [h.place], hours: h.act.hours ? { [h.place]: h.act.hours } : null }))]; }
-function actsAt(S, code) {
-  const m = S.clock.min % 1440, mm = m < 360 ? m + 1440 : m; const out = [];
-  for (const a of allActs(S)) { if (a.at !== 'any' && !a.at.includes(code)) continue; if (!placeOpen(code, S.clock.day, S.clock.min) && a.id !== 'sleep' && a.id !== 'wait') continue;
-    const h = a.hours && a.hours[code]; if (h && !(mm >= h[0] && mm < h[1])) continue; if (a.weekdays && (!isWeekday(S.clock.day) || isHoliday(S.clock.day))) continue;
-    if (a.after && mm < a.after) continue;
-    if (a.favour && !whoAt(S, code).some((p) => p.id === a.favour && !p.stranger)) continue;
-    { const c = closeAt(code, S.clock.day); if (c != null && a.id !== 'sleep' && a.id !== 'wait' && mm + (a.mins || 0) > c) continue; } /* nothing runs past closing */
-    const v = actView(S, a); out.push({ id: a.id, label: a.label, icon: a.icon, mins: a.mins || 0, why: v.why, parts: v.parts, ...(v.done ? { done: true } : {}) }); }
-  return out; }
-function actView(S, a) { /* what a solo activity does right now, shown on its button; mapAct applies exactly this (one source) */
-  const t = S.today, parts = []; let why = '';
-  if (a.favour && favourDue(S, a.favour) > S.clock.day) why = 'Helped lately.'; else if (a.once && (t.acts || {})[a.id]) why = 'Done today.';
-  if (why || a.effect === 'sleep') return { why, parts, done: !!why }; /* a finished activity is done, not blocked; the HERE screen leaves it out */
-  if (a.favour) { const rid = G.chars[a.favour].of || a.favour; if (rid in S.rap && S.rap[rid] < WD().favourCap) parts.push({ t: (a.rapName || firstName(rid)) + ' +1', k: 'up' }); }
-  return { why, parts }; }
 function favourDue(S, who) { const rid = (G.chars[who] && G.chars[who].of) || who; const last = S.flags['fav:' + rid]; return typeof last === 'number' ? last + WD().favourEvery : 0; }
-function timePasses(S, from, out, o = {}) { /* Clock (ARCHITECTURE-WORLD): what passing time does, the same on the map and in scenes: the morning's messages and the slot tick */
+function timePasses(S, from, out, o = {}) { /* Clock (ARCHITECTURE-WORLD): what passing time does, the same on the card and in scenes: the morning's messages and the slot tick */
   if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* the morning's messages come when the clock gets there */ if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
 function mapAdvance(S, mins, notes) {
   const from = S.clock.min; S.clock.min += mins; const out = { notes }; timePasses(S, from, out);
@@ -105,23 +75,63 @@ function mapMode(S) { return !!S.today.freeOpen && mapNext(S) === 'map'; }
 function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 'Unknown place.' }; if (homeShut(S, code, [])) return { ok: false, why: 'You don\'t know where she lives yet.' }; const t = travelTo(S, code); if (t.how === 'here') return { ok: true, notes: [], next: mapNext(S) };
   if (o.door) { const d = spotDoor(S, code, { min: S.clock.min + t.mins }); if (!d.ok) return { ok: false, why: d.why || 'Not now.' }; }
   S.scene.place = code; S.yash.lastArea = placeArea(code); markTam(S, code); return mapAdvance(S, t.mins, []); }
-function mapAct(S, id) { const code = S.scene.place; const a = allActs(S).find((x) => x.id === id); const av = actsAt(S, code).find((x) => x.id === id); if (!a || !av) return { ok: false, why: 'Not here, not now.' }; if (av.why) return { ok: false, why: av.why };
-  const notes = []; S.today.acts = Object.assign({}, S.today.acts, { [id]: (S.today.acts || {})[id] ? S.today.acts[id] + 1 : 1 }); const fx = a.effect || '';
-  if (a.favour) { const rid = G.chars[a.favour].of || a.favour; S.flags['fav:' + rid] = S.clock.day; if (rapport(S, rid, 1, WD().favourCap)) { notes.push(`${a.rapName || G.chars[rid].name.replace(/^(Mr\.|Mrs\.|Grandma|Coach) /, '').split(' ')[0]} ▲`); } }
-  if (fx === 'sleep') {
-    const handoff = forcedAhead(S); /* any fixed point still due today, not only the arc's last one */
-    if (handoff) {
-      S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));
-      return { ok: true, notes, next: 'forced', event: handoff.id };
-    }
-    return { ok: true, line: a.lines[0], notes, next: 'sleep' }; }
-  const line = a.lines[Math.floor(rr(S, 'act|' + id + '|' + S.clock.day + '|' + S.clock.min) * a.lines.length)];
-  let meet = null; if (fx === 'wander') { const ppl = whoAt(S, code).filter((p) => !p.woman && !p.stranger); if (ppl.length && rr(S, 'meet|' + S.clock.day + '|' + S.clock.min) < 0.35) meet = ppl[0].id; }
-  const r = mapAdvance(S, a.mins, notes); return Object.assign(r, { line, meet }); }
+function goAt(S, code, at) { const r = mapGo(S, code); if (!r.ok || r.next !== 'map' || S.clock.min >= at) return r; const w = mapAdvance(S, at - S.clock.min, r.notes); return w; } /* go, then wait there until the minute (the café opens, she gets there, the class starts) */
 function mapEndDay(S) { /* end the day from anywhere: home, then sleep */
   const home = G.cal.home, notes = []; if (S.scene.place !== home) { const t = travelTo(S, home); S.scene.place = home; S.yash.lastArea = placeArea(home); S.clock.min += t.mins; notes.push('Home'); }
   const handoff = forcedAhead(S); if (handoff) { S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot)); return { ok: true, notes, next: 'forced', event: handoff.id }; } /* a fixed point later today still happens */
   return { ok: true, line: 'You turn in for the night.', notes, next: 'sleep' }; }
 function mapTalk(S, code, id) { const ok = talkOK(S, id, code); if (!ok.ok) return ok; if (!whoAt(S, code).some((p) => p.id === id)) return { ok: false, why: 'Not here right now.' };
   S.scene.place = code; openScene(S, { place: code, here: [id] }); S.mapOn = false; return { ok: true }; }
+/* ---------- What now (ARCHITECTURE-WORLD §2.4): free time is one card of real choices, never an open map to wander. Each row is a fact the page already owns: a story scene that is due, his class, a plan, where each woman he knows will be, a favour. A tap travels, waits there if it must, and opens the scene. Zero calls until a scene opens. ---------- */
+function slotEnd(S) { return G.cal.slots[slotOf(S.clock.min)][1]; }
+function firstMin(S, from, ok) { const end = slotEnd(S); for (let m = from; m < end; m = m === from ? Math.ceil((from + 1) / 15) * 15 : m + 15) if (ok(m)) return m; return null; } /* the first minute in this slot that works: the given one, then each quarter hour */
+function storyTrip(S, e) { /* {at, mins}: the soonest he can be at a due story scene, or null. Its window and the spot's door at arrival; a scene found at a place (not an invitation) also needs the place open and the women in it nearby by their own routines (a scene never summons her across town) */
+  const t = travelTo(S, e.place), end = e.slot ? G.cal.slots[e.slot][1] : 1e9, area = placeArea(e.place), invited = !!(e.mapHook || e.host); const women = evCast(e).filter((id) => G.romance.includes(id));
+  const at = firstMin(S, Math.max(S.clock.min + t.mins, e.at || 0), (m) => { if (m >= end) return false; const d = spotDoor(S, e.place, { min: m }); if (!d.ok && !d.hidden) return false;
+    return invited || (placeOpen(e.place, S.clock.day, m) && women.every((id) => { const p = where(id, S.clock.day, m, S).place; return !!p && placeArea(p) === area; })); });
+  return at == null ? null : { at, mins: t.mins }; }
+function storyNow(S) { if (S.lab || S.clock.day > G.cal.playableTo) return []; return dueEvents(S, slotOf(S.clock.min)).filter((e) => !e.force && e.place).map((e) => ({ e, trip: storyTrip(S, e) })).filter((x) => x.trip); }
+function classNow(S) { /* his class this morning (G.cal.classes by weekday): a class with a woman he knows in it is a scene; otherwise the lectures just pass */
+  if (S.lab || slotOf(S.clock.min) !== 'M' || !classDay(S.clock.day)) return null; const c = G.cal.classes[dow(S.clock.day)]; if (!c || S.clock.min > c.at) return null;
+  const who = c.place ? G.romance.filter((w) => S.rel[w].met && where(w, S.clock.day, c.at + 15, S).place === c.place) : []; /* who is in the room once the class has settled */
+  return who.length ? { title: c.title, place: c.place, at: Math.max(c.at, S.clock.min + travelTo(S, c.place).mins), mins: travelTo(S, c.place).mins, who } : { title: 'Lectures', at: c.at }; }
+function herTrip(S, id) { /* {place, at, mins, desc}: the soonest in this slot he can be where she is, by her own day, her door and the talk rules; or null */
+  let best = null; firstMin(S, S.clock.min, (m) => { const w = where(id, S.clock.day, m, S); if (!w.place || homeShut(S, w.place, [])) return false; const t = travelTo(S, w.place), a = Math.max(m, S.clock.min + t.mins); if (a >= slotEnd(S)) return false;
+    const w2 = a === m ? w : where(id, S.clock.day, a, S); if (w2.place !== w.place || !spotDoor(S, w.place, { min: a }).ok) return false; best = { place: w.place, at: a, mins: t.mins, desc: w2.desc }; return true; });
+  return best; }
+function favourTrip(S, f) { /* {place, at, mins}: a favour he can do now (the person there when he arrives, within its hours, not helped lately, and it still lifts rapport), or null */
+  const rid = G.chars[f.favour].of || f.favour; if (favourDue(S, f.favour) > S.clock.day || !knownSide(S, f.favour) || !(rid in S.rap) || S.rap[rid] >= WD().favourCap) return null;
+  for (const code of f.at) { const t = travelTo(S, code), a = S.clock.min + t.mins, mm = a % 1440 < 360 ? a % 1440 + 1440 : a % 1440, h = (f.hours || {})[code];
+    if (h && !(mm >= h[0] && mm + f.mins <= h[1])) continue; if (!placeOpen(code, S.clock.day, a) || where(f.favour, S.clock.day, a, S).place !== code) continue; return { place: code, at: a, mins: t.mins }; }
+  return null; }
+function whatNow(S) { /* the card's rows in order: story scenes, his class, the plan, each woman he knows, favours. A row with why is shown but can't be taken */
+  const out = [], now = S.clock.min; for (const { e, trip } of storyNow(S)) out.push({ k: 'story', id: e.id, title: evLabel(e), place: e.place, at: trip.at, mins: trip.mins });
+  const c = classNow(S); if (c) out.push(Object.assign({ k: 'class' }, c));
+  const p = planDue(S); if (p) out.push({ k: 'plan', id: p.id, who: [p.who, ...(p.also || [])], place: p.where || S.scene.place, at: Math.max(p.at || 0, now + travelTo(S, p.where || S.scene.place).mins) });
+  const busy = [...((c && c.who) || []), ...((p && [p.who, ...(p.also || [])]) || [])]; const her = [];
+  for (const id of G.romance.filter((w) => S.rel[w].met && !busy.includes(w))) { const t = herTrip(S, id); const k = t && talkOK(S, id, t.place); const nx = t ? null : nextFindable(S, id); const w = where(id, S.clock.day, now, S);
+    her.push(t ? { k: 'her', who: id, place: t.place, at: t.at, mins: t.mins, desc: t.desc, why: k.ok ? null : k.why } : { k: 'her', who: id, desc: w.place && homeShut(S, w.place, []) ? 'at home' : w.desc || 'out', why: nx ? 'from ' + hhmm(nx.at) : 'not today' }); }
+  out.push(...her.sort((a, b) => !!a.why - !!b.why || (a.at || 1e9) - (b.at || 1e9)));
+  for (const f of WD().favours) { const t = favourTrip(S, f); if (t) out.push({ k: 'favour', id: f.id, label: f.label, who: f.favour, place: t.place, at: t.at, mins: t.mins, len: f.mins }); }
+  return out; }
+const placeName = (code) => (G.places[code] || {}).name ? G.places[code].name.replace(/\s*\(.*\)$/, '') : code;
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+function storyGo(S, id) { const x = storyNow(S).find((y) => y.e.id === id); if (!x) return { ok: false, why: 'That isn’t happening now.' }; const r = goAt(S, x.e.place, x.trip.at); if (!r.ok || r.next !== 'map') return r;
+  if (!storyNow(S).some((y) => y.e.id === id)) return Object.assign(r, { line: 'It doesn’t happen after all.' }); return Object.assign(r, { event: id }); }
+function meetGo(S, id) { const t = herTrip(S, id); if (!t) return { ok: false, why: 'Not now.' }; const k = talkOK(S, id, t.place); if (!k.ok) return k; const r = goAt(S, t.place, t.at); if (!r.ok || r.next !== 'map') return r;
+  const w = where(id, S.clock.day, S.clock.min, S), m = mapTalk(S, t.place, id); if (!m.ok) return Object.assign(r, { line: m.why });
+  return Object.assign(r, { open: { choice: 'Go over to ' + firstName(id), note: fill(G.txt.open.meet, { place: placeName(t.place), name: firstName(id), desc: w.desc ? ' (right now: ' + w.desc + ')' : '' }) } }); }
+function classGo(S) { const c = classNow(S); if (!c) return { ok: false, why: 'No class now.' };
+  if (!c.place) { S.today.notes.push(fmtDate(S.clock.day) + ' morning: lectures'); return Object.assign(mapAdvance(S, slotEnd(S) - S.clock.min, []), { line: 'Lectures fill the morning.' }); }
+  const r = goAt(S, c.place, c.at); if (!r.ok || r.next !== 'map') return r; const cl = G.cal.classes[dow(S.clock.day)];
+  const here = [...c.who, ...whoAt(S, c.place).filter((x) => !x.stranger && !G.romance.includes(x.id)).map((x) => x.id)]; openScene(S, { place: c.place, here }); S.mapOn = false;
+  return Object.assign(r, { open: { choice: 'Go to ' + c.title, note: fill(G.txt.open.class, { title: c.title, note: cl.note }) } }); }
+function planGo(S) { const p = planDue(S); if (!p) return { ok: false, why: 'No plan now.' }; const place = p.where || S.scene.place; const r = goAt(S, place, Math.max(p.at || 0, S.clock.min + travelTo(S, place).mins)); if (!r.ok || r.next !== 'map') return r;
+  if (slotOf(S.clock.min) !== p.slot) return Object.assign(r, { line: 'Too late for the plan.' }); const who = [p.who, ...(p.also || [])].filter((id) => G.chars[id]);
+  openScene(S, { place, here: who }); S.mapOn = false; /* a plan made in a scene can hold more than one person */
+  return Object.assign(r, { open: { choice: 'Meet ' + firstName(p.who) + ' as planned', note: fill(G.txt.open.plan, { who: who.map(firstName).join(' and '), what: p.what || '' }) } }); }
+function favourGo(S, id) { const f = WD().favours.find((x) => x.id === id), t = f && favourTrip(S, f); if (!t) return { ok: false, why: 'Not now.' }; const r = goAt(S, t.place, t.at); if (!r.ok || r.next !== 'map') return r;
+  const rid = G.chars[f.favour].of || f.favour, notes = r.notes || []; S.flags['fav:' + rid] = S.clock.day; if (rapport(S, rid, 1, WD().favourCap)) notes.push((f.rapName || firstName(rid)) + ' ▲');
+  const line = f.lines[Math.floor(rr(S, 'fav|' + id + '|' + S.clock.day) * f.lines.length)]; return Object.assign(mapAdvance(S, f.mins, notes), { line }); }
+function skipSlot(S) { const k = slotOf(S.clock.min), nk = G.cal.slotOrder[G.cal.slotOrder.indexOf(k) + 1]; if (!nk) return mapEndDay(S); return Object.assign(mapAdvance(S, G.cal.slots[nk][0] - S.clock.min, []), { line: 'Later: the ' + SLOTWORD[nk] + '.' }); }
 

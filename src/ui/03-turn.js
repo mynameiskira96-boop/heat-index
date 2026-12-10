@@ -134,9 +134,4 @@ function endScene(kind) {
   if (up.length) toast(`${[...new Set(up)].join(' and ')} will remember that.`);
   showFlow(); persist();
 }
-function vnMap() { /* the map from anywhere: free time at the same clock; a scene asks before you walk away (a story scene plays out first) */
-  if (busy || !S) return; const sc = S.scene; const inScene = sc.kind === 'scene' && sc.open;
-  if (S.mapOn && wmPeek && !inScene) return mapBack();
-  if (inScene && !S.lab) { if (sc.event) return toast('This story scene plays out first.'); return card('Leave this scene?', 'You walk away; the moment ends here. You can find them again on the map.', [['Leave', () => { closeCard(); leaveScene(); }], ['Stay', closeCard]], 'pin'); }
-  if (E.mapMode(S)) return showMap(); toast('The map opens once the morning is set.'); }
-function leaveScene() { turnBase = E.snapshot(S); addEntry({ kind: 'note', text: `${E.hhmm(S.clock.min)} · You leave.` }); endScene('scene'); if (S.flow === 'closed') next(); }
+function vnMap() { if (busy || !S || S.lab) return; mapView(); } /* the map from anywhere: a picture of who is where; it never ends a scene (Say goodbye does) */

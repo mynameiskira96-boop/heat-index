@@ -10,7 +10,7 @@
 global.window = global; global.localStorage = { getItem() { return null; }, setItem() {} };
 const path = require('path'), fs = require('fs'); const { E, GAME: G } = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const ioSrc = fs.readFileSync(path.resolve(process.argv[3] || 'src/io.js'), 'utf8'); const lz = new Function(ioSrc.slice(ioSrc.indexOf('function lz(s)'), ioSrc.indexOf('\nfunction unlz')) + '\nreturn lz;')();
-const R = { a: [], b: [], c: [], d: [], e: [] }; const stat = { samples: 0, playerPlans: 0, scenes: 0, mems: 0, posts: 0, moves: 0 };
+const R = { a: [], b: [], c: [], d: [], e: [], h: [] }; const stat = { samples: 0, playerPlans: 0, scenes: 0, mems: 0, posts: 0, moves: 0, rows: 0 };
 let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648); const pick = (a) => a[Math.floor(rnd() * a.length)];
 const S = E.fresh(1); S.seed = 'audit60'; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 30; }
 const people = Object.keys(G.chars).filter((id) => id !== 'yash'); const places = Object.keys(G.places); const pubs = places.filter((c) => !G.places[c].household && !(G.homes || {})[c] && !/HOME|FLAT|1K|RES-30/.test(c));
@@ -37,8 +37,12 @@ for (let day = 1; day <= (G.cal.roamTo || G.cal.playableTo || 60); day++) { /* r
     if (st.result.ok) { E.commitTurn(S, st); stat.scenes++; } else R.c.push([day, 'synthetic scene refused', st.result.fails]); E.closeScene(S); S.mapOn = true; }
   /* the phone: a page message (r5.0: the phone is read-only, the story's messages only) */
   { const side = pick(people.filter((x) => !G.romance.includes(x) && !minors.includes(x) && G.chars[x].role !== 'antagonist')); E.post(S, side, `Day ${day} note from ${side}`); stat.posts++; }
-  /* a few map moves */
-  for (let k = 0; k < 3; k++) { S.mapOn = true; S.clock.min = 600 + k * 180; const to = pick(pubs); const r = E.act(S, { type: 'go', place: to, src: 'tap' }); if (r && r.ok) stat.moves++; }
+  /* r5.2 the What now card: every row it offers can be taken (undone after), and a meeting finds her there; the skip always moves on */
+  for (const at of [540, 900, 1200]) { S.clock.min = at; S.today.freeOpen = true; S.mapOn = true; S.scene.open = false; for (const r of E.whatNow(S).filter((x) => !x.why)) { const snap = E.snapshot(S);
+    const res = E.act(S, r.k === 'story' ? { type: 'story', id: r.id } : r.k === 'her' ? { type: 'meet', who: r.who } : r.k === 'class' ? { type: 'class' } : r.k === 'plan' ? { type: 'keep' } : { type: 'favour', id: r.id });
+    if (!res || !res.ok) R.h.push([day, at, 'row refused', r.k, r.who || r.id, res && res.why]); else { stat.rows++; if (r.k === 'her' && res.next === 'map' && !(res.open && S.scene.here.includes(r.who))) R.h.push([day, at, 'met nobody', r.who, res.line]); if (r.k === 'story' && res.next === 'map' && !res.event) R.h.push([day, at, 'story row led nowhere', r.id, res.line]); }
+    E.restore(S, snap); }
+    const snap = E.snapshot(S); const sk = E.act(S, { type: 'skip' }); if (!sk.ok || (sk.next === 'map' && S.clock.min <= at)) R.h.push([day, at, 'skip did not move on']); else stat.moves++; E.restore(S, snap); }
 }
 stat.mems = S.mem.length;
 
@@ -74,4 +78,4 @@ console.log('world run (to day ' + (G.cal.roamTo || G.cal.playableTo) + '):', JS
 console.log('f) prompt size vs the base page:'); for (const l of tok || ['(no baseline given)']) console.log('   ' + l);
 console.log(`g) device save at the end of the run: ${Math.round(dev.length / 1024)} K chars raw, ${Math.round(packed / 1024)} KB packed = ${(100 * packed / budget).toFixed(1)}% of a 5 MB budget (${S.log.length} log pages in the whole save; the device keeps the last 150)`);
 console.log('   known art gap (not a broken reference):', knownGap.join('; ') || 'none');
-const fails = ['a', 'b', 'c', 'd', 'e'].filter((k) => R[k].length).length; console.log(fails ? `AUDIT: ${fails} area(s) failing` : 'AUDIT: all green'); process.exitCode = fails ? 1 : 0;
+show('h', 'every What now row can be taken; a meeting finds her'); const fails = ['a', 'b', 'c', 'd', 'e', 'h'].filter((k) => R[k].length).length; console.log(fails ? `AUDIT: ${fails} area(s) failing` : 'AUDIT: all green'); process.exitCode = fails ? 1 : 0;

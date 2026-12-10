@@ -67,15 +67,6 @@ function forcedAhead(S) { /* (QA): a fixed point still due today, now or in a la
   if (S.lab) return null; const order = G.cal.slotOrder, now = order.indexOf(slotOf(S.clock.min));
   return dueEvents(S).find((e) => e.force && (e.closesArc || order.indexOf(e.slot || 'N') >= now)) || null;
 }
-function mapEvents(S, day = S.clock.day) {
-  if (S.lab || day < S.clock.day || day > G.cal.playableTo) return [];
-  return dueEvents(S, null, day).filter((event) => (event.mapHook || event.host) && (!event.slot || day !== S.clock.day ||
-    S.clock.min < G.cal.slots[event.slot]?.[1]));
-}
-function placeEvents(S, code = S.scene.place) { /* a story scene that is due at this spot right now, found by being there. Travel hooks stay mapEvents. The women it needs must be in the same neighbourhood by their own routines (a scene never summons her across town) */
-  if (S.lab || !code || S.clock.day > G.cal.playableTo || !placeOpen(code, S.clock.day, S.clock.min)) return []; const sl = slotOf(S.clock.min); const area = placeArea(code); const near = (c) => !!c && placeArea(c) === area;
-  return dueEvents(S, sl).filter((e) => !e.force && !e.mapHook && e.place === code && evCast(e).filter((id) => G.romance.includes(id)).every((id) => near(where(id, S.clock.day, S.clock.min, S).place))); }
-function storyEvents(S) { return [...mapEvents(S), ...placeEvents(S)]; } /* every story scene the free map can start now: travel hooks and scenes due where he stands */
 function forcedEvent(S) { const slot = slotOf(S.clock.min); return dueEvents(S, slot).find((e) => e.force && (e.slot === slot) && !(e.interrupt && e.at && S.clock.min < e.at)); } /* an interrupting fixed point (the fire) waits for its minute; the evening before it is free */
 /* free roam: after the Volume 1 epilogue the world runs on to G.cal.roamTo with no new story; the story fields stay as the epilogue left them (Volume 2 starts from this save) */
 function lastDay(S) { return S && S.flags && S.flags.freeRoam ? (G.cal.roamTo || G.cal.playableTo) : G.cal.playableTo; }
@@ -85,9 +76,8 @@ function nextSlot(S) {
   if (forcedEvent(S)) return 'forced'; /* a scene that ends just past a slot boundary still opens that slot's due forced event before moving on */
   const order = G.cal.slotOrder; let cur = slotOf(S.clock.min); let i = order.indexOf(cur) + 1; const m0 = S.clock.min;
   if (!S.today.played.includes(cur) && !S.today.freeOpen && S.clock.min === slotStart(cur)) i--; /* a new day opens its own first slot (weekend and holiday mornings are open) */
-  else if (!S.today.freeOpen && G.cal.slots[cur] && G.cal.slots[cur][1] - (S.clock.min % 1800) >= (G.cal.bridgeMin || 90) && !(cur === 'M' && classDay(S.clock.day)) && S.today.played.length < G.cal.maxPlayedSlots && !planDue(S) && !requiredHandoff(S) && !forcedAhead(S)) return 'free'; /* a scene that ends with most of its slot left opens free time on the map right now */
+  else if (!S.today.freeOpen && G.cal.slots[cur] && G.cal.slots[cur][1] - (S.clock.min % 1800) >= (G.cal.bridgeMin || 90) && S.today.played.length < G.cal.maxPlayedSlots && !planDue(S) && !requiredHandoff(S) && !forcedAhead(S)) return 'free'; /* a scene that ends with most of its slot left opens free time right now */
   while (i < order.length) { const k = order[i]; S.clock.min = Math.max(S.clock.min, slotStart(k));
-    if (k === 'M' && classDay(S.clock.day) && !forcedEvent(S)) { S.today.notes.push(`${fmtDate(S.clock.day)} morning: classes (${dow(S.clock.day) === 1 || dow(S.clock.day) === 4 ? 'incl. Fujisawa-sensei\'s seminar' : 'lectures'})`); i++; continue; }
     if (S.today.played.length >= G.cal.maxPlayedSlots && !forcedEvent(S) && !planDue(S)) { i++; continue; }
     break; }
   if (i >= order.length) {
@@ -97,7 +87,7 @@ function nextSlot(S) {
     return 'forced';
   }
   const f = forcedEvent(S); bridgeNote(S, m0, f);
-  return f ? 'forced' : 'free'; /* a new slot opens free time on the map (freeTime) */
+  return f ? 'forced' : 'free'; /* a new slot opens free time: the What now card (freeTime) */
 }
 /* a jump of an hour or more says what filled it, in one line the map shows */
 /* one line per day from committed facts only (people met, scenes played and where, decisions,
@@ -110,7 +100,7 @@ function diaryLine(S) { const g = (S.today && S.today.got) || []; const nm = (id
     else if (x.k === 'first') out.push((x.fam === 'kiss' ? 'First kiss' : 'First ' + ((G.fam[x.fam] || {}).name || x.fam).split(',')[0].toLowerCase()) + ' with ' + nm(x.w)); }
   return [...new Set(out)].join('. ').slice(0, 300) + (out.length ? '.' : ''); }
 function diaryWho(S) { return [...new Set(((S.today && S.today.got) || []).flatMap((x) => x.who || (x.w ? [x.w] : [])))].filter((h) => G.chars[h] && G.chars[h].role !== 'minor'); }
-function bridgeNote(S, m0, f) { const gap = S.clock.min - m0; if (gap < 60) return; const k = slotOf(m0); const why = k === 'M' && classDay(S.clock.day) ? 'classes' : f ? 'until ' + ((evById(f.id) || {}).title || 'the next thing on the calendar') : SLOTWORD[k] ? 'the rest of the ' + SLOTWORD[k] + ', errands and reading' : 'time passes';
+function bridgeNote(S, m0, f) { const gap = S.clock.min - m0; if (gap < 60) return; const k = slotOf(m0); const why = f ? 'until ' + ((evById(f.id) || {}).title || 'the next thing on the calendar') : SLOTWORD[k] ? 'the rest of the ' + SLOTWORD[k] + ', errands and reading' : 'time passes';
   S.today.bridge = hm24(m0 % 1440) + '–' + hm24(S.clock.min % 1440) + ' · ' + why; S.today.notes.push(S.today.bridge); }
 function planDayWhy(S, d) { return !(d >= S.clock.day) ? 'that day has passed' : d > S.clock.day + 14 ? 'more than two weeks ahead' : null; } /* one day rule for scene and phone plans, with its reason */
 /* a plan is made by the player's tap and the page's rules (her day, the place, the hour), never read out of the prose */
@@ -177,9 +167,14 @@ function planClash(S, who, day, [a, e], spot) { /* (sign-off #6): a plan never s
     for (let m = e; m < e + 240; m += 15) { const w = where(id, day, m, S, { noPlans: true }); if (w.state !== 'busy' || !w.place || w.place === spot) continue; if (e + travelMins(spot, w.place) > m) return 'she has to be at ' + shortOf(w.place) + ' by ' + hhmm(m % 1440); break; } }
   return null; }
 function planWhy(S, who, day, slot, where) { return planCheck(S, { who: [who], day, slot, where }, 'player'); } /* the Make a plan buttons ask this to grey out what can't be */
+function mapEvents(S, day = S.clock.day) { /* the invitations and hooks Yash knows of on a day (the agenda, his phone) */
+  if (S.lab || day < S.clock.day || day > G.cal.playableTo) return [];
+  return dueEvents(S, null, day).filter((event) => (event.mapHook || event.host) && (!event.slot || day !== S.clock.day ||
+    S.clock.min < G.cal.slots[event.slot]?.[1]));
+}
 function birthdaysOn(S, day) { const on = (id) => { const b = (G.chars[id] || {}).born; if (!b) return false; const [mm, dd] = b.split('-').map(Number); const y0 = dateOf(1).getUTCFullYear(); let t = Date.UTC(y0, mm - 1, dd); if (t < +dateOf(1)) t = Date.UTC(y0 + 1, mm - 1, dd); return Math.round((t - +dateOf(1)) / 864e5) + 1 === day; };
   return [...G.romance.filter((id) => S.rel[id].met && on(id)), ...(on('yash') ? ['yash'] : [])]; }
-function evLabel(ev) { return typeof ev.mapHook === 'string' ? ev.mapHook : (ev.host && ev.hook) || ev.title; } /* a scene someone invited Yash to (data: host) is on the map, the day's agenda and the host's chat until it is played or its window closes */
+function evLabel(ev) { return typeof ev.mapHook === 'string' ? ev.mapHook : (ev.host && ev.hook) || ev.title; } /* a scene someone invited Yash to (data: host) is on the What now card, the day's agenda and the host's chat until it is played or its window closes */
 function agenda(S, day) { /* everything Yash could know is on a day, as typed items; every view reads this (calendar, morning, map, phone) */
   const out = [], dw = dow(day), push = (kind, title, o = {}) => out.push(Object.assign({ kind, day, title }, o));
   for (const [id, d, v, t] of G.fixedPoints) if (d === day && v === 'P') push('public', t, { id });
@@ -188,7 +183,7 @@ function agenda(S, day) { /* everything Yash could know is on a day, as typed it
   for (const id of birthdaysOn(S, day)) push('birthday', (id === 'yash' ? 'Your' : firstName(id) + '\'s') + ' birthday', { who: [id] });
   if (G.cal.holidays[day]) push('holiday', G.cal.holidays[day]);
   for (const h of happeningsOn(S, day)) if (day === h.from || day === S.clock.day) push('public', h.label[0].toUpperCase() + h.label.slice(1) + ' (' + ((G.places[h.place] || {}).short || (G.places[h.place] || {}).name || h.place) + ')', { id: 'h-' + h.id, where: h.place }); /* a happening shows on its first day and on today */
-  if (classDay(day)) push('class', 'Classes in the morning');
+  if (classDay(day)) push('class', (G.cal.classes[dw] || {}).title || 'Lectures in the morning');
   { const seen = new Set(); for (const [key, pin] of Object.entries(WD().pins)) { if (!pin.show || !pinShown(S, key)) continue; const codes = (pin.places || [key]).filter((c) => !isDoor(c)); if (codes.length && codes.every((c) => (G.places[c] || {}).closedDow === dw) && !seen.has(pin.name)) { seen.add(pin.name); push('closure', pin.name + ' closed (' + DOWF[dw][0].toUpperCase() + DOWF[dw].slice(1) + ')', { where: codes[0] }); } } }
   if (dw === (G.cal.familyDow ?? 0)) push('family', 'Family call day');
   return out; }
@@ -205,7 +200,7 @@ function planDue(S) { const slot = slotOf(S.clock.min); return S.plans.find((p) 
 function startDay(S) {
   const pd = S.clock.day, pl = S.scene.place; const slept = (G.cal.sleepOver || []).includes(pl) && S.last3[0] && S.last3[0].d === pd && S.last3[0].place === pl; if (G.cal.home && !slept) S.scene.place = G.cal.home; S.clock.day++; S.clock.min = 360; S.arc = arcOf(S.clock.day);
   const notes = [];
-  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, notes: S.today.notes.slice(-2), acts: {}, freeOpen: false, slotScenes: {}, slotFull: {} };
+  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, notes: S.today.notes.slice(-2), freeOpen: false, slotScenes: {}, slotFull: {} };
   S.mapOn = false;
   for (const d of [S.clock.day, S.clock.day + 1]) for (const it of agenda(S, d).filter((x) => x.kind === 'plan' || (x.kind === 'event' && x.binding))) notes.push(`📅 ${d === S.clock.day ? 'Today' : 'Tomorrow'} ${agendaLine(it)}`); /* the morning reads the agenda */
   if (S.clock.day >= 20 && !S.flags.C13) S.flags.overhearStaged = true;

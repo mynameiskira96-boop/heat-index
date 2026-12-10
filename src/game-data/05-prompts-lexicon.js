@@ -39,6 +39,10 @@ G.txt.intimExample = 'Not: She moans, her voice breaking as it builds. Write: {h
    Conditions: all · touch (a met woman here, no child near) · charged (touch, and the scene is charged or an act happened, or the Lab) ·
    key (charged, and the place needs a woman's say-so) · story (not the Lab). The writer declares only what the safety and heat gates read;
    time, place, cast, plans, numbers, memory and the scene's end are the page's. */
+G.txt.open = { /* how a scene opened from the What now card starts (turn 0 only) */
+  meet: 'OPENED BY THE PLAYER: Yash came to {place} himself and goes over to {name}{desc}. Start as he arrives; she is in the middle of her own day.',
+  class: 'CLASS: Yash sits in {title} ({note}). Other students are in the room; it plays as a class, and anything between them stays in looks and a word after.',
+  plan: 'PLAN: Yash meets {who} as planned ({what}).' };
 G.txt.out = {
   head: `OUTPUT (strict): 1) The script. 2) A line "===" then the machine lines that apply, one per line:`,
   tags: [

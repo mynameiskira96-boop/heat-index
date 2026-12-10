@@ -36,21 +36,6 @@ const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.r
   ok(E.occupants(S, 'PL-TAM-CAFE', { day: 9, min: 840 }).some((o) => (o.id || o) === 'akari'), 'S1 the map shows her there too');
   const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); ok(!E.where('mio', L.clock.day, L.clock.min, L).scene, 'S1 never in the Lab'); }
 
-/* W1 world beats: closing within the hour, the last train, someone due; never more than two */
-{ const S = world(); let code = null, at = null; for (const c of Object.keys(G.places)) { for (let m = 600; m < 1380 && !code; m += 30) if (E.placeOpen(c, 9, m) && !E.placeOpen(c, 9, m + 60)) { code = c; at = m; } if (code) break; }
-  S.clock.day = 9; S.clock.min = at; ok(!!code && E.worldBeats(S, code).includes('it closes within the hour'), 'W1 closing soon', [code, at, code && E.worldBeats(S, code)]);
-  let due = null; for (let m = 480; m < 1320 && !due; m += 15) { S.clock.min = m; for (const id of G.romance) { const now = E.where(id, 9, m, S), soon = E.where(id, 9, m + 20, S); if (soon.place && soon.place !== now.place && !/RES-30|HOME|FLAT|1K/.test(soon.place)) { due = [id, soon.place, m]; break; } } }
-  if (due) { S.clock.min = due[2]; ok(E.worldBeats(S, due[1]).some((x) => /is due here soon/.test(x)), 'W1 someone due here soon', [due, E.worldBeats(S, due[1])]); } else ok(false, 'W1 found a woman on her way somewhere');
-  let max = 0; for (const c of Object.keys(G.places)) for (const m of [600, 900, 1200, 1400]) { S.clock.min = m; max = Math.max(max, E.worldBeats(S, c).length); } ok(max <= 2, 'W1 never more than two beats', max); }
-
-/* W2 spotted on the way: seeded, at most once a day each, only someone actually travelling */
-{ let found = null; for (let day = 8; day <= 20 && !found; day++) for (let m = 480; m < 1320 && !found; m += 10) { const S = world(N, 'spot'); S.clock.day = day; S.clock.min = m; const r = E.spottedOnWay(S, 'PL-RES-304', 'PL-JIMBOCHO'); if (r) found = { S, r, day, m }; }
-  ok(!!found, 'W2 a spotting happens somewhere in two weeks');
-  if (found) { const { S, r, day, m } = found; const w = E.where(r.id, day, m, S); ok(w.travel && w.to === r.to, 'W2 she really is on her way there', [r, w]);
-    const again = E.spottedOnWay(S, 'PL-RES-304', 'PL-JIMBOCHO'); ok(!again || again.id !== r.id, 'W2 not the same woman twice in a day', again);
-    const T = world(N, 'spot'); T.clock.day = day; T.clock.min = m; ok(JSON.stringify(E.spottedOnWay(T, 'PL-RES-304', 'PL-JIMBOCHO')) === JSON.stringify(r), 'W2 seeded: same save, same moment, same result'); } }
-
-
 
 /* U1 the reading-mode typed box: the real textarea goes into the panel (r2.12.1 only cloned Cancel and Send) */
 { const src = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, 'utf8') : ''; ok(/classList\.add\('typing'\)/.test(src) && /getElementById\('typed'\)[^]{0,120}ch\.append\(ta\)/.test(src), 'U1 the page moves the typed box into the reading panel (the browser check is qa/ui-audit.js)');

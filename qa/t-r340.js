@@ -84,10 +84,6 @@ ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || [])].every((c) => G.pla
 }
 
 /* ---------- M4 the page ---------- */
-/* U2 finished activities leave the HERE screen; blocked ones stay */
-{ const S = room(); S.clock.min = 760; E.openScene(S, { place: 'PL-RES-LOBBY' }); const fav = E.actsAt(S, 'PL-RES-LOBBY').find((a) => /Genda/.test(a.label));
-  if (fav) { S.flags = S.flags || {}; const before = fav.done; ok(!before, 'U2 a fresh favour is not done'); } 
-  const v = E.actsAt(S, 'PL-RES-LOBBY'); ok(v.every((a) => !a.done || /today|lately|this week/.test(a.why)), 'U2 done only for finished reasons', v.map((a) => [a.label, a.why, a.done])); }
 /* U3 one line for what is still ahead */
 { const S = room(); S.clock.min = 1050; ok(/^Still ahead today: 7:00 p\.m\.: Raghav's welcome dinner/.test(E.aheadToday(S)), 'U3 the HERE screen and hub say the dinner is ahead', E.aheadToday(S)); S.clock.min = 1200; ok(!/Raghav/.test(E.aheadToday(S)), 'U3 not once it has passed'); }
 

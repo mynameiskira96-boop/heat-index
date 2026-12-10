@@ -17,7 +17,7 @@ const turn = (S, text, opt = { choice: 'x' }) => { const Pp = E.parseReply(text)
   ok(!('numbers' in S.set) && !('dial' in S.set), 'X1 no Numbers/Words setting: the number always shows');
   ok(['montagePlan', 'runMontage', 'focusOptions', 'studyDo', 'courseOf', 'shiftDone', 'energyOf', 'socialWeek', 'readRoom', 'persona', 'syncRel', 'bondInit', 'associationStep', 'recordA24', 'planMoves', 'ceil'].every((f) => !(f in E)), 'X1 the cut systems have no code left');
   ok(['planPolicy', 'planMove', 'ceilings', 'stances', 'persona', 'warnings', 'pulse', 'room', 'association', 'inspect', 'socialRate', 'together', 'ties', 'outingActs', 'likes'].every((k) => !(k in G)), 'X1 the cut systems have no data left');
-  ok(!G.world.acts.some((a) => a.effect === 'study' || a.effect === 'work' || 'energy' in a) && !('energy' in G.world) && !('study' in G.world), 'X1 map activities pass time only: no study, no shifts, no energy');
+  ok(!('acts' in G.world) && !('energy' in G.world) && !('study' in G.world), 'X1 no idle activities, shifts or energy (r5.2: favours only)');
   ok(!G.events.some((e) => e.onOpen === 'inspection') && /nothing to find/.test(E.evById('B-13').brief), 'X1 the inspection finds nothing (no cash work to find)');
   ok(!G.deeds.some((d) => (d.step || [])[0] === 'Q-YASH-PERM') && !G.quests['Q-YASH-PERM'], 'X1 the work-permit quest is gone with the shifts');
   ok(!/montage|Weekly|scholarship/i.test(JSON.stringify(E.epilogueFacts(Object.assign(mk(85, 1160), {}))) ), 'X1 the epilogue says nothing about study, permits or a weekly pace'); }
@@ -97,7 +97,7 @@ const turn = (S, text, opt = { choice: 'x' }) => { const Pp = E.parseReply(text)
     S.scene.here.push('rin'); ok(E.visibleFams(S, 'airi').length === 0, 'O1 safety: a child here closes everything'); }
   /* map, presence and plans */
   { const S = mk(9, 600); const r = E.mapGo(S, 'PL-LIB'); ok(r.ok && S.scene.place === 'PL-LIB' && S.clock.min > 600, 'O1 map: going somewhere takes time');
-    const a = E.actsAt(S, 'PL-LIB'); ok(a.length && a.every((x) => !('energy' in x)), 'O1 map: activities are offered, with no energy');
+    ok(Array.isArray(E.whatNow(S)), 'O1 free time: the What now card reads the world');
     ok(E.where('haruka', 9, 660, S).place === 'PL-ADMIN', 'O1 presence: people are where their day puts them');
     meet(S, 'airi', { bond: 30 }); const pl = E.propose(S, { who: ['airi'], day: 10, slot: 'A', where: '' }, 'player'); ok(pl.ok && S.plans.length === 1, 'O1 plans: one way in (propose)');
     S.clock.day = 11; E.tick(S, { notes: [] }); ok(!S.plans.length && S.rel.airi.fric > 0, 'O1 plans: a missed plan costs Bond and adds friction'); }

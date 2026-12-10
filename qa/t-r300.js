@@ -25,21 +25,15 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 /* W1 fixed weather: the storm rains all evening (sky, stage and writer agree); the fire's night is clear */
 { const S = world(74); ok(E.weatherOf(S, 74) === 'rain' && [1260, 1300, 1400, 600].every((m) => E.rainNow(S, 74, m)), 'W1 the storm'); ok(E.weatherOf(S, 84) === 'clear' && E.skyNow(S, 84, 1400) === 'clear', 'W1 a clear night for the fire'); }
 
-/* H1 happenings: a thing to do at the place in range, first in the live notes, on the calendar; gone out of range; never in the lab */
-{ const S = world(70, 600); S.scene.place = 'PL-SHRINE'; const a = E.actsAt(S, 'PL-SHRINE').find((x) => x.id === 'h-ajisai'); ok(!!a && a.mins === 30, 'H1 hydrangeas to walk among', E.actsAt(S, 'PL-SHRINE').map((x) => x.id));
-  ok(/hydrangea/.test(E.worldBeats(S, 'PL-SHRINE')[0] || ''), 'H1 first in the live notes', E.worldBeats(S, 'PL-SHRINE'));
-  const r = E.mapAct(S, 'h-ajisai'); ok(r && r.ok !== false, 'H1 the activity runs', r);
+/* H1 happenings: in range at the place, on the calendar, told to the writer; gone out of range; never in the lab */
+{ const S = world(70, 600); ok(E.happeningsOn(S, 70, 'PL-SHRINE').some((h) => h.id === 'ajisai'), 'H1 hydrangeas in range');
   ok(E.agenda(S, 67).some((it) => /hydrangea/i.test(it.title)), 'H1 on the calendar on its first day');
-  S.clock.day = 76; ok(!E.actsAt(S, 'PL-SHRINE').some((x) => x.id === 'h-ajisai'), 'H1 over after the 14th');
-  const T = world(46, 700); ok(E.actsAt(T, 'PL-ASAKUSA').some((x) => x.id === 'h-sanja'), 'H1 Sanja Matsuri in Asakusa');
+  ok(!E.happeningsOn(S, 76, 'PL-SHRINE').length, 'H1 over after the 14th'); ok(E.happeningsOn(S, 46, 'PL-ASAKUSA').some((h) => h.id === 'sanja'), 'H1 Sanja Matsuri in Asakusa');
   const L = world(70, 600); L.lab = { women: ['airi'] }; ok(E.happeningsOn(L, 70).length === 0, 'H1 never in the lab');
   const P = world(70, 600); P.scene.place = 'PL-SHRINE'; scene(P, { place: 'PL-SHRINE' }); ok(/today: hydrangeas/.test(E.buildPrompt(P, 'scene', { choice: 'x' }).prompt), 'H1 the writer is told in the place line'); }
 
-/* A1 new activities and places (zero calls) */
-{ const S = world(70, 700); ok(E.actsAt(S, 'PL-RES-LAUNDRY').some((x) => x.id === 'laundry'), 'A1 laundry');
-  ok(E.actsAt(S, 'PL-KARAOKE').some((x) => x.id === 'sing'), 'A1 karaoke'); ok(E.actsAt(S, 'PL-NISHI').some((x) => x.id === 'darbar'), 'A1 Delhi Darbar');
-  ok(E.actsAt(S, 'PL-ASAKUSA').some((x) => x.id === 'sensoji'), 'A1 Senso-ji'); ok(E.actsAt(S, 'PL-TORA').some((x) => x.id === 'soymilk'), 'A1 soy milk at Tora-san\'s');
-  S.clock.day = 85; ok(!E.actsAt(S, 'PL-TORA').some((x) => x.id === 'soymilk'), 'A1 no soy milk after the fire');
+/* A1 places (zero calls) */
+{ const S = world(70, 700);
   ok(!!G.world.pins['PL-ASAKUSA'] && !!G.world.pins['PL-KARAOKE'] && !E.pinShown(S, 'PL-HOSP'), 'A1 Asakusa and karaoke on the map; the hospital only after the fire (r3.0.1)'); }
 
 /* D1 preparation is page buttons: each deed records a fact once; the fire reads only those facts */

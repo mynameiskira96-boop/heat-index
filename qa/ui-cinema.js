@@ -3,7 +3,7 @@
 //  - choice chips with intent; a drawn stand-in sprite never breathes through WebGL (it painted a black box); @NEAR from a writer reply that carries the tag; the scene card's flipped time;
 //  - smooth shots: a sprite's distance change and the heat push glide (transform and scale both transition, mid-way values differ);
 //  - the card queue: a day card, an arrival, a scene card, a ticket and a text banner never share the screen (sampled every 60 ms);
-//  - the iOS text banner; Menu > Breathing and Sound effects; the map's sky header and route arc; 0 page errors.
+//  - the iOS text banner; Menu > Breathing and Sound effects; the What now card's sky header; 0 page errors.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const url = process.argv[2]; const out = process.argv[3] || 'dist/shots-cinema';
 const TRIO = '{airi:tease} *slides into the seat beside you* "You found us."\n{mio:smirk} "Took him long enough."\n{akari:laugh} "Be nice, he brought snacks."\n===\n@HEAT 0\n@TIME 5\n@STATE "Library, the four of them at one table, dressed."\n===\nMENU fork\n1. [Romance] Sit closer to Airi (warm)\n2. [Wit] Tease Mio back (tease)\n3. [Heart] Ask Akari about her day (kind)';
@@ -55,15 +55,14 @@ const NEAR = '{airi:shy} *Footsteps in the hallway. She goes still against the s
     r.breathOff = await p.evaluate(() => { try { return localStorage.getItem('hi:breath') === '0' || IO.local.getItem('hi:breath') === '0'; } catch (e) { return false; } });
     await p.evaluate(() => { const row = [...document.querySelectorAll('.setrow')].find((x) => x.querySelector('b').textContent === 'Breathing'); row.querySelectorAll('button')[0].click(); }); await p.keyboard.press('Escape');
     // the map: a story save, the world map, a pin
-    await p.evaluate(async () => { document.querySelectorAll('.vn,.sheetov,.cardov,.dayov,.cnticket,.arrive').forEach((x) => x.remove()); const S = E.fresh(1); S.seed = 'map'; S.clock.day = 74; S.clock.min = 1390; S.rel.mio.met = true; E.openScene(S, { place: 'PL-RES-304' }); S.scene.here = ['yash']; UI.S = S; UI.render(); UI.showMap(); });
-    await p.waitForTimeout(900); await p.evaluate(() => { const b2 = [...document.querySelectorAll('.wmap button')].find((x) => /map/i.test(x.textContent) && !/back/i.test(x.textContent)); if (b2) b2.click(); }); await p.waitForTimeout(900);
+    await p.evaluate(async () => { document.querySelectorAll('.vn,.sheetov,.cardov,.dayov,.cnticket,.arrive').forEach((x) => x.remove()); const S = E.fresh(1); S.seed = 'map'; S.clock.day = 74; S.clock.min = 1390; S.rel.mio.met = true; E.openScene(S, { place: 'PL-RES-304' }); S.scene.here = ['yash']; UI.S = S; UI.render(); UI.showNow(); });
+    await p.waitForTimeout(900); await p.evaluate(() => {  }); await p.waitForTimeout(900);
     r.sky = await p.evaluate(() => { const m = document.querySelector('.mhead'); return m ? [m.dataset.sky, m.classList.contains('rainy')] : null; });
-    await p.evaluate(() => { const pin = [...document.querySelectorAll('.mapbox .mpin')].find((x) => !x.classList.contains('here') && !x.classList.contains('link') && !x.classList.contains('closed')); if (pin) pin.click(); }); await p.waitForTimeout(1600);
-    r.route = await p.evaluate(() => { const s = document.querySelector('.cnroute'); const l = document.querySelector('.cnrtlbl'); return s ? (l ? l.textContent : 'arc') : null; }); await shot('8-map');
+    await shot('8-now');
     r.gone = await p.evaluate(() => typeof UI.CIN.look === 'undefined' && typeof UI.CIN.flip === 'undefined' && !document.querySelector('.cnlook,.cnflip'));
     r.errors = errs;
     const q = r.queue; const ok = r.sceneCard && r.sceneCard[1] === 'cntflip' && r.chips.length >= 2 && r.svgGl === 0 && r.trans[0] && r.trans[1] && r.glide && r.glide.moving && r.glide.settled && r.push.glides && r.near && r.nearCount >= 1
-      && q.hadDay && q.cardWaited && q.ticketWaited && q.bannerWaited && q.order.includes('.banner') && !q.bad.length && q.order.includes('.cnticket') && q.order.includes('.vcard') && r.banner && r.menu.length === 2 && r.breathOff && r.sky && r.route && r.gone && !errs.length;
+      && q.hadDay && q.cardWaited && q.ticketWaited && q.bannerWaited && q.order.includes('.banner') && !q.bad.length && q.order.includes('.cnticket') && q.order.includes('.vcard') && r.banner && r.menu.length === 2 && r.breathOff && r.sky && r.gone && !errs.length;
     if (!ok) fails++; res[tag] = r; await p.close();
   }
   console.log(JSON.stringify(res, null, 1)); console.log(fails ? `ui-cinema: FAIL (${fails} viewport(s))` : 'ui-cinema: ok at 393x852 and 393x739');

@@ -55,7 +55,7 @@ function groupOpen(S) { /* 19 §3 for the lab group: every item the setup can kn
   if (S.scene.violence || S.today.violence || drunk(S, 'yash')) return false;
   return lb.women.every((w) => !drunk(S, w) && !sc.closed[w]); } /* the setup is their agreement; the room checks (nobody else, no child near, sober, no violence, nobody stopped) still hold; any place */
 function groupSignals(S) { return groupOpen(S); } /* the lab setup is the group's agreement (history they lived, like every other setup fact), so nobody re-proves it with a tag each scene; current willingness is still each woman's own yes for what she does, her stop closes the group (groupOpen: sc.closed), and the reader checks for anyone unwilling */
-function freeTime(S) { S.today.freeOpen = true; S.mapOn = true; } /* a new slot is free time on the map */
+function freeTime(S) { S.today.freeOpen = true; S.mapOn = true; } /* a new slot is free time: the What now card (S.mapOn = the card is up) */
 function eventPlan(S, ev) { if (S.plans.length >= G.cal.planCap || S.plans.some((p) => p.id === 'p-' + ev.id)) return null; const p = Object.assign({ id: 'p-' + ev.id, notice: false }, ev.plan); S.plans.push(p); return p; } /* a story event's plan is canon (trusted), but goes through one door with the same cap */
 function planKept(S, plan) {
   const sc = S.scene;
