@@ -36,7 +36,7 @@ function fresh(slot, set) {
     today: { day: 1, played: [], gain: {}, drinks: {}, mystery: false, notes: [] },
     rel, rap, bond, pairX,
     yash: { lastArea: null },
-    plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [], clues: [],
+    plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [],
     props: { dabba: G.dabba, folder: 'Raghav\'s survival folder (phone): orientation help' }, flags: {}, quests: {},
     eventsDone: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
     flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, mapOn: false, set: Object.assign({ voice: '2p', burn: 'Standard', writer: 'balanced', deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),

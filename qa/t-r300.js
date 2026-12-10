@@ -45,11 +45,11 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 /* D1 preparation is page buttons: each deed records a fact once; the fire reads only those facts */
 { const S = world(78, 900); scene(S, { place: 'PL-TORA' }); S.scene.here = ['yash', 'tora'];
   ok(!E.deedsNow(S).some((d) => d.deed === 'warn-tora'), 'D1 nothing to warn about before the shutters');
-  S.clues.push('K-SHUTTERS'); const ds = E.deedsNow(S).map((d) => d.deed); ok(ds.includes('warn-tora') && ds.includes('extinguisher'), 'D1 offered once he has seen it', ds);
+  S.flags['K-SHUTTERS'] = true; const ds = E.deedsNow(S).map((d) => d.deed); ok(ds.includes('warn-tora') && ds.includes('extinguisher'), 'D1 offered once he has seen it', ds);
   const r0 = S.rap.tora; E.applyDeed(S, 'warn-tora'); ok(S.flags.fireWarned && S.rap.tora === r0 + 1, 'D1 warning recorded, Tora-san +1');
   ok(!E.deedsNow(S).some((d) => d.deed === 'warn-tora'), 'D1 not offered twice');
   E.applyDeed(S, 'extinguisher'); ok(S.flags.fireExt, 'D1 the extinguisher is bought (no money in the game)');
-  const R = world(78, 1200); R.clues.push('K-SHUTTERS'); scene(R, { place: 'PL-TAM-BAR' }); R.scene.here = ['yash', 'mio', 'koji']; ok(!E.deedsNow(R).some((d) => d.deed === 'night-rota'), 'D1 no rota before the Association met');
+  const R = world(78, 1200); R.flags['K-SHUTTERS'] = true; scene(R, { place: 'PL-TAM-BAR' }); R.scene.here = ['yash', 'mio', 'koji']; ok(!E.deedsNow(R).some((d) => d.deed === 'night-rota'), 'D1 no rota before the Association met');
   R.eventsDone.push('B-03'); ok(E.deedsNow(R).some((d) => d.deed === 'night-rota'), 'D1 rota after it'); }
 
 /* F1 the fire: unannounced, arithmetic outcome, violence lock, only Tora-san hurt, nobody dies */
@@ -66,7 +66,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 
 /* K1 the morning after: decisions offered only from what Yash saw; recorded in b17; the night's result recalled; no intimacy all day */
 { const S = world(85, 480); scene(S, { event: 'B-17' }); ok(!E.finalMenu(S, { menu: { opts: [] } }).opts.some((o) => o.decision), 'K1 r5.0: no decision before its beat has played'); S.scene.beat = 3; S.scene.beatPlayed = 2; const m = E.finalMenu(S, { menu: { opts: [] } }); ok(m.opts.length === 2 && m.opts.every((o) => o.decision), 'K1 two choices with nothing seen', m.opts.map((o) => o.decision));
-  const T = world(85, 480); T.clues.push('K-SHUTTERS', 'C06'); T.flags['fx:B-16'] = 'warned'; scene(T, { event: 'B-17' }); T.scene.beatPlayed = 2; const n = E.finalMenu(T, { menu: { opts: [] } }); ok(n.opts.map((o) => o.decision).join() === 'saw,arcade,sheet,later', 'K1 four with both seen');
+  const T = world(85, 480); T.flags['K-SHUTTERS'] = true; T.flags.C06 = true; T.flags['fx:B-16'] = 'warned'; scene(T, { event: 'B-17' }); T.scene.beatPlayed = 2; const n = E.finalMenu(T, { menu: { opts: [] } }); ok(n.opts.map((o) => o.decision).join() === 'saw,arcade,sheet,later', 'K1 four with both seen');
   T.scene.beat = 2; const p = E.buildPrompt(T, 'scene', { choice: 'x' }).prompt; ok(p.includes('LAST NIGHT (fixed by the page)') && p.includes('End on the decision facing Yash'), 'K1 recall and decision told at the decide beat');
   ok(T.today.violence && G.romance.every((w) => E.visibleFams(T, w).length === 0), 'K1 no intimacy the morning after');
   T.flags.b17 = 'saw'; const out = E.closeScene(T); ok(T.eventsDone.includes('B-17'), 'K1 closes once decided', out);

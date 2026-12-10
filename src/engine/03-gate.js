@@ -216,7 +216,7 @@ function textOK(S, id, text, sent) {
   if (nonLatin(text) > 6) f.push('EN-01 write in English (romaji for Japanese words)');
   return f;
 }
-function gatedHits(S, text, grant) { const open = (flag) => flag.split('|').some((f) => S.flags[f] || S.clues.includes(f) || (grant || []).includes(f)); const sq = String(text).toLowerCase().replace(/[^a-z]+/g, '');
+function gatedHits(S, text, grant) { const open = (flag) => flag.split('|').some((f) => S.flags[f] || (grant || []).includes(f)); const sq = String(text).toLowerCase().replace(/[^a-z]+/g, '');
   return [...G.gated.filter(([re, flag]) => !open(flag) && re.test(text)).map(([re]) => String(re)), ...G.gatedSquash.filter(([w, flag]) => !open(flag) && sq.includes(w)).map(([w]) => w), ...GATED_RE.filter(([re, flag]) => !open(flag) && re.test(text)).map(([re]) => String(re))]; }
 /* ---------- deeds: a clue or quest step is found by the player's tap where canon puts its route; the writer only shows it ---------- */
 function deedById(id) { return (G.deeds || []).find((d) => d.id === id) || null; }
@@ -228,7 +228,7 @@ function deedOK(S, d) { const sc = S.scene; if (!d || S.lab || sc.kind !== 'scen
   const ws = deedWho(S, d); if (d.who && (d.all ? ws.length < d.who.length : !ws.length)) return false;
   const m = S.clock.min % 1440; if (d.night && m >= 360 && m < 1260) return false;
   if (d.needs && !evalNeeds(S, d.needs)) return false;
-  if (d.clue && (!G.clues[d.clue] || S.clues.includes(d.clue) || (S.today.mystery && S.today.mysteryScene !== sc.n))) return false; /* 33 §7: one mystery beat a day */
+  if (d.clue && (!G.clues[d.clue] || S.flags[d.clue] || (S.today.mystery && S.today.mysteryScene !== sc.n))) return false; /* 33 §7: one mystery beat a day */
   if (d.step) { const ev = sc.event ? evById(sc.event) : null; const own = ev && ev.quest && ev.quest[0] === d.step[0] && sc.moved && sc.moved.eventQuest ? ev.quest[1] : 0; /* this scene's own quest step already happened on the page */ if (Math.max(S.quests[d.step[0]] || 0, own) !== d.step[1] - 1) return false; }
   if (d.knownDays) { const f = firstMet(S, ws[0]); if (f == null || S.clock.day - f < d.knownDays) return false; }
   if (d.calm && ws.some((w) => ((S.rel[w] || {}).fric || 0) >= 20)) return false;
@@ -241,7 +241,7 @@ function deedsNow(S) { const out = [], rank = (d) => Array.isArray(d.at) ? 0 : d
 function deedNote(S, id) { const d = deedById(id); if (!d) return ''; const ws = deedWho(S, d);
   return 'THE PLAYER\'S CHOICE (the page records it): Yash: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + '.' + (d.clue ? ' What he finds, shown through an object or a face; nobody explains what it means: ' + G.clues[d.clue].plain : '') + (d.step ? ' (Journal: ' + G.quests[d.step[0]][d.step[1] - 1] + ')' : '') + (d.wake ? ' Outcome now (fixed by the page): ' + G.wakeWords[wakeOutcome(S)] + '.' : '') + (d.note ? ' ' + d.note : ''); }
 function applyDeed(S, id) { const d = deedById(id), sc = S.scene, notes = []; if (!deedOK(S, d)) return notes;
-  if (d.clue) { S.clues.push(d.clue); S.today.mystery = true; S.today.mysteryScene = sc.n; notes.push('Clue: ' + G.clues[d.clue].plain); }
+  if (d.clue) { S.flags[d.clue] = true; S.today.mystery = true; S.today.mysteryScene = sc.n; notes.push('Clue: ' + G.clues[d.clue].plain); }
   if (d.step) { S.quests[d.step[0]] = d.step[1]; sc.qsteps.push(`◆ ${d.step[0]} step ${d.step[1]}`); }
   if (d.wake) { const o = wakeOutcome(S); S.flags['qout:Q-AIRI-1'] = o; notes.push('Airi and Mio: ' + o); }
   if (d.flag) { S.flags[d.flag] = true; notes.push('Done: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', '')); }

@@ -51,7 +51,7 @@ function saveSummary() {
   const row = (icon, k, v) => [ic(icon), h('span', {}, k), h('span', { class: 'v' }, v)];
   return h('div', { class: 'card' }, h('div', { class: 'save-list' },
     ...row('cal', 'Time and place', `Day ${S.clock.day}, ${E.hhmm(S.clock.min)}`), ...row('heart', 'People met', `${met} of ${GAME.romance.length}`), ...row('people', 'Allies and rapport', String(GAME.allies.filter((a) => S.rap[a] > 0).length)),
-    ...row('quest', 'Threads, clues, plans', `${Object.keys(S.quests).length} / ${S.clues.length} / ${S.plans.length}`), ...row('chat', 'Messages', String(E.inbox(S).length)),
+    ...row('quest', 'Threads, clues, plans', `${Object.keys(S.quests).length} / ${E.cluesOf(S).length} / ${S.plans.length}`), ...row('chat', 'Messages', String(E.inbox(S).length)),
     ...row('star', 'Memories', String(S.mem.length)), ...row('book', 'Story pages', String(pages)), ...row('rewind', 'Rewind points', String(snaps)), ...row('spark', 'Settings', `Burn: ${S.set.burn} · Voice: ${S.set.voice === '3p' ? 'He' : 'You'}`),
     ...row(IO.cloudOK() ? 'cloud' : 'save', IO.cloudOK() ? 'Saved to your account and this device' : 'Saved on this device only', `#${S.meta.saveNo}`)),
     h('p', { class: 'legend', style: 'margin:.6rem 0 0' }, 'The game saves after every choice, with every story page in full. People only remember what they saw or were told.'));

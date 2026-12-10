@@ -1,7 +1,7 @@
 /* ---------- expression eval for event needs (safe, never throws) ---------- */
 function evalNeeds(S, expr) {
   try {
-    const ctx = { day: S.clock.day, dow: dow(S.clock.day), holiday: isHoliday(S.clock.day), flag: new Proxy({}, { get: (_, k) => !!(S.flags[k] || S.clues.includes(k)) }), met: new Proxy({}, { get: (_, k) => !!(S.rel[k] && S.rel[k].met) }), rel: S.rel, rap: S.rap,
+    const ctx = { day: S.clock.day, dow: dow(S.clock.day), holiday: isHoliday(S.clock.day), flag: new Proxy({}, { get: (_, k) => !!S.flags[k] }), met: new Proxy({}, { get: (_, k) => !!(S.rel[k] && S.rel[k].met) }), rel: S.rel, rap: S.rap,
       /* a story condition may also read the day's weather, the Wake's recorded outcome, finished events, quest steps and who has been on the page */
       rain: weatherOf(S, S.clock.day) === 'rain', wake: S.flags['qout:Q-AIRI-1'] || '', done: new Proxy({}, { get: (_, k) => S.eventsDone.includes(k) }), did: new Proxy({}, { get: (_, k) => ledgerFor(S, k).length > 0 }), q: new Proxy({}, { get: (_, k) => S.quests[k] || 0 }), seen: new Proxy({}, { get: (_, k) => seenOnPage(S, k) }),
       process: undefined, window: undefined, globalThis: undefined, global: undefined, self: undefined, Function: undefined, eval: undefined, require: undefined, constructor: undefined }; /* conditions are data, but they still cannot reach the page's globals */
@@ -211,7 +211,7 @@ function startDay(S) {
   S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, notes: S.today.notes.slice(-2), acts: {}, freeOpen: false, slotScenes: {}, slotFull: {} };
   S.mapOn = false;
   for (const d of [S.clock.day, S.clock.day + 1]) for (const it of agenda(S, d).filter((x) => x.kind === 'plan' || (x.kind === 'event' && x.binding))) notes.push(`📅 ${d === S.clock.day ? 'Today' : 'Tomorrow'} ${agendaLine(it)}`); /* the morning reads the agenda */
-  if (S.clock.day >= 20 && !S.clues.includes('C13')) S.flags.overhearStaged = true;
+  if (S.clock.day >= 20 && !S.flags.C13) S.flags.overhearStaged = true;
   for (const e of G.events) { const pg = e.ping; if (!pg || pg.day !== S.clock.day || S.eventsDone.includes(e.id) || (pg.needs && !evalNeeds(S, pg.needs))) continue;
     post(S, pg.from, pg.text, { min: pg.at || 600 }); }
   for (const pg of G.pings || []) if (pg.day === S.clock.day && (!pg.needs || evalNeeds(S, pg.needs))) post(S, pg.from, pg.text, { min: pg.at || 600 }); /* dated messages are data */

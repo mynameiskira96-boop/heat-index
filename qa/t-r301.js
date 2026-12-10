@@ -46,16 +46,16 @@ const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.
   const P2 = world(84, 1250); P2.plans.push({ id: 'p1', day: 84, slot: 'N', at: 1260, who: 'mio', where: 'PL-KONBINI', what: 'a late walk' }); ok(!E.forcedEvent(P2) && (E.planDue ? true : true), 'I1 a date with Mio at 21:00 is not swallowed by the fire'); }
 
 /* D1 the deed cutoffs: nothing done after the minute it could matter */
-{ const mk = (min) => { const S = world(84, min); S.clues.push('K-SHUTTERS'); S.eventsDone.push('B-03'); scene(S, { place: 'PL-TAM-BAR' }, ['yash', 'mio', 'koji', 'tora']); return E.deedsNow(S).map((d) => d.deed); };
+{ const mk = (min) => { const S = world(84, min); S.flags['K-SHUTTERS'] = true; S.eventsDone.push('B-03'); scene(S, { place: 'PL-TAM-BAR' }, ['yash', 'mio', 'koji', 'tora']); return E.deedsNow(S).map((d) => d.deed); };
   ok(mk(1079).includes('night-rota'), 'D1 rota at 17:59 on the 23rd'); ok(!mk(1080).includes('night-rota'), 'D1 no rota from 18:00 on the 23rd', mk(1080));
   ok(mk(1380).includes('warn-tora') && !mk(1400).includes('warn-tora'), 'D1 a warning counts until 23:20'); }
 
 
 /* R1 free roam to 31 July: the story stays as the epilogue left it */
 { const S = world(85, 1250); ok(!E.startRoam(S), 'R1 not before the volume ends'); S.flags.volume1 = true; ok(E.lastDay(S) === 85 && E.startRoam(S) && S.flags.freeRoam && E.lastDay(S) === 122, 'R1 roam to day 122');
-  S.flags['fx:B-16'] = 'warned'; S.eventsDone.push('A-24', 'B-16', 'B-17', 'V1-EPI'); const story = JSON.stringify([S.eventsDone, S.quests, S.clues]); const errs = []; let notes = [];
+  S.flags['fx:B-16'] = 'warned'; S.eventsDone.push('A-24', 'B-16', 'B-17', 'V1-EPI'); const story = JSON.stringify([S.eventsDone, S.quests, E.cluesOf(S)]); const errs = []; let notes = [];
   while (S.clock.day < 122) { try { notes = notes.concat(E.startDay(S)); for (const m of [420, 720, 1020, 1320]) { S.clock.min = m; if (E.forcedEvent(S)) errs.push('forced ' + E.forcedEvent(S).id); } } catch (e) { errs.push(S.clock.day + ' ' + e.message); break; } }
-  ok(!errs.length, 'R1 37 roam days with no story event and no error', errs); ok(JSON.stringify([S.eventsDone, S.quests, S.clues]) === story, 'R1 story fields untouched for Volume 2');
+  ok(!errs.length, 'R1 37 roam days with no story event and no error', errs); ok(JSON.stringify([S.eventsDone, S.quests, E.cluesOf(S)]) === story, 'R1 story fields untouched for Volume 2');
   ok(!notes.some((n) => /Standing ▼/.test(n) && false), 'R1 notes ok'); ok(E.dow(111) === 1 && E.isHoliday(111) && !E.classDay(111) && E.classDay(100) && !E.classDay(118), 'R1 Marine Day, classes until the break');
   const T = world(118, 600); ok(!/lecture|seminar|elective/.test(at(T, 'airi', 118, 600).desc || ''), 'R1 Airi on a summer Monday (27 Jul) has no lecture', at(T, 'airi', 118, 600)); ok(/lecture|seminar/.test(at(T, 'airi', 100, 600).desc || ''), 'R1 she does on 9 July', at(T, 'airi', 100, 600));
   ok(at(T, 'haruka', 118, 600).place === 'PL-ADMIN' && at(T, 'haruka', 104, 600).place === 'PL-ADMIN', 'R1 the Principal keeps working', at(T, 'haruka', 118, 600));

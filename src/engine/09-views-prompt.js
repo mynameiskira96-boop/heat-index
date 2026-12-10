@@ -6,9 +6,10 @@ function statusLine(S) {
   const extra = [...sc.stars, ...sc.qsteps].join(' · ');
   return [head, mv, extra].filter(Boolean).join('\n');
 }
+function cluesOf(S) { return keys(S.flags).filter((k) => S.flags[k] && G.clues[k]); } /* the clues Yash has seen, in the order he found them: flags with a plain line */
 function journal(S) {
   const quests = keys(S.quests).map((q) => ({ id: q, line: (G.quests[q] || [])[S.quests[q] - 1] || '' }));
-  const clues = S.clues.map((c) => G.clues[c] ? G.clues[c].plain : '').filter(Boolean);
+  const clues = cluesOf(S).map((c) => G.clues[c].plain);
   const dates = G.fixedPoints.filter(([, d, v]) => v === 'P' && d >= S.clock.day).map(([id, d, , t]) => `${fmtDate(d)}: ${t}`);
   return { quests, clues, plans: S.plans.map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`), dates };
 }
@@ -182,7 +183,7 @@ function stateSection(S, kind, action, heat, fam) { const sc = S.scene, d = S.cl
     if (met.length && full) out.push(`- Phone: Yash has numbers for ${['family', ...G.chat.allies.filter((a) => hasContact(S, a)).map(firstName), ...met.filter((id) => hasContact(S, id)).map(firstName)].join(', ')}.`);
     if (no.length) out.push(`- Yash does not have ${no.map(firstName).join(' or ')}'s number yet: no texts between them.`);
     const unk = keys(G.homes || {}).filter((c) => met.includes(G.homes[c]) && !homeKnown(S, c)).map((c) => firstName(G.homes[c])); if (unk.length && full) out.push(`- Yash does not know where ${unk.join(' or ')} live${unk.length > 1 ? '' : 's'}; he can be at her place only if she brings him there.`); }
-  { const clues = S.clues.map((c) => G.clues[c] ? G.clues[c].plain : c).join(' '); if (clues) out.push('- Clues Yash has seen: ' + clues);
+  { const clues = cluesOf(S).map((c) => G.clues[c].plain).join(' '); if (clues) out.push('- Clues Yash has seen: ' + clues);
     const plans = S.plans.map((p) => `${fmtDate(p.day)} ${p.at == null ? p.slot : hhmm(p.at)}: ${p.what}`).join('; '); if (plans) out.push('- Plans: ' + plans + '.');
     const dec = decidedFacts(S); if (dec.length) out.push('- Decided earlier (facts; they come up only where they fit): ' + dec.join('; ') + '.');
     const msgs = phoneSection(S, fam); if (msgs) out.push(msgs); }
