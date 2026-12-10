@@ -250,8 +250,7 @@ function bondCard(id) { /* Between you: what happened in words, then the one num
   const r = S.rel[id], col = colorOf(id); const sum = E.bondSummary(S, id); const circ = E.circumstances(S, id);
   return h('div', {}, h('div', { class: 'sec' }, ic('heart'), 'Between you'), h('div', { class: 'card bond', style: `--c:${col}` }, sum ? h('p', { class: 'bsum' }, sum) : null,
     E.bondOn(S, id) ? bondRow(id) : null, h('p', { class: 'small muted' }, feelWords(r)),
-    circ.length ? h('ul', { class: 'list circ' }, circ.map(([i, t]) => h('li', {}, ic(i), h('span', {}, t)))) : null,
-    h('button', { class: 'nbbtn', onclick: () => notebookSheet(id) }, ic('book'), 'Her notebook'))); }
+    circ.length ? h('ul', { class: 'list circ' }, circ.map(([i, t]) => h('li', {}, ic(i), h('span', {}, t)))) : null)); } /* her notebook opens from the profile's action row */
 function notebookSheet(id) { /* only what Yash shares with her */
   const nb = E.notebook(S, id); const li = (a, icon, fn) => a.length ? h('ul', { class: 'list nb' }, a.map((m) => h('li', {}, ic(icon), h('span', {}, fn ? fn(m) : m.text), h('span', { class: 'muted small nbd' }, 'Day ' + m.d)))) : null;
   const sec = (icon, t, body, empty) => [h('div', { class: 'sec' }, ic(icon), t), body || h('p', { class: 'muted small' }, empty)];

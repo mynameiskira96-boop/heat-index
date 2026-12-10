@@ -167,5 +167,5 @@ G.pairs = { 'airi|mio': [2, 'wounded', 2], 'mio|saki': [0, 'rival on sight', 2],
 G.statWords = {
   T: ['guarded stranger', 'polite acquaintance', 'friend; shares small truths', 'confidant; near a fear', 'lets him see failure', 'takes risks for him'],
   D: ['nothing', 'notices him', 'charged; looks, flirts', 'wants; may initiate', 'hungry', 'consuming (still her choice)'],
-  X: ['none', 'spark: teasing friction', 'friction: sharp, competitive', 'hurt: visible injury', 'strain: intimacy blocked', 'rupture: only repair possible']
+  X: ['none', 'sore: something between them wants mending', 'hurt: she keeps him at a kiss', 'closed: only repair is possible'] /* by friction: 20, 40, 60 (G.bond kissOnlyAt, closedAt) */
 };

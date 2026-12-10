@@ -678,7 +678,7 @@ svg.i.dn{transform:rotate(-90deg)}
 .bond .bsum{margin:0 0 .6rem;line-height:1.45}
 
 .circ{margin-top:.6rem}.recent{margin:.55rem 0 0;font-size:var(--fs-sm)}.recent b{color:var(--c,var(--honey))}
-.nbbtn{margin-top:.7rem;width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem}
+
 .list.nb li{align-items:flex-start}.list.nb .nbd{margin-left:auto;white-space:nowrap;padding-left:.5rem}
 .plog li .pill{margin-left:auto}
 

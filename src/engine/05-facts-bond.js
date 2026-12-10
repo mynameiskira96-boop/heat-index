@@ -22,7 +22,7 @@ function bondBeat(S, id, doors = S.doors) { /* a personal beat for the top famil
   const deep = ledgerFor(S, id).some((l) => (G.bond.ceil[l.fam] || 0) >= 85);
   return own || talk || deep; }
 function bondLevels(b) { return b >= 100 ? [5, 5] : b >= 85 ? [4, 4] : b >= 70 ? [3, 3] : b >= 55 ? [2, 3] : b >= 40 ? [2, 2] : b >= 20 ? [1, 2] : b >= 10 ? [1, 1] : [0, 0]; }
-function feel(r) { const [t, d] = bondLevels((r && r.bond) || 0); return { t, d, x: clamp(Math.floor(((r && r.fric) || 0) / 20), 0, 5) }; } /* her trust, desire and tension as words' indexes (G.statWords): derived from Bond and friction, never stored */
+function feel(r) { const [t, d] = bondLevels((r && r.bond) || 0); return { t, d, x: clamp(Math.floor(((r && r.fric) || 0) / 20), 0, 3) }; } /* her trust, desire and tension as words' indexes (G.statWords): derived from Bond and friction, never stored */
 function metToday(S, id) { const r = S.rel[id]; return !S.lab && !!r && r.metDay === S.clock.day; } /* the day they meet is for meeting: nothing physical, no first move, no noticing */
 function bump(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; let v = n;
   if (v > 0) { const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; v = Math.min(v, Math.max(0, bondPace(S).daily - used), 100 - r.bond); if (v <= 0) return null; r.bday = { d: S.clock.day, g: used + v }; }
