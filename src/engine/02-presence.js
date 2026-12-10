@@ -22,9 +22,8 @@ function pickAlt(S, id, day, s) { /* the day's variety: one choice per person, d
   const opts = [[s.place, s.desc, s.o.w ?? 1], ...alts]; const tot = opts.reduce((a, x) => a + (x[2] ?? 1), 0); let r = ((hash(((S && S.seed) || '0') + '|' + id + '|' + day + '|' + s.from) % 10000) / 10000) * tot;
   for (const x of opts) { r -= (x[2] ?? 1); if (r < 0) return { place: x[0] || null, desc: x[1] }; } return { place: s.place, desc: s.desc }; }
 function datedAt(S, id, day, mm) { for (const s of schedOf(id)) if (s.src === 'dated' && segFits(s, day, mm) && fxOK(S, s.o.fx)) return { place: s.place, desc: s.desc, start: schedTime(s.from, day), end: schedTime(s.to, day), dated: true }; return null; }
-function lifeAt(S, id, day, mm, noSocial) { /* the plain answer at a minute of the day (06:00–30:00 frame): an outing from the week's social plan, else the first fitting line (its seeded variety; a closed place falls back to the main line), else the person's base (asleep / off the map) */
+function lifeAt(S, id, day, mm) { /* the plain answer at a minute of the day (06:00–30:00 frame): a dated line, else the first fitting line (its seeded variety; a closed place falls back to the main line), else the person's base (asleep / off the map) */
   const dt = datedAt(S, id, day, mm); if (dt) return dt; /* a dated day wins over outings and the ordinary day */
-  if (!noSocial) { const so = socialAt(S, id, day, mm); if (so) return so; }
   const min = mm % 1440;
   for (const s of schedOf(id)) { if (s.src === 'dated' || !segFits(s, day, mm)) continue;
     if (s.src === 'regular' && s.place && !placeOpen(s.place, day, min)) continue;
@@ -54,31 +53,7 @@ function planWhere(S, id, day, mm) { /* (Presence): inside a plan's window she i
     if (mm < a && mm >= a - 120) { const prev = lifeAt(S, id, day, a - 1); const tm = prev && prev.place && prev.place !== p.where ? travelMins(prev.place, p.where) : 0; if (tm && mm >= a - tm) return { place: null, desc: 'on the way to ' + shortOf(p.where), travel: true, state: 'travel', plan: p.id }; } }
   return null; }
 function lifeState(desc) { return G.chat.asleep.test(desc || '') ? 'asleep' : G.chat.busy.test(desc || '') ? 'busy' : 'free'; } /* Presence owns what someone is doing (asleep / busy / travel / free); the activity words are data (G.chat.asleep, G.chat.busy); the phone and the map read where.state */
-/* ---------- the week's outings: who meets whom, when and where, planned once a week from their bonds and free time; stored in the save (S.social, additive), read only by where. It moves no number: bonds, tension and firsts change only on the page ---------- */
-function weekOf(day) { return Math.floor((day + (dow(1) + 6) % 7 - 1) / 7); } /* Monday-start weeks */
 function planSpan(p) { const a = p.at ?? (G.cal.slots[p.slot] || [0])[0]; return [a, p.at != null ? a + G.cal.planStay : (G.cal.slots[p.slot] || [0, a + 240])[1]]; }
-function socialItems(S) { const items = (S && S.social && S.social.items) || []; if (!items.length) return items; return items.filter((it) => !(S.plans || []).some((p) => p.day === it.day && [p.who, ...(p.also || [])].some((w) => it.who.includes(w)) && planSpan(p)[0] < it.to && it.from < planSpan(p)[1])); } /* a plan with Yash wins: that outing is off */
-function socialAt(S, id, day, mm) { for (const it of socialItems(S)) { if (it.day !== day || !it.who.includes(id) || mm < it.from || mm >= it.to) continue; const other = it.who.filter((x) => x !== id); return { place: it.place, desc: it.act + ' with ' + other.map(firstName).join(' and '), start: it.from, end: it.to, with: other[0], outing: true }; } return null; }
-function freeAt(S, id, day, mm) { const r = lifeAt(S, id, day, mm, true); return !!(r && r.free); }
-function socialPairs(S) { const out = []; const W = G.romance; const rate = (n, k) => { const r = G.socialRate[n] || 0; return Math.floor(r) + ((hash(S.seed + '|rate|' + k + '|' + weekOf(S.clock.day)) % 100) < (r % 1) * 100 ? 1 : 0); };
-  const pinned = (list) => list.filter((p) => G.places[p] && pinOf(p) && !(G.places[p] || {}).household);
-  for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) { const a = W[i], b = W[j]; const k = S.bond[a + '|' + b] != null ? a + '|' + b : b + '|' + a; const bd = S.bond[k] || 0, px = (S.pairX || {})[k] || 0; if (bd < 2 || px > 1) continue;
-    const la = G.likes[a] || [], lb = G.likes[b] || []; const shared = la.filter((p) => lb.includes(p)); out.push({ key: k, who: [a, b], n: Math.max(0, rate(bd, k) - ((G.together || {})[k] || (G.together || {})[b + '|' + a] || 0)), places: pinned(shared.length ? shared : [...la.slice(0, 2), ...lb.slice(0, 2)]) }); }
-  for (const [w, T] of Object.entries(G.ties || {})) for (const [f, close, places] of T) { if (G.lifeUntil[f] && S.clock.day >= G.lifeUntil[f]) continue; const k = w + '|' + f; out.push({ key: k, who: [w, f], n: rate(close, k), places: pinned(places) }); }
-  return out.filter((p) => p.n > 0 && p.places.length); }
-function socialWeek(S) { /* plan the rest of this week once; the same seed always gives the same week */
-  if (!S || S.lab) return; const wk = weekOf(S.clock.day); if (S.social && S.social.wk === wk) return; const items = [];
-  const d0 = Math.max(S.clock.day, wk * 7 - 1), d1 = Math.min(wk * 7 + 5, lastDay(S) || 999); const shim = { seed: S.seed };
-  const taken = (id, day, a, b) => items.some((it) => it.day === day && it.who.includes(id) && a < it.to + 60 && it.from - 60 < b);
-  const storyDay = (who, day) => (G.events || []).some((e) => e.from === day && e.to === day && evCast(e).some((w) => who.includes(w)));
-  for (const pr of socialPairs(S)) { let n = pr.n; const days = []; for (let d = d0; d <= d1; d++) days.push(d); days.sort((x, y) => hash(S.seed + pr.key + x) - hash(S.seed + pr.key + y));
-    for (const day of days) { if (n <= 0) break; if (storyDay(pr.who, day)) continue; if (day === S.clock.day && S.clock.min > 1200) continue;
-      const wins = []; let st = null; const lo = day === S.clock.day ? Math.max(420, Math.ceil((S.clock.min + 60) / 30) * 30) : 420;
-      for (let mm = lo; mm <= 1440; mm += 30) { const ok = mm < 1440 && pr.who.every((id) => freeAt(shim, id, day, mm) && freeAt(shim, id, day, mm + 29)) && !pr.who.some((id) => taken(id, day, mm, mm + 30)); if (ok && st == null) st = mm; if (!ok && st != null) { if (mm - st >= 90) wins.push([st, mm]); st = null; } }
-      if (!wins.length) continue; const w = wins[hash(S.seed + pr.key + day + 'w') % wins.length]; const len = Math.min(w[1] - w[0], 90 + 30 * (hash(S.seed + pr.key + day + 'l') % 3)); const slack = Math.floor((w[1] - w[0] - len) / 30); const from = w[0] + 30 * (slack ? hash(S.seed + pr.key + day + 's') % (slack + 1) : 0), to = from + len;
-      const order = pr.places.slice().sort((x, y) => hash(S.seed + pr.key + day + x) - hash(S.seed + pr.key + day + y)); const place = order.find((p) => placeOpen(p, day, from % 1440) && placeOpen(p, day, (to - 1) % 1440));
-      if (!place) continue; items.push({ who: pr.who.slice(), day, from, to, place, act: (G.outingActs || {})[place] || 'out' }); n--; } }
-  S.social = { wk, items: items.sort((a, b) => a.day - b.day || a.from - b.from) }; }
 function placeMood(code, day, min) { /* what a place is like at this hour (a fact: the HERE screen and the writer's NOW line read it) */ const m0 = ((min % 1440) + 1440) % 1440, mm = m0 < 360 ? m0 + 1440 : m0; for (const [days, a, b, level, what] of ((G.placeMood || {})[code] || [])) { if (dayFits(days, day) && mm >= schedTime(a, day) && mm < schedTime(b, day)) return { level, what }; } return null; }
 function lifeWeek(id) { /* her week in four parts of the day, from her day plan (main lines; the variety is each day's own) */
   const days = [['Weekdays', 6], ['Saturday', 11], ['Sunday', 12]], at = [['morning', 600], ['afternoon', 900], ['evening', 1170], ['night', 1380]];

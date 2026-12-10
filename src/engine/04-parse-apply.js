@@ -118,9 +118,5 @@ function turnMinutes(S, mode, placeBefore, skip, asked) {
   if (skip) return 180; if (asked != null) { if (!placeBefore || placeBefore === S.scene.place) return asked; } else if (S.scene.held) return G.cal.turnMin;
   const base = asked != null ? asked : G.cal.turnMin + 10 * Math.min(2, S.scene.qn || 0); /* the story beat's own minutes; otherwise the page's default */ if (!placeBefore || placeBefore === S.scene.place) return base;
   const rt = route(S, placeBefore, S.scene.place); return base + Math.max(5, rt.mins); } /* the same route as the map */
-function workShift(S, code) { /* one work resolver for map and scene: at Tamayura while it is open, once a day, a few times a week */
-  if (!/^PL-TAM-(CAFE|BAR)$/.test(code || '') || !placeOpen(code, S.clock.day, S.clock.min)) return { ok: false, why: 'only at Tamayura while open' };
-  S.flags.tamWorked = true; if ((S.today.acts || {}).work) return { ok: false, why: 'once a day' }; if (shiftsThisWeek(S) >= WD().shifts.perWeek) return { ok: false, why: 'shifts this week' };
-  const note = shiftDone(S); S.today.acts = Object.assign({}, S.today.acts, { work: 1 }); return { ok: true, note }; }
 const UNREALIZED = /\b(no|not|never|if|maybe|might|could|would|will|tomorrow|hope|plan to|going to)\b|n['’]t\b|['’]ll\b/i;
 /* places by code or by name; homes; where in a turn the place changes */

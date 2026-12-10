@@ -1,10 +1,7 @@
 /* ---------- "World I": the live map (zero calls). The clock moves only when the player acts. ---------- */
 const WD = () => G.world;
-function energyOf(S) { const e = S.yash.energy; return e == null ? WD().energy.start : e; }
-/* Standing and Rapport each change in one place */
-function setStanding(S, v) { S.yash.standing = clamp(v, 0, 5); const c = courseOf(S); if (S.yash.standing >= 2 && c.review === 'due') c.review = null; return S.yash.standing; }
+/* Rapport changes in one place */
 function rapport(S, id, d, cap = 3) { const rid = (G.chars[id] && G.chars[id].of) || id; if (!(rid in S.rap)) return false; const was = S.rap[rid] || 0; const v = d > 0 ? Math.min(cap, Math.max(was, was + d)) : clamp(was + d, 0, 3); if (d > 0 && was >= cap) return false; S.rap[rid] = v; return v !== was; }
-function setEnergy(S, d) { S.yash.energy = clamp(energyOf(S) + d, 0, WD().energy.max); }
 function pinOf(code) { for (const [k, p] of Object.entries(WD().pins)) if (k === code || (p.places || []).includes(code)) return Object.assign({ key: k }, p); return null; }
 function placeArea(code) { const a = (G.places[code] || {}).area; if (a && a !== 'any') return a; const p = pinOf(code); return p ? (p.pin[0] === 'tokyo' ? 'hongo' : p.pin[0]) : 'hongo'; }
 function curArea(S) { const a = (G.places[S.scene.place] || {}).area; return a && a !== 'any' && WD().areas[a] ? a : (S.yash.lastArea || placeArea(S.scene.place)); }
@@ -83,34 +80,26 @@ function talkOK(S, id, code) { const p = Object.assign({}, WD().pins[(pinOf(code
 function happeningsOn(S, day, code) { if (S.lab) return []; return (G.happenings || []).filter((h) => day >= h.from && day <= h.to && (!code || h.place === code) && (!h.needs || evalNeeds(S, h.needs))); } /* a happening may need a story fact (the fire's aftermath) */
 function allActs(S) { return [...WD().acts, ...happeningsOn(S, S.clock.day).filter((h) => h.act).map((h) => Object.assign({ once: true }, h.act, { id: 'h-' + h.id, at: [h.place], hours: h.act.hours ? { [h.place]: h.act.hours } : null }))]; }
 function actsAt(S, code) {
-  const e = energyOf(S), m = S.clock.min % 1440, mm = m < 360 ? m + 1440 : m; const t = S.today; const out = [];
+  const m = S.clock.min % 1440, mm = m < 360 ? m + 1440 : m; const out = [];
   for (const a of allActs(S)) { if (a.at !== 'any' && !a.at.includes(code)) continue; if (!placeOpen(code, S.clock.day, S.clock.min) && a.id !== 'sleep' && a.id !== 'wait') continue;
     const h = a.hours && a.hours[code]; if (h && !(mm >= h[0] && mm < h[1])) continue; if (a.weekdays && (!isWeekday(S.clock.day) || isHoliday(S.clock.day))) continue;
-    if (a.need === 'work' && !(S.flags.tamWorked || S.yash.cashShifts > 0)) continue; if (a.after && mm < a.after && e > 0) continue;
+    if (a.after && mm < a.after) continue;
     if (a.favour && !whoAt(S, code).some((p) => p.id === a.favour && !p.stranger)) continue;
     { const c = closeAt(code, S.clock.day); if (c != null && a.id !== 'sleep' && a.id !== 'wait' && mm + (a.mins || 0) > c) continue; } /* nothing runs past closing */
-    const v = actView(S, a); out.push({ id: a.id, label: a.label, icon: a.icon, mins: a.mins || 0, energy: a.energy || 0, why: v.why, parts: v.parts, ...(v.done ? { done: true } : {}) }); }
+    const v = actView(S, a); out.push({ id: a.id, label: a.label, icon: a.icon, mins: a.mins || 0, why: v.why, parts: v.parts, ...(v.done ? { done: true } : {}) }); }
   return out; }
-function actView(S, a) { /* what a solo activity does right now, shown on its button; mapAct applies exactly this (one source, like practiceView). Late and the late-evening energy cost both show when both apply */
-  const e = energyOf(S), t = S.today, fx = a.effect || '', parts = [], W = WD(); let why = '';
-  if (fx === 'work' && (t.acts || {}).work) why = 'Worked today.'; else if (fx === 'work' && shiftsThisWeek(S) >= W.shifts.perWeek) why = W.shifts.perWeek + ' shifts this week.';
-  else if (a.favour && favourDue(S, a.favour) > S.clock.day) why = 'Helped lately.'; else if (a.hard && e <= W.energy.tired) why = 'Too tired.';
-  else if (a.once && (t.acts || {})[a.id]) why = 'Done today.'; else if (fx === 'study' && studyView(S).done) why = 'Studied today.';
-  if (why || fx === 'sleep') return { why, parts, done: /^(Worked today|Helped lately|Done today|Studied today)\.$|shifts this week\.$/.test(why) }; /* a finished activity is done, not blocked; the HERE screen leaves it out */
-  if (fx === 'work') { parts.push({ t: 'shift ' + Math.min(W.shifts.perWeek, shiftsThisWeek(S) + 1) + '/' + W.shifts.perWeek + ' this week', k: 'up' }); const n = S.yash.cashShifts + 1; if (!S.flags.permOK && (n === 1 || n % 3 === 0) && S.yash.exposure < 3) parts.push({ t: 'Exposure ▲', k: 'warn' }); }
-  if (a.energy) parts.push({ t: (a.energy > 0 ? '+' : '−') + Math.abs(a.energy) + ' energy', k: a.energy > 0 ? 'up' : 'cost' });
-  if (fx === 'study') { const v = studyView(S); parts.push(v.top ? { t: 'Standing stays 5/5', k: 'up' } : v.up ? { t: 'Standing ▲ ' + (S.yash.standing + 1) + '/5', k: 'lvl' } : { t: 'Coursework ' + v.n + '/' + v.per + (v.wait ? ' · ▲ in ' + v.wait + 'd' : ''), k: 'up' }); }
-  if (a.favour) { const rid = G.chars[a.favour].of || a.favour; if (rid in S.rap && S.rap[rid] < W.favourCap) parts.push({ t: (a.rapName || firstName(rid)) + ' +1', k: 'up' }); }
-  { const end = S.clock.min + (a.mins || 0), nd = S.clock.day + 1; if (S.clock.min < 1440 && end >= 1440 && classDay(nd) && !S.today.late) parts.push({ t: 'past midnight: Late', k: 'warn' }); if (S.clock.min < W.energy.nightAt && end >= W.energy.nightAt && !S.today.tired) parts.push({ t: 'into the night: −1 energy', k: 'warn' }); }
+function actView(S, a) { /* what a solo activity does right now, shown on its button; mapAct applies exactly this (one source) */
+  const t = S.today, parts = []; let why = '';
+  if (a.favour && favourDue(S, a.favour) > S.clock.day) why = 'Helped lately.'; else if (a.once && (t.acts || {})[a.id]) why = 'Done today.';
+  if (why || a.effect === 'sleep') return { why, parts, done: !!why }; /* a finished activity is done, not blocked; the HERE screen leaves it out */
+  if (a.favour) { const rid = G.chars[a.favour].of || a.favour; if (rid in S.rap && S.rap[rid] < WD().favourCap) parts.push({ t: (a.rapName || firstName(rid)) + ' +1', k: 'up' }); }
   return { why, parts }; }
 function favourDue(S, who) { const rid = (G.chars[who] && G.chars[who].of) || who; const last = S.flags['fav:' + rid]; return typeof last === 'number' ? last + WD().favourEvery : 0; }
-function nightClose(S) { if (S.clock.min >= 1440 && (S.clock.min % 1440) < 360 && classDay(S.clock.day + 1)) S.today.late = true; } /* EN-05: past midnight before a class day = Late (one rule for Sleep and the automatic bedtime) */
-function timePasses(S, from, out, o = {}) { /* Clock (ARCHITECTURE-WORLD): what passing time does, the same on the map and in scenes: the late-evening energy cost once a day, hunger, past midnight before a class day = Late, and the slot tick */
-  const night = WD().energy.nightAt; if (!S.lab && from < night && S.clock.min >= night && !S.today.tired) { S.today.tired = true; setEnergy(S, -1); out.notes.push('Late evening: energy ▼'); }
- if (!S.lab && from < G.planMove.at && S.clock.min >= G.planMove.at) planMoves(S); if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* the morning's messages come when the clock gets there */ if (o.late) nightClose(S); if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
+function timePasses(S, from, out, o = {}) { /* Clock (ARCHITECTURE-WORLD): what passing time does, the same on the map and in scenes: the morning's messages and the slot tick */
+  if (!S.lab && from < G.planMove.at && S.clock.min >= G.planMove.at) planMoves(S); if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* the morning's messages come when the clock gets there */ if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
 function mapAdvance(S, mins, notes) {
   const from = S.clock.min; S.clock.min += mins; const out = { notes }; timePasses(S, from, out);
-  const nx = mapNext(S); if (nx === 'sleep') nightClose(S); /* falling asleep on the map closes the night like Sleep */ return { ok: true, notes: out.notes.filter(Boolean), next: nx }; }
+  return { ok: true, notes: out.notes.filter(Boolean), next: mapNext(S) }; }
 function mapNext(S) { if (forcedEvent(S) || (S.clock.min >= 1590 && requiredHandoff(S))) return 'forced'; if (S.clock.min >= 1590) return 'sleep'; return 'map'; }
 function mapMode(S) { return !!S.today.freeOpen && mapNext(S) === 'map'; }
 function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 'Unknown place.' }; if (homeShut(S, code, [])) return { ok: false, why: 'You don\'t know where she lives yet.' }; const t = travelTo(S, code); if (t.how === 'here') return { ok: true, notes: [], next: mapNext(S) };
@@ -118,8 +107,6 @@ function mapGo(S, code, o = {}) { if (!G.places[code]) return { ok: false, why: 
   S.scene.place = code; S.yash.lastArea = placeArea(code); markTam(S, code); return mapAdvance(S, t.mins, []); }
 function mapAct(S, id) { const code = S.scene.place; const a = allActs(S).find((x) => x.id === id); const av = actsAt(S, code).find((x) => x.id === id); if (!a || !av) return { ok: false, why: 'Not here, not now.' }; if (av.why) return { ok: false, why: av.why };
   const notes = []; S.today.acts = Object.assign({}, S.today.acts, { [id]: (S.today.acts || {})[id] ? S.today.acts[id] + 1 : 1 }); const fx = a.effect || '';
-  if (a.energy) { setEnergy(S, a.energy); notes.push(`energy ${a.energy > 0 ? '▲' : '▼'}`); }
-  if (fx === 'study') { const n = studyDo(S); if (n) notes.push(n); } else if (fx === 'work') { const w = workShift(S, code); if (w.ok) notes.push(w.note); }
   if (a.favour) { const rid = G.chars[a.favour].of || a.favour; S.flags['fav:' + rid] = S.clock.day; if (rapport(S, rid, 1, WD().favourCap)) { notes.push(`${a.rapName || G.chars[rid].name.replace(/^(Mr\.|Mrs\.|Grandma|Coach) /, '').split(' ')[0]} ▲`); } }
   if (fx === 'sleep') {
     const handoff = forcedAhead(S); /* any fixed point still due today, not only the arc's last one */
@@ -127,14 +114,14 @@ function mapAct(S, id) { const code = S.scene.place; const a = allActs(S).find((
       S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot));
       return { ok: true, notes, next: 'forced', event: handoff.id };
     }
-    nightClose(S); return { ok: true, line: a.lines[0], notes, next: 'sleep' }; }
+    return { ok: true, line: a.lines[0], notes, next: 'sleep' }; }
   const line = a.lines[Math.floor(rr(S, 'act|' + id + '|' + S.clock.day + '|' + S.clock.min) * a.lines.length)];
   let meet = null; if (fx === 'wander') { const ppl = whoAt(S, code).filter((p) => !p.woman && !p.stranger); if (ppl.length && rr(S, 'meet|' + S.clock.day + '|' + S.clock.min) < 0.35) meet = ppl[0].id; }
   const r = mapAdvance(S, a.mins, notes); return Object.assign(r, { line, meet }); }
 function mapEndDay(S) { /* end the day from anywhere: home, then sleep */
   const home = G.cal.home, notes = []; if (S.scene.place !== home) { const t = travelTo(S, home); S.scene.place = home; S.yash.lastArea = placeArea(home); S.clock.min += t.mins; notes.push('Home'); }
   const handoff = forcedAhead(S); if (handoff) { S.clock.min = Math.max(S.clock.min, slotStart(handoff.slot)); return { ok: true, notes, next: 'forced', event: handoff.id }; } /* a fixed point later today still happens */
-  nightClose(S); return { ok: true, line: 'You turn in for the night.', notes, next: 'sleep' }; }
+  return { ok: true, line: 'You turn in for the night.', notes, next: 'sleep' }; }
 function mapTalk(S, code, id) { const ok = talkOK(S, id, code); if (!ok.ok) return ok; if (!whoAt(S, code).some((p) => p.id === id)) return { ok: false, why: 'Not here right now.' };
   S.scene.place = code; openScene(S, { place: code, here: [id] }); S.mapOn = false; return { ok: true }; }
 

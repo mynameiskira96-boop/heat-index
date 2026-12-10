@@ -25,16 +25,6 @@ const ids = [...new Set([...Object.keys(G.life), ...Object.keys(G.routine), ...O
   ok(at('haruka', 6, 660).place === 'PL-ADMIN', 'L3 Haruka in the Tower'); ok(/school/.test(at('rin', 6, 600).desc) && at('rin', 6, 600).place === null, 'L3 Rin at school, off the map'); }
 /* L4 travel between places: Akari leaves Jimbocho at 20:00 and is on the way to Tamayura for a while */
 { const S = newS(); const w = E.where('saki', 6, 512, S); ok(w.place === null && /on the way/.test(w.desc), 'L4 travel shows as on the way', w); ok(E.where('saki', 6, 520, S).place === 'PL-COOP', 'L4 then she is there'); ok(E.travelMins('PL-JIMBOCHO', 'PL-TAM-BAR') > 15, 'L4 a cross-town trip takes time'); ok(E.travelMins('PL-LIB', 'PL-COOP') <= 5, 'L4 inside the campus is a short walk'); }
-/* S1 the week's outings: women with friends and with each other by bond; both are where the outing says; nobody double-booked; places open */
-{ const S = newS(); S.clock.day = 6; S.clock.min = 360; E.socialWeek(S); const it = S.social.items; ok(it.length >= 4, 'S1 outings planned', it.length);
-  ok(it.some((x) => x.who.includes('mio') && x.who.includes('kaede')), 'S1 Mio and Kaede (bond 3) meet this week', it.map((x) => x.who.join('+')));
-  ok(!it.some((x) => x.who.includes('airi') && x.who.includes('mio')), 'S1 Airi and Mio (the rift) do not');
-  for (const x of it) { const mid = Math.floor((x.from + x.to) / 2); for (const id of x.who) { const w = E.where(id, x.day, mid, S); ok(w.place === x.place || /on the way/.test(w.desc), 'S1 ' + id + ' is at the outing', [x, w]); }
-    ok(E.placeOpen(x.place, x.day, x.from % 1440), 'S1 outing place open', x);
-    ok(!it.some((y) => y !== x && y.day === x.day && y.who.some((w) => x.who.includes(w)) && y.from < x.to && x.from < y.to), 'S1 nobody in two outings at once', x); }
-  const seed2 = JSON.stringify(S.social); S.social = null; E.socialWeek(S); ok(JSON.stringify(S.social) === seed2, 'S1 the same seed gives the same week');
-  /* a plan with Yash wins */ const mk = it.find((x) => x.who.includes('mio')); if (mk) { S.plans.push({ id: 't1', who: 'mio', day: mk.day, at: mk.from, slot: 'A', where: 'PL-TAM-CAFE' }); ok(!E.socialItems(S).includes(mk), 'S1 a plan with Yash calls the outing off'); S.plans.pop(); }
-  /* a bond grown on the page brings new outings next week */ const S2 = newS(); S2.clock.day = 13; S2.bond['airi|saki'] = 4; E.socialWeek(S2); ok(S2.social.items.some((x) => x.who.includes('airi') && x.who.includes('saki')), 'S1 a closer pair meets', S2.social.items.map((x) => x.who.join('+'))); }
 /* D1 Day-3 trail: Friday 06:00, Airi met. She is not on the map; the hub may not send him to find her; at 10:30 she is in Econ 1 */
 { const S = newS(); S.clock.day = 3; S.clock.min = 360; S.rel.airi.met = true; const r = E.reachable(S).find((x) => x.id === 'airi');
   ok(r && r.place === null && r.next && r.next.place, 'D1 Airi off the map at 06:00 with a next place', r);
@@ -57,6 +47,6 @@ if (trail) { const S = newS(); S.clock.day = 3; S.clock.min = 400; S.rel.airi.me
   ok(!f.some((x) => /others present/.test(x)), 'K1 an adult nearby is not a refusal', f);
   S.scene.here = ['yash', 'haruka', 'rin']; const f2 = E.guardFails(S, lines, { women: ['haruka'], act: true, strict: true }) || []; ok(f2.some((x) => /SC-02/.test(x)), 'K1 a child here still refuses', f2); }
 /* V1 the save stays additive: a new save round-trips; the old page's fresh save loads */
-{ const S = newS(); S.clock.day = 6; E.socialWeek(S); const j = JSON.parse(JSON.stringify(S)); const L = E.load ? E.load(j) : j; ok(L && L.social && L.social.items.length === S.social.items.length, 'V1 outings survive save and load'); }
+{ const S = newS(); S.clock.day = 6; const j = JSON.parse(JSON.stringify(S)); const L = E.load ? E.load(j) : j; ok(L && L.clock.day === 6, 'V1 a new save round-trips'); }
 console.log(`t-r2110: ${pass}/${pass + fail}`); process.exit(fail ? 1 : 0);
 

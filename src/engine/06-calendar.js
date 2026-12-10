@@ -10,13 +10,11 @@ function evalNeeds(S, expr) {
   } catch (e) { return false; }
 }
 
-/* page-fixed outcomes. Arithmetic from what the player did; the words are data (G.inspect, G.fire); the writer is told and writes toward it. */
+/* page-fixed outcomes. Arithmetic from what the player did; the words are data (G.fire); the writer is told and writes toward it. */
 const OPENERS = {
-  inspection(S) { if (!((S.yash.cashShifts || 0) > 0 && !S.flags.permOK)) return { k: 'clean' }; if ((S.rap.genda || 0) >= 2) return { k: 'spared' };
-    S.yash.exposure = Math.min(3, S.yash.exposure + 1); return { k: 'report', note: 'Exposure ▲ (a documented report)' }; }, /* canon RL-25: a documented Genda report */
   fire(S) { return { k: S.flags.fireWatch ? 'watch' : (S.flags.fireWarned || S.flags.fireExt) ? 'warned' : 'none' }; }
 };
-const OUTCOME_WORDS = () => ({ inspection: G.inspect, fire: G.fire });
+const OUTCOME_WORDS = () => ({ fire: G.fire });
 /* (the fire's handoff): computed once, before the new scene replaces the last one. Company = the event's people who were in Yash's scene when the minute came (it was open, or closed at or after the minute). At the arcade nobody calls; otherwise the first caller not with him. */
 function startCompany(S, ev, prev) { const d = S.clock.day, together = prev && prev.kind === 'scene' && !prev.event && (prev.open || ((prev.closedDay ?? d) === d && (prev.closedAt ?? -1) >= ev.at - 5));
   const comp = together ? ev.who.filter((id) => (prev.here || []).includes(id)) : []; const there = together && (ev.near || []).includes(prev.place);
@@ -39,8 +37,6 @@ function epilogueFacts(S) { const out = [], fn = (id) => firstName(id);
   const as = S.association && S.association.result; if (as) out.push('The arcade: ' + ({ public: 'the joint statement is still in the window', private: 'Mio keeps the neighbours\' list behind the bar', delay: 'the window space is still blank' }[as.kind] || ''));
   const fx = S.flags['fx:B-16']; if (fx) out.push('Last night: ' + ({ watch: 'the rota caught it early; only the back of the tofu shop was lost', warned: 'Tora-san fought it himself; the tofu shop is gutted', none: 'the tofu shop and Ume-san\'s stall burned' }[fx]) + '; Tora-san is in hospital and will live');
   const b = S.flags.b17; if (b) out.push('This morning, to Det. Hayase: ' + ({ saw: 'he told her about the man at the shutters', arcade: 'he told her about the offers and the neighbours', sheet: 'he told her about Raghav\'s spreadsheet', later: 'he took her card and asked for a day' }[b] || ''));
-  const pr = S.flags.permResult; out.push('MEXT work permission: ' + (pr === 'approved' ? 'approved' : pr === 'conditional' ? 'approved, with conditions' : pr === 'denied' ? 'denied' : (S.quests['Q-YASH-PERM'] || 0) >= 5 ? 'submitted; no answer yet' : 'never applied for'));
-  out.push('The seminar: ' + (S.yash.standing >= 4 ? 'going well' : S.yash.standing <= 1 ? 'a letter from the scholarship office in the drawer' : 'keeping up'));
   return out; }
 /* a page-made decision on any event. decisions: [id, label, needs?]; the choice is recorded in S.flags[decideFlag]. An option whose needs fail is not offered. */
 function decideFlag(ev) { return (ev && ev.decideFlag) || 'dec:' + ((ev && ev.id) || ''); }
@@ -206,32 +202,17 @@ function avoidOK(S, who, where, slot) { const r = (G.avoids || {})[who]; if (!r 
 function markTam(S, code) { if (!/^PL-TAM/.test(code || '')) return; S.flags.tamVisited = true; if (!S.today.tam) { S.today.tam = true; S.flags.tamDays = (S.flags.tamDays || 0) + 1; } } /* was he at Tamayura today; on how many days so far */
 function planDue(S) { const slot = slotOf(S.clock.min); return S.plans.find((p) => p.day === S.clock.day && p.slot === slot); }
 function startDay(S) {
-  const prevLate = S.today.late; const pd = S.clock.day, pl = S.scene.place; const slept = (G.cal.sleepOver || []).includes(pl) && S.last3[0] && S.last3[0].d === pd && S.last3[0].place === pl; if (G.cal.home && !slept) S.scene.place = G.cal.home; S.clock.day++; S.clock.min = 360; S.arc = arcOf(S.clock.day);
-  S.yash.lateStreak = prevLate ? S.yash.lateStreak + 1 : 0; const notes = [];
-  if (S.yash.lateStreak >= 2) { setStanding(S, S.yash.standing - 1); S.yash.lateStreak = 0; notes.push('Standing ▼ (two late nights)'); }
-  { const w = scholarshipMail(S); if (w) notes.push(w === 'standing' ? 'A letter from the scholarship office' : 'A reminder from the scholarship office'); }
-  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, late: false, notes: S.today.notes.slice(-2), acts: {}, tired: false, freeOpen: false, slotScenes: {}, slotFull: {} };
-  socialWeek(S); /* the women's and their friends' outings for the rest of the week */
-  S.yash.energy = (prevLate ? WD().energy.afterLate : WD().energy.start); S.mapOn = false; /* a night's sleep; a late night leaves him at 3; too little food yesterday, one less */
+  const pd = S.clock.day, pl = S.scene.place; const slept = (G.cal.sleepOver || []).includes(pl) && S.last3[0] && S.last3[0].d === pd && S.last3[0].place === pl; if (G.cal.home && !slept) S.scene.place = G.cal.home; S.clock.day++; S.clock.min = 360; S.arc = arcOf(S.clock.day);
+  const notes = [];
+  S.today = { day: S.clock.day, played: [], gain: {}, drinks: {}, mystery: false, notes: S.today.notes.slice(-2), acts: {}, freeOpen: false, slotScenes: {}, slotFull: {} };
+  S.mapOn = false;
   for (const d of [S.clock.day, S.clock.day + 1]) for (const it of agenda(S, d).filter((x) => x.kind === 'plan' || (x.kind === 'event' && x.binding))) notes.push(`📅 ${d === S.clock.day ? 'Today' : 'Tomorrow'} ${agendaLine(it)}`); /* the morning reads the agenda */
-  courseCheck(S, notes);
   if (S.clock.day >= 20 && !S.clues.includes('C13')) S.flags.overhearStaged = true;
   for (const e of G.events) { const pg = e.ping; if (!pg || pg.day !== S.clock.day || S.eventsDone.includes(e.id) || (pg.needs && !evalNeeds(S, pg.needs))) continue;
     post(S, pg.from, pg.text, { min: pg.at || 600 }); }
   for (const pg of G.pings || []) if (pg.day === S.clock.day && (!pg.needs || evalNeeds(S, pg.needs))) post(S, pg.from, pg.text, { min: pg.at || 600 }); /* dated messages are data */
-  permCheck(S, notes);
   associationClock(S, notes);
   return notes;
-}
-/* part-time permission outcome. Firewall: reads only the paperwork steps and Exposure at submission. */
-function permCheck(S, notes) {
-  const q = S.quests['Q-YASH-PERM'] || 0; if (q < 5 || S.flags.permResult) return;
-  if (S.flags.permSubmitDay == null || S.flags.permExp == null) { S.flags.permSubmitDay = S.clock.day; S.flags.permExp = S.yash.exposure; } // submitted under an older build: record it now, with today's Exposure
-  const due = S.flags.permSubmitDay + 28 + Math.floor(rr(S, 'perm') * 29); if (S.clock.day < due) return;
-  const x = S.flags.permExp || 0; const res = x === 0 ? 'approved' : x === 1 ? 'conditional' : 'denied';
-  S.flags.permResult = res; S.flags.permOK = res !== 'denied'; S.quests['Q-YASH-PERM'] = 6;
-  post(S, G.warnings.from, G.warnings.perm[res], { min: 600 }); /* the words are data (G.warnings.perm) */
-  notes.push(res === 'denied' ? 'Work permission: denied' : 'Work permission: ' + (res === 'approved' ? 'approved' : 'approved with conditions'));
 }
 /* a story scene moves only when the player picks it. The people who come are fixed by that tap: the women
    named in the option (or the only woman here), never by what the next page says. Everyone else stays behind. */

@@ -1,19 +1,17 @@
 /* HEAT INDEX platform layer: Claude calls (sample), cloud saves (db+user), device copy (localStorage), backups (downloads). */
 const IO = (() => {
 let sample = null, db = null, user = null, dl = null, uid = null, ready = false;
-const preview = typeof PREVIEW !== 'undefined' && PREVIEW;
-const storageKey = (key) => preview ? 'hi:association-preview:' + key : key;
 const local = {
-  getItem: (key) => localStorage.getItem(storageKey(key)),
-  setItem: (key, value) => localStorage.setItem(storageKey(key), value),
-  removeItem: (key) => localStorage.removeItem(storageKey(key)),
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: (key) => localStorage.removeItem(key),
 };
 
 const device = (() => { try { let d = local.getItem('hi:device'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); local.setItem('hi:device', d); } return d; } catch (e) { return 'd' + Math.random().toString(36).slice(2, 10); } })();
 async function init() {
   const c = window.claude; if (!c || !c.use) { ready = true; return { sample: false, db: false, dl: false, viewer: false }; }
   const get = (n) => c.use(n).catch(() => null);
-  [sample, db, user, dl] = await Promise.all([get('sample'), preview ? null : get('db'), preview ? null : get('user'), get('downloads')]);
+  [sample, db, user, dl] = await Promise.all([get('sample'), get('db'), get('user'), get('downloads')]);
   if (user && user.id) uid = await user.id().catch(() => null);
   ready = true; return { sample: !!sample, db: !!(db && uid), dl: !!dl, viewer: true };
 }
@@ -161,5 +159,5 @@ async function deleteSlot(k) { lsDel(k); await cloudDelete(k).catch(() => {}); }
 
 function backupObj(slots0) { const slots = {}; for (const [k, v] of Object.entries(slots0 || {})) slots[k] = v && Array.isArray(v.log) ? E.inflateUndo(v) : v;  return { format: 'HEATINDEX-SAVE', game: GAME.id, v: 1, appv: APPV, at: new Date().toISOString(), slots, hash: E.sha(JSON.stringify(slots)) }; }
 async function download(name, text) { if (!dl) return { ok: false }; try { await dl.save({ filename: name, data: text }); return { ok: true }; } catch (e) { return { ok: false, code: e && e.code }; } }
-return { get loadErr() { return loadErr; }, local, preview, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; } };
+return { get loadErr() { return loadErr; }, local, DEVICE_LOG, labInfo, labLoad, labDelete, loadCloud, lz, unlz, packIdle, fillGap, init, write, trailGet, trailNote, trailMedia, setTrail, get trailOn() { return trailOn; }, deviceSave, cloudSave, loadSlot, slotInfo, deleteSlot, backupObj, download, markDirty, cloudOK, lsUsage, device, readHead, get hasSample() { return !!sample; } };
 })();

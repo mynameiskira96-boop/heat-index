@@ -287,7 +287,7 @@ G.events = [
       'Raghav introduces Priya Nair, his labmate: sarcastic, quick; she hands Yash a folder, not a compliment.',
       'Delhi comes up; she softens for a moment, then catches herself.',
       'She has been digging on her own and keeps her own counsel. Does Yash earn her trust, or just her folder?'], never: 'romance with Priya; Priya naming a lender' }),
-  EV({ id: 'B-LEG', from: 31, to: 83, slot: 'A', place: 'PL-LEGAL', who: [], title: 'The Registry', needs: 'flag.C08-ARC-B-OPEN && dow>=1 && dow<=5 && !holiday && (flag.lead-registry || rap.raghav>=2)',
+  EV({ id: 'B-LEG', from: 31, to: 83, slot: 'A', place: 'PL-LEGAL', who: [], title: 'The Registry', needs: 'flag.C08-ARC-B-OPEN && dow>=1 && dow<=5 && !holiday && rap.raghav>=2',
     hook: 'the Legal Affairs Bureau: a land-registry copy for the Residence (a ticket, a wait)',
     brief: 'The Legal Affairs Bureau in Kudan. Asking for the registry copy is a page button; until he has it, nobody names an owner. Nobody explains anything.',
     beats: [
@@ -330,12 +330,12 @@ G.events = [
       'A man in a delivery uniform and cap is photographing the shutter locks, one by one.',
       'He photographs the gap above the back door of Tora-san\'s tofu shop. No van, no parcel.',
       'If Yash watches or asks, the man says he is "measuring for a delivery", smiles with the bottom half of his face only, and walks off at an ordinary pace.'], sets: ['K-SHUTTERS'], never: 'his face; a name; who sent him; a chase; anyone explaining what it means' }),
-  EV({ id: 'B-13', from: 72, to: 72, slot: 'A', at: 960, force: true, place: 'PL-RES-304', who: ['genda', 'ihara'], title: 'Inspection', onOpen: 'inspection',
-    brief: 'Thursday 11 June, 16:00, Room 304: a room inspection under the conduct clause, "routine". The page fixes what Genda finds and writes (the director note): write toward it.',
+  EV({ id: 'B-13', from: 72, to: 72, slot: 'A', at: 960, force: true, place: 'PL-RES-304', who: ['genda', 'ihara'], title: 'Inspection',
+    brief: 'Thursday 11 June, 16:00, Room 304: a room inspection under the conduct clause, "routine". There is nothing to find.',
     beats: [
       'Mr. Genda knocks with his clipboard, Mrs. Ihara at the door as the witness the rules require.',
       'He opens the cupboard, reads the notice board, looks at the rice cooker as if it owes rent.',
-      'He writes what the page fixed; Mrs. Ihara\'s face says more than either man does. They leave.'], never: 'Genda as a villain; anything explained about who asked for inspections' }),
+      'He writes "no findings" and looks almost disappointed; Mrs. Ihara\'s face says more than either man does. They leave.'], never: 'Genda as a villain; anything explained about who asked for inspections' }),
   EV({ id: 'B-MS', from: 48, to: 83, slot: 'E', place: 'PL-TAM-BAR', who: ['mio', 'saki', 'natsu', 'koji'], title: 'Two Alphas', mapHook: 'Tamayura: Natsu drags the Track Club in', needs: 'met.mio && met.saki && dow!=2 && dow!=0', quest: ['Q-MIO-3', 1],
     hook: 'Natsu\'s idea: the Track Club after practice, at "that café-bar with the scary owner"',
     brief: 'Tamayura after practice. Yash is in the middle of it and cannot win by flattering either woman.',
@@ -522,8 +522,6 @@ G.clues = {
 G.deeds = [
   { id: 'lease-back', at: ['A-01'], clue: 'C03', eff: { rap: { genda: -1 } }, text: '[Story] Ask for the lease and read the back', note: 'Genda hands it over slowly and watches him read.' },
   { id: 'lease-clauses', at: ['A-01'], clue: 'C05', eff: { rap: { genda: -1 } }, text: '[Story] Read clauses 9 and 14 slowly', note: 'It takes time; Genda notices.' },
-  { id: 'handbook', at: ['A-03'], step: ['Q-YASH-PERM', 1], text: '[Story] Read the handbook\'s section on outside activities', note: 'The rule is plain once read: outside work needs MEXT permission.' },
-  { id: 'perm-ask', at: 'any', who: ['tanabe'], step: ['Q-YASH-PERM', 1], text: '[Story] Ask Tanabe whether you may work part-time', note: 'Tanabe explains that outside work needs MEXT permission.' },
   { id: 'conduct-form', at: ['A-09b'], clue: 'C05', text: '[Story] Read the conduct form before you sign', note: 'Okabe\'s smile cools by one degree; Genda notices.' },
   { id: 'minh-rent', at: ['A-09b'], who: ['minh'], clue: 'C02', text: '[Story] Ask Minh quietly what he pays in rent' },
   { id: 'minh-warning', at: ['A-11'], who: ['minh'], clue: 'C05', eff: { rap: { minh: 1 } }, text: '[Heart] Help Minh read his warning letter' },
@@ -537,10 +535,6 @@ G.deeds = [
   { id: 'registry', at: ['B-LEG'], needs: 'flag.C08-ARC-B-OPEN', clue: 'C08', text: '[Story] Pay the fee and ask for the registry copy' },
   { id: 'priya-registry', at: ['B-PRI'], who: ['priya'], needs: 'flag.C08-ARC-B-OPEN', clue: 'C08', text: '[Story] Ask Priya who actually owns the Residence', note: 'She brings a folder, not a speech.' },
   { id: 'roof', at: 'any', place: 'PL-NAK', who: ['kaede'], knownDays: 7, calm: true, clue: 'C21', step: ['Q-KAEDE-2', 2], text: '[Heart] Ask Kaede about the roof repairs', note: 'She decides for herself to show him the loan papers. It is not a favour, it asks nothing back, and nothing intimate is near it.' },
-  { id: 'perm-letter', at: 'any', who: ['sumire'], needs: 'flag.tamWorked', step: ['Q-YASH-PERM', 2], text: '[Story] Ask {who} for a letter about your work at Tamayura' },
-  { id: 'perm-forms', at: 'any', who: ['tanabe'], step: ['Q-YASH-PERM', 3], text: '[Story] Ask Tanabe to check your permission forms' },
-  { id: 'perm-endorse', at: 'any', place: 'PL-ECON1', who: ['akari'], step: ['Q-YASH-PERM', 4], text: '[Story] Ask Fujisawa-sensei to sign the faculty endorsement', note: 'She reads the forms as his professor and decides on the paperwork alone; nothing personal comes into it.' },
-  { id: 'perm-submit', at: 'any', who: ['tanabe'], step: ['Q-YASH-PERM', 5], text: '[Story] Submit the permission forms through the student office' },
   { id: 'wake-mug', at: 'any', who: ['sumire', 'koji'], needs: 'met.airi', step: ['Q-AIRI-1', 2], text: '[Story] Ask {who} about the mug lettered AI', note: 'An outline only, from someone else; nobody tells the whole of it.' },
   { id: 'wake-airi', at: 'any', who: ['airi'], step: ['Q-AIRI-1', 3], text: '[Heart] Ask Airi if she would come to Tamayura with you', note: 'She may say yes, not yet, or stop at the door; it is hers to decide.' },
   { id: 'wake-mio', at: 'any', who: ['mio'], needs: 'met.airi', step: ['Q-AIRI-1', 3], text: '[Heart] Ask Mio whether she would see Airi', note: 'She may refuse; it is hers to decide.' },
@@ -558,11 +552,6 @@ G.fire = {
   watch: 'Koji, on the rota, sees smoke early and hammers on Tora-san\'s door; Tora-san gets out, then goes back for his ledger box and burns both hands carrying it. Only the back room is lost; the rest of the row is saved; Ume-san\'s stall is untouched. An ambulance takes Tora-san as a precaution.',
   warned: 'Tora-san wakes to smoke and fights it at the back door himself before anyone arrives; he gets a burned forearm and a lot of smoke. The shop is gutted; Ume-san\'s stall next door is scorched but standing. An ambulance takes him.',
   none: 'Nobody sees it until it is through the back wall. Mio and Koji pull Tora-san out; he has burns and has breathed too much smoke, and leaves in an ambulance. The shop burns, and Ume-san\'s stall with it.'
-};
-G.inspect = {
-  report: 'Genda finds the Tamayura apron and the envelope of shift cash; he writes it down, line by line, and has Mrs. Ihara sign as witness. It is now a documented report.',
-  spared: 'Genda sees the Tamayura apron, looks at it for a long second, and writes "no findings". He never mentions it again.',
-  clean: 'There is nothing to find. Genda writes "no findings" and looks almost disappointed.'
 };
 G.endWords = { lover: 'lovers now, in their own way', close: 'close: more than a friend, not yet named', friend: 'a friend', distant: 'distant', hurt: 'hurt and keeping her distance' }; /* the epilogue's words for each woman (from Bond, friction and the ledger) */
 G.gatedSquash = [['daikoku', 'C10|C21'], ['kanzaki', 'K-NAMED'], ['kuroda', 'C12'], ['sakurazaka', 'C03'], ['miraitrust', 'K-MIRAI'], ['tachibanaland', 'C08'], ['fencewoman', 'K-FENCE']];
@@ -584,7 +573,6 @@ G.gated = [
   [/Sakurazaka/i, 'C03'], [/Tachibana Land|Land (&|and) Development/i, 'C08'], [/Mirai Trust/i, 'K-MIRAI'], [/Fence Woman/i, 'K-FENCE']
 ];
 G.quests = {
-  'Q-YASH-PERM': ['You learned outside work needs MEXT permission.', 'Sumire wrote the letter about the work.', 'Tanabe checked the forms.', 'A faculty endorsement is signed.', 'Submitted to MEXT; weeks to wait.', 'The answer came.'],
   'Q-AIRI-1': ['You noticed Airi avoids Tamayura.', 'You learned the outline of the wake from someone else.', 'A bridge, or none.', 'The encounter.', 'The outcome.'],
   'Q-MIO-1': ['You met Tamayura as it is.', 'The offer letter arrived.', 'The Closing Table: Mio decides.', 'Consequences.'],
   'Q-MIO-2': ['The apology she keeps drafting.'],

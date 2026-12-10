@@ -61,10 +61,8 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
   const S = world(84, 1200); scene(S, { place: 'PL-TAM-BAR' }); S.scene.here = ['yash', 'mio']; const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(!/Tuesday Night|fixed story event/.test(p), 'F1 never named ahead in an earlier scene');
   const Q = world(84, 1400); scene(Q, { event: 'B-16' }); const fx = Q.flags['fx:B-16']; E.openScene(Q, { event: 'B-16' }); ok(Q.flags['fx:B-16'] === fx, 'F1 computed once'); }
 
-/* I1 the inspection: arithmetic from cash shifts, permission and Genda's rapport (canon RL-25) */
-{ const run = (shifts, rap, perm) => { const S = world(72, 960); S.yash.cashShifts = shifts; S.rap.genda = rap; S.flags.permOK = perm; const x = S.yash.exposure; scene(S, { event: 'B-13' }); return [S.flags['fx:B-13'], S.yash.exposure - x]; };
-  ok(JSON.stringify(run(0, 0, false)) === '["clean",0]', 'I1 nothing to find', run(0, 0, false)); ok(JSON.stringify(run(2, 0, false)) === '["report",1]', 'I1 a documented report', run(2, 0, false));
-  ok(JSON.stringify(run(2, 2, false)) === '["spared",0]', 'I1 Genda at rapport 2 writes no findings'); ok(JSON.stringify(run(2, 0, true)) === '["clean",0]', 'I1 permitted work is not a finding'); }
+/* I1 the inspection: nothing to find (cash work is gone with money); no page-fixed outcome to record */
+{ const S = world(72, 960); scene(S, { event: 'B-13' }); ok(!S.flags['fx:B-13'] && /nothing to find/.test(E.evById('B-13').brief), 'I1 the inspection is a plain story beat'); }
 
 /* K1 the morning after: decisions offered only from what Yash saw; recorded in b17; the night's result recalled; no intimacy all day */
 { const S = world(85, 480); scene(S, { event: 'B-17' }); ok(!E.finalMenu(S, { menu: { opts: [] } }).opts.some((o) => o.decision), 'K1 r5.0: no decision before its beat has played'); S.scene.beat = 3; S.scene.beatPlayed = 2; const m = E.finalMenu(S, { menu: { opts: [] } }); ok(m.opts.length === 2 && m.opts.every((o) => o.decision), 'K1 two choices with nothing seen', m.opts.map((o) => o.decision));
@@ -76,9 +74,9 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 
 /* E1 the epilogue: words from the save, never numbers or spine names; a no-intimacy scene; the writer gets the facts */
 { const S = world(85, 1160); S.rel.airi.bond = 70; S.ledger.push({ d: 50, scene: 9, who: ['airi'], fam: 'A', act: 'x', place: 'PL-AIRI-1K' }); S.rel.mio.bond = 55; S.rel.saki.bond = 25; S.rel.akari.bond = 5; S.rel.haruka.met = false; S.rel.kaede.fric = 70;
-  S.rap.raghav = 2; S.flags['fx:B-16'] = 'watch'; S.flags.b17 = 'later'; S.flags.permResult = 'conditional'; S.flags['qout:Q-AIRI-1'] = 'full';
+  S.rap.raghav = 2; S.flags['fx:B-16'] = 'watch'; S.flags.b17 = 'later'; S.flags['qout:Q-AIRI-1'] = 'full';
   const f = E.epilogueFacts(S); ok(f.includes('Airi: ' + G.endWords.lover) && f.includes('Mio: ' + G.endWords.close) && f.includes('Saki: ' + G.endWords.friend) && f.includes('Akari: ' + G.endWords.distant) && f.includes('Kaede: ' + G.endWords.hurt) && !f.some((l) => /^Haruka/.test(l)), 'E1 each woman in words', f);
-  ok(f.some((l) => /Raghav/.test(l)) && f.some((l) => /approved, with conditions/.test(l)) && f.some((l) => /rota caught it/.test(l)), 'E1 allies, permission, the fire');
+  ok(f.some((l) => /Raghav/.test(l)) && f.some((l) => /rota caught it/.test(l)) && !f.some((l) => /permission|scholarship|seminar/.test(l)), 'E1 allies and the fire; no work permit or study lines');
   ok(!f.some((l) => /\d/.test(l)) && !f.some((l) => GATED.test(l)), 'E1 no numbers, no spine names', f);
   const L = world(85, 1160); L.ledger.push({ d: 40, scene: 0, who: ['saki'], fam: 'B', act: 'before', lab: true }); L.rel.saki.bond = 10; ok(E.endState(L, 'saki') === 'distant', 'E1 the lab never counts');
   scene(S, { event: 'V1-EPI' }); ok(S.today.violence && E.visibleFams(S, 'airi').length === 0, 'E1 no intimacy in the epilogue');

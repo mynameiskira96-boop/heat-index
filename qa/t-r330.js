@@ -23,7 +23,7 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
 (async () => {
   await IO.init();
   /* S save reset: one schema; an older save is refused by the engine, cleared from the device and ignored in the cloud */
-  { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 35 && !('msgs' in S) && !('chats' in S), 'S1 r5.0: a new game is schema 35 with one phone store');
+  { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 36 && !('msgs' in S) && !('chats' in S) && !('pace' in S) && !('energy' in S.yash) && !('standing' in S.yash), 'S1 r5.1: a new game is schema 36 with one phone store, no pace, no energy, no standing');
     let threw = false; try { E.load(Object.assign(E.fresh(1), { v: E.SCHEMA - 1 })); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 a pre-r3.3 save is refused');
     E.bondInit(S); S.seed = 'rt'; E.post(S, 'mio', 'Library at six?'); const back = E.load(JSON.parse(JSON.stringify(S))); ok(back.seed === 'rt' && E.inbox(back)[0].t === 'Library at six?', 'S1 a new save round-trips');
     store.set('hi:r1:s2', JSON.stringify({ saveNo: 4, st: Object.assign(E.fresh(2), { v: E.SCHEMA - 1 }) })); const L = await IO.loadSlot(2); ok(L === null && !store.has('hi:r1:s2'), 'S2 an old device copy is cleared on load, not opened', [L && L.v, store.has('hi:r1:s2')]);

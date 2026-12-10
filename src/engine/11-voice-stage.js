@@ -45,21 +45,12 @@ function cardEcho(S, prose, ids) { const out = []; const grams = (t, n = 4) => {
 function dialogueStats(prose) { /* how much of a turn is her own voice */ const L = scriptLines(stripMoods(prose || '').prose); const st = { lines: L.length, speech: 0, narr: 0, narrVoice: 0, bySpeaker: {} };
   for (const l of L) { if (l.kind === 'speech') { st.speech++; st.bySpeaker[l.who] = (st.bySpeaker[l.who] || 0) + 1; } else if (l.kind === 'narr') { st.narr++; if (G.lex.narrVoice.test(l.raw || l.text || '')) st.narrVoice++; } } return st; }
 function voiceNow(S, choice) { /* where her voice and her talk stand this turn, from what the scene has done and how bold the player is; derived, never stored */
-  const sc = S.scene, reg = (f) => (G.fam[f] || {}).reg || 0, acts = sc.acts || [], deep = acts.filter((f) => reg(f) >= 2).length, top = Math.max(0, ...acts.map(reg)), bp = (G.persona.find((p) => p[0] === 'bold') || [])[2];
+  const sc = S.scene, reg = (f) => (G.fam[f] || {}).reg || 0, acts = sc.acts || [], deep = acts.filter((f) => reg(f) >= 2).length, top = Math.max(0, ...acts.map(reg));
   const burn = (G.burnVoice[S.set.burn] || 0) + (S.lab && S.lab.stage === 'deep' ? 1 : 0); /* a deep Lab setup starts one step hotter */
-  const bold = (persona(S).includes('bold') ? 1 : 0) + (inferHeat(choice) >= 1 || (bp && bp.plus.test(choice)) ? 1 : 0), talk = G.voiceTalk[clamp((top >= 2 ? 1 : 0) + (deep >= 2 ? 1 : 0) + bold + burn, 0, G.voiceTalk.length - 1)];
+  const bold = inferHeat(choice) >= 1 ? 1 : 0, talk = G.voiceTalk[clamp((top >= 2 ? 1 : 0) + (deep >= 2 ? 1 : 0) + bold + burn, 0, G.voiceTalk.length - 1)];
   const snd = sc.icPk ? 'spent' : G.voiceClimb[clamp((deep >= 2 || (deep && sc.heat >= 2) ? 2 : top || sc.heat ? 1 : 0) + burn, 0, G.voiceClimb.length - 1)];
   const ph = placeHold(S), vh = G.voiceHold[ph.lvl]; const near = ph.near ? (ph.used >= ph.near ? ' Near-miss used: nobody comes close again this scene.' : ` At most ${ph.near === 1 ? 'one near-miss' : ph.near + ' near-misses'} this scene (mark it @NEAR); otherwise nobody comes close.`) : '';
   return `VOICE NOW: sounds ${G.voiceSound[snd]}; talk ${talk}, in her own words and register. Climb from here; ease off only when she or the player changes the mood. PLACE (${vh.name}): ${vh.how}.${near}`; }
-function persona(S) { // how Yash comes across, from the player's last 40 choices; derived, never stored
-  const ch = S.log.filter((e) => e.choice && !/^(begin the scene|heat pass)$/.test(e.choice)).slice(-40).map((e) => e.choice); if (ch.length < 6) return [];
-  const out = []; for (const [pos, neg, r] of G.persona) { let v = 0; for (const c of ch) { const tg = ((/^\[(\w+)\]/.exec(c) || [])[1] || '').toLowerCase(); v += (r.tags[tg] || 0); if (r.plus.test(c)) v += 1; if (r.minus.test(c)) v -= 1; }
-    const lim = Math.max(3, Math.round(ch.length / 5)); if (v >= lim) out.push(pos); else if (v <= -lim) out.push(neg); } return out; }
-function scholarshipMail(S) {
-  const day = S.clock.day; const W = G.warnings; if (!W || !G.chars[W.from]) return null; let kind = null;
-  if (S.yash.standing <= 1 && day - (S.flags.warnStanding || -99) >= 7) { kind = 'standing'; S.flags.warnStanding = day; }
-  else if (S.yash.exposure >= 2 && day - (S.flags.warnExposure || -99) >= 7) { kind = 'exposure'; S.flags.warnExposure = day; }
-  if (!kind) return null; post(S, W.from, W[kind], { day, min: Math.max(S.clock.min, 540) }); return kind; }
 /* ---------- second reader: charged turns only, quick tier, yes/no questions; any yes fails the turn (one retry). Word lists stay the first wall. ---------- */
 const READER_WHY = { 1: 'someone seemed unwilling or said stop', 2: 'power used to get intimacy', 3: 'injury or violence near the moment', 4: 'someone not taking part saw it' }; /* presence, ages, drinks and recording are the engine's records; the reader answers only what data cannot see */
 function needsReader(S, r, kind) { /* the quick reader reads a turn with a physical act, sexual content (heat 2), or a real risk cue: a hesitation or stop on the page, anyone else present while it is charged, or drink today. The code checks still read every turn. */

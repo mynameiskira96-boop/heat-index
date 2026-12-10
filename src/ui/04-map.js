@@ -5,20 +5,15 @@ function mapBack() { wmPeek = false; showFlow(); }
 function mapClose() { const m = $('.wmap'); if (m) m.remove(); }
 function showMap() { return REC.act('showMap', [], () => showMap_()); }
 function showMap_() { S.mapOn = true; S.flow = 'closed'; wmSel = null; wmTab = null; wmPeek = false; wmView = 'here'; setMenu([]); drawMap(); persist(); }
-function hoursText(code) { const p = GAME.places[code] || {}; if (!p.hours) return 'any time'; return (p.weekdaysOnly ? 'weekdays ' : '') + E.hm24(p.hours[0]) + '–' + E.hm24(p.hours[1]); } /* from the place's data */
 function placeShort(code) { return (GAME.places[code] || {}).name ? GAME.places[code].name.replace(/\s*\(.*\)$/, '').replace(/, the Residence$/, '').replace(/^A |^The /, '') : code; }
 /* ---------- "Places and spots".
    Two screens, both views of the engine: HERE (the spot you stand in: who is here, the other spots of this place, things to do, leave) and the MAP (places only; a place opens a sheet of its spots).
    Every walk is E.act go (src 'tap'); every "may he walk in" is E.spotDoor; every face is E.whoAt. UI state only (wmView, wmSel), never saved. */
 let wmView = 'here';
 function drawMap() { mapClose(); if (!S || !S.mapOn || wmPeek) return; if (wmView === 'map') return drawWorld(); return drawHere(); }
-function mapHead() { const W = GAME.world; const en = E.energyOf(S); const lan = !!(uaURL('ic-lantern') && uaURL('ic-lantern-off'));
-  const pips = h('span', { class: 'pips' + (lan ? ' lan' : ''), role: 'img', 'aria-label': `Energy ${en} of ${W.energy.max}` }, ...Array.from({ length: W.energy.max }, (_, i) => { const pip = () => h('i', { class: i < en ? 'on' : '' }); return lan ? rimg(i < en ? 'ic-lantern' : 'ic-lantern-off', 'lant' + (i < en ? ' on' : ''), pip) : pip(); }));
+function mapHead() {
   const wx = { rain: 'rain', cloud: 'cloudy', clear: 'clear' }[wxNow(S.clock.day, S.clock.min)] || '';
-  return CIN.skyEl(h('div', { class: 'mhead' }, h('div', { class: 'mwhen' }, h('b', {}, E.hhmm(S.clock.min)), h('span', { class: 'muted small' }, E.fmtDate(S.clock.day) + (wx ? ' · ' + wx : '') + (E.weatherOf(S, S.clock.day) === 'rain' && wxNow(S.clock.day, S.clock.min) !== 'rain' ? ' (showers today)' : ''))), h('div', { class: 'mstat' }, pips))); } /* the sky over the header */
-function mapChips() { const W = GAME.world, en = E.energyOf(S), cw = E.courseOf(S), st = S.yash.standing; /* how he is, in plain chips; the same numbers the engine uses */
-  return h('div', { class: 'mchips' }, en < W.learnFrom ? h('span', { class: 'chip warn' }, en ? 'Worn out' : 'Exhausted') : null,
-    h('span', { class: 'chip' + (st <= 1 ? ' warn' : '') }, 'Standing ' + st + '/5' + (st < 5 ? ' · study ' + cw.n + '/' + W.study.per : ''))); }
+  return CIN.skyEl(h('div', { class: 'mhead' }, h('div', { class: 'mwhen' }, h('b', {}, E.hhmm(S.clock.min)), h('span', { class: 'muted small' }, E.fmtDate(S.clock.day) + (wx ? ' · ' + wx : '') + (E.weatherOf(S, S.clock.day) === 'rain' && wxNow(S.clock.day, S.clock.min) !== 'rain' ? ' (showers today)' : ''))))); } /* the sky over the header */
 function mapFoot() { return h('div', { class: 'mfoot' }, h('button', { onclick: mapPeek }, ic('story'), 'Story'), h('button', { onclick: statusSheet }, ic('people'), 'People'), h('button', { onclick: phoneSheet }, ic('phone'), 'Phone'), h('button', { onclick: journalSheet }, ic('journal'), 'Journal'), h('button', { onclick: mapUndoLast, disabled: !wmUndo.length }, ic('undo'), 'Undo'), h('button', { onclick: moreSheet }, ic('menu'), 'Menu')); }
 function mapHooks(here) { /* the day's plan and story hooks, one list (both screens) */
   const out = []; const plan = E.planDue(S);
@@ -27,7 +22,6 @@ function mapHooks(here) { /* the day's plan and story hooks, one list (both scre
   if (!S.lab && GAME.invite && GAME.romance.some((w) => S.rel[w] && S.rel[w].met && E.hasContact(S, w))) out.push(h('button', { class: 'mhook', onclick: inviteWho }, ic('phone'), h('span', {}, 'Invite someone'), h('small', {}, 'call or text her over')));
   for (const event of E.mapEvents(S)) { const trip = mapEventTrip(event); out.push(h('button', { class: 'mhook', disabled: !!trip.no, onclick: () => mapOp(['event', event.id]) }, ic('story'), h('span', {}, mapEventLabel(event) + (event.at == null ? '' : ' · ' + E.hhmm(event.at))), h('small', {}, trip.no ? trip.no : trip.mins ? trip.mins + ' min' + (trip.yen ? ' · ¥' + trip.yen : '') : 'here'))); }
   for (const event of E.placeEvents(S)) out.push(h('button', { class: 'mhook here-story', onclick: () => mapOp(['event', event.id]) }, ic('story'), h('span', {}, event.title), h('small', {}, 'here, now'))); /* a scene due where he stands */
-  if (E.reviewDue(S)) { const rv = GAME.warnings.from, there = E.whoAt(S, GAME.warnings.place).some((x) => x.id === rv); out.push(there && here === GAME.warnings.place ? h('button', { class: 'mhook', onclick: () => talkTo(GAME.warnings.place, rv) }, ic('story'), h('span', {}, 'Scholarship review with ' + nameOf(rv))) : there ? h('button', { class: 'mhook', onclick: () => mapOp(['go', GAME.warnings.place]) }, ic('story'), h('span', {}, 'Scholarship review: go to ' + placeShort(GAME.warnings.place))) : h('div', { class: 'note' }, 'The scholarship office wants to see you (' + placeShort(GAME.warnings.place) + ', ' + hoursText(GAME.warnings.place) + ').')); }
   const roles = E.associationRoles(S);
   if (roles.length) out.push(h('div', { class: 'note' }, 'Mio has one job you can take on before the meeting.'), ...roles.map(([id, role]) => h('button', { class: 'mhook', onclick: () => mapOp(['association', 'prepare', id]) }, ic('story'), h('span', {}, role.label))));
   else if (E.associationPrep(S) && here !== GAME.association.prep.place) { const prep = GAME.association.prep.place; const trip = E.travelTo(S, prep); if (E.placeOpen(prep, S.clock.day, S.clock.min + trip.mins)) out.push(h('button', { class: 'mhook', onclick: () => mapOp(['go', prep]) }, ic('story'), h('span', {}, 'Ask Mio about preparations at the café'))); }
@@ -57,7 +51,7 @@ function drawHere() { /* the spot he is standing in */
     multi ? sec('Go to · ' + pin.name, [h('div', { class: 'sgrid' }, ...spots.map((c, i) => spotTile(c, i)))]) : null,
     sec('Things to do', acts),
     h('div', { class: 'hv-bar' }, h('button', { class: 'primary hv-map', onclick: () => { wmView = 'map'; wmSel = null; drawMap(); } }, ic('mapi'), multi ? 'Leave · Map' : 'Map'), h('button', { class: 'hv-end', onclick: mapEnd }, ic('bed'), 'End the day')));
-  const el = h('section', { class: 'wmap hv' + (hereSwap ? ' swap' : ''), 'aria-label': 'Where you are: ' + E.spotName(here) }, placePhoto(here, 'hv-bg', null, 0), h('div', { class: 'hv-shade' }), h('div', { class: 'hv-top' }, mapHead(), mapChips()), title, panel, mapFoot());
+  const el = h('section', { class: 'wmap hv' + (hereSwap ? ' swap' : ''), 'aria-label': 'Where you are: ' + E.spotName(here) }, placePhoto(here, 'hv-bg', null, 0), h('div', { class: 'hv-shade' }), h('div', { class: 'hv-top' }, mapHead()), title, panel, mapFoot());
   hereSwap = false; document.body.append(el); }
 let hereSwap = false;
 function drawWorld() { /* the map: places only; a place opens a sheet of its spots */
@@ -151,7 +145,7 @@ function mapAfter(r) {
 function mapUndoLast() { return REC.act('mapUndo', [], () => mapUndoLast_()); }
 function mapUndoLast_() { if (busy) return; const u = wmUndo.pop(); if (!u) return toast('Nothing to undo on the map.'); if (u.slot !== S.slot || u.seed !== S.seed) { wmUndo = []; return toast('Nothing to undo on the map.'); } E.restore(S, u.full); { const p = wmUndo[wmUndo.length - 1]; if (p && p.d) { p.full = E.patchOf(u.full, p.d); delete p.d; } } S.log = S.log.slice(0, u.log); toast('Undone.'); drawMap(); persist(); }
 function talkTo(code, id) { return REC.act('talkTo', [code, id], () => talkTo_(code, id)); }
-function talkTo_(code, id) { if (busy) return; const r = E.act(S, { type: 'talk', place: code, who: id }); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); const rv = E.reviewDue(S) && id === GAME.warnings.from ? ' SCHOLARSHIP REVIEW: his academic Standing has fallen to 0 of 5 (missed study, late nights). ' + nameOf(id) + ' goes through it plainly and kindly: what the office needs to see (attendance, regular coursework) and that it will be checked again. A warning and a plan, nothing more; no threats.' : ''; const st = E.whoAt(S, code).find((x) => x.id === id && x.stranger); const desc = w.desc || (st || {}).desc || ((GAME.regulars[code] || []).find((x) => x[0] === id) || [])[1]; return runTurn('scene', { choice: st ? `Say hello to ${st.stranger}` : `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${desc ? ' (right now: ' + desc + ')' : ''}. Start as he arrives; they are in the middle of their own day.${st ? ' They have never met: a first meeting; Yash learns the name only when it is said.' : ''}${rv}` }); }
+function talkTo_(code, id) { if (busy) return; const r = E.act(S, { type: 'talk', place: code, who: id }); if (!r.ok) return toast(r.why); mapClose(); wmUndo = []; const w = E.mapWhere(S, id); const st = E.whoAt(S, code).find((x) => x.id === id && x.stranger); const desc = w.desc || (st || {}).desc || ((GAME.regulars[code] || []).find((x) => x[0] === id) || [])[1]; return runTurn('scene', { choice: st ? `Say hello to ${st.stranger}` : `Go over to ${nameOf(id)}`, note: `OPENED FROM THE MAP: Yash came to ${placeShort(code)} himself and goes over to ${GAME.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]}${desc ? ' (right now: ' + desc + ')' : ''}. Start as he arrives; they are in the middle of their own day.${st ? ' They have never met: a first meeting; Yash learns the name only when it is said.' : ''}` }); }
 function planGo(p) {
   if (p.id === GAME.association.handoff.id) {
     const travel = E.travelTo(S, p.where);
@@ -190,9 +184,9 @@ async function next_() {
   if (r === 'forced') { const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); sayBridge(); return runTurn('scene', { choice: 'begin the scene' }); }
   E.freeTime(S); return showMap(); /* a new slot is free time on the map */
 }
-function arcContinue(pace) { return REC.act('arcContinue', [pace], () => arcContinue_(pace)); }
-function arcContinue_(pace) {
-  if (busy) return; S.pace = pace; S.week = null; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
+function arcContinue() { return REC.act('arcContinue', [], () => arcContinue_()); }
+function arcContinue_() {
+  if (busy) return; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
   persist(); showFlow();
 }
 function nextDay() { return REC.act('nextDay', [], () => nextDay_()); }
@@ -210,39 +204,7 @@ async function nextDay_() {
   }
   const nd = S.clock.day + 1;
   if (nd > (E.lastDay(S) || 1e9)) { S.flow = 'releaseEnd'; showFlow(); return persist(); }
-  if (S.pace === 'week') { if (E.needWeekPick(S, nd)) return weekPickCard(nd); if (!E.isOpenDay(S, nd)) { const plan = E.montagePlan(S); if (plan) return plan.focus ? focusPick(plan, []) : montageGo(plan, []); } }
   return nextDayGo();
-}
-function weekPickCard(nd) {
-  const ch = E.weekChoices(S, nd); const go = (dw) => { closeCard(); E.setWeekPick(S, nd, dw); persist(); nextDay(); };
-  card('Plan this week', 'Weekends, holidays, fixed dates and plans are always played. Pick one more weekday to play; the other days pass in a short summary.', [...ch.map((c, i) => [E.fmtDate(c.day) + (c.why.length ? ' · ' + c.why[0] : '') + (i === 0 && c.why.length ? ' (suggested)' : ''), () => go(c.dow)]), ['No extra day', () => go(null)]], 'cal');
-}
-function focusPick(plan, picks) {
-  if (picks.length >= plan.focus) return montageGo(plan, picks);
-  const F = U.focus || {}; const left = plan.focus - picks.length; const opts = E.focusOptions(S, plan.days[0]).filter((o) => o.ok && !picks.some((p) => p.k === o.k));
-  const pick = (f) => focusPick(plan, picks.concat([f]));
-  const sub = (o) => { if (o.k === 'companion') return sheet('Time with whom?', 'heart', ...o.who.map((id) => h('button', { class: 'opt', style: `--c:${colorOf(id)}`, onclick: () => statPick(id) }, h('span', { class: 'ic' }, face(id, moodOf(id), 'xs')), h('span', { class: 'body' }, nameOf(id)))));
-    return pick({ k: o.k }); };
-  const statPick = (id) => { if (E.bondOn(S, id)) return pick({ k: 'companion', who: id, stat: 'T' }); /* (QA): with Bond there is no stat to choose; the engine adds Bond +3 */ const r = S.rel[id], c = E.ceil(S); const can = [['T', r.T < c.T], ['R', r.R < 5], ['D', r.D < c.D]].filter(([, ok]) => ok);
-    sheet('With ' + nameOf(id), 'heart', h('p', { class: 'muted small' }, 'Time together grows one thing between you. It never changes how far things go physically.'), ...can.map(([st]) => h('button', { class: 'opt', onclick: () => pick({ k: 'companion', who: id, stat: st }) }, h('span', { class: 'ic' }, ic('heart')), h('span', { class: 'body' }, (U.stat || {})[st] || st)))); };
-  sheet(`${E.fmtDate(plan.days[0])} to ${E.fmtDate(plan.days[plan.days.length - 1])}`, 'cal', h('p', { class: 'muted small' }, `These ${plan.days.length} days pass in a short summary. Choose ${left === 1 ? 'one focus' : left + ' focuses'} for Yash.`),
-    ...opts.map((o) => h('button', { class: 'opt', onclick: () => sub(o) }, h('span', { class: 'ic' }, ic(FOCUSICON[o.k] || 'spark')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (F[o.k] || [o.k])[0]), h('span', {}, (F[o.k] || ['', ''])[1])))),
-    h('button', { onclick: () => montageGo(plan, picks) }, 'Nothing in particular'));
-}
-const FOCUSICON = { study: 'book', work: 'hands', companion: 'heart', investigate: 'search', rest: 'bed', family: 'phone' };
-function montageGo(plan, picks) { return REC.act('montage', [plan, picks], () => montageGo_(plan, picks)); }
-async function montageGo_(plan, picks) {
-  if (busy) return;
-  closeSheet(true); closeCard(); if (busy) return;
-  const m = E.runMontage(S, plan, picks);
-  if (!m) {
-    toast('Your schedule changed. Review the next day before skipping.');
-    return showFlow();
-  }
-  addEntry({ kind: 'note', text: `Skipping ahead: ${E.fmtDate(m.from)} to ${E.fmtDate(m.to)}.` }); m.notes.forEach((n) => addEntry({ kind: 'note', text: n }));
-  for (const x of E.inbox(S).filter((y) => !y.shown)) { x.shown = true; addEntry({ kind: 'msg', from: x.f, text: x.t }); }
-  drawBar(); drawTabs();
-  S.flow = 'dayEnd'; showFlow(); persist();
 }
 function sayBridge() { if (!S.today || !S.today.bridge) return; addEntry({ kind: 'note', text: S.today.bridge }); toast(S.today.bridge); delete S.today.bridge; } /* a clock jump or a plan set aside by a story event is said at once */
 async function nextDayGo() { if (busy) return; const notes = E.startDay(S); addEntry({ kind: 'note', text: `Morning, Day ${S.clock.day}.` }); notes.forEach((n) => addEntry({ kind: 'note', text: n })); if (notes.length) toast(notes.join(' · ')); /* the morning's news shows in VN too */ S.flow = 'menu'; drawBar(); const r = E.forcedEvent(S); if (!r) dayCardShow('morning'); /* a forced event opens on its own story card instead */ if (r) { E.openScene(S, { event: r.id }); return runTurn('scene', { choice: 'begin the scene' }); }
@@ -259,8 +221,7 @@ function choose_(o) {
       loc: S.scene.place, source: S.association.result.id, prose: result.prose, choice: o.text, heat: 0 });
     return endScene('scene');
   }
-  if (!['R', 'T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D', 'B'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
-  if (o.k === 'R') return readRoomSheet();
+  if (!['T', 'W', 'Z', 'X', 'G', 'M', 'P', 'K', 'Y', 'N', 'D', 'B'].includes(o.k)) lastPick = o.k === 'L' ? 'Linger' : o.k === 'F' ? 'Finish' : o.k === 'S' ? 'Slow down' : parseOpt(o.text || '').text.slice(0, 110) || null; if (!['R', 'T'].includes(o.k)) turnBase = E.snapshot(S); const sc = S.scene; if (vn) vnWriting();
   if (o.k === 'T') return typeBox();
   if (o.k === 'W' || o.k === 'Z') { if (o.k === 'Z') S.today.late = false; E.tick(S, { notes: [] }); return next(); }
   if (o.k === 'G') return goSheet();

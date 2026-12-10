@@ -87,8 +87,7 @@ function closeScene(S) {
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) out.notes.push(...questMilestones(S));
 
   if (sc.kind === 'scene' && (sc.turn >= 4 || sc.held)) S.today.slotFull = Object.assign({}, S.today.slotFull, { [slotOf(sc.startMin)]: true }); /* a full scene uses the whole slot */
-  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { if (reviewDue(S) && sc.here.includes(G.warnings.from) && sc.place === G.warnings.place) { /* the review happens at the office, not in any scene with him */ const c = courseOf(S); c.review = S.clock.day; c.last = S.clock.day; setStanding(S, Math.max(1, S.yash.standing)); out.notes.push('Scholarship review done: Standing 1/5, on notice'); } }
-  timePasses(S, sc.startMin, out, { late: true, tick: true }); /* one clock rule (was: hunger and tick here, the late rule copied, no late-evening cost in scenes) */
+  timePasses(S, sc.startMin, out, { tick: true }); /* one clock rule for map and scenes */
   out.status = statusLine(S); return out;
 }
 function tick(S, out) {
@@ -124,88 +123,6 @@ function tick(S, out) {
   associationClock(S, out.notes);
 }
 
-/* ---------- weekly pace and montage ---------- */
-const mondayOf = (day) => day - ((dow(day) + 6) % 7);
-const arcStart = (day) => G.cal.arcs.some((a) => a.from === day);
-function isOpenDay(S, day) {
-  if (S.pace !== 'week') return true;
-  const d = dow(day); if (d === 0 || d === 6 || isHoliday(day) || arcStart(day)) return true;
-  if (G.fixedPoints.some(([, fd, v]) => fd === day && v === 'P')) return true;
-  if (associationProtected(S, day)) return true;
-  if (S.plans.some((p) => p.day === day)) return true;
-  if (G.events.some((e) => e.force && e.from <= day && e.to >= day && !S.eventsDone.includes(e.id))) return true;
-  return !!(S.week && S.week.mon === mondayOf(day) && S.week.pick === d);
-}
-function weekChoices(S, day) {
-  const out = []; const mon = mondayOf(day); const probe = Object.assign({}, S, { week: null });
-  for (let d = Math.max(day, mon); d <= mon + 4; d++) { if (d > lastDay(S) || isOpenDay(probe, d)) continue; const w = dow(d); const why = [];
-    if (w === 4 && S.rel.akari.met && (S.flags['AKARI-SECRET'] || S.clues.includes('AKARI-SECRET'))) why.push('Thursday nights at Tamayura');
-    if (w === 2 && S.rel.mio.met && S.rel.mio.T >= 1) why.push("Mio's day off");
-    if ((w === 1 || w === 4) && S.rel.akari.met) why.push('seminar');
-    if (w === 3 && S.rel.airi.met) why.push("Airi's literature club");
-    if ((w === 2 || w === 4) && S.rel.saki.met) why.push('Saki coaches in the evening');
-    if (G.events.some((e) => !S.eventsDone.includes(e.id) && e.from <= d && e.to >= d && e.slot !== 'M' && evalNeeds(Object.assign({}, S, { clock: { day: d, min: 720 } }), e.needs))) why.push('something is going on');
-    out.push({ day: d, dow: w, why }); }
-  const score = (c) => c.why.reduce((n, y) => n + (/going on/.test(y) ? 3 : /seminar/.test(y) ? 1 : 2), 0);
-  return out.sort((a, b) => score(b) - score(a) || a.day - b.day);
-}
-function needWeekPick(S, day) { return S.pace === 'week' && !(S.week && S.week.mon === mondayOf(day)) && weekChoices(S, day).length > 0; }
-function setWeekPick(S, day, pickDow) { S.week = { mon: mondayOf(day), pick: pickDow == null ? null : +pickDow }; }
-function montagePlan(S) {
-  if (S.pace !== 'week') return null; const days = []; let d = S.clock.day + 1;
-  while (d <= lastDay(S) && !isOpenDay(S, d) && days.length < 6) { days.push(d); d++; }
-  return days.length ? { days, focus: Math.min(2, Math.floor(days.length / 3)) } : null;
-}
-function focusLead(S) { if ((S.flags['C08-ARC-B-OPEN']) && !S.clues.includes('C08') && !S.flags['lead-registry']) return 'lead-registry'; return null; }
-function companionOK(S, id, day) { const r = S.rel[id]; const c = ceil(S); return !!(r && r.met && G.romance.includes(id) && r.status !== 'closed' && r.X <= 3 && (day - (r.focusDay == null ? -99 : r.focusDay)) >= 14 && (bondOn(S, id) ? r.bond < arcCap(S) : (r.T < c.T || r.R < 5 || r.D < c.D))); } /* (QA): with Bond, offered only while it can still rise */
-function focusOptions(S, day) {
-  day = day || S.clock.day; const L = S.focusLog || {}; const weekly = (k) => !(L[k] != null && day - L[k] < 7);
-  return [
-    { k: 'study', ok: day - S.yash.studyDay >= 7 && S.yash.standing < 5 },
-    { k: 'work', ok: weekly('work') && shiftsThisWeek(S) < WD().shifts.perWeek },
-    { k: 'companion', ok: G.romance.some((id) => companionOK(S, id, day)), who: G.romance.filter((id) => companionOK(S, id, day)) },
-    { k: 'investigate', ok: weekly('investigate') && !!focusLead(S) },
-    { k: 'rest', ok: weekly('rest') }, { k: 'family', ok: weekly('family') }
-  ];
-}
-function applyFocus(S, f) { // the engine re-checks every limit; the page's buttons are never trusted
-  const day = S.clock.day; const opt = focusOptions(S, day).find((o) => o.k === f.k); if (!opt || !opt.ok) return null;
-  const nm = (id) => G.chars[id].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]; let note = null;
-  if (f.k === 'study') { setStanding(S, S.yash.standing + 1); S.yash.studyDay = day; courseOf(S).last = day; note = 'Standing ▲ (study)'; }
-  else if (f.k === 'work') note = shiftDone(S);
-  else if (f.k === 'companion') { const id = f.who; const st = f.stat; const c = ceil(S); if (!companionOK(S, id, day) || !['T', 'R', 'D'].includes(st)) return null; const r = S.rel[id]; if (bondOn(S, id)) { const n = bump(S, id, 3, 'time together'); if (!n) return null; r.focusDay = day; note = n; } else { const capv = st === 'T' ? c.T : st === 'D' ? c.D : 5; if (r[st] >= capv) return null; r[st]++; r.focusDay = day; note = `${nm(id)} ${st}▲ (time together)`; } }
-  else if (f.k === 'investigate') { const lead = focusLead(S); if (!lead) return null; S.flags[lead] = true; note = 'A lead to follow up: the land registry'; }
-  else if (f.k === 'rest') { S.today.late = false; S.yash.lateStreak = 0; note = 'Rest: late nights cleared'; }
-  else if (f.k === 'family') { S.flags.famFocus = day; note = 'A long call home'; } /* Heart practice, like the map's Call home */
-  if (!note) return null; S.focusLog[f.k] = day; return note;
-}
-function shiftsThisWeek(S) { const d = S.clock.day; return (S.yash.shiftDays || []).filter((x) => d - x < 7).length; } /* shifts in the last 7 days, map and focus alike */
-function shiftDone(S) { /* one rule for a map shift and a week's focus: paid work before the work permission raises Exposure; the crew warms to his first shift each arc */
-  S.yash.shiftDays = (S.yash.shiftDays || []).filter((x) => S.clock.day - x < 7).concat(S.clock.day); let note = 'Tamayura shift';
-  if (!S.flags.permOK) { S.yash.cashShifts++; if (S.yash.cashShifts === 1 || S.yash.cashShifts % 3 === 0) { S.yash.exposure = Math.min(3, S.yash.exposure + 1); note += ' · Exposure ▲ (work before the permit)'; } }
-  if (!S.flags['focusRap:' + S.arc] && (WD().shifts.warms || []).length) { S.flags['focusRap:' + S.arc] = true; const up = WD().shifts.warms.filter((a) => rapport(S, a, 1)); if (up.length) note += ' · ' + up.map(firstName).join(', ') + ' ▲'; } return note; }
-/* "Every number counts": coursework, hunger and the review are page arithmetic, shown before a tap */
-function courseOf(S) { const y = S.yash; if (!y.course || typeof y.course !== 'object') y.course = { n: 0, last: null, slip: null, review: null }; return y.course; }
-function courseCheck(S, notes) { if (S.lab) return; const c = courseOf(S), d = S.clock.day, W = WD().study; if (d < G.cal.classFrom) return; if (G.cal.summerBreak && d >= G.cal.summerBreak.from) { c.last = d; return; } /* no coursework in the summer break; the week restarts after it */ if (c.last == null) c.last = d; /* the first class day starts the week */
-  if (S.yash.standing > 0 && d - Math.max(c.last, c.slip == null ? -99 : c.slip, G.cal.classFrom) >= W.slipDays) { setStanding(S, S.yash.standing - 1); c.slip = d; notes.push('Standing ▼ (a week without study)'); }
-  if (S.yash.standing <= 0 && c.review !== 'due') { c.review = 'due'; notes.push('The scholarship office wants to see you'); } else if (S.yash.standing >= 2 && c.review === 'due') c.review = null; }
-function reviewDue(S) { return !S.lab && courseOf(S).review === 'due'; }
-function studyView(S) { const c = courseOf(S), W = WD().study, per = W.per; if (c.last === S.clock.day) return { done: true }; if (S.yash.standing >= 5) return { top: true };
-  const n = Math.min(per, c.n + 1), wait = n >= per ? Math.max(0, S.yash.studyDay + (W.upEvery || 7) - S.clock.day) : 0; return { n, per, up: n >= per && !wait, wait }; } /* the rise comes at most once a week; points past it wait */
-function studyDo(S) { const v = studyView(S), c = courseOf(S); if (v.done) return null; c.last = S.clock.day; if (v.top) return 'coursework kept up'; if (v.up) { c.n = 0; S.yash.studyDay = S.clock.day; setStanding(S, S.yash.standing + 1); return 'Standing ▲ ' + S.yash.standing + '/5'; } c.n = v.n; return 'Coursework ' + c.n + '/' + v.per + (v.wait ? ' · Standing ▲ in ' + v.wait + (v.wait === 1 ? ' day' : ' days') : ''); }
-function runMontage(S, plan, picks) {
-  const current = montagePlan(S);
-  if (!current || current.focus !== plan?.focus || current.days.length !== plan?.days?.length ||
-      current.days.some((day, i) => day !== plan.days[i])) return null;
-  plan = current;
-  const notes = [], msgs0 = inbox(S).length; let applied = [];
-  for (let i = 0; i < plan.days.length; i++) {
-    notes.push(...startDay(S)); S.today.played = ['M', 'A', 'E', 'N'];
-    if (i === 0) for (const f of (picks || []).slice(0, plan.focus)) { const n = applyFocus(S, f); if (n) { notes.push(n); applied.push(f); } }
-    familyPing(S); S.clock.min = 1320; tick(S, { notes });
-  }
-  return { from: plan.days[0], to: plan.days[plan.days.length - 1], notes, picks: applied, msgs: inbox(S).slice(msgs0) };
-}
 function recordA24(S) {
   if (S.flags.a24) return S.flags.a24; const ch = [];
   for (let i = S.log.length - 1; i >= 0; i--) { const e = S.log[i]; if (e.kind !== 'scene') continue; if (/^(begin the scene)$/.test(e.choice || '')) break; if (e.choice) ch.push(e.choice); }

@@ -17,19 +17,13 @@ async function title() {
   const wrap = h('section', { class: 'title' }, hero, markEl(), h('p', { class: 'tagline' }, `Tokyo, April 2026. Arc A: ${(U.arcName || {}).A || ''}`));
   const list = h('div', { class: 'slots' }, h('p', { class: 'muted' }, 'Loading saves…')); wrap.append(list);
   const lab = h('div', { class: 'labbox' }); wrap.append(lab);
-  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, (IO.preview ? 'Association · isolated playtest · ' : 'Release ') + APPV)));
+  wrap.append(h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: backupSheet }, ic('save'), 'Backups'), h('span', { class: 'muted small' }, 'Release ' + APPV)));
   app.append(wrap);
   if (!IO._inited) { caps = await IO.init(); IO._inited = true; }
   if (!caps.viewer || !caps.sample) list.before(h('div', { class: 'note warn' }, caps.viewer ? 'This view can\'t reach Claude, so scenes can\'t be written. Allow Claude for this page when asked, or open it from your claude.ai link.' : 'Open this game from its claude.ai link (in Safari or any browser) so scenes can be written and saved to your account.'));
   else if (!caps.db) list.before(h('div', { class: 'note' }, 'Cloud saves are unavailable in this view; progress is kept on this device only. Make backups.'));
   { const li = IO.labInfo(); lab.append(h('h3', {}, 'Scene Lab'), h('p', { class: 'muted small' }, 'One scene with any of them, anywhere, everything open. Outside the story: it never touches your games. Kept on this device only, the latest ' + IO.DEVICE_LOG + ' pages.'), h('div', { class: 'row' }, li ? h('button', { onclick: labCont }, ic('play'), 'Continue: ' + li.women.map(nameOf).join(' & ')) : null, h('button', { class: 'primary', style: 'flex:1', onclick: () => labSetup() }, ic('spark'), 'New lab scene'))); }
   const info = await IO.slotInfo(); list.innerHTML = '';
-  if (IO.preview) {
-    const empty = [1, 2, 3].find((k) => !info[k]);
-    list.append(h('div', { class: 'choicebox' }, h('h3', {}, 'Milestone A · The Association'),
-      h('p', { class: 'muted' }, 'Start on May 6 with a test setup. Stories are device-only and separate from the live game.'),
-      h('button', { class: 'primary wide', disabled: !empty, onclick: () => startAssociationTest(empty) }, 'Start the May 6 playtest')));
-  }
   let last = 0; try { last = +IO.local.getItem('hi:last') || 0; } catch (e) {}
   if (last && info[last]) list.prepend(h('button', { class: 'primary wide resume', onclick: () => cont(last) }, ic('play'), `Continue: Day ${info[last].day}, ${((GAME.places[info[last].place] || {}).name || '')}`));
   for (const k of [1, 2, 3]) { const i = info[k]; list.append(h('div', { class: 'slot' + (i ? ' full' : '') }, h('span', { class: 'num' }, String(k)),
@@ -47,24 +41,6 @@ function setup(slot) {
 async function start(slot, set) {
   newEpoch(); wmUndo = []; S = E.fresh(slot, set); S.meta.device = IO.device; const h0 = await IO.readHead(slot).catch(() => null); if (h0) S.meta.saveNo = h0.saveNo; IO.markDirty(slot, 0);
   render(); const ev = E.forcedEvent(S) || E.requiredHandoff(S); E.openScene(S, { event: ev.id }); REC.begin(S, 'new game'); REC.push({ a: 'runTurn', x: ['scene', { choice: 'begin the scene' }] }); await runTurn('scene', { choice: 'begin the scene' });
-}
-async function startAssociationTest(slot) {
-  if (!IO.preview || !slot || (await IO.slotInfo())[slot]) return;
-  newEpoch();
-  wmUndo = [];
-  S = E.fresh(slot);
-  Object.assign(S.clock, { day: GAME.association.prep.from, min: 780 });
-  S.today.day = S.clock.day;
-  S.arc = 'B';
-  S.pace = 'week';
-  S.eventsDone = ['A-24', 'B-01'];
-  S.flags.a24 = 'mio';
-  Object.assign(S.rel.mio, GAME.chars.mio.start, { met: true, status: 'active', T: 2 });
-  S.scene.place = GAME.association.prep.place;
-  S.today.freeOpen = true;
-  render();
-  REC.begin(S, 'May 6 Association test setup');
-  showMap();
 }
 const errText = (e) => String((e && (e.name && e.message ? e.name + ': ' + e.message : e.message || e.code || e.name)) || e || 'unknown error').slice(0, 220);
 let opening = false; /* Continue always answers: a card at once, one load at a time, a note when it is slow, and the real reason when it fails (it used to stop silently) */
@@ -114,7 +90,7 @@ function resume() {
 }
 
 /* ---------- play screen ---------- */
-function render() { applyUiArt(); if (S && !S.lab) E.socialWeek(S);
+function render() { applyUiArt();
   screen('play'); const app = $('#app'); app.innerHTML = '';
   app.append(h('header', { class: 'hud', id: 'bar' }), h('nav', { id: 'menu', 'aria-label': 'Choices' }), h('footer', { class: 'tabs', id: 'tabs' }));
   drawTabs(); drawBar();
@@ -152,9 +128,9 @@ function sceneHead(e, i) {
   return h('div', { class: 'scenehead' + (code ? ' has-art' : '') }, code ? artEl(code, e.min || 0, e.d || S.clock.day) : null, h('div', { class: 'when' }, ic(phaseIcon(e.min || 0)), `Day ${e.d}, ${E.fmtDate(e.d)}, ${E.hhmm(e.min || 0)}`), h('h2', {}, m.place || 'A new scene'), m.title ? h('div', { class: 'ttl' }, m.title) : null);
 }
 function wrapCard(text) {
-  const lines = text.split('\n'); const head = lines[0].split(' | '); const tail = lines.find((l) => /^Standing /.test(l)) || '';
-  const mv = lines[1] && lines[1] !== '(no movement)' && !/^Standing /.test(lines[1]) ? lines[1].split(' · ') : [];
-  const extras = lines.filter((l, k) => k > 1 && l !== tail).join(' · ').split(' · ').filter(Boolean);
+  const lines = text.split('\n'); const head = lines[0].split(' | ');
+  const mv = lines[1] && lines[1] !== '(no movement)' ? lines[1].split(' · ') : [];
+  const extras = lines.slice(2).join(' · ').split(' · ').filter(Boolean);
   const rows = h('div', { class: 'chips' });
   for (const m of mv) {
     const r = /^(\S+) ([TDRX])?([▲▼])\s*(?:\((.*)\))?$/.exec(m.trim());
@@ -162,10 +138,8 @@ function wrapCard(text) {
     else rows.append(h('span', { class: 'chip' }, m));
   }
   for (const x of extras) { const q = /^◆\s*(\S+) step (\d+)/.exec(x); if (q) { const own = (U.questOwner || {})[q[1]]; rows.append(h('span', { class: 'chip', style: `--c:${own ? colorOf(own) : 'var(--honey)'}` }, ic('quest'), (U.questTitles || {})[q[1]] || 'A thread moved')); } else rows.append(h('span', { class: 'chip', style: '--c:var(--honey)' }, ic('star'), x.replace(/^★\s*/, ''))); }
-  const st = /Standing (\d) · Exposure (\d)/.exec(tail);
   return h('div', { class: 'wrap-card' }, h('div', { class: 'top' }, h('span', {}, h('b', {}, 'Scene wrap'), ' ', (head[1] || '').trim()), h('span', {}, (head[0].split(' · ')[2] || '').replace(/\s*\(.*\)/, ''))),
-    mv.length || extras.length ? rows : h('div', { class: 'muted small' }, 'Nothing shifted between you and anyone this time.'),
-    st ? h('div', { class: 'stats' }, h('span', {}, 'Standing ', h('b', {}, st[1] + '/5')), h('span', {}, 'Exposure ', h('b', { style: +st[2] ? 'color:var(--warn)' : '' }, st[2] + '/3'))) : null);
+    mv.length || extras.length ? rows : h('div', { class: 'muted small' }, 'Nothing shifted between you and anyone this time.'));
 }
 function entryEl(e, i) {
   if (e.kind === 'status') return wrapCard(e.text);
@@ -179,7 +153,6 @@ function entryEl(e, i) {
   const frag = document.createDocumentFragment();
   if (isOpener(e)) frag.append(sceneHead(e, i));
   const d = h('article', { class: 'turn ' + e.kind });
-  if (e.kind === 'montage') d.append(h('div', { class: 'mhead' }, ic('cal'), `${E.fmtDate(e.from || e.d)} to ${E.fmtDate(e.to || e.d)}`));
   if (e.choice && !isOpener(e) && !/^begin/.test(e.choice)) { const o = parseOpt(e.choice); d.append(h('div', { class: 'you' }, h('span', {}, ic(TAGICON[o.tag.toLowerCase()] || 'chat'), o.text))); }
   const p = h('div', { class: 'prose' }); p.innerHTML = fmtProse(e.prose, e.md); d.append(p); frag.append(d); return frag;
 }
@@ -192,12 +165,12 @@ function showFlow() {
   if (S.flow === 'labEnd' || (S.lab && S.flow !== 'menu')) return setMenu([h('div', { class: 'note' }, 'End of the lab scene.'), h('button', { class: 'primary wide', onclick: () => labStart(labDefaults()) }, ic('rewind'), 'Same setup again'), h('button', { class: 'wide', onclick: () => labSetup() }, ic('spark'), 'Change the setup'), h('button', { class: 'wide', onclick: title }, 'Title screen')]);
   if (S.flow === 'closed') return setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
   if (S.flow === 'dayEnd') return setMenu([h('button', { class: 'primary wide', onclick: nextDay }, ic('rise'), 'Next day')]);
-  if (S.flow === 'arcEnd') return setMenu([h('div', { class: 'note' }, 'Arc A, Fine Print, is complete. Next: Arc B, Closing Time (May and June).'), h('p', { class: 'muted small' }, 'From May the story can move a week at a time: weekends, holidays, fixed dates, plans and one weekday you pick are played; the other days pass in a short summary where you choose what Yash focuses on. You can change this any time in Menu.'), h('button', { class: 'primary wide', onclick: () => arcContinue('week') }, ic('cal'), 'Weekly (recommended)'), h('button', { class: 'wide', onclick: () => arcContinue('day') }, ic('rise'), 'Day by day')]);
+  if (S.flow === 'arcEnd') return setMenu([h('div', { class: 'note' }, 'Arc A, Fine Print, is complete. Next: Arc B, Closing Time (May and June).'), h('button', { class: 'primary wide', onclick: arcContinue }, ic('rise'), 'Next day')]);
   if (S.flow === 'volumeEnd') return setMenu([h('div', { class: 'note' }, 'Volume 1, Closing Time, is complete.'), h('ul', { class: 'small' }, ...E.epilogueFacts(S).map((t) => h('li', {}, t))), h('p', { class: 'muted small' }, 'Volume 2 arrives in a later release and carries on from this save. Until then you can keep living in the world to the end of July: the map, texts, free scenes and the summer, with no new main story.'), h('button', { class: 'primary wide', onclick: () => { if (E.startRoam(S)) { addEntry({ kind: 'note', text: 'Free roam: the world carries on to 31 July.' }); persist(); next(); } } }, 'Keep living (to 31 July)'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); /* free roam */
   if (S.flow === 'releaseEnd') { if (S.clock.day + 1 <= (E.lastDay(S) || 1e9)) { S.flow = 'dayEnd'; return showFlow(); } return setMenu([h('div', { class: 'note' }, S.flags.freeRoam ? 'That is the end of free roam: the summer of Volume 1 ends on 31 July. Volume 2 carries on from this save in a later release.' : 'That is as far as this release goes. The rest arrives in the next release. Your game is saved and will carry on from here.'), h('button', { class: 'wide', onclick: title }, 'Title screen')]); }
   if (last) drawMenu(last.menu); else setMenu([h('button', { class: 'primary wide', onclick: next }, ic('play'), 'Continue')]);
 }
-const XICON = { R: 'eye', T: 'type', L: 'wave', F: 'star', B: 'door', S: 'stop', W: 'hour', Z: 'bed', G: 'pin', M: 'heart', P: 'shield', K: 'spark', Y: 'people', N: 'cal', D: 'eye' };
+const XICON = { T: 'type', L: 'wave', F: 'star', B: 'door', S: 'stop', W: 'hour', Z: 'bed', G: 'pin', M: 'heart', P: 'shield', K: 'spark', Y: 'people', N: 'cal', D: 'eye' };
 function drawMenu(m) {
   menu = m; const nodes = [];
   if (!m.opts.length) nodes.push(h('p', { class: 'ask' }, 'Answer in your own words, or let the moment move.'));
@@ -209,7 +182,7 @@ function drawMenu(m) {
   (m.off || []).forEach((o) => { const p = parseOpt(o.text); nodes.push(h('button', { class: 'opt off', disabled: true, 'aria-disabled': 'true' }, h('span', { class: 'ic' }, ic('stop')), h('span', { class: 'body' }, h('span', { class: 'tag' }, (GAME.chars[o.who] ? GAME.chars[o.who].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0] : 'She') + ' said no'), h('span', {}, p.text), h('span', { class: 'why' }, '“' + o.why + '”')))); }); /* D-4: refused for this scene */
   if (m.multi) { if (picks) nodes.push(h('div', { class: 'row' }, h('button', { onclick: () => { picks = null; drawMenu(m); } }, 'Cancel'), h('button', { class: 'primary', style: 'flex:1', disabled: picks.length ? null : true, onclick: choosePicks }, ic('play'), picks.length > 1 ? `Do these (${picks.length})` : picks.length ? 'Do this' : 'Pick up to three'))); }
   const ex = h('div', { class: 'extras' }); if (m.multi && !picks) ex.append(h('button', { class: 'x xs x-multi', onclick: () => { picks = []; drawMenu(m); try { if (!IO.local.getItem('hi:tip:multi')) { IO.local.setItem('hi:tip:multi', '1'); toast('Tap up to three, in the order Yash does them.'); } } catch (e) {} } }, ic('spark'), 'Several'));
-  m.extra.forEach((o) => ex.append(h('button', { class: 'x x-' + o.k + (['T', 'R', 'W', 'Z'].includes(o.k) ? ' xs' : ''), onclick: () => choose(o) }, ic(XICON[o.k] || 'spark'), o.k === 'T' ? 'Type' : o.text))); nodes.push(ex);
+  m.extra.forEach((o) => ex.append(h('button', { class: 'x x-' + o.k + (['T', 'W', 'Z'].includes(o.k) ? ' xs' : ''), onclick: () => choose(o) }, ic(XICON[o.k] || 'spark'), o.k === 'T' ? 'Type' : o.text))); nodes.push(ex);
   if (!m.opts.length) nodes.push(h('button', { class: 'opt', onclick: () => choose({ k: 'go', text: 'Go on.' }) }, h('span', { class: 'ic' }, ic('play')), h('span', { class: 'body' }, 'Go on')));
   setMenu(nodes);
 }

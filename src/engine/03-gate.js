@@ -257,7 +257,7 @@ function deedNote(S, id) { const d = deedById(id); if (!d) return ''; const ws =
   return 'THE PLAYER\'S CHOICE (the page records it): Yash: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', ws[0] ? firstName(ws[0]) : '') + '.' + (d.clue ? ' What he finds, shown through an object or a face; nobody explains what it means: ' + G.clues[d.clue].plain : '') + (d.step ? ' (Journal: ' + G.quests[d.step[0]][d.step[1] - 1] + ')' : '') + (d.wake ? ' Outcome now (fixed by the page): ' + G.wakeWords[wakeOutcome(S)] + '.' : '') + (d.note ? ' ' + d.note : ''); }
 function applyDeed(S, id) { const d = deedById(id), sc = S.scene, notes = []; if (!deedOK(S, d)) return notes;
   if (d.clue) { S.clues.push(d.clue); S.today.mystery = true; S.today.mysteryScene = sc.n; notes.push('Clue: ' + G.clues[d.clue].plain); }
-  if (d.step) { S.quests[d.step[0]] = d.step[1]; sc.qsteps.push(`◆ ${d.step[0]} step ${d.step[1]}`); if (d.step[0] === 'Q-YASH-PERM' && d.step[1] === 5) { S.flags.permSubmitDay = S.clock.day; S.flags.permExp = S.yash.exposure; } }
+  if (d.step) { S.quests[d.step[0]] = d.step[1]; sc.qsteps.push(`◆ ${d.step[0]} step ${d.step[1]}`); }
   if (d.wake) { const o = wakeOutcome(S); S.flags['qout:Q-AIRI-1'] = o; notes.push('Airi and Mio: ' + o); }
   if (d.flag) { S.flags[d.flag] = true; notes.push('Done: ' + d.text.replace(/^\[\w+\]\s*/, '').replace('{who}', '')); }
   const e = d.eff || {}; for (const [rid, n] of Object.entries(e.rap || {})) if (rid in S.rap) { if (rapport(S, rid, n)) notes.push(firstName(rid) + ' ' + (n > 0 ? '▲' : '▼')); }
