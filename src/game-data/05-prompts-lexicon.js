@@ -188,7 +188,7 @@ G.unsafeHint = [ /* the retry note says the real rule that tripped */
 /* ---------- phone chat . Owner decisions 2026-11-11: texts may move one stat step per woman per day inside RL caps;
    explicit texting only with a woman Yash already has an on-page intimate ledger with; texts never create a first. ---------- */
 G.chat = { familyAt: 630, /* the family's morning message arrives at 10:30 Tokyo (07:00 Jaipur), never before the clock gets there */
-  contact: { airi: { T: 1 }, mio: { T: 1 }, saki: { T: 1 }, akari: { T: 3, quest: ['Q-AKARI-1', 2] }, haruka: { T: 3 }, kaede: { T: 2 } }, /* his number for her: her trust (T), or a step of her story */
+  contact: { airi: { bond: 10 }, mio: { bond: 10 }, saki: { bond: 10 }, akari: { bond: 70, quest: ['Q-AKARI-1', 2] }, haruka: { bond: 70 }, kaede: { bond: 40 } }, /* his number for her: her Bond, or a step of her story */
   allies: ['raghav', 'hiro', 'priya'], hasNumber: ['raghav'], /* numbers Yash has from the start (data, not engine code) */
   family: 'vermas', /* the unused `members` list removed */
   busy: /lecture|seminar|class|practice|track 6|working|service|meeting|committee|check-in|teaching|ceremon|breakfast|dinner|office hours/i,

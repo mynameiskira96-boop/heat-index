@@ -15,7 +15,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   const r = {};
   r.boot = await p.evaluate(() => !!document.querySelector('#app'));
   // a Day-3 state, Airi met, free map
-  await p.evaluate(() => { const S = E.fresh(1); E.bondInit(S); S.seed = 'smoke'; S.clock.day = 3; S.clock.min = 640; S.rel.airi.met = true; S.today.day = 3; S.today.freeOpen = true; S.scene.place = 'PL-RES-304'; UI.S = S; UI.render(); });
+  await p.evaluate(() => { const S = E.fresh(1); S.seed = 'smoke'; S.clock.day = 3; S.clock.min = 640; S.rel.airi.met = true; S.today.day = 3; S.today.freeOpen = true; S.scene.place = 'PL-RES-304'; UI.S = S; UI.render(); });
   await p.waitForTimeout(400);
   r.tabs = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].map((x) => x.textContent.trim()));
   await p.screenshot({ path: out + '/1-dock.png' });

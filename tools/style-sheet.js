@@ -8,7 +8,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { window.claude = { use: () => Promise.reject(new Error('no')) }; });
   await p.goto(page_.startsWith('http') ? page_ : 'file://' + page_); await p.waitForTimeout(1200);
-  await p.evaluate(() => { const S = E.fresh(1); E.bondInit(S); S.seed = 'sheet'; S.clock.day = 2; S.clock.min = 1180; for (const w of GAME.romance) S.rel[w].met = true; S.today.day = 2; E.openScene(S, { event: 'A-04' }); S.set.motion = false; UI.S = S; UI.render(); });
+  await p.evaluate(() => { const S = E.fresh(1); S.seed = 'sheet'; S.clock.day = 2; S.clock.min = 1180; for (const w of GAME.romance) S.rel[w].met = true; S.today.day = 2; E.openScene(S, { event: 'A-04' }); S.set.motion = false; UI.S = S; UI.render(); });
   const shots = []; const W = ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'];
   const play = async (w, script) => p.evaluate(([w, script]) => { const sm = E.stripMoods(E.normalizeScript(script)); const e = { n: 1, d: 2, min: 1180, kind: 'scene', prose: sm.prose, md: sm.md }; UI.S.scene.here = [w]; UI.S.log.push(e); UI.vnPlay(e); }, [w, script]);
   for (const w of W) {

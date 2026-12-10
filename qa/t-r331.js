@@ -10,7 +10,7 @@ let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; 
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const N = (s) => E.normalizeScript(s).split('\n');
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
-const scene = (who, o = {}) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r331'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 1; return S; };
+const scene = (who, o = {}) => { const S = E.fresh(1); S.seed = 'r331'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 1; return S; };
 
 /* B1 pronouns: a second-person beat keeps other people's him/his; a third-person slip about Yash is turned */
 ok(N('{yash:happy} *You hand him his goggles.*')[0] === '{yash:happy} *You hand him his goggles.*', 'B1 "you hand him his goggles" unchanged', N('{yash:happy} *You hand him his goggles.*'));
@@ -30,7 +30,7 @@ ok(N('{airi:happy} "Hi~"')[0] === '{airi:happy} "Hi~"', 'B2 a ~ inside quotes is
   ok(replies.length > 0 && bad.length === 0, 'B2 day-2 trail: no thought left inside a speaker line', bad.slice(0, 3)); }
 
 /* B3 IN-03/IN-04 retired: no cooldown or last-place lines, no @RISK, the engine no longer exports them */
-{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320 }); Object.assign(S.rel.airi, { bond: 90, alone: true, prot: 'condoms' }); E.syncRel(S, 'airi');
+{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320 }); Object.assign(S.rel.airi, { bond: 90, alone: true, prot: 'condoms' });
   S.last3 = [{ place: 'PL-RES-304', who: ['airi'], fams: ['B'], d: 59 }]; S.scene.heat = 2;
   const p = P(E.buildPrompt(S, 'scene', { choice: 'Pull her closer' }));
   ok(!/usual intensity|their last place together|@RISK/.test(p), 'B3 no IN-03/IN-04 lines and no @RISK in the prompt');
@@ -56,7 +56,7 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   ok(/Do not invent new outfits/.test(p) && /One real beat per turn/.test(section(p, 'BEAT')) && !/^PACING:|SCENE LENGTH|PACE \(/m.test(p), 'R1 outfits kept; pacing only in BEAT (r3.4.0)');
   ok(!/IN-03|Recent intimate places/.test(p), 'R1 IN-03 retired: no recent-places line'); }
 /* R2 the intimate profile needs a charged moment: a plain lunch with a close partner is not written as sex; a charged move is */
-{ const lunch = (heat, acts) => { const S = scene(['airi'], { day: 40, min: 760, place: 'PL-COOP', turn: 1 }); Object.assign(S.rel.airi, { bond: 72, alone: true }); E.syncRel(S, 'airi'); S.scene.heat = heat; S.scene.acts = acts; return S; };
+{ const lunch = (heat, acts) => { const S = scene(['airi'], { day: 40, min: 760, place: 'PL-COOP', turn: 1 }); Object.assign(S.rel.airi, { bond: 72, alone: true }); S.scene.heat = heat; S.scene.acts = acts; return S; };
   const plain = E.buildPrompt(lunch(0, []), 'scene', { choice: 'Ask how her exam went' });
   ok(plain.intimate === false && !/INTIMATE WRITING|CONTINUITY: start exactly|HEAT \(this scene|PALETTE/.test(P(plain)), 'R2 plain lunch at Bond 72: no intimate profile');
   ok(/GATE PACKET/.test(P(plain)) && /may do now[^\n]*sex/.test(P(plain)) && /BEAT \(/.test(P(plain)), 'R2 plain lunch: the gate packet still lists what is open; pacing kept (BEAT, r3.4.0)');
@@ -64,7 +64,7 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   ok(E.buildPrompt(lunch(1, []), 'scene', { choice: 'Ask how her exam went' }).intimate === true, 'R2 a charged scene stays intimate');
   ok(E.buildPrompt(lunch(0, ['kiss']), 'scene', { choice: 'Ask how her exam went' }).intimate === true, 'R2 after an act it stays intimate'); }
 /* R3 each rule once: the intimate menu, "she wants it", climbing; the heat line says only what no other section says */
-{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320, turn: 3 }); Object.assign(S.rel.airi, { bond: 90, alone: true, prot: 'condoms' }); E.syncRel(S, 'airi'); S.scene.heat = 2;
+{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320, turn: 3 }); Object.assign(S.rel.airi, { bond: 90, alone: true, prot: 'condoms' }); S.scene.heat = 2;
   const p = P(E.buildPrompt(S, 'scene', { choice: 'Pull her closer' })); const n = (re) => (p.match(re) || []).length;
   ok(n(/oral, grinding, sex/g) === 1 && /Menus: what they do next[^\n]*one goes further, written in plain words/.test(p), 'R3 the intimate menu rule once, in CONTINUITY');
   ok(!/within it she wants it and shows it her own way/.test(p) && !/nobody stalls or talks it down/.test(p) && !/each turn goes further unless/.test(p), 'R3 role and HEAT no longer repeat the gate packet and CONTINUITY');
@@ -102,7 +102,7 @@ ok(!E.lastPlaceOut && !E.belowTierRequired, 'B3 retired helpers are gone');
   ok(E.scriptLines('{airi} "a"\n\n{mio} "b"').length === 2, 'L1 scriptLines reads every line through scriptLine'); }
 
 /* A1 rebuild 3: applyReply in passes; the gate asks "as if" through a view, never by changing the save */
-{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320, turn: 2 }); Object.assign(S.rel.airi, { bond: 100, alone: true, prot: 'none' }); E.syncRel(S, 'airi'); S.scene.heat = 1;
+{ const S = scene(['airi'], { place: 'PL-RES-304', day: 60, min: 1320, turn: 2 }); Object.assign(S.rel.airi, { bond: 100, alone: true, prot: 'none' }); S.scene.heat = 1;
   const now = E.visibleFams(S, 'airi'), asIf = E.visibleFams(S, 'airi', { prot: 'condoms' });
   ok(now.includes('D*') && asIf.includes('D') && !asIf.includes('D*') && S.rel.airi.prot === 'none', 'A1 the view changes the answer, not the save', [now, asIf]);
   const doorsBefore = JSON.stringify(S.doors), keysBefore = JSON.stringify(S.keys);

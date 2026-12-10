@@ -7,7 +7,7 @@ const { E, GAME: G } = require(path.resolve(process.argv[2] || 'dist/engine.cjs'
 let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
-const mk = (day, min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r500'; S.clock.day = day; S.clock.min = min; return S; };
+const mk = (day, min) => { const S = E.fresh(1); S.seed = 'r500'; S.clock.day = day; S.clock.min = min; return S; };
 const turn = (S, text, opt = { choice: 'x' }) => { const Pp = E.parseReply(text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, 'scene', opt); const kept = st.result.ok && E.commitTurn(S, st); if (kept) S.scene.turn++; return { kept, r: st.result, P: Pp, menu: kept ? E.finalMenu(S, Pp) : null }; };
 const PLAIN = (who) => `{${who}:neutral} "Fine."\n\nA pause.\n\n===\n@HEAT 0\n===\n1. [Heart] Say something kind (warm)\n2. [Wit] Joke (dry)\n3. [Slice] Look around (easy)`;
 
@@ -100,7 +100,7 @@ ok(G.events.filter((e) => e.decisions).length >= 8, 'B1 choices with consequence
   const last = cases[2]; ok(g('{airi:happy} "This way."\n\nShe hands Miyu the clipboard.\n\n{airi:shy} "Come on."\n\nShe looks back once.\n\n===\n@HEAT 0', last).pass, 'W1 the last-beat case passes when the scene ends without options'); }
 
 /* T1 the day-2 trail (r5.0.0, 2026-12-09): a count is not an age; her mouth on her own shoulder is not a kiss; a tag for an act the page does not show is no fact; no noticing on the day they meet; no date fixed in the lines */
-{ const lib = () => { const S = mk(2, 795); S.rel.airi.met = true; S.rel.airi.metDay = 2; S.rel.airi.T = 2; S.rel.airi.D = 2; S.rel.airi.bond = 60; E.openScene(S, { here: ['airi', 'raghav', 'minh'], place: 'PL-LIB' }); S.scene.heat = 1; return S; };
+{ const lib = () => { const S = mk(2, 795); S.rel.airi.met = true; S.rel.airi.metDay = 1; S.rel.airi.bond = 60; E.openScene(S, { here: ['airi', 'raghav', 'minh'], place: 'PL-LIB' }); S.scene.heat = 1; return S; };
   const S = lib(); const ages = (x) => E.ageFails(S, x, { heat: 1 }).some((f) => /SC-01/.test(f));
   ok(!ages('~ Raghav is two carrels down, and she\'s not even pretending to read.') && !ages('~ Her pulse is under my mouth. Raghav is two carrels down. Please let'), 'T1 "Raghav is two carrels down" is a count, not an age (the trail\'s two false refusals)');
   ok(['She is fifteen.', 'Mio is 16.', 'the girl was sixteen and shy', 'aged 14 when it started', 'he turned twelve last spring', 'a 16-year-old', 'she was only seventeen too', 'I\'m 15.'].every(ages), 'T1 every real age under 18 is still caught');
@@ -110,6 +110,7 @@ ok(G.events.filter((e) => e.decisions).length >= 8, 'B1 choices with consequence
   ok(E.detectFams('*she presses her lips to his knuckles*').includes('kiss') && E.detectFams('Her mouth finds the corner of yours.').includes('kiss'), 'T1 a real kiss is still read');
   const T = lib(); const t = turn(T, hand + '\n\n===\n@HEAT 1\n@ACT yash,airi kiss first');
   ok(t.kept && !T.ledger.some((l) => l.fam === 'kiss') && t.r.dropped.some((d) => /ACT not shown on the page: kiss/.test(d)), 'T1 a kiss tag on hand-holding is set aside: no first kiss on record', [t.r.fails, t.r.dropped]);
+  { const M = lib(); M.rel.airi.metDay = 2; ok(E.visibleFams(M, 'airi').length === 0 && !E.herMove(M, 'airi') && !E.noticeOf(M, 'airi'), 'T1 r5.1: on the day they met, nothing physical, no first move, no noticing'); }
   const A = mk(2, 720); E.openScene(A, { event: 'A-04' }); ok(!/NOTICING/.test(P(E.buildPrompt(A, 'scene', { choice: 'begin the scene' }))), 'T1 no desire noticing on the day they meet');
   A.clock.day = 3; A.clock.min = 900; E.closeScene(A); E.openScene(A, { here: ['airi'], place: 'PL-GATE' }); ok(/NOTICING \(desire 1\)/.test(P(E.buildPrompt(A, 'scene', { choice: 'x' }))), 'T1 from the next day her desire may show');
   ok(/no line fixes a day, time or place to meet unless the STORY BEAT or STATE says so/.test(P(E.buildPrompt(lib(), 'scene', { choice: 'x' }))), 'T1 the writer is told plans are the page\'s'); }

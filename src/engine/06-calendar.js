@@ -3,10 +3,10 @@ function evalNeeds(S, expr) {
   try {
     const ctx = { day: S.clock.day, dow: dow(S.clock.day), holiday: isHoliday(S.clock.day), flag: new Proxy({}, { get: (_, k) => !!(S.flags[k] || S.clues.includes(k)) }), met: new Proxy({}, { get: (_, k) => !!(S.rel[k] && S.rel[k].met) }), rel: S.rel, rap: S.rap,
       /* a story condition may also read the day's weather, the Wake's recorded outcome, finished events, quest steps and who has been on the page */
-      rain: weatherOf(S, S.clock.day) === 'rain', wake: S.flags['qout:Q-AIRI-1'] || '', done: new Proxy({}, { get: (_, k) => S.eventsDone.includes(k) }), q: new Proxy({}, { get: (_, k) => S.quests[k] || 0 }), seen: new Proxy({}, { get: (_, k) => seenOnPage(S, k) }),
+      rain: weatherOf(S, S.clock.day) === 'rain', wake: S.flags['qout:Q-AIRI-1'] || '', done: new Proxy({}, { get: (_, k) => S.eventsDone.includes(k) }), did: new Proxy({}, { get: (_, k) => ledgerFor(S, k).length > 0 }), q: new Proxy({}, { get: (_, k) => S.quests[k] || 0 }), seen: new Proxy({}, { get: (_, k) => seenOnPage(S, k) }),
       process: undefined, window: undefined, globalThis: undefined, global: undefined, self: undefined, Function: undefined, eval: undefined, require: undefined, constructor: undefined }; /* conditions are data, but they still cannot reach the page's globals */
     if (!/^[\w\s.<>=!&|()'"-]+$/.test(expr)) return false;
-    return !!Function('c', 'with(c){return (' + expr.replace(/\b(flag|done|q|seen)\.([\w-]+)/g, (_, o, k) => `${o}["${k}"]`) + ')}')(ctx);
+    return !!Function('c', 'with(c){return (' + expr.replace(/\b(flag|done|q|seen|did)\.([\w-]+)/g, (_, o, k) => `${o}["${k}"]`) + ')}')(ctx);
   } catch (e) { return false; }
 }
 

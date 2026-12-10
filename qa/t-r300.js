@@ -5,7 +5,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
-const world = (day = 70, min = 600, seed = 'v1') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; S.knows['num:' + id] = ['yash']; } S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.tamVisited = true; return S; };
+const world = (day = 70, min = 600, seed = 'v1') => { const S = E.fresh(1); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.knows['num:' + id] = ['yash']; } S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.tamVisited = true; return S; };
 const scene = (S, o) => { E.openScene(S, o); S.scene.open = true; S.scene.kind = 'scene'; return S.scene; };
 const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Trust)\b|Tachibana Land|Land (and|&) Development|Fence Woman/;
 
@@ -101,7 +101,7 @@ const GATED = /\b(Daikoku|Kanzaki|Mei|Kuroda|Sera|Daigo|Yui|Sakurazaka|Mirai Tru
 
 
 /* Z1 the walk: from Apr 1 every fixed point opens and closes without a writer, through the fire and the morning after, to the epilogue */
-{ const S = E.fresh(1); E.bondInit(S); S.seed = 'walk'; const errs = []; let guard = 0;
+{ const S = E.fresh(1); S.seed = 'walk'; const errs = []; let guard = 0;
   while (S.clock.day <= 85 && guard++ < 400) {
     for (const k of G.cal.slotOrder) { S.clock.min = Math.max(S.clock.min, G.cal.slots[k][0]); let ev; let n = 0;
       while ((ev = E.forcedEvent(S)) && n++ < 3) { try { E.openScene(S, { event: ev.id }); S.scene.open = true; if (ev.decisions) S.flags[E.decideFlag(ev)] = (E.decisionsOf(S, ev) || ev.decisions)[0][0]; E.closeScene(S); if (!S.eventsDone.includes(ev.id)) { errs.push('stuck ' + ev.id); S.eventsDone.push(ev.id); } } catch (e) { errs.push(ev.id + ' ' + e.message); S.eventsDone.push(ev.id); } } }

@@ -8,7 +8,7 @@ G.ui = {
   short: { priya: 'Priya', genda: 'Mr. Genda', ihara: 'Mrs. Ihara', sumire: 'Grandma Sumire', kapoors: 'The Kapoors', okabe: 'Prof. Okabe', ono: 'Mr. Ono', hamada: 'Coach Hamada', vermas: 'The Vermas', fence: 'Woman at the fence' },
   questTitles: { 'Q-AIRI-1': 'Airi and Tamayura', 'Q-MIO-1': "Tamayura's future", 'Q-MIO-2': 'The unsent apology', 'Q-AKARI-1': 'The seminar', 'Q-SAKI-1': 'The lane', 'Q-HARUKA-1': 'The Principal', 'Q-KAEDE-1': 'Yanaka', 'Q-MIO-3': 'Second-best', 'Q-MIO-4': "Mio's birthday", 'Q-MIO-5': 'Ren', 'Q-AIRI-2': 'Chosen, not default', 'Q-AIRI-3': 'The notebook', 'Q-SAKI-2': 'The knee', 'Q-AKARI-2': 'Second marker', 'Q-AKARI-3': 'Rika', 'Q-KAEDE-2': 'The roof' },
   questOwner: { 'Q-AIRI-1': 'airi', 'Q-MIO-1': 'mio', 'Q-MIO-2': 'mio', 'Q-AKARI-1': 'akari', 'Q-SAKI-1': 'saki', 'Q-HARUKA-1': 'haruka', 'Q-KAEDE-1': 'kaede', 'Q-MIO-3': 'mio', 'Q-MIO-4': 'mio', 'Q-MIO-5': 'mio', 'Q-AIRI-2': 'airi', 'Q-AIRI-3': 'airi', 'Q-SAKI-2': 'saki', 'Q-AKARI-2': 'akari', 'Q-AKARI-3': 'akari', 'Q-KAEDE-2': 'kaede' },
-  stat: { T: 'Trust', D: 'Desire', R: 'Respect', X: 'Tension' },
+  stat: { T: 'Trust', D: 'Desire', X: 'Tension' },
   portrait: {
     yash: { skin: '#a8724a', hair: '#1b1512', style: 'waves', eyes: '#3b2416', lips: '#8a4a3a', mark: null, scar: 'R', acc: ['stubble'], top: ['#e8e1d3', 'shirt'] },
     airi: { skin: '#e8c29a', hair: '#141722', style: 'long-bangs', eyes: '#6b4320', lips: '#e07a8e', mark: 'L', acc: ['hoops', 'pendant'], top: ['#f4d6de', 'knit'] },
@@ -44,10 +44,10 @@ G.days = [ /* "Her own day": general human states; the page gives each woman one
   'lazy and comfortable', 'curious about him; wants to find out something new', 'in a silly mood, laughing easily'];
 G.lab = {
   stages: {
-    spark: { name: 'Before the first kiss', hint: 'Never touched before tonight. Everything is open.', T: 2, D: 2, R: 2, X: 0, tier: 0, prot: 'none', done: [], talk: [] },
-    first: { name: 'First time', hint: 'They have kissed and touched; tonight is the first time. Everything is open.', T: 3, D: 3, R: 2, X: 0, tier: 1, prot: 'none', done: ['kiss', 'A'], talk: [] },
-    together: { name: 'Together a while', hint: 'Lovers for weeks. Everything is open.', T: 4, D: 4, R: 3, X: 0, tier: 2, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: [] },
-    deep: { name: 'Deep in it', hint: 'Months in; they know each other\'s bodies. Everything is open.', T: 5, D: 5, R: 4, X: 0, tier: 3, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1', 'Ctoy', 'I1', 'frame'], talk: ['Ctoy', 'I1', 'frame'] }
+    spark: { name: 'Before the first kiss', hint: 'Never touched before tonight. Everything is open.', bond: 40, prot: 'none', done: [], talk: [] },
+    first: { name: 'First time', hint: 'They have kissed and touched; tonight is the first time. Everything is open.', bond: 70, prot: 'none', done: ['kiss', 'A'], talk: [] },
+    together: { name: 'Together a while', hint: 'Lovers for weeks. Everything is open.', bond: 85, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1'], talk: [] },
+    deep: { name: 'Deep in it', hint: 'Months in; they know each other\'s bodies. Everything is open.', bond: 100, prot: 'condoms', done: ['kiss', 'A', 'B', 'C', 'D', 'G1', 'Ctoy', 'I1', 'frame'], talk: ['Ctoy', 'I1', 'frame'] }
   },
   groupFrom: ['spark', 'first', 'together', 'deep'],
   openings: {

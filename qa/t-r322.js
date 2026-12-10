@@ -10,20 +10,20 @@ const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
 const R = (i) => trail.entries[i].reply;
 const stage = (S, text, kind = 'scene', opt = { choice: 'x' }) => { const Pp = E.parseReply(text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, kind, opt); return Object.assign(st, { P: Pp }); };
-const welcome = (turn = 2) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't322'; S.clock.day = 2; S.clock.min = 731; E.openScene(S, { event: 'A-04' }); S.rel.airi.met = true; E.bondInit(S); S.scene.turn = turn; return S; };
+const welcome = (turn = 2) => { const S = E.fresh(1); S.seed = 't322'; S.clock.day = 2; S.clock.min = 731; E.openScene(S, { event: 'A-04' }); S.rel.airi.met = true; S.scene.turn = turn; return S; };
 const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
 
 /* N1 r5.0: his number is the page's rule (her trust, or her story), never the writer's */
-{ const S = welcome(); ok(E.hasContact(S, 'airi'), 'N1 Airi starts at trust 1: meeting her gives him her number (G.chat.contact)');
+{ const S = welcome(); ok(E.hasContact(S, 'airi'), 'N1 Airi starts at Bond 10: meeting her gives him her number (G.chat.contact)');
   const st = stage(S, R(1)); ok(st.result.ok && E.commitTurn(S, st), 'N1 the trail\'s natural draft (she texts him) is kept', st.result.fails);
-  const M = E.fresh(1); E.bondInit(M); M.clock.day = 9; M.clock.min = 900; M.rel.mio.met = true; E.openScene(M, { place: 'PL-TAM-CAFE' }); M.scene.here = ['mio']; M.scene.open = true;
-  ok(!E.hasContact(M, 'mio'), 'N1 Mio at trust 0: no number');
+  const M = E.fresh(1); M.clock.day = 9; M.clock.min = 900; M.rel.mio.met = true; E.openScene(M, { place: 'PL-TAM-CAFE' }); M.scene.here = ['mio']; M.scene.open = true;
+  ok(!E.hasContact(M, 'mio'), 'N1 Mio at Bond 0: no number');
   const sm = stage(M, '{mio:neutral} "Fine."\n\n>> mio: here\n\n===\n@HEAT 0\n@NUMBER mio "Fine."'); ok(!sm.result.ok && sm.result.fails.some((f) => /^TEXT Yash has no number for mio/.test(f)) && !E.hasContact(M, 'mio'), 'N1 her text before the number is refused; @NUMBER is not read', sm.result.fails);
-  M.rel.mio.T = 1; ok(E.hasContact(M, 'mio'), 'N1 at trust 1 the number is his');
-  ok(G.romance.every((w) => G.chat.contact[w] && G.chat.contact[w].T >= 1), 'N1 every woman has a trust rule for her number'); }
+  M.rel.mio.bond = 10; ok(E.hasContact(M, 'mio'), 'N1 at Bond 10 the number is his');
+  ok(G.romance.every((w) => G.chat.contact[w] && G.chat.contact[w].bond >= 10), 'N1 every woman has a Bond rule for her number'); }
 
 /* N2 the writer is told the phone fact, and the retry note asks for no text yet */
-{ const S = welcome(); S.rel.airi.T = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
+{ const S = welcome(); S.rel.airi.bond = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
   ok(/Yash does not have Airi's number yet: no texts between them\./.test(section(p, 'STATE')), 'N2 STATE carries her phone state', section(p, 'STATE').slice(-300));
   ok(!/@NUMBER/.test(p), 'N2 the format has no @NUMBER');
   const hint = G.fixHints.find(([re]) => re.test('TEXT Yash has no number for airi')); ok(hint && /no text between them/.test('TEXT Yash has no number for airi'.replace(hint[0], hint[1])), 'N2 the retry note says there is no text between them yet'); }

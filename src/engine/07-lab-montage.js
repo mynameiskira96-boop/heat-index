@@ -1,5 +1,5 @@
 /* ---------- "Scene Lab": one standalone scene, outside the story ----------
-   The setup declares the history (stats, tier, what they have done, what was talked about); everything that decides consent is still
+   The setup declares the history (Bond, what they have done, what was talked about); everything that decides consent is still
    decided on the page: her yes, a protection moment (an internal finish still needs both, on the page), signal doors in her own words,
    stop, the reader. A lab game lives in its own device slot ('lab') and never reaches a story slot or the cloud (io.js). */
 const LAB_SLOT = 'lab', LAB_MAX = 4;
@@ -18,9 +18,9 @@ function labState(o, set) {
   S.lab = { v: 1, women: ws, stage: o.stage, place: o.place, season: L.seasons[o.season] ? o.season : 'spring', time: L.times[o.time] ? o.time : 'E', opening: L.openings[o.opening] ? o.opening : 'already', outfit: L.outfits[o.outfit] || o.outfit === 'o5' ? o.outfit : null, group: ws.length > 1, run: Number.isInteger(o.run) && o.run >= 0 ? o.run : 0 }; /* which lab scene this is on the device (her "today") */
   S.arc = 'F'; S.clock = { day: L.seasons[S.lab.season][0], min: L.times[S.lab.time][0] }; S.today = Object.assign(S.today, { day: S.clock.day });
   S.knows = { 'nick:chai-boy': ws.includes('mio') ? ws.slice() : [] }; S.props = {};
-  for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', T: st.T, D: st.D, R: st.R, X: st.X, tier: st.tier, prot: st.prot /* protection is never assumed in the lab either; the stage says what they already use */, alone: true, lastSeen: S.clock.day, stance: S.lab.group ? 'S3' : 'S0' });
+  for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', bond: st.bond, fric: 0, prot: st.prot /* protection is never assumed in the lab either; the stage says what they already use */, alone: true, lastSeen: S.clock.day });
     const home = keys(G.homes || {}).find((c) => G.homes[c] === w); if (home) S.knows['home:' + w] = ['yash'];
-    for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, tier: st.tier, prot: st.prot, lab: true }); /* no place: never makes this place "new" */
+    for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, prot: st.prot, lab: true }); /* no place: never makes this place "new" */
     for (const f of st.talk) { S.doors[w] = S.doors[w] || {}; S.doors[w][f] = { kind: 'talk', scene: 0, turn: 0, quote: 'talked about before (lab setup)' }; S.doors[w][f + '~talk'] = S.doors[w][f]; } }
   for (const [x, f] of L.knowsWhen || []) if (x.every((w) => ws.includes(w))) S.flags[f] = true;
   if (S.lab.group) { for (const k of labPairs(ws)) { S.bond[k] = o.stage === 'deep' ? 4 : 3; S.pairX[k] = 1; }
@@ -81,7 +81,7 @@ function closeScene(S) {
     out.notes.push(`Plan kept with ${firstName(plan.who)}`); out.notes.push(...questMilestones(S, plan.who)); rapport(S, plan.who, 1); /* a kept plan is a fact; allies warm to it too */ { const n = bump(S, plan.who, G.bond.planKept, 'plan kept'); if (n) out.notes.push(n); }
   }
   if (sc.acts.length) { const ws = [...new Set(S.ledger.filter((l) => l.scene === sc.n).flatMap((l) => l.who))]; S.last3.unshift({ place: sc.place, who: ws, fams: [...new Set(sc.acts)], d: S.clock.day }); S.last3 = S.last3.slice(0, 3); }
-  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { const ws = sc.here.filter((h) => bondOn(S, h)); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = S.bond[ws[i] + '|' + ws[j]] != null ? ws[i] + '|' + ws[j] : S.bond[ws[j] + '|' + ws[i]] != null ? ws[j] + '|' + ws[i] : [ws[i], ws[j]].sort().join('|'); if (S.flags['pairDay:' + k] === S.clock.day || (S.bond[k] || 0) >= ceil(S).bond) continue; S.flags['pairDay:' + k] = S.clock.day; S.bond[k] = (S.bond[k] || 0) + 1; out.notes.push(firstName(ws[i]) + ' & ' + firstName(ws[j]) + ' closer'); } } /* the women grow closer by time spent together, not by a tag */
+  if (!S.lab && sc.kind === 'scene' && sc.turn > 0) { const ws = sc.here.filter((h) => bondOn(S, h)); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = S.bond[ws[i] + '|' + ws[j]] != null ? ws[i] + '|' + ws[j] : S.bond[ws[j] + '|' + ws[i]] != null ? ws[j] + '|' + ws[i] : [ws[i], ws[j]].sort().join('|'); if (S.flags['pairDay:' + k] === S.clock.day || (S.bond[k] || 0) >= G.pairCap[S.arc]) continue; S.flags['pairDay:' + k] = S.clock.day; S.bond[k] = (S.bond[k] || 0) + 1; out.notes.push(firstName(ws[i]) + ' & ' + firstName(ws[j]) + ' closer'); } } /* the women grow closer by time spent together, not by a tag */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) for (const id of sc.here.filter((h) => bondOn(S, h))) { const n = bump(S, id, bondPace(S).scene, 'time together'); if (n) out.notes.push(n); } /* a scene seen through together */
   if (!S.lab) for (const id of G.romance.filter((w) => G.chars[w].cover && S.rel[w])) { const pl = G.places[sc.place] || {}; if (S.ledger.some((l) => l.scene === sc.n && l.who.includes(id)) && pl.privacy !== 'P1' && S.rel[id].cover < 3) { S.rel[id].cover++; out.notes.push(firstName(id) + ': cover ' + S.rel[id].cover + '/3'); } } /* intimacy anywhere less than private raises her risk */
   if (!S.lab && sc.kind === 'scene' && sc.turn > 0) out.notes.push(...questMilestones(S));
@@ -95,11 +95,8 @@ function tick(S, out) {
   for (const plan of S.plans.slice()) {
     const end = G.cal.slots[plan.slot]?.[1] ?? 1260;
     if (plan.day > S.clock.day || (plan.day === S.clock.day && S.clock.min < end)) continue;
-    if (!plan.notice && S.rel[plan.who]?.met && bondOn(S, plan.who)) {
+    if (!plan.notice && bondOn(S, plan.who)) {
       for (const n of [bump(S, plan.who, G.bond.planBroken, 'broken plan'), friction(S, plan.who, G.bond.frictionBroken)]) if (n) out.notes.push(n);
-    } else if (!plan.notice && S.rel[plan.who]?.met) {
-      S.rel[plan.who].T = Math.max(0, S.rel[plan.who].T - 1);
-      out.notes.push(`${firstName(plan.who)} T▼ (broken plan)`);
     } else if (!plan.notice && S.rap[plan.who] != null) {
       rapport(S, plan.who, -1);
       out.notes.push(`${firstName(plan.who)} ▼ (broken plan)`);

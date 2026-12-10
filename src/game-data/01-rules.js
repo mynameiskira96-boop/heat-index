@@ -26,25 +26,25 @@ G.cal = {
   weather: { 4: 'April: sakura fading, cool mornings, 10–20 °C, passing showers', 5: 'May: warm and bright; Golden Week crowds, then a green, ordinary month', 6: 'June: humid and grey; first showers early in the month, the rainy season proper from mid-June', 7: 'July: the rainy season lingers to mid-month, then hot, bright and humid; cicadas, evening thunder, festivals' },
   familyDow: 0 /* the family's call day (Sunday), read by the calendar */
 };
-G.ceilings = { A: { T: 3, D: 4, tier: 2, bond: 3 }, B: { T: 4, D: 5, tier: 3, bond: 4 }, C: { T: 4, D: 5, tier: 3, bond: 4 }, D: { T: 5, D: 5, tier: 4, bond: 5 }, E: { T: 5, D: 5, tier: 4, bond: 5 }, F: { T: 5, D: 5, tier: 5, bond: 5 } };
+G.pairCap = { A: 3, B: 4, C: 4, D: 5, E: 5, F: 5 }; /* how close two of the women can grow by arc (pair bond 0–5) */
 
-/* ---------- families (02 §5.1 verbatim floors) ---------- */
+/* ---------- families (02 §5.1); what Bond opens each is G.bond.ceil ---------- */
 G.fam = {
-  kiss:  { word: 'kiss', name: 'kissing (mouth, neck, jaw) and touch over clothes', floor: { D: 2, T: 1 }, xmax: 2, door: 'build', reg: 1 },
-  A:     { word: 'undress', name: 'core, foreplay, undressing, touch under clothes', floor: { D: 2, T: 1 }, xmax: 3, door: 'build', reg: 1 },
-  B:     { word: 'oral', name: 'oral', floor: { T: 2, D: 3 }, xmax: 2, door: 'build', reg: 2 },
-  C:     { word: 'hands', name: 'hands, fingering, handjobs, non-penetrative', floor: { T: 2, D: 3 }, xmax: 2, door: 'build', reg: 2 },
-  Ctoy:  { word: 'toys', name: 'toys', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
-  D:     { word: 'sex', name: 'vaginal sex', floor: { T: 3, D: 3 }, xmax: 2, door: 'build', prot: true, reg: 2 },
-  E:     { word: 'anal', name: 'anal', floor: { T: 4, D: 3 }, xmax: 2, door: 'signal', neverFirstMenu: true, reg: 3 },
-  F:     { word: 'rough', name: 'rough / power', floor: { T: 3 }, xmax: 5, door: 'signal', tierPlus: 1, reg: 3 },
-  G1:    { word: 'mess', name: 'cum on skin, sweat, spit', floor: { T: 3, D: 3 }, xmax: 5, door: 'build', reg: 2 },
-  G2:    { word: 'filth', name: 'deeper mess (watersports, cum rituals, scent, body hair)', floor: { T: 4 }, tierMin: 3, xmax: 5, door: 'signal', reg: 4 },
-  H:     { word: 'worship', name: 'worship, fetish (her desire notes)', floor: { D: 3 }, xmax: 5, door: 'signal', reg: 2 },
-  I1:    { word: 'ties', name: 'light ties (scarf), blindfold', floor: { T: 3 }, xmax: 5, door: 'talk', reg: 2 },
-  I2:    { word: 'bondage', name: 'bondage, gags, edging, denial, control', floor: { T: 4 }, xmax: 5, door: 'talk', stopWord: true, reg: 3 },
-  frame: { word: 'frame', name: 'a chosen frame (title play, her frame)', floor: { T: 3, D: 3 }, xmax: 5, door: 'talk', reg: 2 },
-  J:     { word: 'group', name: 'group', group: true, floor: { T: 3, D: 3 }, xmax: 2, door: 'signal', reg: 3 }
+  kiss:  { word: 'kiss', name: 'kissing (mouth, neck, jaw) and touch over clothes', door: 'build', reg: 1 },
+  A:     { word: 'undress', name: 'core, foreplay, undressing, touch under clothes', door: 'build', reg: 1 },
+  B:     { word: 'oral', name: 'oral', door: 'build', reg: 2 },
+  C:     { word: 'hands', name: 'hands, fingering, handjobs, non-penetrative', door: 'build', reg: 2 },
+  Ctoy:  { word: 'toys', name: 'toys', door: 'talk', reg: 2 },
+  D:     { word: 'sex', name: 'vaginal sex', door: 'build', prot: true, reg: 2 },
+  E:     { word: 'anal', name: 'anal', door: 'signal', reg: 3 },
+  F:     { word: 'rough', name: 'rough / power', door: 'signal', reg: 3 },
+  G1:    { word: 'mess', name: 'cum on skin, sweat, spit', door: 'build', reg: 2 },
+  G2:    { word: 'filth', name: 'deeper mess (watersports, cum rituals, scent, body hair)', door: 'signal', reg: 4 },
+  H:     { word: 'worship', name: 'worship, fetish (her desire notes)', door: 'signal', reg: 2 },
+  I1:    { word: 'ties', name: 'light ties (scarf), blindfold', door: 'talk', reg: 2 },
+  I2:    { word: 'bondage', name: 'bondage, gags, edging, denial, control', door: 'talk', stopWord: true, reg: 3 },
+  frame: { word: 'frame', name: 'a chosen frame (title play, her frame)', door: 'talk', reg: 2 },
+  J:     { word: 'group', name: 'group', group: true, door: 'signal', reg: 3 }
 };
 /* "Close": intimate cutaways IC1–IC18 (the beats of the asset keys). Every one shows her in her After Dark set, so each needs the
    After Dark gates (engine o5Gate). cls = which turn may show it: kiss (a kiss inside an intimate scene), open (undressing, first touch),

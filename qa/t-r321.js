@@ -10,7 +10,7 @@ const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
 const reply = (log) => trail.entries.find((e) => e.cut.log === log).reply;
 const stage = (S, text, kind = 'scene') => { const Pp = E.parseReply(text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, kind, { choice: 'x' }); return Object.assign(st, { P: Pp }); };
-const day1 = (min) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't321'; S.clock.day = 1; S.clock.min = min; return S; };
+const day1 = (min) => { const S = E.fresh(1); S.seed = 't321'; S.clock.day = 1; S.clock.min = min; return S; };
 
 /* R1 r5.0: the roster follows the event's beats: the man is gone from beat 2, Raghav is in from beat 3; the writer never adds or removes anyone */
 { const S = day1(720); E.openScene(S, { event: 'A-01' });
@@ -93,7 +93,7 @@ const prompt = (S, typed) => E.buildPrompt(S, 'scene', typed ? { typed } : { cho
   ok(p.indexOf('oral: sitting on his face') < p.indexOf('filth: a pee-desperation'), 'P3 mild first');
   ok(['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'].every((w) => G.kinks[w] && G.kinks[w].core && Object.keys(G.kinks[w]).length >= 14), 'P3 all six women have a ladder (core + every family)');
   ok(!Object.values(G.kinks).some((k) => Object.values(k).some((x) => G.lex.youth.test(x))), 'P3 no youth wording in any ladder');
-  const S = E.fresh(1); E.bondInit(S); S.clock.day = 60; S.clock.min = 1320; S.arc = 'B'; Object.assign(S.rel.mio, { met: true, bond: 72, alone: true, prot: 'condoms' }); E.openScene(S, { place: 'PL-TAM-FLAT' }); Object.assign(S.scene, { here: ['yash', 'mio'], heat: 2, turn: 2, open: true, kind: 'scene' });
+  const S = E.fresh(1); S.clock.day = 60; S.clock.min = 1320; S.arc = 'B'; Object.assign(S.rel.mio, { met: true, bond: 72, alone: true, prot: 'condoms' }); E.openScene(S, { place: 'PL-TAM-FLAT' }); Object.assign(S.scene, { here: ['yash', 'mio'], heat: 2, turn: 2, open: true, kind: 'scene' });
   const q = prompt(S); ok(/HER KINKS/.test(q) && /sex: bent over the counter/.test(q) && !/filth: a pee-desperation/.test(q) && !/anal: anal taken as a dare/.test(q), 'P3 story at Bond 72: her open rungs only (no G2, no anal yet)'); }
 
 /* P4 the sound library and the turn notes */
@@ -107,7 +107,7 @@ const prompt = (S, typed) => E.buildPrompt(S, 'scene', typed ? { typed } : { cho
   ok(/BETWEEN THEM IN THE ACT/.test(p) && /compete for him/.test(p) && /never into real cruelty/.test(p), 'P4 group play: rivalry, competition, teaming up'); }
 
 /* P5 the story's shared night gets the same group play */
-{ const S = E.fresh(1); E.bondInit(S); S.clock.day = 100; S.clock.min = 1320; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; const w = ['airi', 'mio']; S.today.grpWith = w.slice();
+{ const S = E.fresh(1); S.clock.day = 100; S.clock.min = 1320; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; const w = ['airi', 'mio']; S.today.grpWith = w.slice();
   for (const x of w) Object.assign(S.rel[x], { met: true, bond: 90, alone: true, prot: 'condoms' }); const k = S.bond['airi|mio'] != null ? 'airi|mio' : 'mio|airi'; S.bond[k] = 3; S.pairX[k] = 0;
   E.openScene(S, { place: 'PL-HOTEL' }); Object.assign(S.scene, { here: ['yash', ...w], heat: 2, turn: 3, open: true, kind: 'scene' });
   ok(/BETWEEN THEM IN THE ACT/.test(prompt(S)), 'P5 a shared night in the story gets the group play too'); }

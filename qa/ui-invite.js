@@ -5,7 +5,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const p = await b.newPage({ viewport: { width: 393, height: 739 } }); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto('file://' + process.argv[2]); await p.waitForTimeout(800); let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x === undefined ? '' : JSON.stringify(x)); } };
-  await p.evaluate(async () => { try { await IO.init(); } catch (e) {} const S = E.fresh(1); E.bondInit(S); S.seed = 'inv'; for (const id of GAME.romance) { Object.assign(S.rel[id], { met: true, bond: 90, alone: true, T: 3 }); }
+  await p.evaluate(async () => { try { await IO.init(); } catch (e) {} const S = E.fresh(1); S.seed = 'inv'; for (const id of GAME.romance) { Object.assign(S.rel[id], { met: true, bond: 90, alone: true, T: 3 }); }
     S.clock.day = 100; S.clock.min = 1290; S.arc = 'B'; S.flags.volume1 = true; S.flags.freeRoam = true; S.today.day = 100; S.today.freeOpen = true; S.scene.place = 'PL-RES-304'; UI.S = S; UI.showMap(); });
   await p.waitForTimeout(500);
   const btn = await p.$('button:has-text("Invite someone")'); ok(!!btn, 'U1 the map offers "Invite someone"'); if (btn) await btn.click(); await p.waitForTimeout(300);

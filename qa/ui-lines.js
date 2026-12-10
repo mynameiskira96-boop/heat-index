@@ -9,7 +9,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   await p.addInitScript(() => { window.__calls = []; window.claude = { use: (n) => n === 'sample' ? Promise.resolve((prompt, o) => { window.__calls.push(o.effort || '-'); if (window.__refuse && o.effort === 'medium') return Promise.reject({ code: 'some_new_code' }); return Promise.resolve({ text: 'ok' }); }) : Promise.reject(new Error('no')) }; });
   await p.goto('file://' + page_); await p.waitForTimeout(1200);
   let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 300) : ''); } };
-  await p.evaluate(() => { const S = E.fresh(1); E.bondInit(S); S.seed = 'lines'; S.clock.day = 2; S.clock.min = 731; S.rel.airi.met = true; S.today.day = 2; E.openScene(S, { event: 'A-04' }); UI.S = S; UI.render(); });
+  await p.evaluate(() => { const S = E.fresh(1); S.seed = 'lines'; S.clock.day = 2; S.clock.min = 731; S.rel.airi.met = true; S.today.day = 2; E.openScene(S, { event: 'A-04' }); UI.S = S; UI.render(); });
   const kinds = async (prose, kind = 'scene', loc) => p.evaluate(([prose, kind, loc]) => { const sm = E.stripMoods(E.normalizeScript(prose)); /* r3.3.0: the engine normalizes every reply before the page sees it */ const e = { n: 1, d: 2, min: 731, kind, prose: sm.prose, md: sm.md, ...(loc ? { loc } : {}) }; UI.S.log.push(e); UI.vnPlay(e); const res = [];
     const vnRoot = document.querySelector('.vn'); for (let i = 0; i < 20; i++) { const box = vnRoot.querySelector('.vbox'); if (!box) break; res.push({ cls: box.className, name: (box.querySelector('.vname') || {}).textContent || '', face: !!box.querySelector('.vface'), lab: (box.querySelector('.vtlab') || {}).textContent || '', text: (box.querySelector('.vtext') || {}).textContent || '' }); const next = box.querySelector('.vfoot .vnext'); if (!next) break; box.click(); box.click(); }
     return res; }, [prose, kind, loc]);
@@ -33,7 +33,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   ok(effRow && effRow.join() === 'Fast:false,Smart:true,Rich:false', 'E1 the Effort setting shows Smart for a game that never set it', effRow);
   const fb = await p.evaluate(async () => { await IO.init(); window.__refuse = true; window.__calls = []; const r1 = await IO.write('x', { tier: 'balanced', effort: 'medium' }); const r2 = await IO.write('y', { tier: 'balanced', effort: 'medium' }); return { r1: r1.text, r2: r2.text, calls: window.__calls.slice() }; });
   ok(fb.r1 === 'ok' && fb.r2 === 'ok' && fb.calls.join() === 'medium,low,low', 'E1 a refused medium call is retried at low once, then low is used directly', fb);
-  const om = await p.evaluate(async () => { const S = E.fresh(1); E.bondInit(S); S.seed = 'open'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; S.flow = 'menu'; UI.S = S;
+  const om = await p.evaluate(async () => { const S = E.fresh(1); S.seed = 'open'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; S.flow = 'menu'; UI.S = S;
     const ev = GAME.events.find((e) => e.id === 'A-00'); return { fixed: 'fixedMenu' in ev, knack: typeof S.yash.knack, apt: typeof S.yash.apt }; });
   ok(!om.fixed && om.knack === 'undefined' && om.apt === 'undefined', 'O1 r4.0: Day 1\'s opening options are the writer\'s (no fixed menu); no knack or aptitudes in the save', om);
   ok(!errs.length, 'no page errors', errs);

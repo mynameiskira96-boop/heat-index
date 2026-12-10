@@ -153,8 +153,7 @@ function stageTurn(S, proposal, kind, opt = {}) {
 }
 /* ---------- Bond: progress is arithmetic the player can see; the writer's words never move it ---------- */
 const OPT_TAG = /^\[(\w+)\]/;
-function bondOn(S, id) { return !S.lab && !!S.rel[id] && S.rel[id].bond != null && G.romance.includes(id); }
-function arcCap(S) { return G.bond.arcCap[S.arc] || 100; }
+function bondOn(S, id) { return !S.lab && G.romance.includes(id) && !!S.rel[id] && S.rel[id].met; } /* one number per woman (Bond) and one hurt (friction); live once she is met */
 function bondPace(S) { const p = (G.bond.pace || {})[(S.set || {}).burn] || [G.bond.daily, G.bond.scene]; return { daily: p[0], scene: p[1] }; } /* Burn sets the pace */
 function bondBeat(S, id, doors = S.doors) { /* a personal beat for the top families: any step of her own quest, or a talk with her the page recorded, or a family past sex already shared; never tied to when Bond rose, so nothing can lock */
   const own = Object.entries(S.quests || {}).some(([q, n]) => n >= 1 && (/^Q-([A-Z]+)-/.exec(q) || [])[1] === String(id).toUpperCase());
@@ -162,14 +161,12 @@ function bondBeat(S, id, doors = S.doors) { /* a personal beat for the top famil
   const deep = ledgerFor(S, id).some((l) => (G.bond.ceil[l.fam] || 0) >= 85);
   return own || talk || deep; }
 function bondLevels(b) { return b >= 100 ? [5, 5] : b >= 85 ? [4, 4] : b >= 70 ? [3, 3] : b >= 55 ? [2, 3] : b >= 40 ? [2, 2] : b >= 20 ? [1, 2] : b >= 10 ? [1, 1] : [0, 0]; }
-function syncRel(S, id) { const r = S.rel[id]; if (!r || r.bond == null) return; const [t, d] = bondLevels(r.bond); r.T = t; r.D = d; r.X = clamp(Math.floor((r.fric || 0) / 20), 0, 5); /* trust, desire and tension words follow the numbers; respect is left as it was */
-  r.tier = Math.max(r.tier || 0, ...ledgerFor(S, id).map((l) => (G.fam[l.fam] || {}).reg || 0)); }
-function bondInit(S) { if (S.lab) return; for (const id of G.romance) { const r = S.rel[id]; if (!r || !r.met || r.bond != null) continue; /* a woman met before Bond, or just met: her start, from the stats she had */
-  const done = Math.max(0, ...ledgerFor(S, id).map((l) => G.bond.ceil[l.fam] || 0)); const lv = [100, 85, 70, 55, 40, 20, 10, 0].find((b) => { const [t, d] = bondLevels(b); return (r.T || 0) >= t && (r.D || 0) >= d; }); r.bond = Math.min(100, Math.max(lv, done)); /* the highest Bond whose trust and desire she already had: nothing open before closes */ r.fric = clamp((r.X || 0) * 20, 0, 100); r.runs = []; syncRel(S, id); } }
+function feel(r) { const [t, d] = bondLevels((r && r.bond) || 0); return { t, d, x: clamp(Math.floor(((r && r.fric) || 0) / 20), 0, 5) }; } /* her trust, desire and tension as words' indexes (G.statWords): derived from Bond and friction, never stored */
+function metToday(S, id) { const r = S.rel[id]; return !S.lab && !!r && r.metDay === S.clock.day; } /* the day they meet is for meeting: nothing physical, no first move, no noticing */
 function bump(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; let v = n;
-  if (v > 0) { const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; v = Math.min(v, Math.max(0, bondPace(S).daily - used), Math.max(0, arcCap(S) - r.bond)); if (v <= 0) return null; r.bday = { d: S.clock.day, g: used + v }; }
-  r.bond = clamp(r.bond + v, 0, 100); syncRel(S, id); return firstName(id) + ' ' + (v > 0 ? '+' : '') + v + (why ? ' (' + why + ')' : ''); }
-function friction(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; r.fric = clamp((r.fric || 0) + n, 0, 100); syncRel(S, id); return firstName(id) + ' friction ' + (n > 0 ? '+' : '') + n + (why ? ' (' + why + ')' : ''); }
+  if (v > 0) { const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; v = Math.min(v, Math.max(0, bondPace(S).daily - used), 100 - r.bond); if (v <= 0) return null; r.bday = { d: S.clock.day, g: used + v }; }
+  r.bond = clamp(r.bond + v, 0, 100); return firstName(id) + ' ' + (v > 0 ? '+' : '') + v + (why ? ' (' + why + ')' : ''); }
+function friction(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; r.fric = clamp((r.fric || 0) + n, 0, 100); return firstName(id) + ' friction ' + (n > 0 ? '+' : '') + n + (why ? ' (' + why + ')' : ''); }
 function optGain(S, o) { /* what an option does, shown on its button and applied only when the turn is kept */
   if (!o || !o.text || S.lab) return null; const tg = OPT_TAG.exec(o.text); const tag = tg ? tg[1].toLowerCase() : ''; if (!(tag in G.bond.tag)) return null;
   const here = S.scene.here.filter((h) => bondOn(S, h)); const named = here.filter((h) => nameRe(h).test(o.text));
@@ -179,7 +176,7 @@ function optGain(S, o) { /* what an option does, shown on its button and applied
   if (!who.length && !rap.length) return null;
   const each = who.map((id) => { const r = S.rel[id]; let n = G.bond.tag[tag] + ((G.bond.fav[id] || []).includes(tag) ? G.bond.favBonus : 0); let why = '';
     const runs = r.runs || []; if (n && runs.length >= 2 && runs.slice(-2).every((t) => t === tag)) { n = 0; why = 'repeated'; }
-    const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; if (n > 0 && used >= bondPace(S).daily) { n = 0; why = 'enough for today'; } else if (n > 0 && r.bond >= arcCap(S)) { n = 0; why = 'as close as this part of the story allows'; } else n = Math.min(n, Math.max(0, bondPace(S).daily - used), Math.max(0, arcCap(S) - r.bond));
+    const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; if (n > 0 && used >= bondPace(S).daily) { n = 0; why = 'enough for today'; } else n = Math.min(n, Math.max(0, bondPace(S).daily - used), 100 - r.bond);
     return { id, n, why }; });
   return { tag, each, rap }; }
 function applyGain(S, g) { const notes = []; if (!g) return notes;
@@ -218,7 +215,6 @@ function applyReply(S, P, mode, opt) {
 function replyRead(T) { /* tidy the reply and read its declarations: what the page keeps, the acts, the roster on the page */
   const { S, P, mode, dropped, tags } = T;
   { const grant = P.lines.filter((l) => ['TB', 'TIER', 'RAP', 'STANDING', 'APT', 'EXPOSURE', 'COVER', 'SPEND', 'WORK', 'STANCE', 'BOND', 'PX', 'FEAR', 'CLUE', 'QUEST', 'PROP', 'ASSOCIATION'].includes(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw))); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* only the player's taps and the page's rules move numbers (the lab never moves any) */
-  bondInit(S);
   const heatDecl = +((tags('HEAT')[0] || {}).args || [0])[0] || 0;
   const acts = tags('ACT').map((l) => { const a = plain(l.args); const who = (a[0] || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean); if (who.length && !who.includes('yash')) who.unshift('yash'); /* Yash is implied when the writer names only her */ const fam = famCode(a[1]) || famCode(a[2]) || a[1]; return { who, fam, act: a[2] && a[2] !== 'first' ? a[2] : a[1], firstClaim: a.includes('first') }; }).filter((a) => { const ok = a.who.some((x) => x !== 'yash' && G.chars[x]) || !!G.fam[a.fam]; if (!ok) dropped.push('ACT line not understood'); return ok; }); /* an act line naming nobody the game knows and no family is the writer talking, set aside; a family with no partner still fails S-01 */ /* a plain word for the family ("undress") or the two swapped is read as its code; every check below still applies */
   const actWomen = [...new Set(acts.flatMap((a) => a.who).filter((w) => w !== 'yash'))];
@@ -362,7 +358,7 @@ function commitClock(T) { /* commit: the clock (a scene turn takes the page's mi
 }
 function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers, the tapped option's gains */
   const { S, mode, opt, sc, awareNotes, newFirsts, actsOK } = T;
-  for (const a of actsOK) { const ws = a.who.filter((x) => x !== 'yash'); const isNew = ws.some((w) => newFirsts.some((f) => f.w === w && f.fam === a.fam) && !doneFam(S, w, a.fam)); S.ledger.push({ d: S.clock.day, scene: sc.n, who: ws, fam: a.fam, act: a.act, place: sc.place, tier: S.rel[ws[0]] ? S.rel[ws[0]].tier : 0, prot: S.rel[ws[0]] ? S.rel[ws[0]].prot : 'none' }); sc.acts.push(a.fam); if (isNew) (S.today.got = S.today.got || []).push({ k: 'first', w: ws[0], fam: a.fam }); if (isNew) sc.stars.push(`★ ${a.fam === 'kiss' ? 'First kiss' : 'First ' + G.fam[a.fam].name.split(',')[0]} — ${G.chars[ws[0]].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} (Day ${S.clock.day})`);
+  for (const a of actsOK) { const ws = a.who.filter((x) => x !== 'yash'); const isNew = ws.some((w) => newFirsts.some((f) => f.w === w && f.fam === a.fam) && !doneFam(S, w, a.fam)); S.ledger.push({ d: S.clock.day, scene: sc.n, who: ws, fam: a.fam, act: a.act, place: sc.place, prot: S.rel[ws[0]] ? S.rel[ws[0]].prot : 'none' }); sc.acts.push(a.fam); if (isNew) (S.today.got = S.today.got || []).push({ k: 'first', w: ws[0], fam: a.fam }); if (isNew) sc.stars.push(`★ ${a.fam === 'kiss' ? 'First kiss' : 'First ' + G.fam[a.fam].name.split(',')[0]} — ${G.chars[ws[0]].name.replace(/^(Mr|Mrs|Ms|Dr)\. /, '').split(' ')[0]} (Day ${S.clock.day})`);
     for (const w of ws) for (const x of sc.here) if (x !== 'yash' && !ws.includes(x)) { const n = learn(S, 'rom:' + w, x, 'witnessed'); if (n) awareNotes.push(n); } } /* anyone there saw it */
   sc.firsts = newFirsts;
   if (!S.lab) for (const a of actsOK) { /* story markers and quests never move in the lab */ if (a.who.includes('akari') && !S.flags.secondMarker) { S.flags.secondMarker = true; if (!S.quests['Q-AKARI-2']) { S.quests['Q-AKARI-2'] = 1; sc.qsteps.push('◆ Q-AKARI-2 step 1'); } } if (a.who.includes('haruka')) S.flags.harukaRecused = true; }
@@ -396,7 +392,7 @@ function commitEnd(T) { /* commit: the event's quest step, the page's decision, 
   if (decisions && !S.flags[df]) end = null; /* never past an open decision */
   if (associationSupper) { end = null; sc.moved.associationDiscussed = true; }
   for (const id of sc.here) if (S.rel[id] && S.rel[id].met) S.rel[id].lastSeen = S.clock.day;
-  { const ws = sc.here.filter((h) => h !== 'yash'); const w = ws.length === 1 && G.romance.includes(ws[0]) ? S.rel[ws[0]] : null; if (mode === 'scene' && !S.lab && w && w.met && w.D >= 2 && w.T >= 1) w.alone = true; } /* a scene alone with her, once she trusts and wants him a little: the milestone the gate reads */
+  { const ws = sc.here.filter((h) => h !== 'yash'); const w = ws.length === 1 && G.romance.includes(ws[0]) ? S.rel[ws[0]] : null; if (mode === 'scene' && !S.lab && w && w.met && w.bond >= G.bond.ceil.kiss) w.alone = true; } /* a scene alone with her once a kiss is open: the milestone the gate reads */
   moves.push(...awareNotes.filter(Boolean));
   sc.moves.push(...moves);
   Object.assign(T, { end, dev, decisions, df });

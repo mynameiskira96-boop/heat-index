@@ -3,7 +3,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const { E, GAME: G } = require(require('path').resolve(process.argv[2] || 'dist/engine.cjs'));
 const trail = process.argv[3] ? require(process.argv[3]) : null;
 let pass = 0, fail = 0; const ok = (c, name, extra) => { if (c) pass++; else { fail++; console.log('  FAIL', name, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : ''); } };
-const newS = (seed = 'qa') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; return S; };
+const newS = (seed = 'qa') => { const S = E.fresh(1); S.seed = seed; return S; };
 const ids = [...new Set([...Object.keys(G.life), ...Object.keys(G.routine), ...Object.keys(G.lifeBase)])];
 
 /* L1 every person has an answer every 10 minutes for two weeks; never a child or antagonist on the map; a place on the map is open (staff lines aside) */

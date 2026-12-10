@@ -85,7 +85,7 @@ const STG = (() => {
     if (sl.el.animate && mo()) sl.el.animate([{ rotate: '0deg' }, { rotate: '1.2deg', offset: 0.35 }, { rotate: '0deg' }], { duration: 650, easing: 'ease-in-out' });
     if (mo() && sl.mood) try { vnFx(stage, sl, 'shy'); } catch (e) {}
     const W2 = GAME.statWords || {}, romance = GAME.romance.includes(id);
-    const desire = romance && r && W2.D ? W2.D[r.D] : '', pips = h('span', { class: 'ipips', 'aria-label': 'Heat ' + G + ' of 5' }, ...[1, 2, 3, 4, 5].map((k) => h('i', { class: k <= G ? 'f' : '' })));
+    const desire = romance && r && W2.D ? W2.D[E.feel(r).d] : '', pips = h('span', { class: 'ipips', 'aria-label': 'Heat ' + G + ' of 5' }, ...[1, 2, 3, 4, 5].map((k) => h('i', { class: k <= G ? 'f' : '' })));
     const btn = (label, icon, fn) => h('button', { class: 'ib', onclick: (ev) => { ev.stopPropagation(); inspectClose(); fn(); } }, ic(icon), label);
     const btns = [btn('Profile', 'people', () => profileSheet(id))]; if (!S.lab && E.hasContact(S, id)) btns.push(btn('Texts', 'phone', () => afterRead(threadView)(id))); if (!S.lab && romance) btns.push(btn('Invite', 'heart', () => inviteSheet(id, 'chat')));
     const pill = h('div', { class: 'vinsp', style: `--c:${col}`, role: 'dialog', 'aria-label': nameOf(id), onclick: (ev) => ev.stopPropagation() }, h('div', { class: 'ih' }, h('b', {}, nameOf(id)), h('span', {}, sl.mood && sl.mood !== 'neutral' ? sl.mood : 'here'), romance ? pips : null), desire ? h('div', { class: 'id2' }, ((U.stat || {}).D || 'Desire') + ' · ' + desire) : null, h('div', { class: 'ibr' }, ...btns));

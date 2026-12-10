@@ -15,10 +15,10 @@ const pageSrc = fs.readFileSync(path.resolve(process.argv[5] || 'dist/page-scrip
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const pk = (S, a, b) => (S.bond[a + '|' + b] != null ? a + '|' + b : b + '|' + a);
 /* a charged story turn (the measure tool's story_heat / story_group shapes) */
-const heat = (who, grp, place) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't311'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
+const heat = (who, grp, place) => { const S = E.fresh(1); S.seed = 't311'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
   for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, alone: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = pk(S, who[i], who[j]); S.bond[k] = 3; S.pairX[k] = 0; }
   E.openScene(S, { place: place || (grp ? 'PL-HOTEL' : 'PL-RES-304') }); Object.assign(S.scene, { here: ['yash', ...who], heat: 2, turn: 3, open: true, kind: 'scene' }); return S; };
-const story = (who, place) => { const S = E.fresh(1); E.bondInit(S); S.seed = 't311s'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.open = true; S.scene.kind = 'scene'; return S; };
+const story = (who, place) => { const S = E.fresh(1); S.seed = 't311s'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.open = true; S.scene.kind = 'scene'; return S; };
 const section = (p, name) => (p.split(/\n\n+/).find((b) => b.startsWith(name)) || '');
 const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parseReply(reply); E.repair(S, Pp); return Object.assign(E.stageTurn(S, Pp, kind, { choice: 'x' }), { P: Pp }); };
 
@@ -82,7 +82,7 @@ const stage = (S, reply, kind = 'scene') => { S.scene.turn++; const Pp = E.parse
     const vm = E.finalMenu(vr.draft, vr.P); ok(vr.result.ok && vr.P.menu.fallback && !vm.extra.some((x) => x.k === 'L') && !vm.opts.length, 'B10 after violence the fallback offers nothing intimate', [vr.result.fails, vm.extra.map((x) => x.k)]);
   }
   /* B11 the phone save (r3.3.0: one store only, S.phone.threads; the old msgs/chats copies are gone) */
-  { const S = E.fresh(1); E.bondInit(S); S.seed = 'b11'; for (const id of G.romance) { S.rel[id].met = true; S.knows['num:' + id] = ['yash']; } S.clock.day = 40;
+  { const S = E.fresh(1); S.seed = 'b11'; for (const id of G.romance) { S.rel[id].met = true; S.knows['num:' + id] = ['yash']; } S.clock.day = 40;
     for (let i = 0; i < 120; i++) { const w = G.romance[i % 6]; E.chatThread(S, w).m.push({ d: 30 + (i % 10), min: 600 + i, f: i % 2 ? w : 'yash', t: 'message number ' + i + ' about the evening and the rain' }); if (i % 5 === 0) E.post(S, w, 'page message ' + i); }
     E.threadsOf(S).mio.wait = true; const J = JSON.stringify(S);
     ok(!('msgs' in S) && !('chats' in S) && !('msgs' in E.snapshot(S)), 'B11 no second phone store in the save or the undo points');

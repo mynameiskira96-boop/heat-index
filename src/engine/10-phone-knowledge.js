@@ -76,8 +76,8 @@ function learn0(S, f, who, how, o) { // the only writer of S.aware; returns a sh
   const e = A[who] = Object.assign({}, cur || {}, base, { s: 'knows', how, by: o.by || null }); if (!seen) return '';
   return `${nm} found out (${about})` + hitFor(S, f, who, e); }
 function hitFor(S, f, who, e) {
-  if (!/^rom:/.test(f) || e.hit || !involved(S, who, f, e)) return ''; e.hit = true; const r = S.rel[who]; const dx = e.lied || ((S.aware[f] || {})._hid) ? 2 : 1; /* +2 if he lied to her or asked others to hide it (02 §8) */ const sc = S.scene;
-  r.T = clamp(r.T - 1, 0, 5); r.X = clamp(r.X + dx, 0, 5); if (r.X >= 4) r.status = 'closed'; if (sc && sc.moved) sc.moved[who] = Object.assign(sc.moved[who] || {}, { T: -1, X: dx }); return ` · ${firstName(who)} T▼ X${'▲'.repeat(dx)}`; }
+  if (!/^rom:/.test(f) || e.hit || !involved(S, who, f, e)) return ''; e.hit = true; const dx = e.lied || ((S.aware[f] || {})._hid) ? 2 : 1; /* twice the hurt if he lied to her or asked others to hide it (02 §8) */
+  const n = friction(S, who, G.bond.frictionLeverage * dx, 'found out'); return n ? ' · ' + n : ''; } /* a hurt is friction: a lie or hiding doubles it */
 function coverNoticed(S, w, before, wits) { // RL-22: Cover 2 → someone suspects; 3 → someone knows (the people there, else "someone")
   const now = S.rel[w].cover; if (now <= before || !romFact(S, w)) return []; const f = 'rom:' + w; const ws = (wits || []).filter((x) => x !== 'yash' && x !== w && G.chars[x] && G.chars[x].role !== 'minor'); const out = [];
   const cw = (G.coverWatch || {})[w] || {};
@@ -118,7 +118,7 @@ function bondSummary(S, id) {
   return bits.join(' '); }
 function circumstances(S, id) { const r = S.rel[id]; const out = [];
   for (const p of S.plans.filter((x) => x.who === id)) out.push(['cal', `Plan: ${fmtDate(p.day)}, ${({ M: 'morning', A: 'afternoon', E: 'evening', N: 'night' })[p.slot] || p.slot}: ${p.what}`]);
-  if (r.X >= 2) out.push(['warn', r.X >= 4 ? 'She has closed the door for now' : 'Something between you is sore']); /* a spark is flavour, not a circumstance */ if (r.fear === 'touched') out.push(['eye', 'You brushed something she fears']); if (r.fear === 'answered') out.push(['heart', 'You answered her fear']);
+  if ((r.fric || 0) >= 20) out.push(['warn', (r.fric || 0) >= G.bond.closedAt ? 'She has closed the door for now' : 'Something between you is sore']); if (r.fear === 'touched') out.push(['eye', 'You brushed something she fears']); if (r.fear === 'answered') out.push(['heart', 'You answered her fear']);
   if (G.chars[id].cover && romFact(S, id) && r.cover >= 1) { const A0 = (S.aware || {})['rom:' + id] || {}; const seenKnows = keys(A0).some((x) => G.chars[x] && A0[x].s === 'knows' && A0[x].seen); out.push(['lock', r.cover >= 3 && seenKnows ? 'Someone knows about you two' : r.cover >= 2 ? 'Someone may have noticed you two' : 'You are both being careful']); } /* certainty only from what Yash has seen */
   const A = (S.aware || {})['rom:' + id] || {}; const ks = keys(A).filter((x) => G.chars[x] && A[x].s && A[x].seen); if (ks.length) out.push(['people', 'Who knows about you two: ' + ks.map((x) => firstName(x) + (A[x].s === 'suspects' ? ' (suspects)' : '')).join(', ')]);
   return out; }
@@ -170,13 +170,13 @@ function hasContact(S, id) { /* his number for someone is the page's rule (her t
   if (id === G.chat.family) return true;
   if (G.chat.allies.includes(id)) return (G.chat.hasNumber || []).includes(id) || (S.rap[id] || 0) > 0;
   const r = S.rel[id], rule = G.chat.contact[id]; if (!r || !r.met || !rule) return false;
-  return r.T >= rule.T || (!!rule.quest && (S.quests[rule.quest[0]] || 0) >= rule.quest[1]); }
+  return r.bond >= rule.bond || (!!rule.quest && (S.quests[rule.quest[0]] || 0) >= rule.quest[1]); }
 function chatHeatCap(S, id) {
   if (!G.romance.includes(id)) return 0;
-  const r = S.rel[id]; if (!r || !r.met || r.status === 'closed' || r.X >= 4) return 0;
-  if (r.D < 2 || r.T < 1 || r.X > 2) return 0;
+  const r = S.rel[id]; if (!r || !r.met || r.status === 'closed' || (r.fric || 0) >= G.bond.kissOnlyAt) return 0;
+  if (r.bond < G.bond.ceil.kiss) return 0;
   const sober = !drunk(S, id) && !drunk(S, 'yash');
-  if (sober && ledgerFor(S, id).length > 0 && r.D >= 3 && r.T >= 2) return 2;
+  if (sober && ledgerFor(S, id).length > 0 && r.bond >= G.bond.ceil.B) return 2;
   return 1;
 }
 function familyPing(S) {

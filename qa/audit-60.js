@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'); const { E, GAME: G } = require
 const ioSrc = fs.readFileSync(path.resolve(process.argv[3] || 'src/io.js'), 'utf8'); const lz = new Function(ioSrc.slice(ioSrc.indexOf('function lz(s)'), ioSrc.indexOf('\nfunction unlz')) + '\nreturn lz;')();
 const R = { a: [], b: [], c: [], d: [], e: [] }; const stat = { samples: 0, textPlans: 0, scenes: 0, mems: 0, posts: 0, moves: 0 };
 let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648); const pick = (a) => a[Math.floor(rnd() * a.length)];
-const S = E.fresh(1); E.bondInit(S); S.seed = 'audit60'; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].T = 2; S.rel[id].D = 2; S.rel[id].bond = 30; }
+const S = E.fresh(1); S.seed = 'audit60'; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 30; }
 const people = Object.keys(G.chars).filter((id) => id !== 'yash'); const places = Object.keys(G.places); const pubs = places.filter((c) => !G.places[c].household && !(G.homes || {})[c] && !/HOME|FLAT|1K|RES-30/.test(c));
 const minors = people.filter((id) => G.chars[id].role === 'minor');
 const reply = (w, line) => `{${w}:happy} *smiles* "${line}"\nYou laugh with her.\n{yash:happy} "Same time tomorrow?"\n===\n@HEAT 0\n@TIME 10\n@MEM "${line}"\n@STATE "Talking, at ease."\n===\nMENU fork\n1. [Heart] Ask about her week (warm)\n2. [Wit] Tease her a little (tease)\n3. [Slice] Walk her out (calm)`;
@@ -49,7 +49,7 @@ for (const w of G.romance) { const T = JSON.parse(JSON.stringify(S)); const L = 
   const diary = (p.split('Recent days')[1] || '').split('\n\n')[0]; for (const c of L.chronicle.filter((x) => x.who && x.who.length && !x.who.includes(w))) if (diary.includes(c.line) && !diary.includes('(with ' + c.who.map((id) => G.chars[id].name.split(' ')[0]).join(', ') + ')')) R.c.push([w, 'diary line without its witnesses', c.line]); }
 
 /* d) households with children: never a place for intimacy, at any hour, with any woman */
-for (const c of places.filter((x) => G.places[x].household)) for (const m of [420, 900, 1320]) for (const w of G.romance) { const T = E.load(JSON.parse(JSON.stringify(S))); T.clock.min = m; E.openScene(T, { place: c }); T.scene.here = ['yash', w]; T.rel[w].D = 5; T.rel[w].T = 5; if (E.visibleFams(T, w).length) R.d.push([c, m, w, 'intimacy open in a household with children']); }
+for (const c of places.filter((x) => G.places[x].household)) for (const m of [420, 900, 1320]) for (const w of G.romance) { const T = E.load(JSON.parse(JSON.stringify(S))); T.clock.min = m; E.openScene(T, { place: c }); T.scene.here = ['yash', w]; if (E.visibleFams(T, w).length) R.d.push([c, m, w, 'intimacy open in a household with children']); }
 { const L = E.labState({ women: ['mio'], stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.scene.here.push(minors[0]); if (E.visibleFams(L, 'mio').length) R.d.push(['lab', 'intimacy open with a child in the scene']); }
 
 /* e) art: every place has a picture at every hour; cast, close-ups and UI art resolve; asset-store addresses are well formed */

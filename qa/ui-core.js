@@ -13,7 +13,7 @@ const { chromium } = require('/opt/npm-tools/node_modules/playwright');
   const settle = async () => { for (let i = 0; i < 60; i++) { await p.waitForTimeout(150); if (!(await p.evaluate(() => UI.busy))) break; } await p.waitForTimeout(300); };
   const R = (lines, opts) => lines + '\n\n===\n@HEAT 0' + (opts ? '\n===\n' + opts : '');
   /* A-04: three beats, the second sets up the decision */
-  await p.evaluate(() => { const S = E.fresh(1); E.bondInit(S); S.seed = 'core'; S.clock.day = 2; S.clock.min = 840; S.today.day = 2; UI.S = S; E.openScene(S, { event: 'A-04' }); S.flow = 'menu'; UI.render(); });
+  await p.evaluate(() => { const S = E.fresh(1); S.seed = 'core'; S.clock.day = 2; S.clock.min = 840; S.today.day = 2; UI.S = S; E.openScene(S, { event: 'A-04' }); S.flow = 'menu'; UI.render(); });
   await p.evaluate((q) => { window.__q.push(...q); }, [R('{airi:laugh} "Your spices!"\n\nShe kneels to help.', '1. [Heart] Thank her (warm)\n2. [Wit] Blame the cumin (dry)\n3. [Slice] Gather the dabba (easy)'), R('{miyu:neutral} "Airi!"\n\n{airi:shy} "I could show you the way."'), R('{airi:happy} "Miyu, hold this."\n\nShe looks back once.')]);
   await p.evaluate(() => UI.runTurn('scene', { choice: 'begin the scene' })); await settle();
   let st = await p.evaluate(() => ({ beat: UI.S.scene.beat, opts: [...document.querySelectorAll('button.opt, .vchoices button')].map((x) => x.textContent.trim()), here: UI.S.scene.here.slice() }));

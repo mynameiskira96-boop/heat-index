@@ -27,7 +27,7 @@ function ageOn(id, day) { const c = G.chars[id]; if (!c.born) return c.age; cons
 /* one save schema; a save of any other schema is cleared on load, never migrated. 34, a new game */
 const SCHEMA = 36;
 function fresh(slot, set) {
-  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, metDay: null, T: 0, D: 0, R: 0, X: 0, tier: 0, fear: 'untouched', stance: 'S0', prot: 'none', cover: 0, lastSeen: null, alone: false, status: 'unmet' }; });
+  const rel = {}; G.romance.forEach((id) => { rel[id] = { met: false, metDay: null, bond: 0, fric: 0, runs: [], fear: 'untouched', prot: 'none', cover: 0, lastSeen: null, alone: false, status: 'unmet' }; });
   const rap = {}; G.allies.forEach((id) => { rap[id] = 0; });
   const bond = {}, pairX = {}; keys(G.pairs).forEach((k) => { bond[k] = G.pairs[k][0]; pairX[k] = G.pairs[k][2]; });
   return { v: SCHEMA, game: G.id, slot: slot || 1, seed: String(Date.now() % 1e9) + Math.floor(Math.random() * 1e6),
@@ -39,7 +39,7 @@ function fresh(slot, set) {
     plans: [], doors: {}, bounds: {}, keys: {}, ledger: [], last3: [], mem: [], chronicle: [], knows: { 'survival-folder': ['raghav'] }, aware: {}, planLog: [], clues: [],
     props: { dabba: G.dabba, folder: 'Raghav\'s survival folder (phone): orientation help' }, flags: {}, quests: {},
     eventsDone: [], usage: { calls: 0, retries: 0, refused: 0, inTok: 0, outTok: 0, byKind: {} },
-    flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, mapOn: false, set: Object.assign({ voice: '2p', burn: 'Standard', writer: 'balanced', numbers: false, deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
+    flow: 'menu', pending: null, phone: { v: 1, threads: {}, seq: 0 }, mapOn: false, set: Object.assign({ voice: '2p', burn: 'Standard', writer: 'balanced', deltas: true, text: 'M', read: 'vn', sound: false, stage: true, motion: true, cg: true }, set || {}),
     log: [], meta: { saveNo: 0, device: '', chunks: [] } };
 }
 const EXACT = new Set(['props', 'knows']); /* lists of things Yash has or knows are taken as saved; a dropped folder is not handed back by the defaults */
@@ -48,7 +48,7 @@ function merge(base, saved) {
   const out = Object.assign({}, saved || {}); for (const k of keys(base)) if (saved && EXACT.has(k) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k])) out[k] = saved[k]; else out[k] = (saved && k in saved) ? (typeof base[k] === 'object' && base[k] && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k]) ? merge(base[k], saved[k]) : saved[k]) : clone(base[k]);
   return out;
 }
-function load(saved) { if (!saved || saved.v !== SCHEMA) throw new Error('old save'); const f = fresh(saved.slot, saved.set); const s = merge(f, saved); s.seed = saved.seed || f.seed; bondInit(s); return s; } /* no migrations, no shims: a save is this schema or it is cleared */
+function load(saved) { if (!saved || saved.v !== SCHEMA) throw new Error('old save'); const f = fresh(saved.slot, saved.set); const s = merge(f, saved); s.seed = saved.seed || f.seed; return s; } /* no migrations, no shims: a save is this schema or it is cleared */
 function snapshot(S) { const o = Object.assign({}, S); delete o.log; delete o.set; delete o.meta; return clone(o); }
 function restore(S, snap) { const keep = { log: S.log, set: S.set, meta: S.meta }; for (const k of keys(S)) delete S[k]; Object.assign(S, merge(fresh(snap.slot, keep.set), clone(snap)), keep); }
 /* ---------- undo points as differences ----------

@@ -8,7 +8,7 @@ const { E, GAME: G } = require(path.resolve(process.argv[2] || 'dist/engine.cjs'
 let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
 const stage = (S, text, opt = { choice: 'x' }) => { const Pp = E.parseReply(text); E.repair(S, Pp); const st = E.stageTurn(S, Pp, 'scene', opt); return Object.assign(st, { P: Pp }); };
-const room = () => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r340'; S.clock.day = 1; S.clock.min = 1050; E.openScene(S, { place: 'PL-RES-304' }); S.scene.here = ['yash']; S.scene.turn = 2; return S; };
+const room = () => { const S = E.fresh(1); S.seed = 'r340'; S.clock.day = 1; S.clock.min = 1050; E.openScene(S, { place: 'PL-RES-304' }); S.scene.here = ['yash']; S.scene.turn = 2; return S; };
 const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===\n@HEAT 0\n@STATE "Yash alone in 304."\n@TIME 4\n===\nMENU fork\n1. [Heart] Tell Mummy you\'ll call Papa tomorrow {promise:mummy|call Papa tomorrow, keep it light} (warm)\n2. [Slice] Hang up and cook {go:PL-RES-KITCH} (warm)\n3. [Wit] Joke about the almirah {say} (tease)';
 
 /* H hosted invite: A-02R */
@@ -27,7 +27,7 @@ const CALL = '{mummy:tender} "Go. Bye, beta."\n{yash:neutral} "Bye, Mummy."\n===
 
 
 /* ---------- M2 the Director ---------- */
-const sceneAt = (who, o = {}) => { const S = E.fresh(1); E.bondInit(S); S.seed = o.seed || 'r340'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) { S.rel[w].met = true; if (o.bond != null) { S.rel[w].bond = o.bond; E.syncRel ? E.syncRel(S, w) : 0; } } E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 0; if (o.burn) S.set.burn = o.burn; return S; };
+const sceneAt = (who, o = {}) => { const S = E.fresh(1); S.seed = o.seed || 'r340'; S.clock.day = o.day || 9; S.clock.min = o.min || 900; for (const w of who) { S.rel[w].met = true; if (o.bond != null) { S.rel[w].bond = o.bond;  } } E.openScene(S, { place: o.place || 'PL-LIB' }); S.scene.here = ['yash', ...who]; S.scene.turn = o.turn || 0; if (o.burn) S.set.burn = o.burn; return S; };
 const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
 /* D1 a family call: Mummy's side of the day, no REST, PACE or turn budget */
 { const S = room(); S.scene.turn = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Heart] Call home and tell Mummy what you ate' }));
@@ -52,7 +52,7 @@ const sect = (p, name) => (p.split(name)[1] || '').split('\n\n')[0];
   ok(!at((S) => { S.scene.closed.mio = 'stop'; }), 'D4 never after her stop');
   ok(!at((S) => { S.today.drinks.mio = 3; }), 'D4 never when she has been drinking');
   ok(!at((S) => { S.set.burn = 'Slow'; }), 'D4 never on Slow burn');
-  ok(!at((S) => { S.rel.mio.bond = 10; E.syncRel(S, 'mio'); }), 'D4 never before desire is there');
+  ok(!at((S) => { S.rel.mio.bond = 10; }), 'D4 never before desire is there');
   ok(!at((S) => { S.scene.here.push('rin'); }), 'D4 never with a child near');
   { const S = sceneAt(['mio'], { bond: 60, turn: 1, burn: 'Hot' }); S.scene.here.push('koji'); let line = ''; for (let t = 0; t < 6 && !line; t++) { S.scene.turn = t; const b = sect(P(E.buildPrompt(S, 'scene', { choice: 'x' })), 'BEAT ('); line = (b.match(/Mio MAKES THE MOVE[^\n]*/) || [''])[0]; }
     ok(/only what nobody else sees/.test(line) && /gate line/.test(line), 'D4 with others there: only what nobody sees, and the gate decides how far', line); } }
@@ -66,14 +66,14 @@ ok([...G.outdoor, ...G.situations.flatMap((x) => x.at || [])].every((c) => G.pla
   ok(found && G.rituals.mio.some((x) => x[1] === rit), 'C2 Mio at Tamayura by her schedule: the early ritual', rit);
   const S2 = sceneAt(['mio'], { day: 9, min: 600, bond: 20, place: 'PL-LIB' }); ok(!E.ritualOf(S2, 'mio'), 'C2 not where her day does not put her'); }
 /* C3 noticing: by desire, cycled (no repeat until the list goes round), crude only at 3+, never before desire or after a closed door */
-{ const S = sceneAt(['saki'], { bond: 5 }); S.rel.saki.D = 0; ok(!E.noticeOf(S, 'saki'), 'C3 no look before desire');
-  S.rel.saki.D = 1; const a = E.noticeOf(S, 'saki'); ok(a && a.tier === 1 && /suggestive/.test(a.reg), 'C3 desire 1: suggestive', a);
-  S.rel.saki.D = 4; const c = E.noticeOf(S, 'saki'); ok(c.tier === 3 && /crude and explicit/.test(c.reg), 'C3 desire 4: crude and explicit', c);
+{ const S = sceneAt(['saki'], { bond: 5 }); S.rel.saki.bond = 0; ok(!E.noticeOf(S, 'saki'), 'C3 no look before desire');
+  S.rel.saki.bond = 10; const a = E.noticeOf(S, 'saki'); ok(a && a.tier === 1 && /suggestive/.test(a.reg), 'C3 desire 1: suggestive', a);
+  S.rel.saki.bond = 85; const c = E.noticeOf(S, 'saki'); ok(c.tier === 3 && /crude and explicit/.test(c.reg), 'C3 desire 4: crude and explicit', c);
   const seen = []; for (let n = 0; n < 12; n++) { S.scene.n = n; const x = E.noticeOf(S, 'saki'); seen.push(x.detail); }
   const hers = seen.filter((d) => G.noticeHer.saki.includes(d)); ok(new Set(hers).size === hers.length && hers.length >= 6, 'C3 her details never repeat across a run of scenes', seen);
   ok(seen.some((d) => G.noticeHim.includes(d)), 'C3 sometimes she is the one looking at him');
   S.rel.saki.status = 'closed'; ok(!E.noticeOf(S, 'saki'), 'C3 none while things are closed between them');
-  const T = sceneAt(['mio'], { bond: 60 }); T.rel.mio.D = 3; T.scene.here.push('koji'); const b = sect(P(E.buildPrompt(T, 'scene', { choice: 'x' })), 'BEAT (');
+  const T = sceneAt(['mio'], { bond: 60 }); T.scene.here.push('koji'); const b = sect(P(E.buildPrompt(T, 'scene', { choice: 'x' })), 'BEAT (');
   ok(/NOTICING \(desire 3\)[^\n]*nothing anyone else here can hear or see/.test(b), 'C3 with others there: private only', b); }
 /* C4 situations: only when the world allows, about one scene in three, stable in a scene */
 { let hits = 0, n = 0; for (let k = 0; k < 60; k++) { const S = sceneAt(['airi'], { day: 12, min: 1240, bond: 30, place: 'PL-LIB', seed: 'c4-' + k }); S.scene.n = k; const t = E.situationOf(S); n++; if (t) { hits++; ok(G.situations.some((x) => x.text === t), 'C4 a known situation', t); } }

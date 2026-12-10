@@ -9,8 +9,7 @@ let sheetPrev = null;
 function closeSheet(now, keepFocus) { const s = $('.sheet'); if (!s) { if (!keepFocus) sheetPrev = document.activeElement; return; } s.classList.add('out'); syncInert(); const back = s._prev; if (!keepFocus) { sheetPrev = null; if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); } if (now) return s.remove(); s.classList.add('out'); setTimeout(() => s.remove(), 190); } /* the page behind comes back, and focus returns where it was */
 const seg5 = (v, max, cls, col) => h('span', { class: 'seg5' + (cls ? ' ' + cls : ''), style: col ? `--c:${col}` : null, role: 'img', 'aria-label': `${v} of ${max}` }, Array.from({ length: max }, (_, i) => h('i', { class: i < v ? 'on' : '' })));
 function personCard(id) {
-  const r = S.rel[id], c = GAME.chars[id], W = GAME.statWords, col = colorOf(id); const num = (k) => S.set.numbers ? ` (${r[k]})` : '';
-  const meter = (k, cls) => S.set.numbers ? [h('span', { class: 'lab' }, (U.stat || {})[k] || k), seg5(r[k], 5, cls, col), h('span', { class: 'word' }, W[k][r[k]] + num(k))] : [h('span', { class: 'lab' }, (U.stat || {})[k] || k), h('span', { class: 'word plain' + (k === 'X' ? ' sore' : '') }, W[k][r[k]])];
+  const r = S.rel[id], c = GAME.chars[id], col = colorOf(id);
   const pills = [];
   if (r.status === 'closed') pills.push(h('span', { class: 'pill warn' }, 'Closed for now'));
   if (r.fear === 'answered') pills.push(h('span', { class: 'pill good' }, 'You answered her fear'));
@@ -20,12 +19,13 @@ function personCard(id) {
   return h('div', { class: 'card person tap', style: `--c:${col}`, role: 'button', tabindex: '0', 'aria-label': 'Open profile: ' + c.name, onclick: () => profileSheet(id), onkeydown: (e) => { if (e.key === 'Enter') profileSheet(id); } }, h('div', { class: 'id' }, face(id, moodOf(id), 'lg'), h('div', { class: 'nm' }, h('b', {}, c.name), h('span', { class: 'muted small' }, `${age ? age + ', ' : ''}${r.lastSeen != null ? 'last seen Day ' + r.lastSeen : 'met'}`))),
     pills.length ? h('div', { class: 'chips' }, pills) : null,
     E.bondOn(S, id) ? bondRow(id) : null,
-    h('div', { class: 'meter' }, ...meter('T'), ...meter('D', 'hot'), ...meter('R'), ...(r.X ? meter('X', 'warn') : [])));
+    h('p', { class: 'small feel' }, feelWords(r)));
 }
+function feelWords(r) { const f = E.feel(r), W = GAME.statWords; return `${W.T[f.t]} · ${W.D[f.d]}${f.x ? ' · ' + W.X[f.x] : ''}`; } /* the same words the writer gets, from Bond and friction */
 function bondRow(id) { /* the numbers that decide what can happen, in plain view */
-  const r = S.rel[id], cap = E.arcCap(S); const steps = [[20, 'kissing'], [40, 'touch'], [55, 'hands and oral'], [70, 'sex'], [85, 'trying new things'], [100, 'everything']]; const nx = steps.find(([b]) => r.bond < b);
-  return h('div', { class: 'bondrow' }, h('div', { class: 'bondbar', role: 'img', 'aria-label': 'Bond ' + r.bond + ' of 100' }, h('i', { style: `width:${r.bond}%` }), h('b', { style: `left:${cap}%` })),
-    h('p', { class: 'small' }, h('b', {}, 'Bond ' + r.bond + '/100'), nx ? ` · ${nx[1]} at ${nx[0]}${nx[0] > cap ? ' (later in the story)' : ''}` : '', r.fric ? ` · friction ${r.fric}${r.fric >= 60 ? ' (closed until mended)' : r.fric >= 40 ? ' (only a kiss for now)' : ''}` : '')); }
+  const r = S.rel[id]; const steps = [[20, 'kissing'], [40, 'touch'], [55, 'hands and oral'], [70, 'sex'], [85, 'trying new things'], [100, 'everything']]; const nx = steps.find(([b]) => r.bond < b);
+  return h('div', { class: 'bondrow' }, h('div', { class: 'bondbar', role: 'img', 'aria-label': 'Bond ' + r.bond + ' of 100' }, h('i', { style: `width:${r.bond}%` })),
+    h('p', { class: 'small' }, h('b', {}, 'Bond ' + r.bond + '/100'), nx ? ` · ${nx[1]} at ${nx[0]}` : '', r.fric ? ` · friction ${r.fric}${r.fric >= 60 ? ' (closed until mended)' : r.fric >= 40 ? ' (only a kiss for now)' : ''}` : '')); }
 const BONDW = ['strangers', 'know each other', 'friendly', 'close', 'very close', 'like family']; const PXW = ['', 'a little friction', 'some friction', 'real tension', 'barely speaking', 'not speaking'];
 function betweenThem(met) { /* how the women you know get on, only for pairs you have seen together */
   const rows = []; for (let i = 0; i < met.length; i++) for (let j = i + 1; j < met.length; j++) { const a = met[i], b = met[j]; if (!S.mem.some((m) => m.who.includes('yash') && m.who.includes(a) && m.who.includes(b))) continue; const k = S.bond[a + '|' + b] != null || S.pairX[a + '|' + b] != null ? a + '|' + b : b + '|' + a; const bd = S.bond[k] || 0, px = S.pairX[k] || 0;
@@ -40,7 +40,7 @@ function statusSheet() {
     unmet ? h('div', { class: 'locked card' }, h('span', { class: 'stack' }, Array.from({ length: Math.min(unmet, 5) }, () => h('span', { class: 'av sm lock' }, ic('lock')))), `${unmet === GAME.romance.length ? 'You haven\'t met anyone yet.' : unmet + ' more people to meet.'} Tokyo is big.`) : null,
     betweenThem(met),
     h('div', { class: 'sec' }, ic('people'), 'Allies'), allies.length ? h('div', { class: 'allies' }, allies.map((a) => h('div', { class: 'ally' }, av(a, 'sm'), h('span', { class: 'nm' }, nameOf(a)), seg5(S.rap[a], 3, '', 'var(--c-ally)')))) : h('p', { class: 'muted small' }, 'No allies yet. Help people and they remember.'),
-    h('p', { class: 'legend' }, `Bond moves only from your choices: each option shows what it is worth, a scene seen through together adds a little, a kept plan more, a broken one costs. Bond decides what can happen; she still answers as herself. Friction shows when something between you is sore; Make it right lowers it.${S.set.numbers ? '' : ' Turn on Numbers in the menu to see levels as bars.'}`));
+    h('p', { class: 'legend' }, `Bond moves only from your choices: each option shows what it is worth, a scene seen through together adds a little, a kept plan more, a broken one costs. Bond decides what can happen; she still answers as herself. Friction shows when something between you is sore; Make it right lowers it.`));
 }
 const SLOTW = { M: 'Morning', A: 'Afternoon', E: 'Evening', N: 'Night' };
 const calChip = (d) => h('span', { class: 'cal', 'aria-label': E.fmtDate(d) }, h('span', { class: 'm' }, E.fmtDate(d).split(' ')[0]), h('span', { class: 'd' }, E.fmtDate(d).split(' ')[1]));
@@ -95,7 +95,6 @@ function moreSheet() {
     grp('eye', 'Screen',
       seg('Text size', 'text', [['S', 'Small'], ['M', 'Medium'], ['L', 'Large']]),
       seg('Option values', 'deltas', [[true, 'Show'], [false, 'Hide']], 'What each choice adds, under it.'),
-      seg('Relationships', 'numbers', [[false, 'Words'], [true, 'Numbers']], 'How People shows each bond.'),
       seg('Motion', 'motion', [[true, 'On'], [false, 'Off']], 'Moving backgrounds and effects.'),
       row('Breathing', 'The women breathe softly on screen. This device only.', [[true, 'On'], [false, 'Off']], (v) => STG.breatheOn === v, (v) => { STG.setBreathe(v); moreSheet(); }), /* was in the beta's Look panel */
       seg('Intimate close-ups', 'cg', [[true, 'On'], [false, 'Off']], 'Pictures during intimate moments.')),
@@ -127,7 +126,7 @@ let openId = null, journalTab = 'threads', calSel = null;
 const ptCache = {};
 function ptURL(id, mood, bare) { const k = id + '|' + (mood || 'neutral') + (bare ? '|b' : ''); if (!(k in ptCache)) { const svg = ART.portrait(id, mood || 'neutral', { bare }); ptCache[k] = svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : ''; } return ptCache[k]; }
 function face(id, mood, cls) { const ph = iconURL(id, mood); if (ph) return h('img', { class: 'face fphoto' + (cls ? ' ' + cls : ''), src: ph, alt: '', style: `--c:${colorOf(id)}` }); if (!ART.has(id)) return av(id, cls); return h('img', { class: 'face' + (cls ? ' ' + cls : ''), src: ptURL(id, mood), alt: '', style: `--c:${colorOf(id)}` }); }
-function moodOf(id) { const r = S && S.rel[id]; if (!r) return 'smile'; if (r.status === 'closed' || r.X >= 3) return 'annoyed'; if (r.D >= 3) return 'flustered'; if (r.T >= 2 || r.D >= 2) return 'smile'; return 'neutral'; }
+function moodOf(id) { const r = S && S.rel[id]; if (!r) return 'smile'; const f = E.feel(r); if (r.status === 'closed' || f.x >= 3) return 'annoyed'; if (f.d >= 3) return 'flustered'; if (f.t >= 2 || f.d >= 2) return 'smile'; return 'neutral'; }
 const placeByName = (nm) => Object.keys(GAME.places).find((k) => GAME.places[k].name === nm) || null;
 const monthOf = (d) => E.dateOf(d).getUTCMonth() + 1;
 const OUTDOOR = { has: (c) => !!(GAME.places[c] || {}).outdoor }; /* outdoor is a place fact (data) */
@@ -237,7 +236,7 @@ function scenesWith(id) { const out = []; S.log.forEach((e, i) => { if (!isOpene
 function profileSheet(id) {
   const c = GAME.chars[id], r = S.rel[id]; const mood = moodOf(id); const W = GAME.statWords; const moments = scenesWith(id); const know = S.mem.filter((m) => m.who.includes(id) && m.who.includes('yash')).slice(-10).reverse();
   const bd = c.born ? E.fmtDate(dayIndexOf(...c.born.split('-').map(Number))).replace(/^\w+ /, '') : null;
-  const week = r.T >= 2 && GAME.life && GAME.life[id] ? E.lifeWeek(id) : null;
+  const week = r.bond >= 40 && GAME.life && GAME.life[id] ? E.lifeWeek(id) : null;
   const firstMet = E.firstMet(S, id); /* the same date as Between you, never lastSeen */
   sheet(c.name, null, h('div', { class: 'prof', style: `--c:${colorOf(id)}` }, h('img', { class: 'pbig' + (photoURL(id, mood) ? ' fphoto' : ''), src: photoURL(id, mood) || ptURL(id, mood), alt: '' }),
       h('div', { class: 'pid' }, h('span', { class: 'muted small' }, `${E.ageOn(id, S.clock.day)}${bd ? ', birthday ' + bd : ''}${firstMet != null ? `. Known since Day ${firstMet}` : ''}`), r.status === 'closed' ? h('div', { class: 'chips' }, h('span', { class: 'pill warn' }, 'Closed for now')) : null), /* trust and desire are in Between you, right below */
@@ -247,13 +246,10 @@ function profileSheet(id) {
     h('div', { class: 'sec' }, ic('search'), 'What you know about her'), know.length ? h('ul', { class: 'list' }, know.map((m) => h('li', {}, ic('spark'), h('span', {}, m.text)))) : h('p', { class: 'muted small' }, 'Not much yet. Listen.'),
     week ? h('div', { class: 'sec' }, ic('cal'), 'Her week, as far as you know') : null, week ? h('ul', { class: 'list' }, week.map(([k, v]) => h('li', {}, h('b', { style: 'min-width:5.5rem' }, k), h('span', { class: 'small' }, v)))) : null);
 }
-function bondCard(id) { /* relationship progress in words, grounded in what happened; Numbers adds the bars; intimacy kept apart from closeness */
-  const r = S.rel[id], W = GAME.statWords, col = colorOf(id); const sum = E.bondSummary(S, id); const circ = E.circumstances(S, id);
-  const row = (k) => S.set.numbers ? h('div', { class: 'bstat num' }, h('span', { class: 'lab' }, U.stat[k]), seg5(r[k], 5, k === 'D' ? 'hot' : k === 'X' ? 'warn' : '', col), h('span', { class: 'word' }, `${W[k][r[k]]} (${r[k]})`)) : h('div', { class: 'bstat' }, h('span', { class: 'lab' }, U.stat[k]), h('span', { class: 'word plain' + (k === 'X' && r.X ? ' sore' : '') }, W[k][r[k]]));
+function bondCard(id) { /* Between you: what happened in words, then the one number and its words */
+  const r = S.rel[id], col = colorOf(id); const sum = E.bondSummary(S, id); const circ = E.circumstances(S, id);
   return h('div', {}, h('div', { class: 'sec' }, ic('heart'), 'Between you'), h('div', { class: 'card bond', style: `--c:${col}` }, sum ? h('p', { class: 'bsum' }, sum) : null,
-    h('div', { class: 'bstats' }, ...['T', 'D', 'R', 'X'].map(row)),
-    S.set.numbers ? h('div', { class: 'bstat tier num' }, h('span', { class: 'lab' }, 'Intimacy'), seg5(r.tier, 5, 'hot', col), h('span', { class: 'word' }, r.tier ? `tier ${r.tier} of 5` : 'nothing physical yet')) : null,
-    S.set.numbers ? h('p', { class: 'legend' }, 'Intimacy is how far things have gone physically. It is kept apart from how close you are.') : null,
+    E.bondOn(S, id) ? bondRow(id) : null, h('p', { class: 'small feel' }, feelWords(r)),
     circ.length ? h('ul', { class: 'list circ' }, circ.map(([i, t]) => h('li', {}, ic(i), h('span', {}, t)))) : null,
     h('button', { class: 'nbbtn', onclick: () => notebookSheet(id) }, ic('book'), 'Her notebook'))); }
 function notebookSheet(id) { /* only what Yash shares with her */

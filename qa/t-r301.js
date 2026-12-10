@@ -5,7 +5,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
-const world = (day = 85, min = 600, seed = 'v1') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; } S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.tamVisited = true; return S; };
+const world = (day = 85, min = 600, seed = 'v1') => { const S = E.fresh(1); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; } S.clock.day = day; S.clock.min = min; S.arc = 'B'; S.flags.tamVisited = true; return S; };
 const at = (S, id, day, min) => E.where(id, day, min, S);
 const scene = (S, o, here) => { E.openScene(S, o); S.scene.open = true; S.scene.kind = 'scene'; if (here) S.scene.here = here; return S.scene; };
 

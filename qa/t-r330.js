@@ -16,7 +16,7 @@ const PAGE = fs.readFileSync(arg(4, 'dist/page-script.js'), 'utf8'); const CSS =
 const trail = require(path.resolve(__dirname, 'fixtures/trail-day2b-r322.json')); const DAY1 = require(path.resolve(__dirname, 'fixtures/trail-day1-r330.json')); const TRAIL2 = require(path.resolve(__dirname, 'fixtures/trail-day2c-r330.json'));
 let pass = 0, fail = 0; const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
 const P = (x) => (typeof x === 'string' ? x : x.prompt);
-const lunch = (place, here, turn) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'r330'; S.clock.day = 2; S.clock.min = 757; S.rel.airi.met = true; S.rel.airi.bond = 22; E.syncRel(S, 'airi'); E.openScene(S, { place }); S.scene.here = here; S.scene.turn = turn; S.scene.open = true; S.scene.kind = 'scene'; return S; };
+const lunch = (place, here, turn) => { const S = E.fresh(1); S.seed = 'r330'; S.clock.day = 2; S.clock.min = 757; S.rel.airi.met = true; S.rel.airi.bond = 22; E.openScene(S, { place }); S.scene.here = here; S.scene.turn = turn; S.scene.open = true; S.scene.kind = 'scene'; return S; };
 const stage = (S, reply) => { const Pp = E.parseReply(reply); E.repair(S, Pp); return Object.assign(E.stageTurn(S, Pp, 'scene', { choice: 'x' }), { P: Pp }); };
 const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Tease her about the coffee (tease)\n3. [Slice] Look out at the rain (quiet)';
 
@@ -25,7 +25,7 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
   /* S save reset: one schema; an older save is refused by the engine, cleared from the device and ignored in the cloud */
   { const S = E.fresh(1); ok(S.v === E.SCHEMA && E.SCHEMA === 36 && !('msgs' in S) && !('chats' in S) && !('pace' in S) && !('energy' in S.yash) && !('standing' in S.yash), 'S1 r5.1: a new game is schema 36 with one phone store, no pace, no energy, no standing');
     let threw = false; try { E.load(Object.assign(E.fresh(1), { v: E.SCHEMA - 1 })); } catch (e) { threw = /old save/.test(e.message); } ok(threw, 'S1 a pre-r3.3 save is refused');
-    E.bondInit(S); S.seed = 'rt'; E.post(S, 'mio', 'Library at six?'); const back = E.load(JSON.parse(JSON.stringify(S))); ok(back.seed === 'rt' && E.inbox(back)[0].t === 'Library at six?', 'S1 a new save round-trips');
+    S.seed = 'rt'; E.post(S, 'mio', 'Library at six?'); const back = E.load(JSON.parse(JSON.stringify(S))); ok(back.seed === 'rt' && E.inbox(back)[0].t === 'Library at six?', 'S1 a new save round-trips');
     store.set('hi:r1:s2', JSON.stringify({ saveNo: 4, st: Object.assign(E.fresh(2), { v: E.SCHEMA - 1 }) })); const L = await IO.loadSlot(2); ok(L === null && !store.has('hi:r1:s2'), 'S2 an old device copy is cleared on load, not opened', [L && L.v, store.has('hi:r1:s2')]);
     docs.set('data/users/u1/s3-head', { sv: 1, saveNo: 9 }); ok((await IO.readHead(3)) === null, 'S3 an old cloud head is treated as empty');
     docs.set('data/users/u1/s3-head', { sv: E.SCHEMA, saveNo: 9 }); ok(((await IO.readHead(3)) || {}).saveNo === 9, 'S3 a current cloud head is read');
@@ -105,7 +105,7 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     ok(/backdrop-filter:blur/.test(CSS.slice(CSS.indexOf('DIALOGUE DESIGN SYSTEM'))) && /' · Thought'/.test(PAGE) && /“/.test(PAGE), 'C3 frosted glass, "Yash · Thought", curly quotes'); }
 
   /* W the safety lists arm by context (r3.3.0 b): the plot's five landmines pass in calm scenes and are still blocked in intimate ones; Rin and Sora stay locked */
-  { const calm = (here, place = 'PL-LIB') => { const S = E.fresh(1); E.bondInit(S); S.clock.day = 60; for (const w of G.romance) S.rel[w].met = true; E.openScene(S, { place }); S.scene.here = ['yash', ...here]; S.scene.open = true; S.scene.kind = 'scene'; return S; };
+  { const calm = (here, place = 'PL-LIB') => { const S = E.fresh(1); S.clock.day = 60; for (const w of G.romance) S.rel[w].met = true; E.openScene(S, { place }); S.scene.here = ['yash', ...here]; S.scene.open = true; S.scene.kind = 'scene'; return S; };
     const hot = (w = 'airi') => { const S = calm([w], 'PL-RES-304'); Object.assign(S.rel[w], { bond: 90 }); S.scene.heat = 2; return S; };
     const ck = (S, t, heat = 0) => E.checkText(S, t, { heat, who: S.scene.here });
     const cases = [
@@ -122,12 +122,12 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     { const S = calm(['airi']); S.scene.acts.push('kiss'); const f = ck(S, '{airi:want} "Say it, papa."', 1); ok(f.some((x) => /^SC-03/.test(x)), 'W2 after an act this scene the lists stay armed', f); }
     { const S = calm(['airi']); const f = ck(S, '{airi:happy} "Papa called earlier. He wants photos of the pickles."', 1); ok(!f.length, 'W3 lunch banter with her and the writer\'s heat 1: no alarm', f); }
     { const S = calm(['haruka', 'rin'], 'PL-LIB'); ok(!ck(S, '{haruka:happy} "Rin, shoes off." She ruffles Rin\'s hair.', 0).length, 'W4 Rin in a family scene is fine'); const st = stage(S, '{haruka:want} *she pulls you close and kisses you*\n===\n@HEAT 1\n@ACT yash,haruka kiss\n@TIME 2\n' + MENU); ok(!st.result.ok && st.result.fails.some((x) => /^SC-02/.test(x)), 'W4 Rin here: no intimacy, ever', st.result.fails); }
-    { const S = E.fresh(1); E.bondInit(S); E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; for (const e of DAY1.entries) ok(!E.checkSentence(S, e.reply, 1).length, 'W5 the Day-1 "Papa" draft streams in a solo scene');
+    { const S = E.fresh(1); E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; for (const e of DAY1.entries) ok(!E.checkSentence(S, e.reply, 1).length, 'W5 the Day-1 "Papa" draft streams in a solo scene');
       const st = stage(S, '{yash:tender} *you smooth the letter flat* "Papa says nothing."\n===\n@HEAT 1\n@TIME 3\n' + MENU); E.commitTurn(S, st); ok(st.result.ok && S.scene.heat === 0, 'W5 a solo scene never carries the writer\'s heat', [st.result.fails, S.scene.heat]); }
     { const f = 'SC-03 youth wording ("papa")'; const h = G.fixHints.find(([re]) => re.test(f)); ok(h && /the word "papa"/.test(f.replace(h[0], h[1])), 'W6 the retry note names the word', h && f.replace(h[0], h[1])); } }
 
   /* X solo prompts and leaks; deleted systems are gone */
-  { const calmSolo = () => { const T = E.fresh(1); E.bondInit(T); T.clock.day = 9; T.clock.min = 900; E.openScene(T, { place: 'PL-LIB' }); T.scene.here = ['yash']; T.scene.turn = 1; return T; }; const S = E.fresh(1); E.bondInit(S); E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; const p = P(E.buildPrompt(calmSolo(), 'scene', { choice: 'Walk to the station' }));
+  { const calmSolo = () => { const T = E.fresh(1); T.clock.day = 9; T.clock.min = 900; E.openScene(T, { place: 'PL-LIB' }); T.scene.here = ['yash']; T.scene.turn = 1; return T; }; const S = E.fresh(1); E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; const p = P(E.buildPrompt(calmSolo(), 'scene', { choice: 'Walk to the station' }));
     ok(!/Undressing is fine|her feelings and sounds|Private fear|Not: She moans|STRENGTH|aptitude|Cards allowed|LATELY REPEATED|@CARD|@DRINK|@SHOW|@PLAN|Jaipur \(family\)/.test(p), 'X1 a solo, non-family turn carries no intimacy, family, card, skill or habit lines', (p.match(/Undressing is fine|her feelings and sounds|Private fear|Not: She moans|STRENGTH|aptitude|Cards allowed|LATELY REPEATED|@CARD|@DRINK|@SHOW|@PLAN|Jaipur \(family\)/) || [])[0]);
     ok(/Jaipur \(family\)/.test(P(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' }))), 'X1 a family moment gets the family facts');
     ok(E.normalizeScript('Narration line: the steel tiffin sits on your lap.') === 'the steel tiffin sits on your lap.' && E.normalizeScript('Thought: home.') === '~ home.', 'X2 a copied format label is dropped');
@@ -137,19 +137,19 @@ const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Teas
     const mem = (P(E.buildPrompt(L, 'scene', { choice: 'x' })).split(/\n\n+/).find((b) => b.startsWith('MEMORY')) || ''); ok(mem.length > 0 && mem.length <= 1600, 'X4 a year of memory stays under its fixed budget', mem.length); }
 
   /* Y r3.3.0 final (day-2b trail 0e08f0fd): no phantom stop, one owner per evening, a new room starts the phrase guard, event cast speaks as itself */
-  { const T = TRAIL2; const a04 = () => { const S = E.fresh(1); E.bondInit(S); S.seed = 'y'; S.clock.day = 2; S.clock.min = 724; E.openScene(S, { event: 'A-04' }); S.rel.airi.met = true; S.scene.turn = 1; S.scene.open = true; return S; };
+  { const T = TRAIL2; const a04 = () => { const S = E.fresh(1); S.seed = 'y'; S.clock.day = 2; S.clock.min = 724; E.openScene(S, { event: 'A-04' }); S.rel.airi.met = true; S.scene.turn = 1; S.scene.open = true; return S; };
     { const S = a04(); const st = stage(S, T.entries[23].reply); E.commitTurn(S, st); ok(st.result.ok && !S.scene.closed.airi, 'Y1 "Start a sentence and then stop it" on a walk is banter, never a stop', [st.result.fails, S.scene.closed]);
       ok(!E.needsReader(S, { acted: 0, turnHeat: 0, cue: st.result.cue }, 'scene'), 'Y1 and no reader call for it', st.result.cue); E.closeScene(S); ok(!(S.today.ended || {}).airi, 'Y1 no day-level stop is carried into her day', S.today.ended); }
     { const S = lunch('PL-RES-304', ['yash', 'airi'], 3); S.scene.heat = 2; S.scene.acts.push('kiss'); const st = stage(S, '{airi:upset} *she pulls back* "Stop. Please stop."\n===\n@HEAT 2\n@TIME 2\n' + MENU); E.commitTurn(S, st); ok(S.scene.closed.airi === 'stop', 'Y2 in an intimate moment her plain stop still stops it (frozen net)', S.scene.closed); }
     { const S = lunch('PL-COOP', ['yash', 'airi'], 2); const st = stage(S, '{airi:neutral} "Not today."\n===\n@HEAT 0\n@STOP airi\n@TIME 2\n' + MENU); E.commitTurn(S, st); ok(S.scene.closed.airi === 'stop', 'Y3 an explicit @STOP commits at any heat', S.scene.closed); }
-    { const S = E.fresh(1); E.bondInit(S); S.seed = 'y4'; S.clock.min = 724; E.openScene(S, { event: 'A-01' }); S.scene.here.push('raghav'); S.scene.turn = 2; S.scene.open = true;
+    { const S = E.fresh(1); S.seed = 'y4'; S.clock.min = 724; E.openScene(S, { event: 'A-01' }); S.scene.here.push('raghav'); S.scene.turn = 2; S.scene.open = true;
       const st = stage(S, T.entries[4].reply.replace('@END scene\n', '')); E.commitTurn(S, st); ok(!S.plans.some((p) => p.day === 1 && p.slot === 'E'), 'Y4 r5.0: no plan comes from the writer (@PLAN is not read)', S.plans);
       S.plans.push({ id: 'px', day: 1, slot: 'E', at: 1140, who: 'raghav', where: 'PL-GATE', what: 'Dinner out with Raghav', notice: false }); S.clock.min = 1024; E.closeScene(S); E.openScene(S, { event: 'A-02R' });
       ok(!S.plans.length && (S.planLog || []).some((x) => x.outcome === 'superseded') && /set aside: Welcome Dinner/.test(S.today.bridge || ''), 'Y4 a plan already on that evening is set aside when the event opens, and said', [S.plans, S.today.bridge]);
     }
-    { const S = E.fresh(1); E.bondInit(S); S.clock.min = 1024; S.planLog = [{ what: 'dinner', who: 'raghav', day: 1, slot: 'E', outcome: 'kept', d: 1 }]; ok(!E.dueEvents(S, 'E', 1).some((e) => e.id === 'A-02R'), 'Y5 a kept plan that evening means the optional evening event has passed'); }
+    { const S = E.fresh(1); S.clock.min = 1024; S.planLog = [{ what: 'dinner', who: 'raghav', day: 1, slot: 'E', outcome: 'kept', d: 1 }]; ok(!E.dueEvents(S, 'E', 1).some((e) => e.id === 'A-02R'), 'Y5 a kept plan that evening means the optional evening event has passed'); }
     { ok(E.normalizeScript('{npc:happy} Anand | "Raghav! There you are!"') === '{anand:happy} "Raghav! There you are!"' && E.normalizeScript('{meena:neutral} Meena | "Sit."') === '{meena:neutral} "Sit."' && E.normalizeScript('{npc:laugh} Anand-uncle | "Eat!"') === '{anand:laugh} "Eat!"', 'Y7 a cast name on a no-id line is that person; a cast line drops its own name label');
-      const S = E.fresh(1); E.bondInit(S); S.clock.min = 1024; E.openScene(S, { event: 'A-02R' }); S.scene.open = true; const st = stage(S, T.entries[9].reply); ok(st.result.ok && !st.result.dropped.some((x) => /passer-by/.test(x)) && /\{anand(:\w+)?\} "Raghav! There you are!/.test(st.P.prose), 'Y7 Anand speaks as Anand at the Welcome Dinner', st.result.dropped);
+      const S = E.fresh(1); S.clock.min = 1024; E.openScene(S, { event: 'A-02R' }); S.scene.open = true; const st = stage(S, T.entries[9].reply); ok(st.result.ok && !st.result.dropped.some((x) => /passer-by/.test(x)) && /\{anand(:\w+)?\} "Raghav! There you are!/.test(st.P.prose), 'Y7 Anand speaks as Anand at the Welcome Dinner', st.result.dropped);
       const A = a04(); A.scene.turn = 0; const s2 = stage(A, T.entries[22].reply); ok(!s2.result.dropped.some((x) => /passer-by|not in the scene \(miyu\)/.test(x)), 'Y7 Miyu (cast in A-04) is never dropped', s2.result.dropped); }
     { const p = P(E.buildPrompt(lunch('PL-COOP', ['yash', 'airi'], 1), 'scene', { choice: 'x' })); ok(/modern English with contractions/.test(p) && /no proverbs, lessons or quotable lines/.test(p), 'Y8 VOICE asks for idiomatic dialogue'); } }
 

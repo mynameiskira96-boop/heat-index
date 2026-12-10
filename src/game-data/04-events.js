@@ -107,7 +107,7 @@ G.events = [
       'His choice plays out; either way, Mio puts the envelope away.'],
     decisions: [['say', 'Tell Mio the stamps match', null, 'Yash told Mio that her registered envelope and his rent receipt carry the same stamp'], ['keep', 'Say nothing for now', null, 'Yash saw that Mio\'s envelope and his rent receipt carry the same stamp, and kept it to himself']],
     sets: ['C03', 'C04'], never: 'a briefing; one face going blank' }),
-  EV({ id: 'A-14', from: 20, to: 26, place: 'PL-TAM-BACK', who: ['airi', 'mio', 'sumire'], title: 'The Wake', questOnPlay: true, alsoQuest: [['Q-MIO-2', 1]], needs: 'met.airi && met.mio && (rel.airi.T>=2 || rel.mio.T>=1)',
+  EV({ id: 'A-14', from: 20, to: 26, place: 'PL-TAM-BACK', who: ['airi', 'mio', 'sumire'], title: 'The Wake', questOnPlay: true, alsoQuest: [['Q-MIO-2', 1]], needs: 'met.airi && met.mio && (rel.airi.bond>=40 || rel.mio.bond>=10)',
     hook: 'a bridge between Airi and Tamayura, if you dare build one',
     brief: 'Tamayura\'s back room: the rift is the centre of its silence. Paths: Airi brought to Tamayura (her yes; she may stop at the door) or Mio brought to Airi (she may refuse). Carried by objects (the lettered mug, an unsent message draft, whatever each kept), never a recap. Nobody explains. The page fixes the outcome (below); write toward it.',
     beats: [
@@ -197,9 +197,9 @@ G.events = [
       { t: 'Komachi-dori, food in hand, shoulder to shoulder with everyone else.', mins: 45 },
       { t: 'The sea, then a bamboo garden, suddenly quiet.', mins: 60 },
       'The train back, tired, the day in their legs.'], never: 'a travel guide; listing sights' }),
-  EV({ id: 'B-02', from: 35, to: 35, place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'koji'], title: "Mio's Birthday", needs: 'met.mio && rel.mio.T>=1',
+  EV({ id: 'B-02', from: 35, to: 35, place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'koji'], title: "Mio's Birthday", needs: 'met.mio && rel.mio.bond>=10',
     hook: 'Mio\'s birthday (Tamayura closed; she has said no party)',
-    ping: { day: 33, from: 'koji', text: 'Tuesday is Mio\'s birthday. She says NO PARTY. So: not a party. 7pm, back room. Bring nothing she can return. Do not tell her I told you. (She knows I told you.)', needs: 'met.mio && rel.mio.T>=1' },
+    ping: { day: 33, from: 'koji', text: 'Tuesday is Mio\'s birthday. She says NO PARTY. So: not a party. 7pm, back room. Bring nothing she can return. Do not tell her I told you. (She knows I told you.)', needs: 'met.mio && rel.mio.bond>=10' },
     brief: 'Tuesday 5 May, Tamayura closed: Mio turns 23 and has refused a party; Koji and Sumire have conspired anyway. She hates gifts she can\'t verify (no flowers, nothing "cute", never a tip). Her fear (second-best, the fun one) sits close to the surface on a birthday.',
     beats: [
       'Koji and Sumire\'s not-a-party in the closed café; Mio furious about it and pretending not to be pleased.',
@@ -207,7 +207,7 @@ G.events = [
       { t: 'Late, just the two of them near the counter. What does Yash give that isn\'t a gift?', decide: true },
       'His answer lands; she softens if she softens at all, in her own way.'],
     decisions: [['cook', 'Cook her something from home', null, 'For Mio\'s 23rd birthday Yash cooked her something from home'], ['work', 'Do her closing chores so she can sit', null, 'On Mio\'s 23rd birthday Yash did her closing chores so she could sit down'], ['stay', 'Just stay and keep her company', null, 'On Mio\'s 23rd birthday Yash stayed and kept her company']], never: 'a speech; a surprise party that works perfectly', quest: ['Q-MIO-4', 1],
-    offscreen: 'there was no party. there was cake. you missed nothing.', offFrom: 'mio', offNeeds: 'met.mio && rel.mio.T>=1' }),
+    offscreen: 'there was no party. there was cake. you missed nothing.', offFrom: 'mio', offNeeds: 'met.mio && rel.mio.bond>=10' }),
   EV({ id: 'B-03', from: 39, to: 40, slot: 'N', place: 'PL-TAM-BACK', who: ['mio', 'sumire', 'ume', 'tora', 'koji'], title: 'The Association', mapHook: true, needs: 'met.mio',
     hook: 'the holdouts meet at the Closing Table', quest: ['Q-MIO-1', 4],
     brief: 'After closing, the holdouts organise (Anand Kapoor too only if Yash has brought the Kapoors in). What Yash brings is only what he has actually seen (clues he holds). The table decides by tiles and silence.',
@@ -360,7 +360,7 @@ G.events = [
       'Saki runs her timed hundred on the knee she has never mentioned. Yash is at the line.',
       'Whatever the time, she makes a joke about it, then is very quiet.',
       'At the fence the woman in grey is watching Yash again; she leaves before anyone can walk over.'], never: 'the knee named by anyone but Saki; pity; the watcher explained' }),
-  EV({ id: 'B-RK', from: 62, to: 82, slot: 'A', place: 'PL-ECON1', who: ['rika'], title: "Rika's Question", needs: 'met.akari && flag.AKARI-SECRET && (rel.akari.cover>=1 || rel.akari.tier>=1) && dow>=1 && dow<=5', quest: ['Q-AKARI-3', 1],
+  EV({ id: 'B-RK', from: 62, to: 82, slot: 'A', place: 'PL-ECON1', who: ['rika'], title: "Rika's Question", needs: 'met.akari && flag.AKARI-SECRET && (rel.akari.cover>=1 || did.akari) && dow>=1 && dow<=5', quest: ['Q-AKARI-3', 1],
     hook: 'Economics 1, the corridor by the red door',
     brief: 'The corridor near the red door, an ordinary afternoon. Rika is not a villain: she wants to understand people, and her own paper.',
     beats: [

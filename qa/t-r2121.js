@@ -4,7 +4,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const path = require('path'), fs = require('fs'); const N = require(path.resolve(process.argv[2] || 'dist/engine.cjs'));
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
-const world = (seed = 'lw') => { const S = E.fresh(1); E.bondInit(S); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; S.knows['num:' + id] = ['yash']; } S.clock.day = 8; S.clock.min = 600; return S; };
+const world = (seed = 'lw') => { const S = E.fresh(1); S.seed = seed; for (const id of G.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.knows['num:' + id] = ['yash']; } S.clock.day = 8; S.clock.min = 600; return S; };
 const free = (S, id, day, src = 'text') => { for (let at = 600; at <= 1260; at += 30) for (const spot of ['PL-LIB', 'PL-TAM-CAFE', 'PL-PARK', 'PL-GATE']) { if (!G.places[spot]) continue; const d = { who: [id], day, slot: E.slotOf ? E.slotOf(at) : (at < 720 ? 'M' : at < 1020 ? 'A' : at < 1260 ? 'E' : 'N'), at, where: spot, spoken: 'tomorrow' }; if (!E.planCheck(S, d, src)) return d; } return null; };
 
 /* L1 the r2.9 bug: a tapped plan with a woman she has met no longer throws ("where is not a function") */

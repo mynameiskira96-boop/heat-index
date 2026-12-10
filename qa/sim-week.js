@@ -1,6 +1,6 @@
 global.window=global; global.localStorage={getItem(){return null},setItem(){}};
 const {E,GAME:G}=require(require('path').resolve(process.argv[2]||'dist/engine.cjs'));
-const S=E.fresh(1); E.bondInit(S); S.seed='week'; for (const w of G.romance) S.rel[w].met=true; S.clock.day=5; S.clock.min=360;
+const S=E.fresh(1); S.seed='week'; for (const w of G.romance) S.rel[w].met=true; S.clock.day=5; S.clock.min=360;
 let moves=0, met=0, miss=0, errs=[], future=0, weeks=new Set();
 for (let day=0; day<9; day++) { try { E.startDay(S); } catch(e) { errs.push('startDay '+e.message); }
   S.today.freeOpen=true; weeks.add(S.social && S.social.wk);

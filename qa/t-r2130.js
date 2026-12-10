@@ -6,7 +6,7 @@ const path = require('path'), fs = require('fs'); const N = require(path.resolve
 const PAGE = process.argv[4] || 'dist/page-script.js';
 const { E, GAME: G } = N; let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 400) : ''); } };
-const world = (M = N, seed = 'p2') => { const S = M.E.fresh(1); M.E.bondInit(S); S.seed = seed; for (const id of M.GAME.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.rel[id].T = 3; S.knows['num:' + id] = ['yash']; } S.clock.day = 8; S.clock.min = 600; return S; };
+const world = (M = N, seed = 'p2') => { const S = M.E.fresh(1); S.seed = seed; for (const id of M.GAME.romance) { S.rel[id].met = true; S.rel[id].bond = 40; S.knows['num:' + id] = ['yash']; } S.clock.day = 8; S.clock.min = 600; return S; };
 const save = (M, S) => { if (M.E.mirrorPhone) M.E.mirrorPhone(S); return JSON.parse(JSON.stringify(S)); };
 const MENU = '===\nMENU fork\n1. [Heart] Ask about her day (warm)\n2. [Wit] Tease her about the coffee (tease)\n3. [Slice] Look out at the rain (quiet)';
 const stage = (S, reply) => { S.scene.turn++; const P = E.parseReply(reply); E.repair(S, P); return E.stageTurn(S, P, 'scene', { choice: 'x' }); };

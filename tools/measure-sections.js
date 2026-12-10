@@ -10,7 +10,7 @@ const enginePath = path.resolve(args.find((a) => !a.startsWith('--') && a !== fl
 const CEIL = { prologue_solo: 8000, story_solo_d122: 14500, story_solo: 13500, story_duo: 17000, lab_solo: 22500, lab_group: 30000, story_heat: 19500, story_group3: 24500, story_group4: 26500, story_event: 14000 }; // r4.0: each archetype's size after the prompt reshape plus about 8%, so creep fails this check
 
 function archetypes(E) {
-  const story = (who) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; if (E.socialWeek) E.socialWeek(S); E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };
+  const story = (who) => { const S = E.fresh(1); S.seed = 'measure'; S.clock.day = 9; S.clock.min = 900; for (const w of who) S.rel[w].met = true; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', ...who]; return S; };
   const lab = (women) => { const L = E.labState({ women, stage: 'deep', place: 'PL-LIB', season: 'spring', time: 'E', opening: 'already' }, {}); L.seed = 'measure'; return L; }; /* r3.1.1: a fixed seed, so the sky (and the size) is the same every run */
   const text = (p) => (typeof p === 'string' ? p : (p.system || '') + (p.user || p.prompt || ''));
   const out = {};
@@ -18,14 +18,14 @@ function archetypes(E) {
   out.story_duo = text(E.buildPrompt(story(['airi', 'mio']), 'scene', { choice: 'Sit with them' }));
   out.lab_solo = text(E.buildPrompt(lab(['mio']), 'scene', { choice: 'Kiss her slowly' }));
   out.lab_group = text(E.buildPrompt(lab(['airi', 'mio', 'saki']), 'scene', { choice: 'Kiss her slowly' }));
-  const heat = (who, grp) => { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
+  const heat = (who, grp) => { const S = E.fresh(1); S.seed = 'measure'; S.clock.day = grp ? 100 : 60; S.clock.min = 1320; S.arc = 'B'; if (grp) { S.flags.volume1 = true; S.flags.freeRoam = true; S.today.grpWith = who.slice(); }
     for (const w of who) Object.assign(S.rel[w], { met: true, bond: 90, alone: true, prot: 'condoms' }); if (grp) for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) { const k = E.pairKey ? E.pairKey(who[i], who[j]) : (S.bond[who[i] + '|' + who[j]] != null ? who[i] + '|' + who[j] : who[j] + '|' + who[i]); S.bond[k] = 3; S.pairX[k] = 0; }
     E.openScene(S, { place: grp ? 'PL-HOTEL' : 'PL-RES-304' }); Object.assign(S.scene, { here: ['yash', ...who], heat: 2, turn: 3, open: true, kind: 'scene' }); return S; };
   out.story_heat = text(E.buildPrompt(heat(['airi']), 'scene', { choice: 'Pull her closer' }));
   out.story_group3 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede'], true), 'scene', { choice: 'Pull them both closer' }));
-  { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; S.clock.day = 2; S.clock.min = 840; E.openScene(S, { event: 'A-04' }); S.scene.turn = 1; out.story_event = text(E.buildPrompt(S, 'scene', { choice: 'Thank her' })); } /* r5.0: a story event at its decide beat */
+  { const S = E.fresh(1); S.seed = 'measure'; S.clock.day = 2; S.clock.min = 840; E.openScene(S, { event: 'A-04' }); S.scene.turn = 1; out.story_event = text(E.buildPrompt(S, 'scene', { choice: 'Thank her' })); } /* r5.0: a story event at its decide beat */
   out.story_group4 = text(E.buildPrompt(heat(['airi', 'mio', 'kaede', 'saki'], true), 'scene', { choice: 'Pull them all closer' }));
-  { const S = E.fresh(1); E.bondInit(S); S.seed = 'measure'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; out.prologue_solo = text(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' })); } /* r3.3.0: Day 1, Yash alone */
+  { const S = E.fresh(1); S.seed = 'measure'; E.openScene(S, { event: 'A-00' }); S.scene.turn = 1; out.prologue_solo = text(E.buildPrompt(S, 'scene', { choice: 'Reread the letter Mummy folded into the dabba' })); } /* r3.3.0: Day 1, Yash alone */
   /* r3.4.0: the hub is the engine's own screen (no prompt) */
   { const S = story(['airi']); S.clock.day = 122; /* r3.3.0: a late-year save: a year of memory, diary and open promises; the prompt must stay flat */
     for (let i = 0; i < 300; i++) S.mem.push({ id: 'm' + i, d: 1 + (i % 120), scene: i, text: 'Airi said the library closes early on Fridays now, fact ' + i, who: ['yash', 'airi'], thread: i % 9 === 0 ? 'open' : undefined, kind: i % 9 === 0 ? 'promise' : 'moment' });

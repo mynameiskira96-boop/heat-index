@@ -30,7 +30,7 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
   ok(!g.result.fails.includes('undeclared act F'), 'A3 Lab group: no undeclared F either', g.result.fails); }
 
 /* A4 story is unchanged: an untagged act with no history is never inferred (a first is never inferred) */
-{ const S = E.fresh(1); E.bondInit(S); S.rel.mio.met = true; S.clock.day = 12; S.clock.min = 1260; E.openScene(S, { place: 'PL-TAM-BAR' }); S.scene.here = ['yash', 'mio'];
+{ const S = E.fresh(1); S.rel.mio.met = true; S.clock.day = 12; S.clock.min = 1260; E.openScene(S, { place: 'PL-TAM-BAR' }); S.scene.here = ['yash', 'mio'];
   const st = stage(N, S, rough); ok(!st.result.ok, 'A4 story: an untagged first is not kept', st.result.fails); ok(!st.result.dropped.some((x) => /ACT added/.test(x)), 'A4 story: nothing inferred', st.result.dropped); }
 
 /* A5 the gate packet writes identical lines once (Lab group), separate lines when they differ */
@@ -38,13 +38,13 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
   const S = lab(N, ['airi', 'mio', 'saki'], 'PL-LIB'); S.ledger = S.ledger.filter((l) => !l.who.includes('saki')); const p2 = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; { const g = p2.split('PALETTE')[0].split('GATE PACKET')[1] || ''; ok((g.match(/wants, and may do now/g) || []).length === 1 && /Each woman's line lists what she wants/.test(g) && ['Airi Takahashi', 'Mio Suzuki', 'Saki Hayashi'].every((n) => new RegExp('- ' + n + ': ').test(g)) && !/\(each\)/.test(g), 'A5 different histories keep their own lines (r3.1.1 B4: the shared phrase once)'); } ok(!/\u0001/.test(p + p2), 'A5 no marker left in the prompt'); }
 
 /* A6 one owner: where() carries Presence's state; spotDoor answers */
-{ const mk = (M) => { const S = M.E.fresh(1); M.E.bondInit(S); S.seed = 'eq'; for (const id of G.romance) S.rel[id].met = true; return S; };
+{ const mk = (M) => { const S = M.E.fresh(1); S.seed = 'eq'; for (const id of G.romance) S.rel[id].met = true; return S; };
   const a = mk(N);
   const w = E.where('mio', 3, 600, a); ok(['asleep', 'busy', 'free', 'travel'].includes(w.state), 'A6 where() carries a state', w);
   const shut = E.spotDoor(a, Object.keys(G.places).find((c) => (G.homes || {})[c] || /HOME|FLAT/.test(c)) || 'PL-TAM-FLAT'); ok(typeof shut.ok === 'boolean', 'A6 spotDoor answers', shut); }
 
 /* A7 who knows what: the diary says who was there; each woman knows only her own card (story) */
-{ const S = E.fresh(1); E.bondInit(S); for (const id of ['airi', 'mio']) S.rel[id].met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', 'airi', 'mio'];
+{ const S = E.fresh(1); for (const id of ['airi', 'mio']) S.rel[id].met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', 'airi', 'mio'];
   S.chronicle.push({ d: 8, line: 'Yash walked Mio home after close.', who: ['mio'] }, { d: 7, line: 'A quiet day of study.' });
   const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(/Recent days \(Yash's own diary; the others know only the days they were part of or were told about\)/.test(p), 'A7 diary header'); ok(/- D8 \(with Mio\): Yash walked Mio home/.test(p), 'A7 diary line names who was there'); ok(/- D7: A quiet day of study\./.test(p), 'A7 an old line without who still reads');
   ok(/each person knows only what their own line says/.test(p), 'A7 story: each woman knows only her own card');
@@ -52,7 +52,7 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
 
 
 /* A9 how today's last scene with her ended carries into her next scene that day (story only) */
-{ const S = E.fresh(1); E.bondInit(S); S.rel.mio.met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; S.scene.kind = 'scene'; S.scene.closed.mio = 'Stop.';
+{ const S = E.fresh(1); S.rel.mio.met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; S.scene.kind = 'scene'; S.scene.closed.mio = 'Stop.';
   E.closeScene(S); ok((S.today.ended || {}).mio === 'stop', 'A9 her stop recorded for today', S.today);
   E.openScene(S, { place: 'PL-TAM-CAFE' }); S.scene.here = ['yash', 'mio']; S.scene.open = true; const p = E.buildPrompt(S, 'scene', { choice: 'x' }).prompt; ok(/Earlier today with Yash she said stop/.test(p), 'A9 her card says so');
   const L = lab(N); L.scene.closed.mio = 'Stop.'; E.closeScene(L); ok(!(L.today.ended || {}).mio, 'A9 never in the Lab'); }
@@ -61,13 +61,13 @@ const rough = `{mio:want} *pulls him down onto the bed by his shirt* "Get here. 
 { const a = E.fresh(1); ok(a.v === E.SCHEMA && !('msgs' in a) && !('chats' in a) && a.phone && a.phone.threads, 'A10 a new game is stamped with the schema and has one phone store'); }
 
 /* A11 firewalls (review §3): the Lab never touches a story save; no spine term in early prompts; Standing never reads romance numbers */
-{ const S = E.fresh(1); E.bondInit(S); const snap = JSON.stringify(S); const L = lab(N); const st = stage(N, L, rough); if (st.result.ok) E.commitTurn(L, st); ok(JSON.stringify(S) === snap, 'A11 a Lab turn leaves a story state untouched'); ok(L !== S && !!L.lab && !S.lab, 'A11 the Lab is its own state');
-  const terms = (G.gatedNames || []).map((x) => x[0]); const hits = []; for (const day of [1, 5, 9, 14]) { const T = E.fresh(1); E.bondInit(T); T.clock.day = day; T.clock.min = 900; for (const id of G.romance) T.rel[id].met = true; E.openScene(T, { place: 'PL-LIB' }); T.scene.here = ['yash', 'airi']; const p = E.buildPrompt(T, 'scene', { choice: 'x' }).prompt; for (const t of terms) if (new RegExp('\\b' + t + '\\b').test(p)) hits.push([day, t]); }
+{ const S = E.fresh(1); const snap = JSON.stringify(S); const L = lab(N); const st = stage(N, L, rough); if (st.result.ok) E.commitTurn(L, st); ok(JSON.stringify(S) === snap, 'A11 a Lab turn leaves a story state untouched'); ok(L !== S && !!L.lab && !S.lab, 'A11 the Lab is its own state');
+  const terms = (G.gatedNames || []).map((x) => x[0]); const hits = []; for (const day of [1, 5, 9, 14]) { const T = E.fresh(1); T.clock.day = day; T.clock.min = 900; for (const id of G.romance) T.rel[id].met = true; E.openScene(T, { place: 'PL-LIB' }); T.scene.here = ['yash', 'airi']; const p = E.buildPrompt(T, 'scene', { choice: 'x' }).prompt; for (const t of terms) if (new RegExp('\\b' + t + '\\b').test(p)) hits.push([day, t]); }
   ok(!hits.length, 'A11 no gated spine name in early story prompts', hits);
   const src = ['setStanding', 'studyView', 'reviewDue', 'scholarshipMail'].map((f) => (E[f] || (() => {})).toString()).join('\n'); ok(!/\.rel\b|S\.bond\b|\.D\b|\.tier\b|ledger/.test(src), 'A11 Standing and the scholarship review read no romance numbers'); }
 
 /* A12 a long save stays well inside device storage (informational size, one assertion) */
-{ const S = E.fresh(1); E.bondInit(S); const prose = ('{mio:happy} "A line of dialogue about the day, the café and the rain." ').repeat(14);
+{ const S = E.fresh(1); const prose = ('{mio:happy} "A line of dialogue about the day, the café and the rain." ').repeat(14);
   for (let i = 0; i < 600; i++) S.log.push({ n: i, d: 1 + Math.floor(i / 10), min: 600, kind: 'scene', choice: '[Heart] Ask how her day was', prose, opts: ['a', 'b', 'c'], tags: [] });
   for (let i = 0; i < 60; i++) { S.mem.push({ d: i, t: 'She mentioned her grandmother\'s recipe and laughed about it.', who: ['mio'] }); S.chronicle.push({ d: i, line: 'A day at the library and an evening at Tamayura.', who: ['mio'] }); }
   const bytes = JSON.stringify(S).length; console.log('  A12 60-day-shaped save, 600 pages:', Math.round(bytes / 1024), 'KB raw (device keeps the last 150 pages, LZ-compressed)'); ok(bytes < 4.5e6, 'A12 raw size under 4.5 MB before compression', bytes); }

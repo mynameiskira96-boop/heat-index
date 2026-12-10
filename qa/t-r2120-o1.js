@@ -4,7 +4,7 @@ global.window = global; global.localStorage = { getItem() { return null; }, setI
 const { E, GAME: G } = require(require('path').resolve(process.argv[2] || 'dist/engine.cjs')); let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) pass++; else { fail++; console.log('  FAIL', n, x !== undefined ? JSON.stringify(x).slice(0, 300) : ''); } };
 const lab = (women, place = 'PL-LIB') => E.labState({ women, stage: 'deep', place, season: 'spring', time: 'E', opening: 'already' }, {});
-const story = () => { const S = E.fresh(1); E.bondInit(S); S.rel.airi.met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', 'airi']; return S; };
+const story = () => { const S = E.fresh(1); S.rel.airi.met = true; S.clock.day = 9; S.clock.min = 900; E.openScene(S, { place: 'PL-LIB' }); S.scene.here = ['yash', 'airi']; return S; };
 const P = (S, kind = 'scene') => E.buildPrompt(S, kind, { choice: 'x' }).prompt;
 
 /* B1 the format contract carries one bad-vs-good pair, two lines, and the rule */

@@ -1,44 +1,29 @@
 /* ---------- gate ---------- */
-const ceil = (S) => { const c = G.ceilings[S.arc]; return { T: c.T, D: c.D, tier: c.tier - (S.set.burn === 'Slow' ? 1 : 0), bond: c.bond }; };
 function drunk(S, id) { return (S.today.drinks[id] || 0) >= 3; }
 function ledgerFor(S, id) { return S.ledger.filter((l) => l.who.includes(id)); }
 function doneFam(S, id, fam) { return ledgerFor(S, id).some((l) => l.fam === fam); }
 function placeIntimateOK(S, place) { const p = G.places[place]; if (!p) return 'not a place for this'; if (p.household) return 'children in the household'; return null; } /* every place is open; in public the risk is the point and nobody else ever sees; a home with children never */
 function visibleFams(S, id, view = {}) { /* view = "as if" doors, keys and her protection (the act gate's check of this turn's own declarations); never a change to S */
   const r = S.rel[id]; if (!r || !r.met || G.chars[id].role !== 'romance') return [];
-  const bo = bondOn(S, id); if (r.status === 'closed' || (bo ? (r.fric || 0) >= G.bond.closedAt : r.X >= 4)) return [];
+  if (r.status === 'closed' || (r.fric || 0) >= G.bond.closedAt || metToday(S, id)) return [];
   if (S.scene.closed[id] || drunk(S, id) || drunk(S, 'yash')) return [];
   if (S.scene.violence || S.today.violence) return [];
   if (S.scene.here.some((h) => G.chars[h] && G.chars[h].role === 'minor')) return [];
   if (placeIntimateOK(S, S.scene.place)) return [];
-  const c = ceil(S); const out = []; const doorsAll = view.doors || S.doors; const doors = doorsAll[id] || {}; const prot = view.prot != null ? view.prot : r.prot; const pl = G.places[S.scene.place] || {};
+  const out = []; const doorsAll = view.doors || S.doors; const doors = doorsAll[id] || {}; const prot = view.prot != null ? view.prot : r.prot; const pl = G.places[S.scene.place] || {};
   if (S.lab) { for (const [f, def] of Object.entries(G.fam)) { if (def.group && !groupOpen(S)) continue; if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; out.push(f); } return out; } /* the lab is a sandbox: every family is open with every woman; only the canon LAW locks (rope, her frame apart) and the room checks above stay */
-  const p3low = false; /* no public-place cap */ const keyed = pl.key && pl.key !== id && !(((view.keys || S.keys) || {})[S.scene.place]);
+  const keyed = pl.key && pl.key !== id && !(((view.keys || S.keys) || {})[S.scene.place]);
   for (const [f, def] of Object.entries(G.fam)) {
     if (def.group && !groupOpen(S)) continue;
     if (f === 'frame' && (G.frameApart || []).some((x) => x[0] === id && x.slice(1).some((y) => S.scene.here.includes(y)))) continue; /* canon 17 LAW, her frame never with Airi in the room */ // J dormant until 19 checklist + arc; open only in a lab group that passes groupOpen
     if (S.arc === 'A' && f === 'J') continue;
-    if (f === 'J' && bo) { if (groupOpen(S) && r.bond >= G.bond.ceil.J85) out.push('J'); continue; } /* a shared night in free roam: the invite they each accepted is the agreement (storyGroupOpen), like the Lab's setup */
-    if (bo) { /* the ceiling is Bond, a number; the data locks (place, key, protection, a scene alone with him, stop signal, friction) still hold */
-      if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((G.bond.ceil[f] ?? 0) >= G.bond.beat5 && f !== 'J' && !bondBeat(S, id, doorsAll)) continue; /* the top families need one personal beat */ if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
-      if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue; if (f !== 'kiss' && !r.alone) continue;
-      if (keyed && f !== 'kiss') continue;
-      if (def.prot && prot === 'none') { out.push(f + '*'); continue; }
-      if (f === 'E' ? !(doors[f] && doors[f].kind === 'signal') : (def.door === 'talk' || def.door === 'signal') && !doors[f]) continue;
-      out.push(f); continue; }
-    if (def.floor.T && r.T < def.floor.T) continue; if (def.floor.D && r.D < def.floor.D) continue; if (r.X > def.xmax) continue;
-    if (f === 'F' && r.tier < 1) continue;
-    if (def.reg > c.tier + 1) continue;
-    if ((f === 'F' || f === 'I2') && def.reg > r.tier + 1) continue;
-    if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue;
-    if (def.tierMin && r.tier < def.tierMin) continue;
-    if (f !== 'kiss' && !r.alone) continue;
-    if (p3low && f !== 'kiss' && f !== 'A') continue;
-    if (keyed && f !== 'kiss') continue; // WP-04: the key holder's say-so
+    if (f === 'J') { if (groupOpen(S) && r.bond >= G.bond.ceil.J85) out.push('J'); continue; } /* a shared night in free roam: the invite they each accepted is the agreement (storyGroupOpen), like the Lab's setup */
+    /* the ceiling is Bond, a number; the data locks (place, key, protection, a scene alone with him, stop signal, friction) still hold */
+    if (r.bond < (G.bond.ceil[f] ?? 101)) continue; if ((G.bond.ceil[f] ?? 0) >= G.bond.beat5 && f !== 'J' && !bondBeat(S, id, doorsAll)) continue; /* the top families need one personal beat */ if ((r.fric || 0) >= G.bond.kissOnlyAt && f !== 'kiss') continue;
+    if (def.stopWord && !((S.bounds[id] || []).some((b) => /^STOP:/.test(b)))) continue; if (f !== 'kiss' && !r.alone) continue;
+    if (keyed && f !== 'kiss') continue;
     if (def.prot && prot === 'none') { out.push(f + '*'); continue; }
-    if (def.door === 'talk' && !doors[f]) continue;
-    if (def.door === 'signal' && !(doors[f] && doors[f].kind === 'signal')) continue;
-    if (f === 'G2' && !doors[f + '~talk']) continue;
+    if (f === 'E' ? !(doors[f] && doors[f].kind === 'signal') : (def.door === 'talk' || def.door === 'signal') && !doors[f]) continue;
     out.push(f);
   }
   return out;
@@ -109,8 +94,8 @@ function gatePacket(S, context = turnContext(S, 'display')) {
   for (const id of women) {
     const r = S.rel[id]; const vis = context.paused.length ? [] : context.people.find((p) => p.id === id).eligible; const done = [...new Set(ledgerFor(S, id).map((l) => l.fam))]; vis.forEach((f) => legend.add(f.replace('*', '')));
     const why = []; if (drunk(S, id) || drunk(S, 'yash')) why.push('someone has had too much to drink: no sexual scene tonight, care instead');
-    if (r.X >= 4) why.push('she is closed for now'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
-    if (!r.alone && r.D >= 2) why.push('no scene alone with her yet: nothing beyond kissing today');
+    if (r.status === 'closed' || (r.fric || 0) >= G.bond.closedAt) why.push('she is closed for now'); if (metToday(S, id)) why.push('they met today: no touching and no first move from her; this is a first meeting'); if (S.scene.closed[id]) why.push(reopenable(S, id) ? 'she said ' + S.scene.closed[id] + ' this scene: nothing physical with her unless she herself comes back to it in her own words in a later turn (never because Yash pushes)' : 'she said ' + S.scene.closed[id] + ' this scene: that lane is closed'); if (pl) why.push('this place: ' + pl);
+    if (!r.alone && r.bond >= G.bond.ceil.kiss) why.push('no scene alone with her yet: nothing beyond kissing today');
     lines.push(`- ${G.chars[id].name}: \u0001${WANTS}${vis.length ? vis.map((f) => f.endsWith('*') ? famWord(f.slice(0, -1)) + ' (only after an on-page protection moment)' : famWord(f)).join(', ') : context.paused.length ? 'nothing physical now (see the pause line)' : 'nothing physical'}. Done before: ${done.map(famWord).join(', ') || 'nothing'}. Protection: ${r.prot}.${G.ropeLocked.includes(id) ? ' No rope (locked).' : ''}${why.length ? ' Limits: ' + why.join('; ') + '.' : ''}`);
   }
   { const body = lines.map((l) => l.slice(l.indexOf('\u0001') + 1)); /* identical lines for every woman (common in the Lab) are written once, with all names */
