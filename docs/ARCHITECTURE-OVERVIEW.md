@@ -94,7 +94,7 @@ The engine never names a character or place in code; names live in `G`. The engi
 | Group | Contents |
 |---|---|
 | Cast | `G.romance` (6 women), allies, side cast, ages/looks/identity facts, voice palettes, `G.meetAs` (descriptions before a name is known) |
-| Relationships | `G.pairs` (15 woman–woman pairs: bond, tag, tension), `G.bond`, `G.deeds`, `G.milestones` (intimacy ceilings by points) |
+| Relationships | `G.pairs` (15 woman–woman pairs: bond, tag, tension), `G.pairCap` (pair bond by arc), `G.bond` (what each Bond opens, pace by Burn, friction thresholds, `place`: the closeness rule), `G.deeds`, `G.milestones` |
 | World | `G.world.pins` (map places), `G.places` (spots with hours, hosts, keys, privacy P1–P3), `G.world.areas` (travel), `G.homes`, `G.placeMood` (crowd by hour) |
 | Living world | `G.life` (every woman's whole day 06:00–30:00), `G.lifeDated` (dated days, e.g. after the fire, per page-fixed outcome), `G.routine` + `G.lifeBase` (side cast), `G.ties` (friends), `G.likes` (outing places), `G.socialRate`, `G.together`, `G.planPolicy`, `G.planMove`, `G.happenings` (seasonal city events with a thing to do) |
 | Calendar | `G.cal` (dates, income, turn minutes, playable-to 85, roam-to 122, fixed weather, rainy season, summer break, holidays), fixed points FP-01…, events (window, needs, roster, fixed points, decisions, page-fixed outcomes `onOpen`, `interrupt`, `violence`, `unannounced`, `epilogue`), `G.fire`/`G.inspect`/`G.endWords`, `G.pings` (dated messages), birthdays |
@@ -117,19 +117,18 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 | `clock {day, min}`, `arc`, `pace` | time (minutes since 00:00, past 24:00 allowed for night) |
 | `scene` | current scene: place, roster `here[]`, event, `beat`/`beatPlayed` (r5.0), heat, held/linger, firsts, will, refused, close-ups, `near` … |
 | `today` | slots played, gains, drinks, Late, the diary's facts (`got`: met, decisions, plans) |
-| `rel[woman]` | met, T/D/R/X (0–5), tier, fear stage, sharing stance, protection, cover, `alone` (a scene alone with her: the gate's "beyond kissing" milestone), status |
+| `rel[woman]` | met, `metDay`, **Bond** (0–100, the one number), friction (`fric`, 0–100, a hurt), fear stage, protection, cover, `alone` (a scene alone with her), status. Her trust/desire/tension words are derived from Bond and friction (`feel`), never stored (r5.1) |
 | `rap`, `bond`, `pairX` | ally rapport; pair bonds and pair tension |
-| `yash` | energy, standing, exposure, aptitudes, coursework, shifts (no money since r5.0) |
+| `yash` | `lastArea` only (r5.1: no energy, standing, exposure, coursework or shifts) |
 | `plans[]` | calendar plans (who, when, where, source, moved) |
 | `doors`, `bounds`, `keys`, `ledger`, `last3` | intimacy doors opened, boundaries, place keys, intimacy ledger |
 | `mem[]`, `knows`, `aware`, `chronicle` | the page's memory (dates, firsts) with **who knows it**; per-character knowledge; the diary. The writer writes no memory (r5.0) |
-| `clues`, `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden); a decision is a flag (`dec:<event>`, or the event's `decideFlag`) |
-| `phone` | the story's messages, read-only (no two-way chat since r5.0); numbers are a rule (`G.chat.contact`: her trust, or a story step) |
-| `social` | this week's women's outings |
+| `quests`, `flags`, `fixed`, `eventsDone` | story progress (spine kept hidden); a clue is a flag with a plain line in `G.clues` (`cluesOf`, r5.1); a decision is a flag (`dec:<event>`, or the event's `decideFlag`) |
+| `phone` | the story's messages, read-only (no two-way chat since r5.0); his number for her: her Bond (`G.chat.contact`) or a story step, kept once given (`flags['num:<id>']`, r5.1) |
 | `log[]` | turns (choice, prose, options, tags, snapshot for the last ~12) |
-| `usage`, `set`, `meta` | counters, settings (voice 2p/3p, dial, Burn, writer tier, motion…), save metadata |
+| `usage`, `set`, `meta` | counters, settings (voice 2p/3p, Burn, writer tier, motion…), save metadata |
 
-**One schema:** a save stamped with any other schema is cleared on load, never migrated (owner: past saves do not matter; schema 35 since r5.0). Rewind snapshot = whole state minus log/settings/meta (never a hand-kept list). Everything the platform returns is frozen: copy before changing.
+**One schema:** a save stamped with any other schema is cleared on load, never migrated (owner: past saves do not matter; schema 36 since r5.1). Rewind snapshot = whole state minus log/settings/meta (never a hand-kept list). Everything the platform returns is frozen: copy before changing.
 
 ---
 
@@ -170,7 +169,7 @@ One object, format version `S.v`, created by `fresh()`. Main parts:
 ### 6.1 Prompt sections (in order)
 Nine sections, one home per rule (r4.0): **CORE** (role, safety core, script format with the machine tags and RULES, VOICE) · **NOW** (time, place, its hour and crowd, sky, length, cast and outfits; who is around on a scene's first turn) · **INTIMATE** (only when charged: intimate writing, VOICE NOW, sounds, what is fresh tonight, HEAT) · **CAST** (Yash, each woman's card, between the women, others present and arriving, canon ages) · **GATE PACKET** (what is open right now, from the math) and **PALETTE** (only when intimate) · **STATE** (the page's facts: who is here, the scene, what is next, phone, homes, plans, texts) · **BEAT** (wants, noticing, her move, a happening; the event brief and fixed outcomes) · **MEMORY** · **LAST TURN** (with the writer's own @STATE note) · the player's move, last. No turn counts; options grow from the last lines.
 
-Prompt size is capped and must not grow with save length; it is measured each release. Current (r5.0): a plain story scene ≈ 11k characters (~2.8k tokens), a story event ≈ 10.6k, a charged one ≈ 16.5k, a four-woman night ≈ 23k, a Lab group turn ≈ 27k; each archetype has a ceiling about 8% above that in `tools/measure-sections.js`.
+Prompt size is capped and must not grow with save length; it is measured each release. Current (r5.1): a plain story scene ≈ 11.2k characters (~2.8k tokens), a story event ≈ 10.8k, a charged one ≈ 16.8k, a four-woman night ≈ 23.1k, a Lab group turn ≈ 26.9k; each archetype has a ceiling about 8% above that in `tools/measure-sections.js`.
 
 ### 6.2 Writer output contract (r5.0: the writer writes words; the page owns every fact)
 ```
@@ -180,7 +179,7 @@ Prompt size is capped and must not grow with save length; it is measured each re
 ===
 [3–4 options, the player's next move ≤12 words, tagged; none on a decision beat, a last beat or a Finish]
 ```
-**Machine tags:** `@HEAT` (always), `@ACT`, `@STOP`, `@DRINK`, `@NEAR` (a woman here), `@DOOR`, `@BOUND`, `@REC`, `@KEY`, `@PROT` (charged), `@VIOLENCE` (story). Any other @ line (the old `@TIME`, `@STATE`, `@MEM`, `@PLAN`, `@NUMBER`, `@MSG`, `@END`, `@MOVE`…) is not read; a grant-like tag is filtered. Options are plain text: a place or phone code in one is stripped.
+**Machine tags:** `@HEAT` (always), `@ACT`, `@STOP`, `@DRINK`, `@NEAR` (a woman here), `@DOOR`, `@BOUND`, `@REC`, `@KEY`, `@PROT` (charged), `@VIOLENCE` (story). Any other @ line (the old `@TIME`, `@STATE`, `@MEM`, `@PLAN`, `@NUMBER`, `@MSG`, `@END`, `@MOVE`…) is not read: one rule drops every tag that is not the contract's (`TAGS_READ`; a stray `@WILL` stop is always honoured). A sent text names who it goes to (`<< id:`); `<< yash:` is repaired locally to the one person he is texting (r5.1). Options are plain text: a place or phone code in one is stripped.
 **The page owns:** time (a beat's `mins`, or the page's turn), place and cast (beats; the player's Go somewhere), the scene's end (the last beat, Say goodbye, her day, Finish, every woman stopped in the Lab), plans (the plan sheet), numbers (a rule), memory and the diary.
 
 ### 6.2.1 Story events are beats
@@ -188,7 +187,7 @@ Each event in `04-events.js` has a `brief` (its situation, sent every turn) and 
 
 ### 6.3 The gate (stage on a draft copy)
 - **Roster first:** lines from people not in the scene, passers-by given a cast name, and third-person writer notes are stripped (never a reason to refuse).
-- **Who / ceiling:** which intimacy "families" the text shows (`detectFams`, normalised text, negation handling) vs. what each woman's math allows now.
+- **Who / ceiling:** which intimacy "families" the text shows (`detectFams`, normalised text, negation handling) vs. what her Bond opens now (`visibleFams`: one path since r5.1; nothing on the day they met).
 - **Stops:** `plainStop` / `STOP_SENT` detect a plain stop sentence (with narrow negation guards like "don't you dare stop"); `@STOP`; the player's Stop button; asleep/drunk.
 - **Safety and canon checks** (§12) on prose, options, **every machine line**, and the stream.
 - **Plans:** only the player's tap (`E.act` plan → `planCheck`, max three open plans); a typed proposal opens the plan sheet.
@@ -204,12 +203,12 @@ One automatic redraft with a specific note (quotes the words read as a stop, say
 
 ## 7. Relationship and progress math (deterministic)
 
-- Per woman: **Trust, Desire, Respect, Tension** (0–5), Heat Tier (0–5), fear stage, sharing stance, cover.
-- Caps: ±1 per stat per scene, net +2 per woman per scene, daily caps, repeat behaviour earns 0, no passive decay; Tension falls only through repair; arc ceilings.
+- Per woman: **Bond** (0–100, the one number) and **friction** (a hurt: a broken plan, leverage, finding out). Her trust, desire and tension words for the writer and the profile come from them (`feel`, `G.statWords`). Fear stage and cover stay as records (r5.1).
+- Pace: Bond per day by Burn, repeats earn 0, no passive decay; friction falls only by Make it right. What each act needs is `G.bond.ceil`; the top acts also need one personal beat (`bondBeat`).
 - **Bond points and milestones:** progress is arithmetic from deeds the engine sees; the **intimacy ceiling** rises only at milestones. **No scene text or phone message can move the numbers.**
 - Options show what they would change before the player picks.
-- Institutional firewall: grades, scholarship, housing never depend on romance stats.
-- Player resources: energy, standing (coursework, Late), exposure, aptitudes. Shifts trade rapport against Exposure before the work permit (no money since r5.0).
+- Institutional firewall: no institutional matter (grades, scholarship, housing) is ever tied to romance.
+- **The day they meet is for meeting** (`metToday`, r5.1): nothing physical, no first move, no noticing. **One closeness rule** (`closeWhy`, r5.1): every plan, invite and Go somewhere with her needs her Bond for the kind of place (`G.bond.place`: public 10, somewhere private 40, a home 55, a hotel 70), never on the day they met, never while sore.
 
 ---
 
@@ -237,27 +236,26 @@ Design: **one owner per fact, one door per change.**
    ┌──────────┼───────────────┬────────────┬──────────┐
  Presence  Calendar        Movement      Phone     Activities
  (who/where)(plans)       (routes,time) (messages) (study, work…)
-   + Places (spotDoor) · Clock (timePasses) · Standing · Rapport
+   + Places (spotDoor) · Clock (timePasses) · Rapport
               │
  views (map, HERE, Who's where, calendar, phone, prompt) only READ
 ```
 
 | Module | Key API | Owns |
 |---|---|---|
-| Presence | `where(id, day, min, S)`, `occupants`, `reachable` (+ next findable), `knownNow`, `lifeAt`, `dayTrail`, `socialWeek`/`socialItems`, `placeMood`, `lifeCheck` | who is where, when; outings |
+| Presence | `where(id, day, min, S)`, `occupants`, `reachable` (+ next findable), `knownNow`, `lifeAt`, `dayTrail`, `placeMood`, `lifeCheck` | who is where, when |
 | Places | `spotDoor`, `spotsOf`, `entryOf`, `pinOpen` | may he walk in (hours, host, key, home known, appointment) |
-| Calendar | `agenda`, `propose`, `planCheck`, `planMoves`, `cancel` | plans and what's on a day |
+| Calendar | `agenda`, `propose`, `planCheck` (sources: player, story), `closeWhy`, `callOff` | plans and what's on a day |
 | Movement | `route` (Yash: minutes and how), `travelMins` (others), shared `areaLeg` | travel |
-| Clock | `timePasses` (energy, hunger, Late, slot tick, morning texts) | time passing |
-| Standing / Rapport | `setStanding`, `rapport` | resources |
+| Clock | `timePasses` (morning texts, slot tick) | time passing |
+| Rapport | `rapport` | allies |
 | Phone | `post(S, from, text)`; `hasContact` (numbers by rule) | the only message writer; the phone is read-only |
 | Actions | `act` with `go`, `do`, `talk`, `endDay`, `plan`, `cancel`; `intentOf` for typed commands | every change |
 
 - **Whole days:** `G.life[id]` lines `[days, from, to, place, what, opts]` cover 06:00–30:00 with seeded variety (`alt`), holidays, travel shown as "on the way to …".
-- **Dated days (r3.0.1):** `G.lifeDated[id]` lines `[[first, last], from, to, place, what, {fx}]` come before outings and the ordinary day; `fx` makes a line hold only for a page-fixed outcome (Tora-san in hospital for 3/6/11 days by the fire's result; Ume-san's stall). A place can be closed on given days (`closedOn`: Tamayura on 24–25 Jun).
+- **Dated days (r3.0.1):** `G.lifeDated[id]` lines `[[first, last], from, to, place, what, {fx}]` come before the ordinary day; `fx` makes a line hold only for a page-fixed outcome (Tora-san in hospital for 3/6/11 days by the fire's result; Ume-san's stall). A place can be closed on given days (`closedOn`: Tamayura on 24–25 Jun).
 - **Summer break (r3.0.1):** from 25 Jul the listed students' weekdays run like holidays (`inBreak`, `offDay`); Yash has no class block (`classDay`) and no study week.
 - **Happenings (r3.0.0):** `G.happenings` add a thing to do, the place's first live note, a calendar line and a phrase in the writer's place line, only on their days (some need a story fact).
-- **Weekly outings:** pairs of women with bond ≥ 2 and low tension, or friends, both free ≥ 90 min, at a shared liked open place; visible and joinable; never move numbers, never intimate.
 - **Plan moves:** some afternoon/evening plans move a day by her morning text, through `planCheck`; never story plans.
 - **Children's schedules** feed only the minor-presence check; a household with children is never a venue.
 - **`lifeCheck`** validates coverage, real places, opening hours, no child on the map (a build-time check run by the tests; since r3.1.1 it lives in `qa/validate-game.js`).
@@ -268,9 +266,9 @@ Design: **one owner per fact, one door per change.**
 ## 10. UI
 
 - **VN screen:** stage photo, sprites with mood cues, dialogue box, close-ups (IC portraits) during intimate beats, intensity formatting, music, motion (off under Reduce Motion).
-- **Dock:** Map (HERE screen and city map with Who's where), phone, journal (quests, clues in plain words, plans, public dates only), menu.
+- **Dock:** Map (HERE screen and city map with Who's where), phone (read-only), journal (quests, clues in plain words, plans, public dates only), menu.
 - **Map play** is free (no calls); a written scene opens when he goes where people he knows are, or a story event is found by being there.
-- **Settings:** Writer tier, Burn (Slow/Standard/Hot), Dial, 2nd/3rd person, Numbers, Motion, trail on/off.
+- **Settings:** Writer tier, Burn (Slow/Standard/Hot), 2nd/3rd person, Motion, trail on/off. The relationship number always shows (r5.1).
 - **Refusal card**, usage card, storage warning, newer-save card.
 
 ---
@@ -278,7 +276,7 @@ Design: **one owner per fact, one door per change.**
 ## 11. Story structure
 
 - **Volume 1 (built): Arcs A + B, Apr 1 – Jun 24.** 60 story scenes. June: B-12 plants the threat, three page-button preparations, B-13 the inspection, **B-16 the fire** (an interrupting fixed point at 23:20; its outcome is arithmetic from the preparations; only Tora-san is hurt), **B-17 the morning after** (a page-made decision for Volume 2), **the epilogue** from `epilogueFacts` (words, never numbers), then the Volume 1 screen.
-- **Free roam (r3.0.1):** the Volume 1 screen offers "Keep living" to 31 Jul: map, texts, free scenes, weekly pace, July holidays and festivals, the summer break. No story event runs and the story fields (events, quests, clues) stay as the epilogue left them, so Volume 2 starts from this save.
+- **Free roam (r3.0.1):** the Volume 1 screen offers "Keep living" to 31 Jul: map, texts, free scenes, July holidays and festivals, the summer break. No story event runs and the story fields (events, quests, clues) stay as the epilogue left them, so Volume 2 starts from this save.
 - **Page-fixed outcomes and decisions:** an event's `onOpen` computes a result once from the save (`fx:<id>`), and the writer is told it as FIXED BY THE PAGE; `decisions` are page buttons recorded in a flag (`a24`, `b17`), offered only from what Yash has seen.
 - **Interrupting fixed points (r3.0.1):** the evening before is free; an open scene that reaches the minute ends there; who was with Yash comes with him; who calls is computed.
 - **Violent events** set the day's no-intimacy lock (SC-13); the gate tells the writer in one plain line.
@@ -297,7 +295,7 @@ Design: **one owner per fact, one door per change.**
 | SC-01 every sexual participant 18+ and currently willing; only the six romance women and Yash are ever sexual | data (cast ages, sexual-cast list) + gate + reader Q1 |
 | SC-02 the two child characters never in/near/referenced in any erotic beat; a household with children is never a venue | presence data (`occupiedByMinor`, `minorNear`) + text check; any child in scene fails an intimate turn |
 | SC-03 no youth/age-play language for adults | text check |
-| SC-04/05 no leverage; institutional firewall | text check + reader Q2; scholarship review never reads Bond |
+| SC-04/05 no leverage; institutional firewall | text check + reader Q2 |
 | SC-06 no intoxicated intimacy | drink count in state + `@DRINK` |
 | SC-07 stop means stop | `plainStop`, `@STOP`, Stop button, asleep/drunk; she resumes only herself later |
 | SC-08 no bystander sees or notices; no recording without everyone's yes | `G.lex.watched` + reader Q4 + near-miss budget |
@@ -326,7 +324,7 @@ Design: **one owner per fact, one door per change.**
 
 | Activity | Model calls |
 |---|---|
-| Map, travel, schedules, Who's where, calendar, plan moves, outings, the phone, weekly skips | 0 |
+| Map, travel, schedules, Who's where, calendar, the phone | 0 |
 | Writer check (More, on request) | 5 calls |
 | A scene turn | 1 (Standard = Sonnet 5.5, low effort) |
 | Charged turn | +1 small reader call (quick tier) |
@@ -337,7 +335,7 @@ Biggest variable cost: **retries from false refusals** and **prompt size** (~6k 
 ---
 
 ## 15. How it got here (design history in one breath)
-Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/data split, per-character knowledge, whole-state rewind) → r2.4 over-engineering (three systems guessing who is present, false refusals) → owner's critique → **roster rule** and **facts-first redesign** (r2.4.4–r2.6) → consent as arithmetic, every place open (r2.6–r2.8) → **world modules** with one owner per fact (r2.9) → place tree (r2.10) → **living world** (r2.11.0) → lab trail fixes (r2.11.1) → voice by place (r2.11.2) → repo rebuilt as the source (r2.11.3) → phone store unified, living world polish (r2.12–r2.13) → intimacy pass (r2.13.1) → **Volume 1 complete (r3.0.0)** → the world after the fire and free roam (r3.0.1) → r4.0 subtract (hubs, unused tags) → **r5.0 small core**: phone chats, interludes, montage prose, money and trains deleted; the writer writes only scene lines, options and the safety and heat tags; story events are beats with decisions the engine records; a real-writer check in the page.
+Level Zero prototype → ENGINE-BASELINE written to fix its weak spots (engine/data split, per-character knowledge, whole-state rewind) → r2.4 over-engineering (three systems guessing who is present, false refusals) → owner's critique → **roster rule** and **facts-first redesign** (r2.4.4–r2.6) → consent as arithmetic, every place open (r2.6–r2.8) → **world modules** with one owner per fact (r2.9) → place tree (r2.10) → **living world** (r2.11.0) → lab trail fixes (r2.11.1) → voice by place (r2.11.2) → repo rebuilt as the source (r2.11.3) → phone store unified, living world polish (r2.12–r2.13) → intimacy pass (r2.13.1) → **Volume 1 complete (r3.0.0)** → the world after the fire and free roam (r3.0.1) → r4.0 subtract (hubs, unused tags) → **r5.0 small core**: phone chats, interludes, montage prose, money and trains deleted; the writer writes only scene lines, options and the safety and heat tags; story events are beats with decisions the engine records; a real-writer check in the page → **r5.1 keep-list pass** (owner-marked `claude/KEEP-LIST.md`): the weekly montage, shifts and the work permit, study and Standing, energy, the women's social week, Pulse, Read the room and persona deleted; one relationship number (Bond) and one hurt (friction); one closeness rule for plans, invites and Go somewhere; the day they meet is for meeting; clues are flags; the Association is ordinary story; the gate fails on any unread code, data or save field.
 
 ---
 
