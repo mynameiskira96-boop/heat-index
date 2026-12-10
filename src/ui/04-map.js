@@ -165,7 +165,7 @@ async function next_() {
 }
 function arcContinue() { return REC.act('arcContinue', [], () => arcContinue_()); }
 function arcContinue_() {
-  if (busy) return; E.recordA24(S); dayWrap(); S.flow = 'dayEnd';
+  if (busy) return; dayWrap(); S.flow = 'dayEnd';
   persist(); showFlow();
 }
 function nextDay() { return REC.act('nextDay', [], () => nextDay_()); }

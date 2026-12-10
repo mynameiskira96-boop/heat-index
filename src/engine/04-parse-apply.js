@@ -32,6 +32,8 @@ function youAction(t) { if (/\b(you|your|yours|yourself)\b/i.test(t) || !/\b(he|
   return t.replace(/\b(He|he)('s)?\s+([a-z']+)/g, (all, he, s, v) => (he === 'He' ? 'You' : 'you') + (s ? "'re " + v : ' ' + unS(v)))
     .replace(/\bhimself\b/g, 'yourself').replace(/\bhis\b/g, 'your').replace(/\bHis\b/g, 'Your').replace(/\bhim\b/g, 'you'); }
 function normalizeScript(prose) { const out = [];
+  { const other = [...new Set([...String(prose || '').matchAll(/^\s*(?:>>|<<)\s*(\w+)\s*:/gm)].map((x) => x[1].toLowerCase()).filter((x) => x !== 'yash'))];
+    if (other.length === 1) prose = String(prose).replace(/^(\s*)(?:>>|<<)\s*yash\s*:/gim, '$1<< ' + other[0] + ':'); } /* "<< yash: …" is Yash's own text: it goes to the one person he is texting */
   for (let ln of String(prose || '').split('\n')) { if (!ln.trim()) { out.push(ln); continue; } ln = ln.replace(/\s+$/, '');
     ln = ln.replace(/^(\s*)(?:Narration(?: line)?|Narrator|Action|Speech|Scene)\s*:\s*/i, '$1').replace(/^\s*Thought\s*:\s*/i, '~ ').replace(/^\s*(?:Sound|SFX)\s*:\s*/i, '♪ '); /* a copied format label is dropped */
     { const nm = /^(\s*)\{npc(?::(\w+))?\}\s*([^|"“*]{1,40}?)\s*\|\s*(.*)$/.exec(ln); const id = nm && (personId(nm[3]) || personId(nm[3].split(/[\s-]/)[0])); if (id && G.chars[id] && !G.kin[id]) ln = nm[1] + '{' + id + ':' + (nm[2] || 'neutral') + '} ' + nm[4]; } /* a cast name on a no-id line is that person; the roster rule then keeps it if they are in the scene */
@@ -118,5 +120,4 @@ function turnMinutes(S, mode, placeBefore, skip, asked) {
   if (skip) return 180; if (asked != null) { if (!placeBefore || placeBefore === S.scene.place) return asked; } else if (S.scene.held) return G.cal.turnMin;
   const base = asked != null ? asked : G.cal.turnMin + 10 * Math.min(2, S.scene.qn || 0); /* the story beat's own minutes; otherwise the page's default */ if (!placeBefore || placeBefore === S.scene.place) return base;
   const rt = route(S, placeBefore, S.scene.place); return base + Math.max(5, rt.mins); } /* the same route as the map */
-const UNREALIZED = /\b(no|not|never|if|maybe|might|could|would|will|tomorrow|hope|plan to|going to)\b|n['’]t\b|['’]ll\b/i;
 /* places by code or by name; homes; where in a turn the place changes */

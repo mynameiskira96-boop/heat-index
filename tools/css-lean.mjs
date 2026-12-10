@@ -2,9 +2,9 @@
 //   A7: rules whose every selector needs a class the page never uses are removed (the class list is checked against src/ first);
 //   A8: a declaration that a later block with the SAME selector in the SAME media sets again is removed (the cascade never applies it).
 // Selector parts inside :is()/:where() are left as they are; !important declarations are never removed; comments are kept.
-// node tools/css-lean.mjs [--write]   (without --write it only reports)
+// node tools/css-lean.mjs [--write] class [class...]   (without --write it only reports)
 import fs from 'node:fs';
-const FILE = 'src/ui.css'; const DEAD = ['vctrl', 'mcard', 'stk', 'mico', 'k3', 'mrooms', 'mphoto', 'mph-t', 'mv-row'];
+const FILE = 'src/ui.css'; const DEAD = process.argv.slice(2).filter((a) => !a.startsWith('--')); /* the classes dead-code --css reported */
 const css = fs.readFileSync(FILE, 'utf8');
 // guard: every dead class must really be absent from the source (class strings, classList, templates)
 const src = ['src/ui', 'src/engine', 'src/game-data'].flatMap((d) => fs.readdirSync(d).map((f) => fs.readFileSync(d + '/' + f, 'utf8'))).join('\n') + ['src/art.js', 'src/pics.js', 'src/io.js', 'src/shell.html'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');

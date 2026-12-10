@@ -23,7 +23,7 @@ const thread = (S, id) => (E.threadsOf(S)[id] || { m: [] }).m;
   ok(G.romance.every((w) => G.chat.contact[w] && G.chat.contact[w].bond >= 10), 'N1 every woman has a Bond rule for her number'); }
 
 /* N2 the writer is told the phone fact, and the retry note asks for no text yet */
-{ const S = welcome(); S.rel.airi.bond = 0; const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
+{ const S = welcome(); S.rel.airi.bond = 0; delete S.flags['num:airi']; const p = P(E.buildPrompt(S, 'scene', { choice: '[Romance] Ask for her number' }));
   ok(/Yash does not have Airi's number yet: no texts between them\./.test(section(p, 'STATE')), 'N2 STATE carries her phone state', section(p, 'STATE').slice(-300));
   ok(!/@NUMBER/.test(p), 'N2 the format has no @NUMBER');
   const hint = G.fixHints.find(([re]) => re.test('TEXT Yash has no number for airi')); ok(hint && /no text between them/.test('TEXT Yash has no number for airi'.replace(hint[0], hint[1])), 'N2 the retry note says there is no text between them yet'); }

@@ -19,7 +19,7 @@ function personCard(id) {
   return h('div', { class: 'card person tap', style: `--c:${col}`, role: 'button', tabindex: '0', 'aria-label': 'Open profile: ' + c.name, onclick: () => profileSheet(id), onkeydown: (e) => { if (e.key === 'Enter') profileSheet(id); } }, h('div', { class: 'id' }, face(id, moodOf(id), 'lg'), h('div', { class: 'nm' }, h('b', {}, c.name), h('span', { class: 'muted small' }, `${age ? age + ', ' : ''}${r.lastSeen != null ? 'last seen Day ' + r.lastSeen : 'met'}`))),
     pills.length ? h('div', { class: 'chips' }, pills) : null,
     E.bondOn(S, id) ? bondRow(id) : null,
-    h('p', { class: 'small feel' }, feelWords(r)));
+    h('p', { class: 'small muted' }, feelWords(r)));
 }
 function feelWords(r) { const f = E.feel(r), W = GAME.statWords; return `${W.T[f.t]} · ${W.D[f.d]}${f.x ? ' · ' + W.X[f.x] : ''}`; } /* the same words the writer gets, from Bond and friction */
 function bondRow(id) { /* the numbers that decide what can happen, in plain view */
@@ -44,7 +44,7 @@ function statusSheet() {
 }
 const SLOTW = { M: 'Morning', A: 'Afternoon', E: 'Evening', N: 'Night' };
 const calChip = (d) => h('span', { class: 'cal', 'aria-label': E.fmtDate(d) }, h('span', { class: 'm' }, E.fmtDate(d).split(' ')[0]), h('span', { class: 'd' }, E.fmtDate(d).split(' ')[1]));
-function storySheet() { const items = S.log.filter((e) => e.prose || e.kind === 'status').slice(-storyLimit); /* scene wraps (who moved, standing) live in the Log */ const box = h('div', { class: 'storyall' }); let day = 0; for (const e of items) { if (e.d && e.d !== day) { day = e.d; box.append(h('h4', {}, `Day ${day}, ${E.fmtDate(day)}`)); } box.append(entryEl(e, S.log.indexOf(e))); } if (S.meta.logGap) box.prepend(h('p', { class: 'muted small' }, 'Earlier pages are in your cloud save; open this game where cloud saves work to see them.')); if (S.meta.logCut) box.append(h('p', { class: 'muted small' }, `${S.meta.logCut} later pages could not be read from the cloud (an interrupted save). Open this game on the device that made it to get them back.`)); sheet('The story so far', 'book', S.log.filter((e) => e.prose).length > storyLimit ? h('button', { class: 'linkish', onclick: () => { storyLimit += 200; storySheet(); } }, 'Show earlier') : null, box); }
+function storySheet() { const items = S.log.filter((e) => e.prose || e.kind === 'status').slice(-storyLimit); /* scene wraps (who moved, what changed) live in the Log */ const box = h('div', { class: 'storyall' }); let day = 0; for (const e of items) { if (e.d && e.d !== day) { day = e.d; box.append(h('h4', {}, `Day ${day}, ${E.fmtDate(day)}`)); } box.append(entryEl(e, S.log.indexOf(e))); } if (S.meta.logGap) box.prepend(h('p', { class: 'muted small' }, 'Earlier pages are in your cloud save; open this game where cloud saves work to see them.')); if (S.meta.logCut) box.append(h('p', { class: 'muted small' }, `${S.meta.logCut} later pages could not be read from the cloud (an interrupted save). Open this game on the device that made it to get them back.`)); sheet('The story so far', 'book', S.log.filter((e) => e.prose).length > storyLimit ? h('button', { class: 'linkish', onclick: () => { storyLimit += 200; storySheet(); } }, 'Show earlier') : null, box); }
 function rewindSheet() { const pts = E.undoPoints(S); sheet('Rewind', 'rewind', h('p', { class: 'muted small' }, 'Go back to an earlier choice. Characters won\'t remember what you undo.'), ...pts.reverse().map((i) => { const e = S.log[i]; return h('button', { class: 'opt', style: 'animation:none', onclick: () => { closeSheet(true); restoreTo(i); } }, h('span', { class: 'ic' }, ic(phaseIcon(e.min))), h('span', { class: 'body' }, h('span', { class: 'tag', style: 'color:var(--muted)' }, `Day ${e.d}, ${E.hhmm(e.min)}`), h('span', {}, (e.prose || '').replace(/\{\w+\}\s*/g, '').slice(0, 90) + '…'))); })); }
 function saveSummary() {
   const met = GAME.romance.filter((id) => S.rel[id].met).length; const snaps = E.undoPoints(S).length; const pages = S.log.filter((e) => e.prose).length;
@@ -240,7 +240,7 @@ function profileSheet(id) {
   const firstMet = E.firstMet(S, id); /* the same date as Between you, never lastSeen */
   sheet(c.name, null, h('div', { class: 'prof', style: `--c:${colorOf(id)}` }, h('img', { class: 'pbig' + (photoURL(id, mood) ? ' fphoto' : ''), src: photoURL(id, mood) || ptURL(id, mood), alt: '' }),
       h('div', { class: 'pid' }, h('span', { class: 'muted small' }, `${E.ageOn(id, S.clock.day)}${bd ? ', birthday ' + bd : ''}${firstMet != null ? `. Known since Day ${firstMet}` : ''}`), r.status === 'closed' ? h('div', { class: 'chips' }, h('span', { class: 'pill warn' }, 'Closed for now')) : null), /* trust and desire are in Between you, right below */
-      h('div', { class: 'row wrap pact' }, E.hasContact(S, id) ? h('button', { class: 'primary', onclick: () => threadView(id) }, ic('chat'), 'Message') : h('span', { class: 'muted small' }, ic('lock'), ' No number yet'), r.met ? h('button', { onclick: () => notebookSheet(id), 'aria-label': 'Her notebook' }, ic('book'), 'Notebook') : null)), /* the notebook one tap from the top */
+      h('div', { class: 'row wrap pact' }, E.hasContact(S, id) ? h('button', { class: 'primary', onclick: () => threadView(id) }, ic('chat'), 'Texts') : h('span', { class: 'muted small' }, ic('lock'), ' No number yet'), r.met ? h('button', { onclick: () => notebookSheet(id), 'aria-label': 'Her notebook' }, ic('book'), 'Notebook') : null)), /* the notebook one tap from the top */
     bondCard(id),
     h('div', { class: 'sec' }, ic('book'), 'Moments'), moments.length ? h('div', { class: 'moments' }, moments.slice().reverse().map((m) => h('button', { class: 'moment', onclick: () => momentSheet(id, m) }, h('span', { class: 'mh' }, h('b', {}, m.place || 'Somewhere'), m.heat >= 2 ? ic('heat') : null), h('span', { class: 'muted small' }, `Day ${m.d}, ${E.fmtDate(m.d)}`), h('span', { class: 'ml' }, m.line)))) : h('p', { class: 'muted small' }, 'Your scenes together will collect here.'),
     h('div', { class: 'sec' }, ic('search'), 'What you know about her'), know.length ? h('ul', { class: 'list' }, know.map((m) => h('li', {}, ic('spark'), h('span', {}, m.text)))) : h('p', { class: 'muted small' }, 'Not much yet. Listen.'),
@@ -249,7 +249,7 @@ function profileSheet(id) {
 function bondCard(id) { /* Between you: what happened in words, then the one number and its words */
   const r = S.rel[id], col = colorOf(id); const sum = E.bondSummary(S, id); const circ = E.circumstances(S, id);
   return h('div', {}, h('div', { class: 'sec' }, ic('heart'), 'Between you'), h('div', { class: 'card bond', style: `--c:${col}` }, sum ? h('p', { class: 'bsum' }, sum) : null,
-    E.bondOn(S, id) ? bondRow(id) : null, h('p', { class: 'small feel' }, feelWords(r)),
+    E.bondOn(S, id) ? bondRow(id) : null, h('p', { class: 'small muted' }, feelWords(r)),
     circ.length ? h('ul', { class: 'list circ' }, circ.map(([i, t]) => h('li', {}, ic(i), h('span', {}, t)))) : null,
     h('button', { class: 'nbbtn', onclick: () => notebookSheet(id) }, ic('book'), 'Her notebook'))); }
 function notebookSheet(id) { /* only what Yash shares with her */

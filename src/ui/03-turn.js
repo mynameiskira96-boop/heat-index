@@ -125,7 +125,7 @@ function endScene(kind) {
   addEntry({ kind: 'status', text: E.statusLine(S) });
   for (const m of E.inbox(S).filter((x) => !x.shown)) { m.shown = true; addEntry({ kind: 'msg', from: m.f, text: m.t }); }
   if (S.lab) { S.flow = 'labEnd'; showFlow(); return persist(); } /* a lab scene ends here: no day, texts or arcs */
-  if (ev && ev.closesArc) { E.recordA24(S); S.flow = 'arcEnd'; addEntry({ kind: 'note', text: 'End of Arc A: Fine Print.' }); }
+  if (ev && ev.closesArc) { S.flow = 'arcEnd'; addEntry({ kind: 'note', text: 'End of Arc A: Fine Print.' }); }
   else if (ev && ev.epilogue) { S.flags.volume1 = true; S.flow = 'volumeEnd'; addEntry({ kind: 'note', text: 'End of Volume 1: Closing Time.' }); }
   else S.flow = kind === 'day' ? 'dayEnd' : 'closed';
   if (S.flow === 'closed' && E.nextSlot(Object.assign(E.load(JSON.parse(JSON.stringify(S))), {})) === 'dayEnd') S.flow = 'dayEnd';

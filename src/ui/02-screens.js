@@ -133,8 +133,9 @@ function wrapCard(text) {
   const extras = lines.slice(2).join(' · ').split(' · ').filter(Boolean);
   const rows = h('div', { class: 'chips' });
   for (const m of mv) {
-    const r = /^(\S+) ([TDRX])?([▲▼])\s*(?:\((.*)\))?$/.exec(m.trim());
-    if (r) { const id = idByFirst(r[1]); const up = r[3] === '▲'; const good = r[2] === 'X' ? !up : up; const stat = r[2] ? (U.stat || {})[r[2]] : (id && GAME.chars[id].role === 'ally' ? 'Rapport' : ''); rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]}${stat ? ' ' + stat : ''}`, h('span', { class: good ? 'up' : 'dn' }, up === good ? rimg(up ? 'ic-up' : 'ic-down', 'arr', () => document.createTextNode(up ? '▲' : '▼')) : (up ? '▲' : '▼')))); } /* rendered arrows where the direction is the good-or-bad colour they carry (gold up, red down); Exposure keeps the text arrow */
+    const r = /^(\S+)( friction)? ([+-]\d+|[▲▼])(?: \((.*)\))?$/.exec(m.trim()); /* the engine's notes: "Airi +3 (romance)", "Airi friction +15 (broken plan)", "Raghav ▲" */
+    if (r) { const id = idByFirst(r[1]); const fr = !!r[2], n = r[3]; const up = n === '▲' || n[0] === '+'; const good = fr ? !up : up; const stat = fr ? 'friction' : /\d/.test(n) ? 'Bond' : 'Rapport';
+      rows.append(h('span', { class: 'chip dot', style: `--c:${id ? colorOf(id) : 'var(--muted)'}`, title: r[4] || '' }, `${id ? nameOf(id) : r[1]} ${stat} `, h('span', { class: good ? 'up' : 'dn' }, /\d/.test(n) ? n : rimg(up ? 'ic-up' : 'ic-down', 'arr', () => document.createTextNode(n))))); }
     else rows.append(h('span', { class: 'chip' }, m));
   }
   for (const x of extras) { const q = /^◆\s*(\S+) step (\d+)/.exec(x); if (q) { const own = (U.questOwner || {})[q[1]]; rows.append(h('span', { class: 'chip', style: `--c:${own ? colorOf(own) : 'var(--honey)'}` }, ic('quest'), (U.questTitles || {})[q[1]] || 'A thread moved')); } else rows.append(h('span', { class: 'chip', style: '--c:var(--honey)' }, ic('star'), x.replace(/^★\s*/, ''))); }

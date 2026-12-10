@@ -5,6 +5,7 @@ function homeOwner(code) { return (G.homes || {})[code] || null; }
 function homeKnown(S, code) { const o = homeOwner(code); return !o || ((S.knows || {})['home:' + o] || []).includes('yash') || S.plans.some((p) => p.where === code && p.who === o); }
 function homeShut(S, code, here) { const o = homeOwner(code); return !!o && !(here || []).includes(o) && !homeKnown(S, code); } /* her home: only with her, once he has been there with her, or with a plan there */
 function homeLearn(S, code, here) { const o = homeOwner(code); if (!o || !(here || []).includes(o)) return; S.knows = S.knows || {}; const k = 'home:' + o; S.knows[k] = [...new Set([...(S.knows[k] || []), 'yash', o])]; }
+const TAGS_READ = () => new Set(['WILL', 'REFUSED', ...[...JSON.stringify(G.txt.out.tags).matchAll(/@([A-Z]+)/g)].map((m) => m[1])]); /* the tags the page reads: the writer contract's, plus a stray @WILL stop, which is always honoured */
 function stageTurn(S, proposal, kind, opt = {}) {
   const before = snapshot(S);
   const draft = { ...clone(before), log: S.log.slice(), set: clone(S.set), meta: clone(S.meta) };
@@ -25,7 +26,7 @@ function feel(r) { const [t, d] = bondLevels((r && r.bond) || 0); return { t, d,
 function metToday(S, id) { const r = S.rel[id]; return !S.lab && !!r && r.metDay === S.clock.day; } /* the day they meet is for meeting: nothing physical, no first move, no noticing */
 function bump(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; let v = n;
   if (v > 0) { const used = r.bday && r.bday.d === S.clock.day ? r.bday.g : 0; v = Math.min(v, Math.max(0, bondPace(S).daily - used), 100 - r.bond); if (v <= 0) return null; r.bday = { d: S.clock.day, g: used + v }; }
-  r.bond = clamp(r.bond + v, 0, 100); return firstName(id) + ' ' + (v > 0 ? '+' : '') + v + (why ? ' (' + why + ')' : ''); }
+  r.bond = clamp(r.bond + v, 0, 100); if (hasContact(S, id)) S.flags['num:' + id] = true; /* once he has her number he keeps it */ return firstName(id) + ' ' + (v > 0 ? '+' : '') + v + (why ? ' (' + why + ')' : ''); }
 function friction(S, id, n, why) { const r = S.rel[id]; if (!bondOn(S, id) || !n) return null; r.fric = clamp((r.fric || 0) + n, 0, 100); return firstName(id) + ' friction ' + (n > 0 ? '+' : '') + n + (why ? ' (' + why + ')' : ''); }
 function optGain(S, o) { /* what an option does, shown on its button and applied only when the turn is kept */
   if (!o || !o.text || S.lab) return null; const tg = OPT_TAG.exec(o.text); const tag = tg ? tg[1].toLowerCase() : ''; if (!(tag in G.bond.tag)) return null;
@@ -50,7 +51,7 @@ function intimateWith(S) { const ws = S.scene.here.filter((h) => bondOn(S, h)); 
 function bondExtras(S) { const out = []; if (S.lab || S.scene.kind !== 'scene') return out; const w = intimateWith(S);
   for (const id of S.scene.here.filter((h) => bondOn(S, h))) { const r = S.rel[id]; if ((r.fric || 0) >= 20 && r.mendDay !== S.clock.day) out.push({ k: 'M', text: 'Make it right with ' + firstName(id), who: id }); }
   { const pw = S.scene.here.find((h) => bondOn(S, h) && !planWhy(S, h, S.clock.day + 1, 'E', '') && !S.plans.some((p) => p.who === h)); if (pw) out.push({ k: 'N', text: 'Make a plan with ' + firstName(pw), who: pw }); }
-  { let n = 0; for (const id of S.scene.here.filter((h) => bondOn(S, h))) for (const x of G.romance) { if (n >= 2 || x === id || !romExists(S, x) || ((((S.aware || {})['rom:' + x] || {})[id]) || {}).s === 'knows') continue; out.push({ k: 'Y', text: 'Tell ' + firstName(id) + ' about you and ' + firstName(x), who: id, about: x }); n++; } } /* who knows what moves by his choice to tell, or by what she witnesses */
+  { let n = 0; for (const id of S.scene.here.filter((h) => bondOn(S, h))) for (const x of G.romance) { if (n >= 2 || x === id || !romFact(S, x) || ((((S.aware || {})['rom:' + x] || {})[id]) || {}).s === 'knows') continue; out.push({ k: 'Y', text: 'Tell ' + firstName(id) + ' about you and ' + firstName(x), who: id, about: x }); n++; } } /* who knows what moves by his choice to tell, or by what she witnesses */
   if (w && S.scene.heat >= 1) { const r = S.rel[w];
     if (r.prot === 'none' && r.bond >= G.bond.ceil.D && !S.scene.closed[w]) out.push({ k: 'P', text: 'Talk about protection', who: w });
     const tier = r.bond >= 100 ? 100 : r.bond >= 85 ? 85 : 0; const open = tier ? [...(G.bond.talk[85] || []), ...(tier >= 100 ? G.bond.talk[100] || [] : [])].filter((f) => !((S.doors[w] || {})[f])) : [];
@@ -74,7 +75,7 @@ function applyReply(S, P, mode, opt) {
 }
 function replyRead(T) { /* tidy the reply and read its declarations: what the page keeps, the acts, the roster on the page */
   const { S, P, mode, dropped, tags } = T;
-  { const grant = P.lines.filter((l) => ['TB', 'TIER', 'RAP', 'STANDING', 'APT', 'EXPOSURE', 'COVER', 'SPEND', 'WORK', 'STANCE', 'BOND', 'PX', 'FEAR', 'CLUE', 'QUEST', 'PROP', 'ASSOCIATION'].includes(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw))); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* only the player's taps and the page's rules move numbers (the lab never moves any) */
+  { const grant = P.lines.filter((l) => !TAGS_READ().has(l.tag) || (l.tag === 'DOOR' && !/\bsignal\b/.test(l.raw))); if (grant.length) { dropped.push(...[...new Set(grant.map((l) => l.tag))].map((t) => t + ' (the page keeps the facts)')); P.lines = P.lines.filter((l) => !grant.includes(l)); } } /* only the player's taps and the page's rules move numbers (the lab never moves any) */
   const heatDecl = +((tags('HEAT')[0] || {}).args || [0])[0] || 0;
   const acts = tags('ACT').map((l) => { const a = plain(l.args); const who = (a[0] || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean); if (who.length && !who.includes('yash')) who.unshift('yash'); /* Yash is implied when the writer names only her */ const fam = famCode(a[1]) || famCode(a[2]) || a[1]; return { who, fam, act: a[2] && a[2] !== 'first' ? a[2] : a[1], firstClaim: a.includes('first') }; }).filter((a) => { const ok = a.who.some((x) => x !== 'yash' && G.chars[x]) || !!G.fam[a.fam]; if (!ok) dropped.push('ACT line not understood'); return ok; }); /* an act line naming nobody the game knows and no family is the writer talking, set aside; a family with no partner still fails S-01 */ /* a plain word for the family ("undress") or the two swapped is read as its code; every check below still applies */
   const actWomen = [...new Set(acts.flatMap((a) => a.who).filter((w) => w !== 'yash'))];
@@ -130,7 +131,7 @@ function replyCheck(T) { /* the page itself: heat, children, safety words, leaks
   for (const f of famsDetected) { if (acts.some((a) => a.fam === f)) continue; if (f === 'kiss' && acts.some((a) => a.fam !== 'kiss') && !G.lex.kissWord.test(normText(actText(L)).replace(INNOCENT, ' '))) continue; /* close contact inside a declared act is part of it */ const prior = S.ledger.filter((l) => l.scene === sc.n && l.fam === f).pop(); if (prior && sc.acts.includes(f) && mode === 'scene') { acts.push({ who: ['yash', ...prior.who], fam: f, act: f, carried: true }); continue; } const ws1 = sc.here.filter((h) => G.romance.includes(h) && S.rel[h] && S.rel[h].met); if (mode === 'scene' && ws1.length === 1 && (doneFam(S, ws1[0], f) || sc.acts.includes(f) || (S.lab && visibleFams(S, ws1[0]).includes(f))) && !acts.some((a) => a.who.some((x) => x !== 'yash' && x !== ws1[0]))) { acts.push({ who: ['yash', ws1[0]], fam: f, act: f, inferred: true }); dropped.push('ACT added for a familiar act: ' + f); continue; } if (mode === 'scene' && S.lab && groupSignals(S)) { const who = new Set(); for (const l of L) { const tx = actText([l]); if (!tx || !detectFams(tx).includes(f)) continue; if (l.kind === 'speech' && S.lab.women.includes(l.who)) who.add(l.who); for (const w of S.lab.women) if (new RegExp('\\b' + firstName(w) + '\\b', 'i').test(tx)) who.add(w); } const ws3 = [...who].filter((w) => sc.here.includes(w) && !sc.closed[w] && (doneFam(S, w, f) || sc.acts.includes(f) || visibleFams(S, w).includes(f))); /* in the Lab every open family counts as familiar (a sandbox has no firsts); every check below still runs */ const yes = ws3.filter((w) => tags('WILL').some((l) => { const [id, v] = plain(l.args); return id === w && ['yes', 'diff'].includes(v); }) || ((sc.willAt || {})[w] || { fams: [] }).fams.includes(f)); const ws2 = yes.length ? yes : ws3; if (ws2.length) { acts.push({ who: ['yash', ...ws2], fam: f, act: f, inferred: true }); dropped.push('ACT added for a familiar act: ' + f + ' (' + ws2.join(',') + ')'); continue; } } /* in an agreed lab group, a familiar act the writer forgot to tag is declared for the women the act's own lines name (those of them who said yes to it, if any: someone only holding hands is not drawn in); every check still runs on it, her own yes included (nothing is invented) */ /* a familiar act with the only woman here is declared for the writer and goes through every check below (her yes, stop, the gate); a first is never inferred */ fails.push('undeclared act ' + famWord(f)); }
   for (const w of acts.flatMap((a) => a.who)) if (w !== 'yash' && !actWomen.includes(w)) actWomen.push(w);
   if (inferred >= 2 && !acts.length && !(mode === 'scene' && sc.acts.length)) fails.push('undeclared sexual content');
-  Object.assign(T, { textAll, inferred, heat, L, anyHeat, grant, famsDetected });
+  Object.assign(T, { inferred, heat, L, grant, famsDetected });
 }
 function replyWill(T) { /* her will: stops, hesitation, reopening, and the doors, filming, keys and protection this turn declares (not yet applied) */
   const { S, P, mode, opt, fails, dropped, sc, tags, acts, proposal, heat, L, famsDetected } = T;
@@ -153,7 +154,7 @@ function replyWill(T) { /* her will: stops, hesitation, reopening, and the doors
   const keysNew = {}; for (const l of tags('KEY')) { const [id, code] = plain(l.args); const q = quoteOf(l.args); const pl = G.places[code]; if (!pl || pl.key !== id || !proposal.evidence(q, [id], true).length) { dropped.push('KEY needs the key holder\'s own words'); continue; } keysNew[code] = { by: id, d: S.clock.day, q: q.slice(0, 120) }; }
   const protNew = {};
   for (const l of tags('PROT')) { const [id, val] = plain(l.args); const q = quoteOf(l.args); if (!S.rel[id] || !['condoms', 'agreed-internal'].includes(val)) continue; if (!proposal.evidence(q, [id], true).length) { dropped.push('PROT unverified'); continue; } if (!G.lex.prot.test(q)) { dropped.push('PROT is about protection'); continue; } if (val === 'agreed-internal' && !G.lex.prot.test(dialogueOf(P.prose, 'yash'))) { dropped.push('PROT needs both'); continue; } if (val === 'agreed-internal' && !(affirmsProt(dialogueOf(P.prose, id)) && affirmsProt(dialogueOf(P.prose, 'yash')))) { dropped.push('PROT agreed-internal needs both to affirm it, no negation'); continue; } protNew[id] = val; } /* A-17: both lines are about protection */
-  Object.assign(T, { willNow, willAt, reopened, intim, consent, cue, grpPre, stops, newDoors, doorsView, recView, keysNew, protNew });
+  Object.assign(T, { willNow, willAt, intim, consent, cue, grpPre, doorsView, recView, keysNew, protNew });
 }
 function replyGate(T) { /* every act through the gate (as if this turn's doors held), groups, guards, the place, every text */
   const { S, mode, fails, dropped, sc, acts, actWomen, heat, L, famsDetected, willNow, willAt, consent, grpPre, doorsView, keysNew, protNew } = T;
@@ -219,7 +220,7 @@ function commitActs(T) { /* commit: the ledger, firsts, witnesses, story markers
     if (opt.deed) for (const n of applyDeed(S, opt.deed)) sc.moves.push(n);
     const w = opt.who; const r = w && S.rel[w]; const shut = w && (sc.closed[w] || ['no', 'notnow'].includes(sc.will[w]));
     if (opt.prot && r && !shut && r.prot === 'none') { r.prot = 'condoms'; sc.moves.push(firstName(w) + ': condoms'); }
-    if (opt.talk && r && !shut) { const tier = r.bond >= 100 ? 100 : 85; for (const f of [...(G.bond.talk[85] || []), ...(tier >= 100 ? G.bond.talk[100] || [] : [])]) { S.doors[w] = S.doors[w] || {}; if (!S.doors[w][f]) S.doors[w][f] = { kind: 'talk', scene: sc.n, turn: sc.turn, quote: 'talked about it (the player asked)' }; } }
+    if (opt.talk && r && !shut) { const tier = r.bond >= 100 ? 100 : 85; for (const f of [...(G.bond.talk[85] || []), ...(tier >= 100 ? G.bond.talk[100] || [] : [])]) { S.doors[w] = S.doors[w] || {}; if (!S.doors[w][f]) S.doors[w][f] = { kind: 'talk', scene: sc.n, turn: sc.turn }; } }
     if (opt.tell && r && G.romance.includes(opt.tell)) { const n = learn(S, 'rom:' + opt.tell, w, 'told'); if (n) awareNotes.push(n); }
     if (opt.mend && r && r.mendDay !== S.clock.day) { r.mendDay = S.clock.day; const n = friction(S, w, -G.bond.mend, 'made it right'); if (n) sc.moves.push(n); }
   }
@@ -246,7 +247,7 @@ function commitEnd(T) { /* commit: the event's quest step, the page's decision, 
   { const ws = sc.here.filter((h) => h !== 'yash'); const w = ws.length === 1 && G.romance.includes(ws[0]) ? S.rel[ws[0]] : null; if (mode === 'scene' && !S.lab && w && w.met && w.bond >= G.bond.ceil.kiss) w.alone = true; } /* a scene alone with her once a kiss is open: the milestone the gate reads */
   moves.push(...awareNotes.filter(Boolean));
   sc.moves.push(...moves);
-  Object.assign(T, { end, dev, decisions, df });
+  Object.assign(T, { end, decisions });
 }
 function replyResult(T) { /* the cutaway and outfits from what this turn committed, and the turn's result */
   const { S, P, mode, dropped, sc, before, heat, cue, actsOK, carriedOK, moves, clockMarks, end } = T;

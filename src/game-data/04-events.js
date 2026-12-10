@@ -327,7 +327,7 @@ G.events = [
       { t: 'Sumire decides it is a mahjong night and teaches everyone by candlelight, then beats them all.', mins: 40 },
       'Late, the rain still loud: a small truth comes out easier in the dark.'], never: 'danger; the fire foreshadowed; anyone hurt',
     offscreen: 'POWER WENT OUT. we played mahjong by candle. grandma won everything. EVERYTHING. you missed history', offFrom: 'koji', offNeeds: 'met.mio' }),
-  EV({ id: 'B-12', from: 70, to: 82, pri: 1, place: 'PL-PEARL', who: [], title: 'Shutters', /* the fire's preparation depends on it */ needs: 'flag.tamVisited && met.mio',
+  EV({ id: 'B-12', from: 70, to: 82, place: 'PL-PEARL', who: [], title: 'Shutters', /* the fire's preparation depends on it */ needs: 'flag.tamVisited && met.mio',
     hook: 'the arcade in the late light, half the shutters down',
     brief: 'A quiet hour in the arcade. Nobody else notices. It is a small wrong thing, nothing more on the page.',
     beats: [
@@ -516,10 +516,10 @@ G.endWords = { lover: 'lovers now, in their own way', close: 'close: more than a
 G.gatedSquash = [['daikoku', 'C10|C21'], ['kanzaki', 'K-NAMED'], ['kuroda', 'C12'], ['sakurazaka', 'C03'], ['miraitrust', 'K-MIRAI'], ['tachibanaland', 'C08'], ['fencewoman', 'K-FENCE']];
 G.gatedNames = [['Daikoku', 'C10|C21'], ['Kanzaki', 'K-NAMED'], ['Mei', 'C12'], ['Kuroda', 'C12'], ['Sera', 'C19'], ['Daigo', 'C19'], ['Yui', 'C14'], ['Sakurazaka', 'C03'], ['Tachibana Land', 'C08'], ['Land and Development', 'C08'], ['Mirai Trust', 'K-MIRAI'], ['Fence Woman', 'K-FENCE']]; /* every reserved name; any case, letters split by a hyphen or dot, words by spaces or hyphens */
 /* an identity told only to someone allowed to know it. a and b in one line; pov: who must not hear it without the flag ('*' = nobody); speakers: who may say it */
-/* secrets in the knowledge registry (beside the 'rom:<woman>' facts the engine derives from the ledger). owner: whose secret; tellOnly: only she can tell it */
+/* secrets in the knowledge registry (beside the 'rom:<woman>' facts the engine derives from the ledger). owner: whose secret; only she can tell it (awareOf) */
 /* (canon 02 §9, 15, 16): who suspects at Cover 2 and who knows at Cover 3; null = "someone with a motive", never named on the page by the engine */
 G.coverWatch = { akari: { at2: 'rika', at3: 'rika' }, haruka: { at2: 'ono', at3: null } };
-G.secrets = { 'saki-knee': { owner: 'saki', ev: /\b(knee|knees|acl|ligament\w*|injur\w*|surgery|surgeries|tore|torn|rebuilt|operation|rehab)\b/i, label: "Saki's old knee injury", rule: 'Hers to tell (CH-11); never eroticised; nobody tells it for her.', tellOnly: true } };
+G.secrets = { 'saki-knee': { owner: 'saki', ev: /\b(knee|knees|acl|ligament\w*|injur\w*|surgery|surgeries|tore|torn|rebuilt|operation|rehab)\b/i, label: "Saki's old knee injury", rule: 'Hers to tell (CH-11); never eroticised; nobody tells it for her.' } };
 G.reveals = [
   { id: 'red-pen', a: /\bred pen\b/i, b: /\b(akari|fujisawa|professor|prof|sensei|teaches|lecturer|faculty|economics|seminar|todai|university)\b/i, pov: ['mio'], flag: 'K-MIO-REDPEN' },
   { id: 'courteous-man', a: /\b(courteous man|clean hands|tidy suit)\b/i, b: /\bkanzaki\b/i, pov: '*', flag: 'K-NAMED' },

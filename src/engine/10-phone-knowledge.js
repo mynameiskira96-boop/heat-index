@@ -26,34 +26,13 @@ function whenOf(S, text) { /* "2026-04-09 15:00", "Thu 9 Apr 15:00", "Thursday 3
   else { const wd = DOWF.findIndex((w) => new RegExp('\\b' + w.slice(0, 3) + '(' + w.slice(3) + ')?\\b').test(t)); if (wd >= 0) { day = d0 + ((wd - dow(d0) + 7) % 7); if (day === d0 && (at == null || at <= S.clock.min)) day += 7; } }
   return { day, at }; }
 function logPlan(S, p, outcome) {
-  for (const old of S.planLog || []) if (old.outcome === 'kept' && DATEW.test(old.what || '')) rememberDate(S, old);
-  if (outcome === 'kept') rememberDate(S, p);
   S.planLog = [...(S.planLog || []), { what: p.what, who: p.who, day: p.day, slot: p.slot, ...(p.where ? { where: p.where } : {}), ...(p.at == null ? {} : { at: p.at }), outcome, d: S.clock.day }].slice(-12); }
 function romFact(S, w) { return G.romance.includes(w) && S.ledger.some((l) => (l.who || []).includes(w)); }
-const DATEW = /\b(our|a|first|second|next|last|real|proper) date\b|\bon a date\b|\bdate night\b|\bdated\b|\bdating\b|\bwent out (together|with)\b/i;
 const MILESTONE = /\b(kiss\w*|slept (with|together)|sleep(ing)? (with|together)|in bed|hook(ed)? up|making out|made out|stayed the night|spent the night|sex)\b/i;
-function rememberDate(S, plan) {
-  if (!G.romance.includes(plan.who) || !DATEW.test(plan.what || '') ||
-      S.mem.some((m) => m.who.includes('yash') && m.who.includes(plan.who) && dateOccurred(m.text))) return;
-  S.mem.push({ id: 'm' + (S.mem.length + 1), d: plan.day, scene: S.scene.n,
-    text: `Yash and ${firstName(plan.who)} went out together on a date.`, who: ['yash', plan.who] });
-}
-function dateOccurred(text) {
-  return DATEW.test(text) && /\b(went|took|had|was|enjoyed|liked|dated|dating)\b/i.test(text) &&
-    !UNREALIZED.test(text) && !/\?/.test(text);
-}
-function datedOnRecord(S, w) {
-  if (!G.romance.includes(w)) return false;
-  const chat = threadsOf(S)[w];
-  return S.mem.some((m) => m.who.includes('yash') && m.who.includes(w) && dateOccurred(m.text)) ||
-    (S.planLog || []).some((p) => p.who === w && p.outcome === 'kept' && DATEW.test(p.what || '')) ||
-    Boolean(chat?.m.some((item) => item.f === w && /\b(we|our)\b/i.test(item.t) && dateOccurred(item.t)));
-}
-function romExists(S, w) { return romFact(S, w) || datedOnRecord(S, w); }
-function factOK(S, f) { const m = /^rom:(\w+)$/.exec(f || ''); return m ? romExists(S, m[1]) : !!(G.secrets || {})[f]; }
+function factOK(S, f) { const m = /^rom:(\w+)$/.exec(f || ''); return m ? romFact(S, m[1]) : !!(G.secrets || {})[f]; }
 function factAbout(f) { const m = /^rom:(\w+)$/.exec(f || ''); return m ? m[1] : ((G.secrets || {})[f] || {}).owner || null; }
 function awareOf(S, f, who) {
-  const m = /^rom:(\w+)$/.exec(f || ''); if (m) { if (!romExists(S, m[1])) return null; if (who === 'yash' || who === m[1]) return 'knows'; }
+  const m = /^rom:(\w+)$/.exec(f || ''); if (m) { if (!romFact(S, m[1])) return null; if (who === 'yash' || who === m[1]) return 'knows'; }
   else { const sx = (G.secrets || {})[f]; if (!sx) return null; if (who === sx.owner) return 'knows'; }
   const e = S.aware && S.aware[f] && S.aware[f][who]; return e && e.s ? e.s : null; }
 function involved(S, w, f, e) { const r = S.rel[w]; if (!(r && G.romance.includes(w) && r.met)) return false; return romFact(S, w) || !!(e && e.lied) || !!(((S.aware || {})[f] || {})._hid); } /* owner ruling 2026-11-16: attraction alone (D) costs nothing; a cause must be established: her own romance with Yash on record, or dishonesty (he lied to her, or asked others to hide it). A broken plan has its own cost. */
@@ -83,7 +62,7 @@ function coverNoticed(S, w, before, wits) { // RL-22: Cover 2 → someone suspec
   return out.filter(Boolean); }
 function awareLines(S, ids, pov) {
   const ppl = ids.filter((x) => G.chars[x] && x !== 'yash'); const out = [];
-  for (const w of G.romance) { if (!romExists(S, w)) continue; const f = 'rom:' + w; const A = (S.aware || {})[f] || {};
+  for (const w of G.romance) { if (!romFact(S, w)) continue; const f = 'rom:' + w; const A = (S.aware || {})[f] || {};
     const bits = ppl.filter((x) => x !== w).map((x) => { const e = A[x]; const s = awareOf(S, f, x); if (!s) return `${firstName(x)} does not know${e && e.lied ? ' (he denied it to her)' : ''}`; return `${firstName(x)} ${s === 'suspects' ? 'suspects' : e.how === 'told' ? (e.first ? 'knows: he told her first' : 'knows: he told her') : e.how === 'witnessed' ? 'knows: saw them' : 'knows: found out' + (e.by && G.chars[e.by] ? ' from ' + firstName(e.by) : '')}${e && e.scope === 'date' ? ' (only that they dated; nothing further is known)' : ''}${e && e.lied ? ', after he denied it' : ''}${e && e.owned ? ', and he owned up' : ''}${e && !e.seen ? ' (Yash does not know she knows)' : ''}`; });
     if (A._hid) bits.push(`he asked ${firstName(A._hid.who)} to keep it quiet`);
     if (A.someone && (ppl.includes(w) || pov === w)) bits.push(`someone may have ${A.someone.s === 'knows' ? 'seen too much' : 'noticed'}`);
@@ -130,7 +109,7 @@ function secretFails(S, prose) {
     const disclosed = [];
     for (const line of page) {
       const { who, words } = line;
-      if (line.kind === 'speech' && who === 'yash' && romExists(S, w) && factEvidence(fact, words)) disclosed.push(words);
+      if (line.kind === 'speech' && who === 'yash' && romFact(S, w) && factEvidence(fact, words)) disclosed.push(words);
       if (line.kind === 'speech' && who !== 'yash' && who !== w && S.scene.here.includes(who)) {
         const hits = words.split(/(?<=[.!?])\s+/).filter((s) =>
           name.test(s) && (G.lex.secret.test(s) || heatWord(s)) && TOYASH.test(s) && !GUESS.test(s));
@@ -167,7 +146,7 @@ function hasContact(S, id) { /* his number for someone is the page's rule (her t
   if (id === G.chat.family) return true;
   if (G.chat.allies.includes(id)) return (G.chat.hasNumber || []).includes(id) || (S.rap[id] || 0) > 0;
   const r = S.rel[id], rule = G.chat.contact[id]; if (!r || !r.met || !rule) return false;
-  return r.bond >= rule.bond || (!!rule.quest && (S.quests[rule.quest[0]] || 0) >= rule.quest[1]); }
+  return !!S.flags['num:' + id] || r.bond >= rule.bond || (!!rule.quest && (S.quests[rule.quest[0]] || 0) >= rule.quest[1]); }
 function chatHeatCap(S, id) {
   if (!G.romance.includes(id)) return 0;
   const r = S.rel[id]; if (!r || !r.met || r.status === 'closed' || (r.fric || 0) >= G.bond.kissOnlyAt) return 0;

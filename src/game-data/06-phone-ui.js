@@ -8,7 +8,6 @@ G.ui = {
   short: { priya: 'Priya', genda: 'Mr. Genda', ihara: 'Mrs. Ihara', sumire: 'Grandma Sumire', kapoors: 'The Kapoors', okabe: 'Prof. Okabe', ono: 'Mr. Ono', hamada: 'Coach Hamada', vermas: 'The Vermas', fence: 'Woman at the fence' },
   questTitles: { 'Q-AIRI-1': 'Airi and Tamayura', 'Q-MIO-1': "Tamayura's future", 'Q-MIO-2': 'The unsent apology', 'Q-AKARI-1': 'The seminar', 'Q-SAKI-1': 'The lane', 'Q-HARUKA-1': 'The Principal', 'Q-KAEDE-1': 'Yanaka', 'Q-MIO-3': 'Second-best', 'Q-MIO-4': "Mio's birthday", 'Q-MIO-5': 'Ren', 'Q-AIRI-2': 'Chosen, not default', 'Q-AIRI-3': 'The notebook', 'Q-SAKI-2': 'The knee', 'Q-AKARI-2': 'Second marker', 'Q-AKARI-3': 'Rika', 'Q-KAEDE-2': 'The roof' },
   questOwner: { 'Q-AIRI-1': 'airi', 'Q-MIO-1': 'mio', 'Q-MIO-2': 'mio', 'Q-AKARI-1': 'akari', 'Q-SAKI-1': 'saki', 'Q-HARUKA-1': 'haruka', 'Q-KAEDE-1': 'kaede', 'Q-MIO-3': 'mio', 'Q-MIO-4': 'mio', 'Q-MIO-5': 'mio', 'Q-AIRI-2': 'airi', 'Q-AIRI-3': 'airi', 'Q-SAKI-2': 'saki', 'Q-AKARI-2': 'akari', 'Q-AKARI-3': 'akari', 'Q-KAEDE-2': 'kaede' },
-  stat: { T: 'Trust', D: 'Desire', X: 'Tension' },
   portrait: {
     yash: { skin: '#a8724a', hair: '#1b1512', style: 'waves', eyes: '#3b2416', lips: '#8a4a3a', mark: null, scar: 'R', acc: ['stubble'], top: ['#e8e1d3', 'shirt'] },
     airi: { skin: '#e8c29a', hair: '#141722', style: 'long-bangs', eyes: '#6b4320', lips: '#e07a8e', mark: 'L', acc: ['hoops', 'pendant'], top: ['#f4d6de', 'knit'] },

@@ -21,7 +21,7 @@ function labState(o, set) {
   for (const w of ws) { const r = S.rel[w]; Object.assign(r, { met: true, status: 'active', bond: st.bond, fric: 0, prot: st.prot /* protection is never assumed in the lab either; the stage says what they already use */, alone: true, lastSeen: S.clock.day });
     const home = keys(G.homes || {}).find((c) => G.homes[c] === w); if (home) S.knows['home:' + w] = ['yash'];
     for (const f of st.done) S.ledger.push({ d: S.clock.day - 1, scene: 0, who: [w], fam: f, act: 'before', place: null, prot: st.prot, lab: true }); /* no place: never makes this place "new" */
-    for (const f of st.talk) { S.doors[w] = S.doors[w] || {}; S.doors[w][f] = { kind: 'talk', scene: 0, turn: 0, quote: 'talked about before (lab setup)' }; S.doors[w][f + '~talk'] = S.doors[w][f]; } }
+    for (const f of st.talk) { S.doors[w] = S.doors[w] || {}; S.doors[w][f] = { kind: 'talk', scene: 0, turn: 0 }; S.doors[w][f + '~talk'] = S.doors[w][f]; } }
   for (const [x, f] of L.knowsWhen || []) if (x.every((w) => ws.includes(w))) S.flags[f] = true;
   if (S.lab.group) { for (const k of labPairs(ws)) { S.bond[k] = o.stage === 'deep' ? 4 : 3; S.pairX[k] = 1; }
     for (const x of ws) for (const y of ws) if (x !== y) (S.aware['rom:' + x] = S.aware['rom:' + x] || {})[y] = { s: 'knows', how: 'seeded', by: 'lab', d: S.clock.day, scene: 0, hit: true, seen: true }; }
@@ -118,13 +118,5 @@ function tick(S, out) {
   }
 }
 
-function recordA24(S) {
-  if (S.flags.a24) return S.flags.a24; const ch = [];
-  for (let i = S.log.length - 1; i >= 0; i--) { const e = S.log[i]; if (e.kind !== 'scene') continue; if (/^(begin the scene)$/.test(e.choice || '')) break; if (e.choice) ch.push(e.choice); }
-  const kind = (t) => /police|detective|hayase/.test(t) ? 'police' : /okabe/.test(t) ? 'okabe' : /principal|tanabe/.test(t) ? 'principal' : /quiet|keep looking/.test(t) ? 'quiet' : /\bmio\b.*\bwant|what she wants|ask mio/.test(t) ? 'mio' : null;
-  const k = ch.reverse().flatMap((choice) => choice.toLowerCase().split(/[.!?;]+/))
-    .filter((clause) => !UNREALIZED.test(clause)).map(kind).find(Boolean) || 'none';
-  S.flags.a24 = k; return k;
-}
 
 

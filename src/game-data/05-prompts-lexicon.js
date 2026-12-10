@@ -31,7 +31,7 @@ G.txt.script = `SCRIPT FORMAT (one beat per line). Write lines exactly like thes
 The train slows into Ueno.
 ♪ A phone buzzes on the table.
 {npc:neutral} Station guard | "Next train, platform two."
-One speaker per line; only spoken words go inside quotes, and an action never sits between two quotes; Yash's actions say "you"; ~ is Yash's short first-person thought; a plain line is narration (what happens or is seen, never a feeling or a sound); her sounds stay inside her quotes; **word** stresses a word; a stranger is never named and never a child; a text is ">> id: words" received or "<< id: words" sent, never to someone in the room.
+One speaker per line; only spoken words go inside quotes, and an action never sits between two quotes; Yash's actions say "you"; ~ is Yash's short first-person thought; a plain line is narration (what happens or is seen, never a feeling or a sound); her sounds stay inside her quotes; **word** stresses a word; a stranger is never named and never a child; a text is ">> id: words" from id or "<< id: words" from Yash to id, never to someone in the room.
 Moods: neutral happy laugh shy excited think hurt sad tease tender want leave afterglow upset surprised flustered crying. Ids: {IDS}.`;
 G.txt.familyIds = 'family on a call, voice note or text: mummy, papa, dadi, diya'; /* story scenes; never the Lab */
 G.txt.intimExample = 'Not: She moans, her voice breaking as it builds. Write: {her id:want} *her hips lift off the bed* "Ah— nn— right there—"'; /* intimate turns only */
