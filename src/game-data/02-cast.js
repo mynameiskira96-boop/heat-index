@@ -70,7 +70,6 @@ G.romance = ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'];
 G.talkRules = { /* who can't simply be walked up to on the map, and why (engine talkOK reads this). T: the trust she needs unless a plan brings you; why: what the map says */
   haruka: { why: 'Appointments go through Mr. Ono.' }, kaede: { T: 1, why: 'You would need a reason to call at the inn.' } };
 /* cap: EN-07 (canon LAW) holds three open plans whoever makes them */
-G.planPolicy = { invite: { cap: 3, bond: true, busy: true, events: true, travel: true }, tap: { cap: 3, bond: true, rapport: true, busy: true }, scene: { cap: 3, present: true, spoken: true }, event: { cap: 3 }, text: { cap: 3, bond: true, busy: true, events: true, travel: true, spoken: true } }; /* a meet-up agreed by text becomes a plan; sign-off #6: travel to it and from it to her next fixed thing, never over a fixed point, story event or another plan */
 /* Presence (ARCHITECTURE-WORLD §2.1): where each routine line puts her, as data (the engine names nobody). [pattern on the routine words, place, from, to]: the first match wins; from/to (minutes) narrow it to part of the slot. */
 G.kin = { // Yash's family (canon 11 §1). Fixed facts; ages checked in code. Texts from them go to the family chat.
   mummy: { name: 'Mummy', full: 'Mummy (Sunita)', age: 49, role: 'his mother, a teacher in Jaipur; tracks his meals', g: 'f', re: /\b(Mummy|Sunita|Maa|(?:your|my|his) (?:mother|mum|mom))\b/i },
@@ -352,17 +351,8 @@ G.placeMood = { /* what a place is like at an hour; a fact for the HERE screen a
   'PL-JIMBOCHO': [['we', '11:00', '17:00', 'busy', 'browsers at every outdoor rack'], [null, '06:00', '30:00', 'steady', 'old men reading standing up']],
   'PL-KAPPABASHI': [[null, '10:00', '17:00', 'steady', 'chefs buying knives, plastic food in windows'], [null, '06:00', '30:00', 'quiet', 'shutters, a delivery van']],
   'PL-NISHI': [[null, '18:00', '21:30', 'busy', 'Delhi Darbar full, cumin in the street'], [null, '06:00', '30:00', 'steady', 'grocers, Hindi pop from a speaker']] };
-G.planMove = { /* now and then her own life moves a plan (a shift, a deadline): she texts the morning of and offers the next day, same time; never a story plan; nothing is owed either way */
-  pct: 6, at: 480, why: {
-    airi: ['ehh sorry!! the club moved its meeting to today. tomorrow, same time? I’ll bring something to make up for it', 'my essay draft is due today and it is a disaster. same time tomorrow? sorry sorry'],
-    mio: ['delivery got screwed up, I’m stuck here today. tomorrow. same time. don’t be late', 'Koji’s sick so I’m covering. tomorrow instead'],
-    saki: ['coach added a session today. tomorrow same time?', 'an event shift came up today, can’t turn down the money. tomorrow?'],
-    akari: ['I’m afraid a faculty meeting has claimed today. Would tomorrow, at the same time, suit you?'],
-    haruka: ['A board matter has taken today. Tomorrow, same hour, if you would.'],
-    kaede: ['Ara. A full house today. Come tomorrow instead, same time.'] } };
-
 G.regulars = {}; for (const [id, R] of Object.entries(G.routine)) for (const [days, a, b, place, what] of R) if (place) (G.regulars[place] = G.regulars[place] || []).push([id, what, a, b, ...(days ? [days] : [])]); /* the place-keyed view (tests, scene background) */
-G.invite = { spots: ['PL-RES-304', 'PL-HOTEL', 'PL-MARU'], bond: { out: 40, home: 55, hotel: 70 }, perDay: 2, perWoman: 1, lead: 10, lastArrive: 1410, max: 4 }; /* how long she stays is G.cal.planStay (every timed plan) */ /* call or text her over, go to her, or bring several together. Gates S1–S7, M1–M4 in inviteCheck; an accepted invite is a plan, so Presence places her and nobody is in two places */
+G.invite = { spots: ['PL-RES-304', 'PL-HOTEL', 'PL-MARU'], perDay: 2, perWoman: 1, lead: 10, lastArrive: 1410, max: 4 }; /* how long she stays is G.cal.planStay (every timed plan) */ /* call or text her over, go to her, or bring several together. Gates S1–S7, M1–M4 in inviteCheck; closeness is G.bond.place (planCheck); an accepted invite is a plan, so Presence places her and nobody is in two places */
 
 /* ---------- Director (DIRECTOR-PERFORMER.md §2, §5–6): what each person brings to a beat. Data only; the engine picks one per person per day
    (seeded, stable for the day), so nobody repeats one quirk. A facet is what is on their mind and what they want from Yash; never a line to say. ---------- */

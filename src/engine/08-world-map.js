@@ -96,7 +96,7 @@ function actView(S, a) { /* what a solo activity does right now, shown on its bu
   return { why, parts }; }
 function favourDue(S, who) { const rid = (G.chars[who] && G.chars[who].of) || who; const last = S.flags['fav:' + rid]; return typeof last === 'number' ? last + WD().favourEvery : 0; }
 function timePasses(S, from, out, o = {}) { /* Clock (ARCHITECTURE-WORLD): what passing time does, the same on the map and in scenes: the morning's messages and the slot tick */
-  if (!S.lab && from < G.planMove.at && S.clock.min >= G.planMove.at) planMoves(S); if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* the morning's messages come when the clock gets there */ if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
+  if (!S.lab && from < G.chat.familyAt && S.clock.min >= G.chat.familyAt) familyPing(S); /* the morning's messages come when the clock gets there */ if (o.tick || slotOf(S.clock.min) !== slotOf(from)) tick(S, out); }
 function mapAdvance(S, mins, notes) {
   const from = S.clock.min; S.clock.min += mins; const out = { notes }; timePasses(S, from, out);
   return { ok: true, notes: out.notes.filter(Boolean), next: mapNext(S) }; }

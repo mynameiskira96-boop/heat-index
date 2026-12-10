@@ -69,7 +69,8 @@ G.bond = {
   fav: { airi: ['heart', 'romance'], mio: ['wit', 'hands'], saki: ['nerve'], akari: ['wit'], haruka: ['heart', 'nerve'], kaede: ['hands', 'heart'] }, favBonus: 2,
   ceil: { kiss: 20, A: 40, B: 55, C: 55, D: 70, G1: 70, Ctoy: 85, I1: 85, frame: 85, H: 85, F: 100, E: 100, I2: 100, G2: 100, J: 101, J85: 85 }, /* J stays 101 for a woman alone (it is never hers alone); J85 is each woman's Bond for a shared night (storyGroupReady) */
   talk: { 85: ['Ctoy', 'I1', 'frame', 'H'], 100: ['F', 'I2', 'G2'] }, /* what "Ask what she'd like to try" opens to talk about, by Bond */
-  arcCap: {}, daily: 10, scene: 2, pace: { Slow: [6, 2], Standard: [10, 3], Hot: [16, 4] }, beat5: 100, /* no Bond cap by arc; Bond per day and per scene by the Burn setting ([daily, scene]); the families at beat5 also need one personal beat (bondBeat). daily/scene stay as the fallback */ planKept: 5, planBroken: -5, frictionBroken: 15, frictionLeverage: 20, mend: 10, kissOnlyAt: 40, closedAt: 60
+  arcCap: {}, daily: 10, scene: 2, pace: { Slow: [6, 2], Standard: [10, 3], Hot: [16, 4] }, beat5: 100, /* no Bond cap by arc; Bond per day and per scene by the Burn setting ([daily, scene]); the families at beat5 also need one personal beat (bondBeat). daily/scene stay as the fallback */ planKept: 5, planBroken: -5, frictionBroken: 15, frictionLeverage: 20, mend: 10, kissOnlyAt: 40, closedAt: 60,
+  place: { public: 10, out: 40, home: 55, hotel: 70 } /* the one closeness rule for plans, invites and going somewhere with her: Bond by the kind of place (closeWhy) */
 };
 /* background music. All CC0 (public domain); credited in Menu anyway. Files live in the artifact's
    asset store as tiny-picture MP4s (the store takes video, not audio). Files are mastered quiet (−24 LUFS) so they sit under the scene even where volume can't be set; v = relative level. Which cue plays is decided by the page from
