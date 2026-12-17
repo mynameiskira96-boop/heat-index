@@ -22,20 +22,23 @@ Who is where was decided in six places (`whereIs`, `mapWhere`, `reachable`, `ros
 - **Phone:** `post(S, thread, from, text, {min})` is the only writer of messages; reads go through `threadsOf`/`inbox` on `S.phone`.
 - **Actions and intents:** `act(S, action, src)` with `go`, `do`, `talk`, `endDay`, `plan`, `cancel`; `intentOf` turns clear typed commands into the same actions.
 
-## 3. Status (r3.0.1, live)
+## 3. Status (table from r3.0.1; see the note under it)
 | Module | Code | Data | Left for later |
 |---|---|---|---|
 | Presence | `where` (scene lock at the current minute → plans and travel to them → **dated days** → the week's outings → the day plan's line with its seeded variety → `G.lifeBase`; travel as "on the way to …"), `lifeAt`, `datedAt`, `occupants`, `reachable` (with `next`), `knownNow`, `socialWeek`/`socialItems`, `placeMood`, `lifeWeek`, `dayTrail`, `nextFindable`, `lifeCheck` (in `validateGame`); `inBreak`/`offDay` (the summer break) | **`G.life`** (the six women, the children), **`G.lifeDated`** (r3.0.1), `G.routine` (side cast), `G.lifeBase`, `G.lifeUntil`, `G.ties`, `G.likes`, `G.socialRate`, `G.together`, `G.outingActs`, `G.placeMood`, `G.cal.summerBreak` | — |
 | Calendar | `agenda` (+ happenings on their first day and today), `agendaLine`, `propose`, `planCheck`, `eventPlan`, `birthdaysOn`, `planMoves`, `classDay`, `lastDay`/`startRoam` (free roam) | `G.planPolicy`, `G.planMove`, `G.cal` (holidays, `playableTo`, `roamTo`, `weatherFixed`, `rainFrom`/`rainTo`) | the association plans keep their own code (story-specific) |
 | Movement | `route`, `travelMins`, `areaLeg`; places and spots: `pinOf`, `pinShown` (a pin can wait for a flag: the hospital after the fire), `entryOf`, `pinOpen`, `spotsOf`, `spotName`, **`spotDoor`**; `placeOpen` (hours, `closedDow`, `closedFrom`, **`closedOn`**) | `G.world.pins`, `G.places`, `G.world.areas` | scene moves with company use `planCheck`/@KEY, not `spotDoor` |
-| Actions | `act` with `go`, `do`, `talk`, `endDay`, `plan`, `cancel` | `ACTIONS` | `text` is handled in the UI |
+| Actions | `act` with `go`, `plan`, `cancel`, `invite`, and the What now rows `story`, `meet`, `class`, `keep`, `favour`, `skip`, `endDay` (r5.2, §9) | `ACTIONS` | — |
 | Typed intents | `intentOf`, `placeNamed`, `personNamed`; UI `typedIntent` | patterns | more verbs as play asks |
 | Phone | one store `S.phone {v, threads, seq, lh}`; `post`, `threadsOf`, `inbox`; `mirrorPhone` saves the old stores empty with `lh` over them (r3.1.1; r3.0.2 then keeps the phone; `normalizePhone` still reads saves that have only the old stores); dated messages from `G.pings` at their minute (r3.0.0) | `G.chat`, `G.pings` | — |
-| Activities | `actsAt`, `mapAct`, `allActs` (the acts plus today's happenings) | `G.world.acts`, `G.happenings` | — |
+| Free time (r5.2) | `whatNow`, `storyNow`, `classNow`, `herTrip`, `favourTrip`, `goAt` (§9); happenings are data for the calendar and the writer's place line (`happeningsOn`) | `G.cal.classes`, `G.world.favours`, `G.happenings` | — |
 | Clock | `timePasses`: late-evening energy, hunger, Late, the slot tick, the morning's texts; scene turns take the writer's `@TIME` (2–45 min, default 10); weather from `weatherOf` (fixed days first) | `G.cal.turnMin` | sleep and `mapEndDay` still set the clock directly |
 | Money, Standing, Rapport | `pay`/`earn`/`canPay`, `setStanding`, `rapport`; no coursework week in the summer break | `G.cal.income` | — |
 | Story (scheduler) | `dueEvents`, `forcedEvent` (an `interrupt` event waits for its minute), `forcedAhead`, `interruptDue`, `openScene` (`onOpen` page-fixed outcomes via `OPENERS`, `startCompany` for interrupts, `violence` day lock), `decisionsOf`/`decideFlag`, `epilogueFacts`/`endState` | `G.events`, `G.deeds` (`flag`, `before`), `G.fire`, `G.inspect`, `G.endWords` | Volume 2 |
 | Roster (gate) | before `turnProposal`, lines for a named person not in the scene, a passer-by with a cast name, and third-person writer notes are stripped | — | — |
+
+
+**Since this table (r5.0–r5.2):** money, Standing, Exposure, energy, hunger, Late, shifts, the social week (`socialWeek`), Pulse, phone chats and idle activities were deleted (owner keep-list, `docs/KEEP-LIST.md`). Rapport stays (favours). The current core is described in `docs/ARCHITECTURE-OVERVIEW.md` §6.2–6.2.1; free time is §9 below. Where a row above names a deleted function, the function is gone.
 
 Tests: `qa/t-r301.js` (dated days, the fire's handoff, cutoffs, free roam), `qa/t-r300.js` (June, page-fixed outcomes, decisions, happenings, the walk to the epilogue), `qa/t-r2110.js` (whole days, outings, travel), `qa/t-r2130.js` (phone store), `qa/compat.js`, `qa/sim-week.js`, `qa/audit-60.js` (the zero-call world audit, now 122 days), `qa/ui-smoke.js` (all in the repo).
 
@@ -74,3 +77,11 @@ Done: Presence, Calendar, Movement, Actions + intents, Phone (one store), the pl
 - **Fixed weather and seasons.** `G.cal.weatherFixed` (a storm rains all day), `rainFrom`/`rainTo`, monthly weather words.
 - **Free roam.** `startRoam` after the Volume 1 epilogue; `lastDay(S)` is `roamTo` (122) instead of `playableTo` (85) for the calendar, the weekly pace and the end card; story events stay bounded by `playableTo`, so nothing in the story moves.
 - **The summer break.** `G.cal.summerBreak {from, who}`: the listed people's weekdays run like holidays; Yash has no class block and no study week.
+
+## 9. Free time: the What now card (r5.2, owner 2026-12-10)
+The owner found the open map meant waiting and wandering. Free time is now one card of real choices; the map is a picture of who is where (nothing on it to tap).
+- **Rows (engine `whatNow(S)`, 08-world-map.js), in order:** story scenes due now (`storyNow`: the event's window, the spot's door at arrival, and for a scene found at a place the place open and its women nearby by their own routines; an invitation needs neither); his class on a term weekday morning (`classNow`, data `G.cal.classes`: a class with a woman he has met in it is a scene, otherwise lectures pass with no call); the plan due now (`planDue`); each woman he has met (`herTrip`: the soonest minute in this slot he can be where her own day puts her, her door open; the talk rules give the reason when not); favours (`favourTrip`: the person there on arrival, within its hours, once per `favourEvery` days, up to `favourCap`).
+- **One tap = one `E.act`:** `story` (travel, wait, the event), `meet` (travel, wait, a free scene with her), `class`, `keep` (the plan), `favour` (rapport, no call), `skip` (to the next slot; the night ends the day), `endDay`. `goAt` = go, then wait there until the minute. A scene opened from the card gets its first note from the engine (`G.txt.open`), never from the UI.
+- **Kept:** plans, invites and group nights (a night-together invite in the post-epilogue weeks becomes a plan row that opens the shared scene; master design §0.3 M3 unchanged). The post-epilogue weeks stay because group nights live only there while Volume 1's story stays locked.
+- **Tests:** `qa/t-r520.js`; the audit's section h takes every row offered on every day.
+

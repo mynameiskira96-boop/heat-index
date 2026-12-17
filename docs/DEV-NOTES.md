@@ -1,13 +1,13 @@
 # HEAT INDEX: DEV NOTES (v114)
 
-Read this first. Then OWNER-DIRECTIVES (binding), `docs/ARCHITECTURE-OVERVIEW.md` §5–6.2.1 (save shape, the contract, beats), ARCHITECTURE-WORLD, and the owner-marked keep list (project doc `claude/KEEP-LIST.md`). History lives in git (v113 at `f1e204d`).
+Read this first (a new project: `docs/START-HERE.md`). Then OWNER-DIRECTIVES (binding), `docs/ARCHITECTURE-OVERVIEW.md` §5–6.2.1 (save shape, the contract, beats), ARCHITECTURE-WORLD, and the owner-marked keep list (`docs/KEEP-LIST.md`). History lives in git (v113 at `f1e204d`).
 
 ## 0. Status
 - **Live: r5.2.0** (2026-12-17): https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z
   - slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1797510793-d26f`; index.html sha256 `9815da549b890de17e0f019ec404a71c53f854ad5380d21885e4677a04e979bf` (956,510 bytes; read back: match). Schema 36 (r5.1 saves load).
 - **Rollback: r5.1.0**, sha256 `e18bfa243e3dbd14e54522a19e34aa58b10f4ccf3aa3a621ecbdb98e8b0b5291` (schema 36).
-- **Beta link:** to be deleted now r5.2 is live (owner approved); make a fresh one for the next big change.
-- **GitHub:** `main` = r5.2.0 (merged from `core`). The 12 old branches still exist on GitHub; the proxy refuses deletes, so the owner deletes them on the web.
+- **Beta link:** none (deleted 2026-12-17 after r5.2 went live). Make a fresh one for the next big change (`docs/START-HERE.md`).
+- **GitHub:** `main` = r5.2.0 (merged from `core`). Every project doc now lives in `docs/` (index: `docs/README.md`); the canon files stay in the owner's canon project. The 12 old branches still exist on GitHub; the proxy refuses deletes, so the owner deletes them on the web.
 
 ## 1. What the core is
 - **r5.0 (owner, 2026-12-09):** a small core with a strong story. Phone chats, interludes, montage prose, money and trains deleted; the writer writes only scene lines, 3–4 options, `@HEAT` and the safety tags; 59 events are beats (one a turn) with decisions recorded as facts; free scenes end by Say goodbye or her day; a real-writer check in the page (More).
@@ -25,7 +25,7 @@ Read this first. Then OWNER-DIRECTIVES (binding), `docs/ARCHITECTURE-OVERVIEW.md
 3. Dead CSS: `node tools/css-lean.mjs --write <class…>` with the classes dead-code reports.
 4. Batch on `core` and a beta link; full release gate only for a real release. A beta copy needs its art ids remapped to the beta's own blobs.
 5. Live publish: `dist/index.html` only, same slug + base version, read back the sha, releases/, archive, merge to `main`, update this file.
-6. Owner trails and writer-check results → `/home/claude/trails/`; a trail that shows a bug becomes a fixture (`qa/fixtures/trail-*.json`, prompts removed) and a replay test.
+6. Owner trails and writer-check results are files the owner sends in chat; a trail that shows a bug becomes a fixture (`qa/fixtures/trail-*.json`, prompts removed) and a replay test.
 
 ## 3. Open
 - **Not yet proven in play (iPhone):** the What now card with real art; class scenes staying fresh twice a week; the real writer on one beat a turn; meeting-day restraint in prose.

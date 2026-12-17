@@ -354,7 +354,7 @@ G.placeMood = { /* what a place is like at an hour; a fact for the HERE screen a
 G.regulars = {}; for (const [id, R] of Object.entries(G.routine)) for (const [days, a, b, place, what] of R) if (place) (G.regulars[place] = G.regulars[place] || []).push([id, what, a, b, ...(days ? [days] : [])]); /* the place-keyed view (tests, scene background) */
 G.invite = { spots: ['PL-RES-304', 'PL-HOTEL', 'PL-MARU'], perDay: 2, perWoman: 1, lead: 10, lastArrive: 1410, max: 4 }; /* how long she stays is G.cal.planStay (every timed plan) */ /* call or text her over, go to her, or bring several together. Gates S1–S7, M1–M4 in inviteCheck; closeness is G.bond.place (planCheck); an accepted invite is a plan, so Presence places her and nobody is in two places */
 
-/* ---------- Director (DIRECTOR-PERFORMER.md §2, §5–6): what each person brings to a beat. Data only; the engine picks one per person per day
+/* ---------- Director (r3.4 design; see git history): what each person brings to a beat. Data only; the engine picks one per person per day
    (seeded, stable for the day), so nobody repeats one quirk. A facet is what is on their mind and what they want from Yash; never a line to say. ---------- */
 G.facets = {
   mummy: ['marking a stack of exam papers, tired; wants one real detail of his day', 'a colleague asked after her son in Tokyo; wants something she can boast about', 'worried about Papa and hiding it; wants Yash to ring his father', 'full of family news from a wedding; wants to gossip about relatives'],

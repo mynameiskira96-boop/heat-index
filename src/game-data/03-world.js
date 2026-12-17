@@ -1,4 +1,4 @@
-/* ---------- "World I": the map picture, travel and favours (zero calls). Pins are percent positions on the map images (claude/MAP-PROMPTS.md); a drawn map stands in until they exist. ---------- */
+/* ---------- "World I": the map picture, travel and favours (zero calls). Pins are percent positions on the map images (the map images are art files); a drawn map stands in until they exist. ---------- */
 G.world = {
   maps: { hongo: 'Hongo & Yanaka', asagaya: 'Asagaya', tokyo: 'Tokyo' },
   areas: { hongo: { map: 'hongo', mins: 0 }, yanaka: { map: 'hongo', mins: 15, walk: true }, asagaya: { map: 'asagaya', mins: 30 }, koishikawa: { map: 'tokyo', mins: 15 }, jimbocho: { map: 'tokyo', mins: 20 }, asakusa: { map: 'tokyo', mins: 25 }, nishikasai: { map: 'tokyo', mins: 45 }, seijo: { map: 'tokyo', mins: 50 } },

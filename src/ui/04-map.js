@@ -1,4 +1,4 @@
-/* ---------- What now (ARCHITECTURE-WORLD §2.4): free time is one card of real choices (E.whatNow); a tap runs E.act and opens the scene. The map is a picture of who is where; nothing on it to tap. Zero calls until a scene opens. UI state only (nowPeeking, mapTab, nowUndo), never saved. ---------- */
+/* ---------- What now (ARCHITECTURE-WORLD §9): free time is one card of real choices (E.whatNow); a tap runs E.act and opens the scene. The map is a picture of who is where; nothing on it to tap. Zero calls until a scene opens. UI state only (nowPeeking, mapTab, nowUndo), never saved. ---------- */
 let nowUndo = [], nowPeeking = false, mapTab = null;
 function nowPeek() { nowPeeking = true; nowClose(); showFlow(); }
 function nowBack() { nowPeeking = false; showFlow(); }

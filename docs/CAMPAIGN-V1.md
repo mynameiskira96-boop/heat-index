@@ -3,7 +3,7 @@
 Dev-side map from the opening to the first ending. Sources: canon 21, 30, 31, 32, 33 (attached 2026-11-18), files 10–20 (attached 2026-12-02). Built against the owner's brief of 18 Nov 2026 (one complete, reliable game; infrastructure only for proven obstacles). **This file names spine facts for the developer only. None of §3's locked items may enter a prompt, option, Journal line or save before the page has shown it (SP-01).**
 
 ## Status (r3.0.1, 2026-12-02)
-- **Volume 1 is built end to end** (r3.0.0 "Closing Time"): playable to Wed 24 Jun (`G.cal.playableTo` 85), the June batch, the fire, the morning after, the epilogue from state and the "Volume 1 complete" screen. Design and every logic call over canon: `claude/STORY-V1-EXPANSION.md`.
+- **Volume 1 is built end to end** (r3.0.0 "Closing Time"): playable to Wed 24 Jun (`G.cal.playableTo` 85), the June batch, the fire, the morning after, the epilogue from state and the "Volume 1 complete" screen. Design and every logic call over canon: `docs/STORY-V1-EXPANSION.md`.
 - **r3.0.1 "Summer":** the world after the fire (dated days), the fire's handoff (it waits for 23:20 and ends an open scene there), B-12 first, the deed cutoffs, and **free roam to Fri 31 Jul** after the epilogue (July holidays, festivals, the summer break), with the story fields left as the epilogue set them for Volume 2.
 - §7's acceptance needs are met in code (the walk from Apr 1 to the epilogue is test t-r300 Z1); "the owner plays from a new game to the epilogue without help" waits for the owner's playtest.
 
@@ -86,7 +86,7 @@ Supporting events (optional, with consequences): A-08, A-09, A-10, A-15, A-16, A
 
 **Not needed:** group intimacy, Kaede's rope checklist (stays locked), Arc C+ systems, the hearing score, perks and possessions, per-character agents.
 
-**Art:** full stage sets exist for Airi, Mio, Yash, the side cast and the crowd. Still to make: Saki's and Haruka's poses, Kaede, and the r3.0.0 places and side cast (`claude/ART-R300.md`: Asakusa, the hospital, Hayase and Fujita, an optional fire card). The owner's story cards b10, b11, b13 and b17 are in use. New art goes to the asset store (the page stays at 510 of 512 files).
+**Art:** full stage sets exist for Airi, Mio, Yash, the side cast and the crowd. Still to make: Saki's and Haruka's poses, Kaede, and the r3.0.0 places and side cast (`docs/art/ART-R300.md`: Asakusa, the hospital, Hayase and Fujita, an optional fire card). The owner's story cards b10, b11, b13 and b17 are in use. New art goes to the asset store (the page stays at 510 of 512 files).
 
 ## 8. Build order (done)
 1. r2.3 Clean slate. 2. r2.4 Slice. 3. Core interfaces frozen; Arc B May batch (r2.5–r2.13). 4. **June batch and the ending: r3.0.0. Free roam and the post-fire world: r3.0.1.** 5. Next: polish from the owner's playtest, then Volume 2 design (held until the owner's June and Lab trail).

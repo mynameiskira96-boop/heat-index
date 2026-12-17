@@ -132,7 +132,7 @@ function leakFails(S, said, speaker) {
   for (const x of textsFor(S, 14)) { if (speaker === x.tid) continue; for (const g of shingles(x.t)) if (ns.includes(g)) return [`RL-21 ${speaker} repeats a private text she never saw (${x.tid})`]; }
   return []; }
 function famWho(id) { if (id === G.chat.family || id === 'family') return true; for (const [k, v] of Object.entries(G.kin)) if (id === k || id === v.name.toLowerCase()) return v.name; return null; }
-function post(S, from, text, o = {}) { /* Phone (ARCHITECTURE-WORLD §2.4): the one way the game itself puts a message on his phone. The family thread holds the family's messages; everyone else's page-made messages go to the inbox (inbox(S)), which the phone shows in their thread. */
+function post(S, from, text, o = {}) { /* Phone (ARCHITECTURE-WORLD §3): the one way the game itself puts a message on his phone. The family thread holds the family's messages; everyone else's page-made messages go to the inbox (inbox(S)), which the phone shows in their thread. */
   if (!from || !text) return null; const at = o.min ?? S.clock.min, d = o.day ?? S.clock.day;
   if (from === G.chat.family) { const m = /^(Mummy|Papa|Dadi|Diya):\s*/.exec(text); const th = chatThread(S, from); th.m.push({ d, min: at, f: from, who: m ? m[1] : undefined, t: m ? text.slice(m[0].length) : text, unread: 1 }); keepThread(th); return th; }
   const P = phoneOf(S); const t = String(text).slice(0, o.max || 600); const msg = { d, min: at, f: from, t, inbox: 1, seq: (P.seq = (P.seq || 0) + 1) }; chatThread(S, from).m.push(msg); return msg; } /* page-made messages go into the sender's thread as inbox entries (from/text kept for readers of the old shape) */

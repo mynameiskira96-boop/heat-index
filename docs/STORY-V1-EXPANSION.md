@@ -67,7 +67,7 @@ Nothing in §4 of DEV-NOTES changes. New: violent events set the existing day lo
 ## 8. Owner calls (answered 2026-12-02)
 1. **Free roam after the epilogue: approved**, built in r3.0.1 (§10).
 2. **The epilogue's tone: kept as built** (quiet, specific, ending on an image; the breakdown is on the Volume 1 screen). `epilogueFacts` stays unchanged until the owner's playtest; if the epilogue reads like a checklist it will be trimmed to the top two or three threads.
-3. **Canon wording: approved.** The text to paste into the canon project is in `claude/CANON-ALIGN.md`.
+3. **Canon wording: approved.** The text to paste into the canon project is in `docs/CANON-ALIGN.md`.
 
 ## 9. Not verified until played
 Every new scene's writing; whether June feels full or crowded on the weekly pace; whether the fire scene lands without being graphic; whether the epilogue reads as an image and not a list; new places without art; the hospital decision buttons on the iPhone.

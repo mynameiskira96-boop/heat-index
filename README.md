@@ -2,6 +2,8 @@
 
 Heat Index is an adult interactive-fiction visual novel shipped as **one self-contained HTML page** plus its own art. Scenes are written live by Claude through the host platform's `sample` capability; the page owns all state and enforces the safety and canon rules in code. **This repository is the source of truth for code** (since r2.11.2, 2026-12-01): `node build.mjs` rebuilds the live page byte for byte (since r3.1.1 it strips comments from the shipped page only; `src/` keeps them). See `BUILD-IDENTITY.md`.
 
+**New chat or new Claude project:** start with `docs/START-HERE.md` (and `CLAUDE.md`). Every project doc lives in `docs/` (index: `docs/README.md`).
+
 ## Layout
 ```
 build.mjs            zero-dependency bundler: src/ → dist/index.html, comments stripped (--check: must equal releases/LIVE.sha256); runs the asset budget first
