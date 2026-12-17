@@ -1,36 +1,34 @@
-# HEAT INDEX: DEV NOTES (v113)
+# HEAT INDEX: DEV NOTES (v114)
 
-Read this first. Then OWNER-DIRECTIVES (binding), `docs/ARCHITECTURE-OVERVIEW.md` §5–6.2.1 (save shape, the contract, beats), ARCHITECTURE-WORLD, and the owner-marked keep list (project doc `claude/KEEP-LIST.md`). History lives in git (v111 at `d91c05e`).
+Read this first. Then OWNER-DIRECTIVES (binding), `docs/ARCHITECTURE-OVERVIEW.md` §5–6.2.1 (save shape, the contract, beats), ARCHITECTURE-WORLD, and the owner-marked keep list (project doc `claude/KEEP-LIST.md`). History lives in git (v113 at `f1e204d`).
 
 ## 0. Status
-- **Live: r5.1.0** (2026-12-10): https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z
-  - slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1796896131-a3a9`; index.html sha256 `e18bfa243e3dbd14e54522a19e34aa58b10f4ccf3aa3a621ecbdb98e8b0b5291` (988,777 bytes; read back: match). Schema 36.
-- **Rollback: r3.3.1**, sha256 `9edef5aadef0dc5ea8d0e9110d0f6f32e35bfd285f897a88ce0c8dbebffbad79` (schema 33; a rollback clears r5 saves).
-- **Beta link** (r5.1.0, the same page with art remapped): https://claude.ai/artifact/SwXYtyYyBCPMSoZJmqtWFR, slug `d2117507-737a-483d-8ae0-61396f2f6310`; use it for the next big change.
-- **GitHub:** `main` = r5.1.0 (merged from `core`).
-- **Owner's day-3 trail (r5.1.0):** 28 calls, 0 refusals, 0 retries. No classes on days 1–3 is canon (term starts Mon 6 Apr, `G.cal.classFrom`); from then class mornings are skipped with a note, never played.
+- **Live: r5.2.0** (2026-12-17): https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z
+  - slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1797510793-d26f`; index.html sha256 `9815da549b890de17e0f019ec404a71c53f854ad5380d21885e4677a04e979bf` (956,510 bytes; read back: match). Schema 36 (r5.1 saves load).
+- **Rollback: r5.1.0**, sha256 `e18bfa243e3dbd14e54522a19e34aa58b10f4ccf3aa3a621ecbdb98e8b0b5291` (schema 36).
+- **Beta link:** to be deleted now r5.2 is live (owner approved); make a fresh one for the next big change.
+- **GitHub:** `main` = r5.2.0 (merged from `core`). The 12 old branches still exist on GitHub; the proxy refuses deletes, so the owner deletes them on the web.
 
 ## 1. What the core is
 - **r5.0 (owner, 2026-12-09):** a small core with a strong story. Phone chats, interludes, montage prose, money and trains deleted; the writer writes only scene lines, 3–4 options, `@HEAT` and the safety tags; 59 events are beats (one a turn) with decisions recorded as facts; free scenes end by Say goodbye or her day; a real-writer check in the page (More).
-- **r5.1 keep-list pass (owner, 2026-12-10):**
-  - **Cut:** the weekly montage and focus picks; shifts and the work-permit quest; study, Standing, Exposure and scholarship letters; energy and late nights; the women's off-screen social week; Pulse; Read the room; persona; the preview test button; dead data (`entrance`, `softDay`, `redirects`, `grid`, `pri`, `tellOnly`).
-  - **One number:** Bond (0–100) and friction (a hurt). Her trust/desire/tension words are derived (`feel`). Starting temperament is never friction.
-  - **The day they meet is for meeting** (`metToday`): nothing physical, no first move, no noticing.
-  - **One closeness rule** (`closeWhy`, `G.bond.place`): public 10, somewhere private 40, a home 55, a hotel 70, for every plan, invite and Go somewhere. `planCheck` sources: player, story.
-  - **Clues are flags** (`cluesOf`). **The Association** is two ordinary decision events (B-03, B-03s) and a dated text.
-  - **Continuity:** `<< yash:` repaired to the one person he texts; his number stays once given; a romance is known only from the act record; A-24's text scraper deleted.
-- **Prompt sizes (turn 1):** story solo 11,167 · event 10,821 · duo 14,070 · heat 16,754 · group4 23,100 · Lab group 26,913 · Day-1 prologue 6,381. The text line costs +10 chars a turn; the meeting-day line about +85 on that day only.
+- **r5.1 keep-list pass (owner, 2026-12-10):** one number (Bond) and friction; `metToday` (nothing physical the day they meet); one closeness rule (`closeWhy`); clues are flags; monthly/montage, shifts, study, energy, the social week, Pulse and Read the room cut.
+- **r5.2 (owner, 2026-12-10): free time is the What now card.**
+  - `whatNow(S)` (08-world-map.js) lists typed rows from facts the page owns: due story scenes (`storyNow`: window, door, place hours, the women nearby by their own routines), his class (`classNow`, data `G.cal.classes`: Mon/Thu seminar with Akari, Fri 10:30 elective with Akari and Airi, Tue/Wed lectures pass with no call), the plan, each woman he has met (`herTrip`: where her own day puts her when he arrives), favours (`favourTrip`).
+  - One tap = one `E.act` (`story`, `meet`, `class`, `keep`, `favour`, `skip`, `endDay`): travel, wait there if needed, open the scene with the engine's first note (`G.txt.open`).
+  - Deleted: idle activities (`G.world.acts` → `favours`), the HERE screen, place/who sheets, spotted-on-the-way, world beats, route arc, map marks, leaving a scene from the Map tab. The map is a read-only picture (`mapView`).
+  - Kept: post-epilogue weeks, because group nights live only there (Volume 1 story stays locked); they run on the same card (an invite becomes a plan row).
+- **Prompt sizes (turn 1), unchanged from r5.1:** story solo 11,167 · event 10,821 · duo 14,070 · heat 16,754 · group4 23,100 · Lab group 26,913 · Day-1 prologue 6,381. A class scene's first turn adds about 190 chars.
 
 ## 2. How to work
 1. `add_repo mynameiskira96-boop/heat-index`, clone, checkout `core`.
-2. Gate: `npm run check && node tools/strip-verify.mjs && npm test && npm run measure && npm run audit` (`npm test` includes `tools/dead-code.mjs --css`: unread code, data fields, save fields and CSS fail it; audit needs `dist/base` from `node qa/extract.mjs releases/heat-index-r5.1.0.html dist/base`). Page tests: `qa/ui-core|ui-smoke|ui-lines|ui-invite|ui-audit.js <abs dist path>`; `qa/ui-stage|ui-cinema.js file://<abs dist path>`.
+2. Gate: `npm run check && node tools/strip-verify.mjs && npm test && npm run measure && npm run audit` (`npm test` includes `tools/dead-code.mjs --css`; audit needs `dist/base` from `node qa/extract.mjs releases/heat-index-r5.2.0.html dist/base`; it takes several minutes). Page tests: `qa/ui-core|ui-smoke|ui-lines|ui-invite|ui-audit.js <abs dist path>`; `qa/ui-stage|ui-cinema.js file://<abs dist path>`.
 3. Dead CSS: `node tools/css-lean.mjs --write <class…>` with the classes dead-code reports.
-4. Batch on `core` and the beta link; full release gate only for a real release.
+4. Batch on `core` and a beta link; full release gate only for a real release. A beta copy needs its art ids remapped to the beta's own blobs.
 5. Live publish: `dist/index.html` only, same slug + base version, read back the sha, releases/, archive, merge to `main`, update this file.
 6. Owner trails and writer-check results → `/home/claude/trails/`; a trail that shows a bug becomes a fixture (`qa/fixtures/trail-*.json`, prompts removed) and a replay test.
 
 ## 3. Open
-- **Owner:** on the beta, iPhone: Menu → Writer check → Export the result; then a new game with the debug trail on through day 3 (Airi: no touching on day 2, a kiss possible on day 3). Send both files.
-- **Owner calls flagged:** the Bond thresholds for his number (airi 10, mio 10, saki 10, kaede 40, haruka 70, akari 70 or her quest step 2); canon's per-woman "earliest romance day" was never enforced and is deleted (the meeting-day rule replaces it); event pings from people without his number (Koji, Ono) still arrive.
-- **Not yet proven in play:** the real writer on one beat a turn and no options on decision and last beats; the new B-03/B-03s decisions; meeting-day restraint in the writer's prose.
-- **Next:** the owner's call on free time (map waiting and wandering) and classes; then r5.2 on the beta link.
+- **Not yet proven in play (iPhone):** the What now card with real art; class scenes staying fresh twice a week; the real writer on one beat a turn; meeting-day restraint in prose.
+- **Data:** Airi's schedule puts her "in the economics elective" on Fri 3 Apr, before term (day 6); the card shows that line.
+- **Owner calls flagged:** the Bond thresholds for his number (airi 10, mio 10, saki 10, kaede 40, haruka 70, akari 70 or her quest step 2); event pings from people without his number (Koji, Ono) still arrive; whether to cut the post-epilogue weeks after all (group nights would then live only in the Lab).
+- **Next:** the owner's playtest of r5.2 (debug trail on); then story and content.
