@@ -1,0 +1,93 @@
+/* HEAT INDEX screens: title, the hub (What now), people, journal, menu, the Lab setup and story choices. */
+(function (U) {
+  const { h } = U; const E = HI.E;
+  const tabs = (active) => h('nav.tabs', {}, [['hub', 'Story'], ['people', 'People'], ['journal', 'Journal'], ['menu', 'Menu']].map(([k, l]) => h('button' + (k === active ? '.on' : ''), { onclick: () => U.go(k) }, l)));
+  const pips = (n) => h('span.pips', {}, [1, 2, 3, 4].map((i) => h('i' + (i <= n ? '.on' : ''))));
+  const portrait = (id, cls) => U.img(U.faceSrc(id), id, cls || 'face');
+
+  U.screens = {
+    gate() {
+      return h('div.screen.title', {}, h('h1', {}, 'HEAT INDEX'), h('p.tag', {}, 'An adult romance drama. Every character is 18 or older. Explicit sexual content.'),
+        h('button.primary', { onclick: () => { HI.IO.pref('adult', '1'); U.go('title'); } }, 'I am 18 or older'));
+    },
+    title() {
+      const slots = HI.IO.list(); const last = slots.filter((s) => s.title).sort((a, b) => b.at - a.at)[0];
+      return h('div.screen.title', {}, h('h1', {}, 'HEAT INDEX'), h('p.tag', {}, 'One family. Every woman in it is spoken for.'),
+        last ? h('button.primary', { onclick: () => U.loadSlot(last.slot) }, 'Continue', h('small', {}, last.title)) : null,
+        h('button', { onclick: () => U.go('newgame') }, 'New story'),
+        h('button', { onclick: () => U.go('labsetup') }, 'Scene Lab'),
+        slots.some((s) => s.title) ? h('button', { onclick: () => U.go('load') }, 'Load') : null,
+        h('p.fine', {}, U.app.writer ? 'Writer ready.' : 'Offline: the stand-in writer plays the story beats. Open this page in the Claude app to play with the real writer.'));
+    },
+    newgame() {
+      return h('div.screen.list', {}, h('h2', {}, 'Choose a slot'), HI.IO.list().map((s) => h('button.row', { onclick: () => U.startNew(s.slot) }, h('b', {}, `Slot ${s.slot}`), h('small', {}, s.title ? 'Overwrite: ' + s.title : 'Empty'))), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
+    },
+    load() {
+      return h('div.screen.list', {}, h('h2', {}, 'Load'), HI.IO.list().filter((s) => s.title).map((s) => h('button.row', { onclick: () => U.loadSlot(s.slot) }, h('b', {}, `Slot ${s.slot}`), h('small', {}, s.title))), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
+    },
+    hub() {
+      const S = U.app.S; if (S.scene) return U.screens.scene(); if (S.choice) return U.screens.choice();
+      const rows = E.offers(S); const act = HI.ACTS[S.act] || HI.ACTS[1]; const threads = E.threads(S);
+      if (rows.length === 1 && rows[0].section === 'Story' && E.storylet(rows[0].sid).auto) setTimeout(() => U.play(rows[0]), 0);
+      const sections = []; for (const r of rows) { let s = sections.find((x) => x.name === r.section); if (!s) sections.push(s = { name: r.section, rows: [] }); s.rows.push(r); }
+      return h('div.screen.hub', {},
+        h('header.act', {}, h('small', {}, S.lab ? 'Scene Lab' : act.title), h('h2', {}, S.lab ? 'Everything is open' : act.question)),
+        threads.length ? h('ul.threads', {}, threads.map((t) => h('li', {}, t))) : null,
+        sections.map((s) => h('section', {}, h('h3', {}, s.name), s.rows.map((r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : ''), { onclick: () => U.play(r) },
+          h('span.faces', {}, r.who.filter((id) => HI.cast[id] && HI.cast[id].role !== 'child').slice(0, 3).map((id) => portrait(id))),
+          h('span.txt', {}, h('b', {}, r.title), h('small', {}, r.teaser || (HI.places[r.place] || {}).name)))))),
+        tabs('hub'));
+    },
+    choice() {
+      const S = U.app.S; const sl = E.storylet(S.choice);
+      return h('div.screen.choice', {}, h('small', {}, sl.title), h('h2', {}, sl.choice.q),
+        sl.choice.options.map((o, i) => h('button.row', { onclick: () => { E.choose(S, i); U.save(); U.go('hub'); } }, o.label)));
+    },
+    people() {
+      const S = U.app.S; const met = HI.heroines.filter((id) => S.rel[id].met);
+      return h('div.screen.people', {}, h('h2', {}, 'People'),
+        met.length ? null : h('p.fine', {}, 'Nobody yet.'),
+        met.map((id) => { const r = S.rel[id]; const c = HI.cast[id]; const w = c.wants[r.want];
+          return h('article.person', { style: { '--c': c.color } }, portrait(id, 'big'),
+            h('div', {}, h('h3', {}, c.name, h('small', {}, ` ${c.age}`)), h('p.stage', {}, E.stageName(r.stage), ' ', pips(r.stage)),
+              h('div.bar', {}, h('i', { style: { width: r.bond + '%' } })), h('small', {}, `Bond ${r.bond}${r.stage < 4 ? ` · next stage at ${HI.BOND_AT[r.stage + 1]}` : ''}`),
+              c.partner && !S.lab ? h('p.risk', {}, `${HI.cast[c.partner].short} · Risk ${r.risk}`) : null,
+              r.stage >= 1 ? h('p.want', {}, 'Wants: ', w.title) : null,
+              h('p.fine', {}, c.fear.text ? 'Her fear: ' + c.fear.text : ''))); }),
+        met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k][1])))) : null,
+        tabs('people'));
+    },
+    journal() {
+      const S = U.app.S; const facts = S.facts.slice().reverse();
+      return h('div.screen.journal', {}, h('h2', {}, 'Journal'), h('p.fine', {}, HI.ACTS[S.act].title),
+        E.threads(S).length ? h('ul.threads', {}, E.threads(S).map((t) => h('li', {}, t))) : null,
+        facts.map((f) => h('p.fact', {}, h('b', { style: { color: U.color(f.who) } }, E.name(f.who)), ' ', f.text)), tabs('journal'));
+    },
+    menu() {
+      const tier = U.app.tier;
+      return h('div.screen.menu', {}, h('h2', {}, 'Menu'),
+        h('h3', {}, 'Writer'), h('div.seg', {}, [['quick', 'Light'], ['standard', 'Standard'], ['best', 'Best']].map(([k, l]) => h('button' + (tier === k ? '.on' : ''), { onclick: () => { U.app.tier = k; HI.IO.pref('tier', k); U.go('menu'); } }, l))),
+        h('p.fine', {}, 'Light uses the least of your Claude usage; Best writes richest.'),
+        U.app.slot !== 'lab' ? h('button', { onclick: () => { U.save(); U.toast('Saved'); } }, `Save (slot ${U.app.slot})`) : null,
+        h('button', { onclick: () => U.go('export') }, 'Export or import a save'),
+        h('button', { onclick: () => U.go('title') }, 'Title screen'),
+        h('p.fine', {}, `Heat Index ${HI.VERSION}${HI.IO.cloudOK() ? ' · cloud saves on' : ''}`), tabs('menu'));
+    },
+    export() {
+      const ta = h('textarea', { rows: 8 }, JSON.stringify({ v: E.SCHEMA, ledger: U.app.S.ledger, pages: U.app.pages.slice(-100) }));
+      return h('div.screen.menu', {}, h('h2', {}, 'Export / import'), h('p.fine', {}, 'Copy this text to keep a backup. Paste one here and press Import to load it into this slot.'), ta,
+        h('button', { onclick: () => { try { const o = JSON.parse(ta.value); U.app.S = E.rebuild(o.ledger); U.app.pages = o.pages || []; U.save(); U.go('hub'); } catch (e) { U.toast('That save could not be read.'); } } }, 'Import'),
+        h('button.ghost', { onclick: () => U.go('menu') }, 'Back'));
+    },
+    labsetup() {
+      const pick = new Set(); let place = 'res-304', mood = 'night';
+      const prem = h('textarea', { rows: 3, placeholder: 'Optional: the situation, in a sentence or two.' });
+      const box = h('div.grid'); const draw = () => box.replaceChildren(...HI.heroines.map((id) => h('button.pick' + (pick.has(id) ? '.on' : ''), { onclick: () => { if (pick.has(id)) pick.delete(id); else if (pick.size < 3) pick.add(id); draw(); } }, portrait(id), h('small', {}, E.name(id)))));
+      draw();
+      const sel = h('select', { onchange: (e) => { place = e.target.value; } }, Object.keys(HI.places).filter((k) => !HI.places[k].noHeat).map((k) => h('option', { value: k }, HI.places[k].name)));
+      const ms = h('select', { onchange: (e) => { mood = e.target.value; } }, ['night', 'day', 'summer'].map((m) => h('option', { value: m }, m)));
+      return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story: pick up to three women, a place and a mood. Everything is open; nothing here touches your story.'), box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), prem,
+        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); if (!E.groupOK({ lab: true }, [...pick])) return U.toast('Airi and Kaede are never together in a scene like this.'); U.startLab({ who: [...pick], place, mood, premise: prem.value }); } }, 'Begin'), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
+    }
+  };
+})(HI.UI);

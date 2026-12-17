@@ -1,0 +1,237 @@
+/* HEAT INDEX cast. Prompt text the writer reads; every number lives in the save, never here.
+   Story bible: docs/STORY-BIBLE.md. Every heroine is an adult; ages are fixed here and never change. */
+HI.STAGES = ['Stranger', 'Friend', 'Spark', 'Lover', 'Devoted'];
+HI.BOND_AT = [0, 12, 30, 55, 80]; /* Bond needed for each stage (Spark and up also need her stage scene) */
+
+HI.cast = {
+  yash: {
+    name: 'Yash Verma', short: 'Yash', age: 21, role: 'player', color: '#e8a25c',
+    look: '178 cm, lean fast-bowler build, warm medium-brown skin, short black waves, a scar through his RIGHT eyebrow from a cricket ball, crooked grin with a LEFT dimple, stubble by evening.',
+    card: 'From Jaipur. This year\'s Tachibana Fellow at Todai Economics: full tuition, a room in the family\'s scholar house in Yanaka, a seat at their Sunday dinners. Grandson of Dev Verma, who died when Yash was twelve. Cooks like his Dadi, notices everything, bad at hiding what he feels. Not a seducer: women choose him because he listens, acts and keeps his word.',
+    talk: 'Fast and plain; when nervous he over-explains, then stops himself mid-sentence. Earnest, imperfect Japanese. A Hindi word only under real stress. Shows care by doing, never by speeches.',
+    desire: 'Attentive, patient, generous, learns fast; cares more about her pleasure than looking good; grows into leading without ever needing to dominate.'
+  },
+
+  /* ---------------- the six heroines ---------------- */
+  airi: {
+    name: 'Airi Takahashi', short: 'Airi', age: 20, role: 'heroine', color: '#d98ba8', sprite: 'airi', partner: 'ren',
+    look: '160 cm, voluptuous soft hourglass; heart-shaped face, large warm brown eyes with gold flecks, beauty mark below the outer corner of her LEFT eye, faint freckles; jet-black mid-back hair with wispy bangs.',
+    background: 'Seiji Tachibana\'s daughter by his second wife, who died when Airi was two. Raised by Kaede, Seiji\'s third wife; when they divorced she chose Kaede and took her surname at sixteen. Literature student, part-time model. Lives at Kaede\'s ryokan next door to the scholar house. Engaged to Ren Kimura in a match her brother Hiroshi arranged; Ren has never touched her and she has never wanted him to. Mio Suzuki was her best friend from age seven until she said yes to Mio\'s ex.',
+    secret: 'She said yes to Ren because Hiroshi threatened to contest Kaede\'s ownership of the ryokan. She is writing a novel about her family under a false name.',
+    core: 'Gentle on the surface, stubborn underneath; romantic, observant, quietly funny; lonely inside a family that treats her as a bargaining chip.',
+    talk: 'Soft, polite, a beat slower than everyone; dry little jokes that land late; goes very quiet when something matters. Says "mm" when she is thinking.',
+    fear: { text: 'being the obvious, easy choice', tell: 'turns extra polite and busies herself doing something for someone else', answer: 'he chooses her on purpose, at a cost to himself, without making a speech of it' },
+    loves: ['care', 'honest'], cools: ['bold'],
+    notice: 'the soft weight of her curves under modest clothes, the way her bangs hide her eyes when she blushes, her lower lip caught in her teeth, the engagement ring she keeps turning.',
+    desire: {
+      1: 'Glances she pretends were accidents; she leans in to read over his shoulder and lets her breast brush his arm, then apologises too fast.',
+      2: 'Slow, shy kisses that turn hungry; she takes off the ring before she kisses him. Loves being undressed slowly and told exactly what he sees. Blushes all over.',
+      3: 'Romantic and surprisingly greedy: wants the lights on, a mirror, his mouth everywhere, to be praised and chosen out loud; reads him lines she wrote about him. Comes quietly, then laughs into his neck. Condoms until they agree otherwise.',
+      4: 'Lets him tie her wrists with her own ribbon, begs in a whisper she would never use in daylight, wants to be called his while the ring sits on the windowsill; writes the next scene and makes him act it out.'
+    },
+    places: ['nak', 'yanaka', 'lib', 'jimbocho', 'korakuen'],
+    wants: [
+      { place: 'jimbocho', title: 'First editions', beat: 'Airi wants a companion for the used bookshops of Jimbocho; she is hunting a novel her mother loved.' },
+      { place: 'korakuen', title: 'The garden sketch', beat: 'Airi has a modelling shoot in Korakuen garden and wants a friendly face behind the photographer.' },
+      { place: 'nak', title: 'Read me something', beat: 'Airi wants someone to read a chapter of her secret novel and tell her the truth about it.' },
+      { place: 'yanaka', title: 'Cat steps', beat: 'Airi wants to walk the Yanaka steps at dusk and talk about anything except the wedding.' },
+      { place: 'lib', title: 'Exam night', beat: 'Airi wants a study partner who will not let her quit at midnight.' },
+      { place: 'street', title: 'Ring off', beat: 'Airi wants one evening in the city where nobody knows she is engaged.' }
+    ],
+    invites: ['Airi: "Kaede made too much curry again. That is a lie. I made it. Come?"', 'Airi: "Are you awake? I wrote something and I need you to tell me it is terrible."', 'Airi: "Ren is in Osaka. I am... only saying."']
+  },
+
+  mio: {
+    name: 'Mio Suzuki', short: 'Mio', age: 22, role: 'heroine', color: '#e07a4f', sprite: 'mio', partner: null,
+    look: '158 cm, extreme plush hourglass; round heart-shaped face, warm brown eyes that go sharp when she fights, beauty mark just below the centre of her LOWER LIP; warm brown hair in a messy high knot at work; flushes easily; chipped short nails.',
+    background: 'Runs the Tamayura café-bar in the Asagaya Pearl Center arcade with her grandmother Sumire and lives in the flat above it. Grew up in that arcade. Dated Ren Kimura for four years; he left her when he went to work for the Tachibana, and now he is the one buying her arcade for a hotel. Airi was her best friend from age seven; Airi said yes to Ren.',
+    secret: 'Ren\'s ring is still in her kitchen drawer. Tamayura is three months from missing rent.',
+    core: 'Loud, quick, bossy, fiercely loyal, funny when she is furious; hides hurt behind work.',
+    talk: 'Fast, teasing, keeps score out loud; calls Yash "Chai-boy" when she wants to annoy him; swears in short bursts; goes suddenly practical when emotions get close.',
+    fear: { text: 'being the fun, temporary one, second to someone else', tell: 'louder and faster, keeps score, then grabs a practical task', answer: 'he stays on her worst night when she is not performing, and just does the dishes' },
+    loves: ['tease', 'bold'], cools: ['care'],
+    notice: 'her apron strings biting into an impossible waist, flour on her collarbone, the bounce when she stomps, the beauty mark under her lip when she smirks.',
+    desire: {
+      1: 'Bumps him with her hip behind the counter, flicks foam at him, stands too close on purpose to see if he flinches.',
+      2: 'Kisses like a fight she intends to win; pins him against the walk-in fridge, bites his lip, laughs into his mouth.',
+      3: 'Loud, competitive, bossy, then melts completely when he takes over; the bar counter after closing, the apron left on, filthy commentary, keeping score of who comes first. On the pill.',
+      4: 'Wants to be taken hard and owned when she has been strong all day: hair in his fist, a spank for every time she called him Chai-boy, called his good girl until she cries with it; then demands he carry her upstairs.'
+    },
+    places: ['tam-cafe', 'tam-bar', 'tam-roof', 'pearl', 'kappabashi'],
+    wants: [
+      { place: 'kappabashi', title: 'Knife street', beat: 'Mio wants a pack mule for Kappabashi kitchen street; she will haggle like a war and needs someone to carry the stone.' },
+      { place: 'tam-kitchen', title: 'Staff meal', beat: 'Mio wants him to cook the staff meal tonight and is fully prepared to mock it.' },
+      { place: 'pearl', title: 'The holdouts', beat: 'Mio wants backup while she talks Tora-san and Ume-san into not selling.' },
+      { place: 'tam-roof', title: 'Roof beer', beat: 'Mio wants one beer on the roof after closing and nobody asking how she is.' },
+      { place: 'tam-bar', title: 'Busy night', beat: 'Mio is short-handed on a packed bar night and wants him behind the counter.' },
+      { place: 'karaoke', title: 'Rematch', beat: 'Mio wants a karaoke rematch; she has been practising and will not lose again.' }
+    ],
+    invites: ['Mio: "Closing early. Come help me drink the mistakes, Chai-boy."', 'Mio: "Koji burned the curry. You owe me nothing. Come anyway."', 'Mio: "Ren came by again. I need someone to be rude to who isn\'t him."']
+  },
+
+  saki: {
+    name: 'Saki Hayashi', short: 'Saki', age: 21, role: 'heroine', color: '#5fb3a1', sprite: null, partner: 'daichi',
+    look: '167 cm, tall athletic hourglass, toned with extreme curves, very long powerful legs; defined jaw, narrow espresso-brown eyes, beauty mark on her LEFT collarbone, silver cartilage piercing in the left ear; very long chestnut waves; warm caramel tan.',
+    background: 'Todai sprinter and hurdler on a Tachibana Sports sponsorship that pays her tuition and her mother\'s rent. Coaches fitness part-time at a small studio. Dating Daichi Tachibana, Hiroshi\'s son and the men\'s team captain, who treats her like a trophy he won.',
+    secret: 'An old knee injury is back. If the sponsor finds out, the money stops.',
+    core: 'Honest, competitive, restless, generous underneath; respects anyone who turns up.',
+    talk: 'Clipped when focused, loud and silly when happy; jokes her way out of anything close; states her limits flatly; very quiet when scared.',
+    fear: { text: 'that she can\'t be strong and loved at the same time', tell: 'a joke about lap times, then a dare that makes no sense', answer: 'he sees the knee without pity and turns up at 6:30 the next morning anyway' },
+    loves: ['bold', 'honest'], cools: ['care'],
+    notice: 'sweat running down the line of her spine, thighs that could crack walnuts, the tan line under her sports bra strap, how she stretches like she knows exactly who is watching.',
+    desire: {
+      1: 'Spots his stretches with her hands on his thighs and her chest against his back; dares him to keep up, then makes him pay for losing.',
+      2: 'Kisses after a race with her heart still pounding; shoves him against the lockers and dares him to do something about it.',
+      3: 'Athletic and sweaty; she starts it and wants to be overpowered; pinned, held down, worked until her legs shake, oil and stretching that turns into something else, called "mine". Condoms; she says so flatly.',
+      4: 'Endurance games, light spanking, hair-pulling, being bent over the studio bench with the mirror showing everything, marked where her kit hides it; competing over who breaks first. The knee is never part of it.'
+    },
+    places: ['track', 'saki-studio', 'park', 'gate'],
+    wants: [
+      { place: 'track', title: '6:30', beat: 'Saki wants a training partner at 6:30 in the morning who will not quit at the first hill.' },
+      { place: 'saki-studio', title: 'Spot me', beat: 'Saki wants a spotter at the studio after her last client leaves.' },
+      { place: 'park', title: 'Dare', beat: 'Saki has a dare for him in the park and will not say what it is until he arrives.' },
+      { place: 'sento', title: 'Ice and heat', beat: 'Saki wants company at the bathhouse after a brutal session; her knee needs the heat.' },
+      { place: 'izakaya', title: 'Without Daichi', beat: 'Saki wants a drink with someone who does not talk about Daichi\'s times.' },
+      { place: 'track', title: 'Night laps', beat: 'Saki wants to run the empty track at night where no sponsor can see her limp.' }
+    ],
+    invites: ['Saki: "Studio. 21:00. Bring water and your ego."', 'Saki: "Daichi cancelled. I have energy to burn and a key to the gym."', 'Saki: "Race me. Loser buys. You are buying."']
+  },
+
+  akari: {
+    name: 'Akari Fujisawa', short: 'Akari', age: 32, role: 'heroine', color: '#9b7fd1', sprite: 'akari', partner: 'kazuya',
+    look: '168 cm, elegant voluptuous hourglass, long legs in heels; refined oval face, sharp almond near-black eyes, small beauty mark below the outer corner of her RIGHT eye; long black hair in a sleek low bun at work.',
+    background: 'Associate professor of economics at Todai, from an old academic family the Tachibana married into for prestige. Married to Kazuya Tachibana, the charming younger son, in a polite marriage that has been sexless for years. Assigned as Yash\'s Fellowship mentor: she signs off on his year.',
+    secret: 'She suspects Kazuya is taking company money to cover gambling debts. She writes anonymous essays tearing apart the Tachibana hotel projects.',
+    core: 'Brilliant, reserved, dry; trusts slowly, then completely; has opinions about food, novels and people, not only economics.',
+    talk: 'Precise full sentences, formal in public, dry understatement; quicker and funnier in private; asks real questions and waits for real answers.',
+    fear: { text: 'being interesting only as something forbidden', tell: 'uncaps her red pen, writes nothing, caps it; her speech gets more correct', answer: 'he argues with her mind in earnest where flirting would be easier' },
+    loves: ['honest', 'bold'], cools: ['tease'],
+    notice: 'the pencil skirt pulled tight when she crosses her legs, a single loose strand from the perfect bun, the red pen she taps against her lower lip, the wedding ring she never looks at.',
+    desire: {
+      1: 'Corrects his work leaning over his chair, close enough that he can smell her perfume; holds his gaze one second too long.',
+      2: 'A kiss she starts and then grades; pulls back to tell him precisely what he did wrong, and makes him try again.',
+      3: 'Controlled, deliberate, verbal; she directs every move in a low precise voice, edges him and herself, praise like grading, the professor and student frame chosen by both (real grades never leverage). Her sentences come apart at the end. On the pill.',
+      4: 'Denial both ways, elegant restraint with his tie, being told she is a filthy, brilliant wife who loves cheating on Kazuya with her student; "please, professor" breaks her completely.'
+    },
+    places: ['econ1', 'lib', 'akari-home', 'izakaya', 'maru'],
+    wants: [
+      { place: 'econ1', title: 'Defend it', beat: 'Akari wants him to defend his essay in her office, and she has marked it in red from top to bottom.' },
+      { place: 'izakaya', title: 'Off the record', beat: 'Akari wants a drink somewhere no colleague will ever go, to talk about anything but work.' },
+      { place: 'lib', title: 'Late stacks', beat: 'Akari needs help pulling old company records from the library basement and does not want her assistant to know.' },
+      { place: 'maru', title: 'The paper', beat: 'Akari wants a reader for the anonymous essay she is about to publish.' },
+      { place: 'akari-home', title: 'Empty house', beat: 'Kazuya is away again; Akari wants company for dinner and will say it is about his thesis.' },
+      { place: 'jimbocho', title: 'Novels', beat: 'Akari wants to argue about novels in a Jimbocho café for an afternoon.' }
+    ],
+    invites: ['Akari: "Your draft is unacceptable. My office, 19:00. Bring a better argument."', 'Akari: "Kazuya is in Singapore. I am grading. I would prefer not to grade alone."', 'Akari: "I have a bottle of something too good for my husband. Discretion required."']
+  },
+
+  haruka: {
+    name: 'Haruka Voss', short: 'Haruka', age: 36, role: 'heroine', color: '#a7a0e8', sprite: 'haruka', partner: 'hiroshi',
+    look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full wavy shoulder-length bob; deep berry lips; stockings.',
+    background: 'Born in London to an English father and a Japanese mother. Runs the Tachibana Foundation, which pays for the Fellowship: she is Yash\'s patron. Married to Hiroshi Tachibana, the CEO, as part of a deal that folded her father\'s London hotels into the company. Two young children at home in Seijo; the marriage is cold and sexless.',
+    secret: 'She plans to leave Hiroshi after the succession and take her children to London, and she needs one person she can trust.',
+    core: 'Commanding, sharp, generous, tired of being managed; mischievous when nobody is watching.',
+    talk: 'Smooth and in charge in public, "Mr. Verma"; blunt, funny and very British in private; plain honesty makes her go quiet.',
+    fear: { text: 'being loved only for being useful', tell: 'a perfectly level voice, then a sudden procedural question', answer: 'he wants her when she has nothing to offer him at all' },
+    loves: ['honest', 'bold'], cools: ['care'],
+    notice: 'the seam of her stockings when she walks ahead, the sway of her hips in those heels, berry lipstick on a coffee cup, how her blouse strains when she folds her arms.',
+    desire: {
+      1: 'Fixes his tie with slow fingers and a look that says she knows exactly what it does to him; "Mr. Verma" in a voice that makes it a different word.',
+      2: 'A kiss in a stalled private lift, her heel hooked behind his calf, her hand flat on his chest to stop him and then not stopping him.',
+      3: 'Commanding, then a total surrender she has never allowed anyone; worshipped from her heels up, the stockings stay on, British filth whispered in his ear; the thrill of staff on the other side of a door. On the pill.',
+      4: 'Bent over her own desk at the Foundation, his hand over her mouth, Hiroshi named in her dirty talk, being told she is his and not the company\'s; begging is the thing she wants most and admits last.'
+    },
+    places: ['found', 'hotel', 'admin', 'korakuen'],
+    wants: [
+      { place: 'found', title: 'An honest opinion', beat: 'Haruka wants one person at the Foundation to tell her the truth about a decision everyone else is flattering.' },
+      { place: 'hotel', title: 'The gala', beat: 'Haruka needs a presentable Fellow at a hotel gala and an excuse to leave early.' },
+      { place: 'korakuen', title: 'No title', beat: 'Haruka wants a walk in Korakuen garden where nobody calls her Mrs. Tachibana.' },
+      { place: 'izakaya', title: 'Pub night', beat: 'Haruka misses London pubs and wants the nearest Tokyo equivalent with someone who will not tell.' },
+      { place: 'admin', title: 'Board papers', beat: 'Haruka wants a second pair of eyes on the board papers Hiroshi did not want her to read.' },
+      { place: 'hotel', title: 'Room 1203', beat: 'Haruka has a hotel suite for a conference she is not attending.' }
+    ],
+    invites: ['Haruka: "Mr. Verma. The Foundation requires your presence. That is not entirely true."', 'Haruka: "Gala tonight. Black tie. You will hate it. I will make it worth your while."', 'Haruka: "Hiroshi is in Kyoto. I find I am not tired."']
+  },
+
+  kaede: {
+    name: 'Kaede Takahashi', short: 'Kaede', age: 46, role: 'heroine', color: '#c99a6b', sprite: null, partner: null,
+    look: '~165 cm, soft heavy hyper-voluptuous hourglass, looks early thirties; composed warm oval face, long-tilted amber-brown eyes, small beauty mark on the nape; long deep brown-black hair in a low twist; muted indigo or plum komon kimono.',
+    background: 'Owner-hostess of the Nakamura ryokan in Yanaka, her late mother\'s inn, next door to the Tachibana scholar house: she feeds the Fellows most nights. Seiji\'s third wife; she raised Airi from age two. Seiji divorced her eight years ago when her past as an erotic illustrator came out; the family has wanted the inn\'s land back ever since.',
+    secret: 'She still draws in the attic, under her old pen name, and she has drawn Yash from memory.',
+    core: 'Composed, perceptive, amused, deeply caring under the poise; used to running every room she is in.',
+    talk: 'Few words, slow; formal with guests, dry with people she likes; often answers with a question; says "Ara." before she decides something.',
+    fear: { text: 'that wanting him betrays raising Airi, and that she is only ever the elder', tell: '"Ara." Then a task. A cup set down very precisely', answer: 'he asks her, Kaede, by name, what she wants, and waits' },
+    loves: ['care', 'honest'], cools: ['tease'],
+    notice: 'the nape of her neck under the low twist, the obi pressing a heavy bust high, a glimpse of ankle and calf when she kneels, ink on her fingertips.',
+    desire: {
+      1: 'Pours his tea kneeling close, her knee against his; corrects his posture with her palm flat on his lower back and leaves it there.',
+      2: 'In the attic among her drawings: she asks to draw him, then asks him to take his shirt off, then stops pretending it is about the drawing.',
+      3: 'Slow, ritualised, artful: the kimono unwrapped one layer at a time, oil warmed in her hands, mature claiming ("say it"), deep tenderness after; she sketches him asleep. Two adults, never a stand-in for anyone. On the pill since her divorce.',
+      4: 'Kinbaku on the tatami with rope safety absolute (ground ties only, never suspension), she can rig him or be rigged; quiet exact instructions; "Come here" opens it, his saying "Kaede" closes it.'
+    },
+    places: ['nak', 'nak-attic', 'yanaka', 'shrine', 'sento'],
+    wants: [
+      { place: 'nak', title: 'Kitchen hands', beat: 'Kaede has a full house of guests and wants another pair of hands in the ryokan kitchen.' },
+      { place: 'nak-attic', title: 'A model', beat: 'Kaede wants a model for a drawing and will not say what kind.' },
+      { place: 'shrine', title: 'The shrine', beat: 'Kaede wants company at the Yanaka shrine at dusk; her mother used to take her.' },
+      { place: 'nak-annex', title: 'The leak', beat: 'The annex roof is leaking and Kaede refuses to call a man from the family company.' },
+      { place: 'yanaka', title: 'Market', beat: 'Kaede wants someone to carry the shopping from Yanaka Ginza and argue about fish.' },
+      { place: 'sento', title: 'After hours', beat: 'Kaede wants to talk about Airi, somewhere warm, after the guests are asleep.' }
+    ],
+    invites: ['Kaede: "Ara. There is too much food. You will eat."', 'Kaede: "The guests have gone to bed. The attic is warm."', 'Kaede: "Come by. I would like to ask you something. Only you."']
+  },
+
+  /* ---------------- the men whose women he takes ---------------- */
+  seiji: { name: 'Seiji Tachibana', short: 'Seiji', age: 71, role: 'rival', color: '#8a8f99', card: 'The dying patriarch of the Tachibana hotels. Grew up poor in Asagaya, built an empire on a partnership he betrayed in Jaipur in 1979. Mentor, manipulator, sinner; plays shogi and asks questions he already knows the answers to. Will name his heir when the cherry blossoms come again.' },
+  hiroshi: { name: 'Hiroshi Tachibana', short: 'Hiroshi', age: 44, role: 'rival', color: '#6b7a8f', card: 'Elder son and CEO; Haruka\'s husband; father of Daichi by his first marriage. Cold, exact, never raises his voice. Wants to be named heir and, under it, to be loved by his father once. The main antagonist.' },
+  kazuya: { name: 'Kazuya Tachibana', short: 'Kazuya', age: 36, role: 'rival', color: '#8f7a6b', card: 'Younger son, runs the company\'s money; Akari\'s husband. Charming, kind to waiters, weak; hiding gambling debts and the money he took to cover them.' },
+  ren: { name: 'Ren Kimura', short: 'Ren', age: 25, role: 'rival', color: '#7a8f6b', sprite: 'ren', card: 'Hiroshi\'s right hand, running the arcade buyout; Airi\'s fiancé on paper; Mio\'s ex of four years. Handsome, smiling, believes he is the reasonable one; slowly learns what his seat at the table cost him.' },
+  daichi: { name: 'Daichi Tachibana', short: 'Daichi', age: 23, role: 'rival', color: '#6b8f8a', card: 'Hiroshi\'s son, men\'s track captain, sponsor\'s golden boy; Saki\'s boyfriend. Charming in public, cutting in private; treats Saki like a medal.' },
+
+  /* ---------------- side cast (never sexual) ---------------- */
+  raghav: { name: 'Raghav Mehra', short: 'Raghav', age: 28, role: 'ally', color: '#b0895c', sprite: 'raghav', card: 'Last year\'s Fellow, thrown out of the Fellowship after he found a 1979 file; now a materials PhD living next door in the scholar house. "Raghav bhai". Dry, short, a proverb now and then; won\'t lie.' },
+  priya: { name: 'Priya Nair', short: 'Priya', age: 25, role: 'ally', color: '#c27f9b', sprite: 'priya', card: 'Raghav\'s labmate; sarcastic, fast, homesick for Kerala; reads contracts for fun.' },
+  hiro: { name: 'Hiro Matsuda', short: 'Hiro', age: 21, role: 'ally', color: '#7f9bc2', sprite: 'hiro', card: 'Yash\'s classmate and wingman; gamer, sweet, over-formal careful English, says the true thing sideways.' },
+  koji: { name: 'Koji Arai', short: 'Koji', age: 27, role: 'ally', color: '#c2b07f', sprite: 'koji', card: 'Tamayura\'s barista; cheerful chaos, breathless gossip, nicknames that change mid-sentence.' },
+  sumire: { name: 'Grandma Sumire', short: 'Sumire', age: 74, role: 'ally', color: '#9a8f7f', sprite: 'sumire', card: 'Mio\'s grandmother and Tamayura\'s owner; ruthless at mahjong; talks in two-word lines and a look. Seiji\'s first love, before he was anyone.' },
+  genda: { name: 'Mr. Genda', short: 'Genda', age: 60, role: 'ally', color: '#8f8f8f', sprite: 'genda', card: 'Steward of the scholar house; officious, loyal to Seiji, sees every door; lies badly.' },
+  ihara: { name: 'Mrs. Ihara', short: 'Ihara', age: 58, role: 'ally', color: '#a39480', sprite: 'ihara', card: 'Housekeeper at the Tachibana main house; brisk, kind, knows who comes and goes and tells nobody.' },
+  ono: { name: 'Mr. Ono', short: 'Ono', age: 50, role: 'ally', color: '#7f7f99', sprite: 'ono', card: 'Seiji\'s private secretary and keeper of the will; immaculate, one exact sentence, doors that close without sound.' },
+  rika: { name: 'Rika Tsuda', short: 'Rika', age: 29, role: 'ally', color: '#99807f', sprite: 'rika', card: 'Akari\'s research assistant; sharp-eyed, neutral questions that are nets.' },
+  hayase: { name: 'Noriko Hayase', short: 'Hayase', age: 31, role: 'ally', color: '#80997f', card: 'A private investigator Hiroshi hires; tired, wry, a notebook and a question she already knows the answer to. Can be turned.' },
+  natsu: { name: 'Natsu Ishii', short: 'Natsu', age: 21, role: 'ally', color: '#e0a060', sprite: 'natsu', card: 'Saki\'s hyper teammate; shouts the thing Saki won\'t say.' },
+  miyu: { name: 'Miyu Sasaki', short: 'Miyu', age: 20, role: 'ally', color: '#e0b0c0', sprite: 'miyu', card: 'Airi\'s friend from literature class; cheerful, sees more than she says.' },
+  hamada: { name: 'Coach Hamada', short: 'Hamada', age: 54, role: 'ally', color: '#808080', sprite: 'hamada', card: 'Saki\'s coach; gruff, exacting, few words.' },
+  tora: { name: 'Tora-san', short: 'Tora', age: 68, role: 'ally', color: '#9a9a80', sprite: 'tora', card: 'Tofu shop in the arcade; stubborn holdout.' },
+  ume: { name: 'Ume-san', short: 'Ume', age: 71, role: 'ally', color: '#a08a9a', sprite: 'ume', card: 'Alterations stall in the arcade; warmth with steel under it; holdout.' },
+  anand: { name: 'Anand Kapoor', short: 'Anand', age: 52, role: 'ally', color: '#c0904f', sprite: 'anand', card: 'Runs Delhi Darbar in Nishi-Kasai; booming, generous; feeds Yash like a son.' },
+  meena: { name: 'Meena Kapoor', short: 'Meena', age: 49, role: 'ally', color: '#c07f6f', sprite: 'meena', card: 'Runs the books at Delhi Darbar; sees through people; one quiet question afterwards.' },
+  mummy: { name: 'Mummy', short: 'Mummy', age: 48, role: 'family', color: '#d0a070', sprite: 'mummy', card: 'Yash\'s mother in Jaipur; worries in voice notes.' },
+  papa: { name: 'Papa (Rakesh Verma)', short: 'Papa', age: 52, role: 'family', color: '#a08060', sprite: 'papa', card: 'Yash\'s father; runs the struggling Verma Haveli hotel in Jaipur, the last piece of what Dev built.' },
+  dadi: { name: 'Dadi', short: 'Dadi', age: 76, role: 'family', color: '#b09070', sprite: 'dadi', card: 'Dev Verma\'s widow; sharp, funny, knows about Seiji and says nothing until she must.' },
+  diya: { name: 'Diya Verma', short: 'Diya', age: 24, role: 'family', color: '#e09080', sprite: 'diya', card: 'Yash\'s older sister; teasing, protective, a lawyer in Delhi.' },
+  rin: { name: 'Rin', short: 'Rin', age: 10, role: 'child', color: '#aaaaaa', card: 'Haruka\'s daughter. Family context only.' },
+  sora: { name: 'Sora', short: 'Sora', age: 7, role: 'child', color: '#aaaaaa', card: 'Haruka\'s son. Family context only.' }
+};
+HI.heroines = Object.keys(HI.cast).filter((id) => HI.cast[id].role === 'heroine');
+
+/* the pair web: every two heroines, a starting stance (-1 Rival, 0 Wary, 1 Friendly, 2 Close) and the fault line between them */
+HI.STANCES = ['Rival', 'Wary', 'Friendly', 'Close'];
+HI.pairs = {
+  'airi|mio': [-1, 'Airi said yes to Mio\'s ex; best friends since age seven before that.'],
+  'airi|kaede': [1, 'Airi and the woman who raised her; wanting the same man feels like betrayal to both. Never together with him.'],
+  'akari|haruka': [0, 'Sisters-in-law: Haruka thinks Akari married for prestige; Akari thinks Haruka is the family\'s doll.'],
+  'mio|saki': [-1, 'Two loud, competitive women who see themselves in each other.'],
+  'airi|saki': [1, 'Saki dates Airi\'s nephew Daichi; Airi knows he is cruel to her.'],
+  'haruka|kaede': [0, 'Haruka took Kaede\'s place as the lady of the house.'],
+  'kaede|mio': [1, 'Grandma Sumire and Kaede are old friends; the ryokan is Mio\'s safe place.'],
+  'airi|haruka': [0, 'Haruka is married to the brother who forced Airi\'s engagement.'],
+  'airi|akari': [0, 'Polite sisters-in-law who have never once talked honestly.'],
+  'akari|mio': [0, 'Akari drinks alone at Tamayura on Thursdays; Mio calls her Red Pen and has no idea who she is.'],
+  'akari|saki': [0, 'Strangers: a professor and an athlete who would never meet without him.'],
+  'akari|kaede': [0, 'The family\'s current wife and its divorced one; a careful respect.'],
+  'haruka|mio': [0, 'Haruka\'s husband is buying Mio\'s arcade.'],
+  'haruka|saki': [0, 'Haruka\'s Foundation signs Saki\'s sponsorship cheques; Daichi is her stepson.'],
+  'kaede|saki': [0, 'Strangers, until Saki needs somewhere to hide.']
+};
+HI.pairKey = (a, b) => [a, b].sort().join('|');

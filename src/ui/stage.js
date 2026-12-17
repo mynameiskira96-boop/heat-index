@@ -1,0 +1,39 @@
+/* HEAT INDEX stage: which picture to show. Backgrounds by place and mood; each woman's pose by mood, outfit by place and heat.
+   Pictures come from the existing art (src/data/art-index.js, loaded by src/platform/pics.js); anyone without art gets a drawn card. */
+(function (U) {
+  const DIR = 'art/';
+  const POSE = { neutral: 1, happy: 2, laugh: 3, shy: 4, excited: 5, think: 6, hurt: 7, sad: 8, tease: 9, tender: 10, want: 11, afterglow: 13, upset: 14, surprised: 5, flustered: 4, crying: 8 };
+  const NEAR = { laugh: 'happy', excited: 'happy', think: 'neutral', hurt: 'sad', sad: 'upset', want: 'tender', afterglow: 'tender', surprised: 'excited', flustered: 'shy', crying: 'sad', tease: 'happy', tender: 'happy', shy: 'neutral', upset: 'neutral' };
+  const CLOSE = { neutral: 1, happy: 2, laugh: 3, shy: 4, excited: 5, think: 6, hurt: 7, sad: 8, tease: 9, tender: 10, want: 11, surprised: 12, afterglow: 13, upset: 14, flustered: 15, crying: 16 };
+  U.bgSrc = function (placeId, mood) {
+    const p = HI.places[placeId]; if (!p) return null; const v = (GAME.bgs || {})[p.bg]; if (!v) return null;
+    const pick = p.variant && v.includes(p.variant) ? p.variant : mood === 'night' && v.includes('night') ? 'night' : mood === 'summer' && v.includes('summer') ? 'summer' : '';
+    return `${DIR}bg-${p.bg}${pick ? '-' + pick : ''}.webp`;
+  };
+  function outfit(id, sc) {
+    const A = GAME.sprites[id]; const has = (o) => ((A.outfits || {})[o] || []).length; const p = HI.places[sc.place] || {};
+    if (sc.heat >= 3 && p.exposure === 0 && has('o5')) return 'o5';
+    if (sc.place === 'beach' && has('o2')) return 'o2';
+    if (sc.place === 'fest' && has('o3')) return 'o3';
+    if (sc.mood === 'night' && p.exposure === 0 && has('o4')) return 'o4';
+    return has('o1') ? 'o1' : Object.keys(A.outfits || {}).find(has);
+  }
+  U.spriteSrc = function (id, mood, sc) {
+    const c = HI.cast[id]; const key = (c && c.sprite) || id; const A = (GAME.sprites || {})[key]; if (!A) return null;
+    const fit = sc ? outfit(key, sc) : 'o1'; const poses = fit ? A.outfits[fit] : null;
+    if (poses && poses.length) { let m = mood || 'neutral'; for (let k = 0; k < 4 && m; k++) { if (poses.includes(POSE[m])) return `${DIR}${key}-${fit}-p${POSE[m]}.webp`; m = NEAR[m]; } return `${DIR}${key}-${fit}-p${poses[0]}.webp`; }
+    const n = CLOSE[mood] || 1; const k = (A.close || []).includes(n) ? n : (A.close || [])[0]; return k ? `${DIR}${key}-e${k}.webp` : null;
+  };
+  U.faceSrc = function (id) { const c = HI.cast[id]; const key = (c && c.sprite) || id; const A = (GAME.sprites || {})[key]; if (!A) return null; if ((A.face || []).length) return `${DIR}${key}-f${A.face.includes(1) ? 1 : A.face[0]}.webp`; return (A.close || []).length ? `${DIR}${key}-e${A.close[0]}.webp` : null; };
+  /* a drawn card for anyone without art yet: their initial on their colour */
+  U.drawn = function (id) {
+    const c = HI.cast[id] || { short: '?', color: '#888' }; const col = c.color;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="#120d12" stop-opacity=".9"/></linearGradient></defs><rect width="200" height="300" rx="18" fill="url(#g)"/><circle cx="100" cy="110" r="52" fill="#ffffff" fill-opacity=".12"/><text x="100" y="128" font-family="Georgia,serif" font-size="56" text-anchor="middle" fill="#fff">${c.short[0]}</text><text x="100" y="240" font-family="Georgia,serif" font-size="22" text-anchor="middle" fill="#fff" fill-opacity=".85">${c.short}</text></svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  };
+  U.img = function (src, fallbackId, cls) {
+    const im = U.h('img' + (cls ? '.' + cls : ''), { alt: '' }); const fb = fallbackId ? U.drawn(fallbackId) : null;
+    if (src && typeof PIC !== 'undefined' && PIC.owns(src)) PIC.set(im, src, 0, [], fb, () => { if (fb) im.src = fb; }); else if (fb) im.src = fb;
+    return im;
+  };
+})(HI.UI);
