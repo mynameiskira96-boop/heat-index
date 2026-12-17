@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const DATA = ['src/data/lexicon.js', 'src/data/cast.js', 'src/data/places.js', 'src/data/story.js', 'src/data/routes.js', 'src/data/secrets.js', 'src/data/harem.js', 'src/data/town.js', 'src/data/dreams.js', 'src/data/flings.js', 'src/data/fantasies.js', 'src/data/games.js', 'src/data/voices.js', 'src/data/plays.js', 'src/data/world.js', 'src/data/art-index.js'];
+const DATA = ['src/data/lexicon.js', 'src/data/cast.js', 'src/data/places.js', 'src/data/story.js', 'src/data/routes.js', 'src/data/secrets.js', 'src/data/harem.js', 'src/data/town.js', 'src/data/dreams.js', 'src/data/flings.js', 'src/data/fantasies.js', 'src/data/games.js', 'src/data/voices.js', 'src/data/plays.js', 'src/data/world.js', 'src/data/art-index.js', 'src/data/art-urls.js'];
 const ENGINE = ['src/engine/core.js', 'src/engine/ledger.js', 'src/engine/rules.js', 'src/engine/expand.js', 'src/engine/world.js', 'src/engine/games.js', 'src/engine/director.js', 'src/engine/voice.js', 'src/engine/memory.js', 'src/engine/safety.js', 'src/engine/writer.js'];
 const PAGE = ['src/platform/pics.js', 'src/platform/io.js', 'src/ui/dom.js', 'src/ui/stage.js', 'src/ui/screens.js', 'src/ui/scene.js', 'src/ui/app.js'];
 
