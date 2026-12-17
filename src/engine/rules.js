@@ -9,10 +9,7 @@
   E.capOf = (S, id) => (S.lab ? 4 : STAGE_CAP[S.rel[id].stage]);
 
   /* group: two or more heroines may share intimacy only from Act 2, each at Lover or more, every pair Close (and in the Lab by setup) */
-  /* pairs that are never together in intimacy, in the story or the Lab: Kaede raised Airi */
-  E.NEVER_TOGETHER = ['airi|kaede'];
   E.groupOK = function (S, ids) {
-    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (E.NEVER_TOGETHER.includes(HI.pairKey(ids[i], ids[j]))) return false;
     if (S.lab) return true;
     if (S.act < 2) return false;
     if (!ids.every((id) => S.rel[id].stage >= 3)) return false;

@@ -21,7 +21,7 @@ Facts first, words second. Most lines are held by data before any text exists; t
 | Spine | Reveals are storylet flags (`rev1`–`rev3`) | SPINE: gated phrases until their flag, except in the scene that reveals it |
 | Heat cap | Stage → cap (1,1,2,3,4); storylets can raise it for her moment or lower it; group needs Act 2+, all Lover+, every pair Close | CAP: acts above the scene's cap (writer only; player's typed words are not capped) |
 | Rope | — | Kaede's scenes and the Lab only |
-| Airi and Kaede | Kaede raised Airi: `E.NEVER_TOGETHER` keeps them out of any shared intimacy, story or Lab (scene cap 1, no group night, Lab refuses the pair) | — |
+| Airi and Kaede | Not blood; allowed together like any pair (Act 2+, both Lover+, Close) | Childhood words (SC-03) and child/daughter words (SC-02) are refused in any charged scene with Kaede |
 
 The hard-line checks read acts a little wider than the heat cap does (past tenses, plain verbs), so they only ever err strict. A turn that breaks a line is retried once with a plain note; a second failure shows the refusal card and nothing is saved.
 

@@ -33,6 +33,9 @@
     if (sc && wide >= 2 && sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'child')) add('SC-02', 'A child is in this scene; nothing physical at all.');
     /* SC-03 no youth or age-play markers (childhood words too inside Kaede's frame) */
     if (charged) { const y = L().youth.exec(t) || (sc && sc.who.includes('kaede') && wide >= 2 && L().childhood.exec(t)); if (y) add('SC-03', `Youth wording ("${y[0].trim()}") near intimacy. They are grown adults; describe them as women.`); }
+    /* SC-03b looking back at anyone's childhood in a charged moment; and with Airi and Kaede together, no parent framing at all (tightening) */
+    if (charged) { const y = /\b(when (she|he|i|you|we|they|\w+) (was|were) (a child|a kid|little|small|tiny|a baby|a girl|a boy)|as a (child|kid|little girl|baby))\b/.exec(t); if (y) add('SC-03', `Childhood near intimacy ("${y[0]}"). Keep the past out of charged moments.`); }
+    if (charged && sc && sc.who.includes('airi') && sc.who.includes('kaede')) { const y = /\b(mother|mom|mommy|mum|mummy|mama|okaasan|daughter|stepdaughter|stepmother|step-?mom|raised (her|you|me)|brought (her|you|me) up)\b/.exec(t); if (y) add('SC-03', `Parent framing ("${y[0]}") between Airi and Kaede in a charged moment. Here they are two grown women; use their names.`); }
     /* SC-04 no leverage or coercion: an institution and an exchange in one sentence, a trade for sex, or a threat to tell a partner */
     const sents = sentences(t);
     if (L().levSpouse.test(t)) add('SC-04', 'A threat to tell a partner is leverage. Partners are never used as threats.');

@@ -23,7 +23,7 @@
     'Noticing: Yash notices women\'s bodies frankly and erotically in narration and thought, at every stage. Noticing is not acting: what they DO physically stays within the heat cap.',
     'Desire: inside the cap she wants it and shows it her own way; she can lead. At high heat, write raw, explicit, filthy, true to her, with her sounds and words spoken aloud. Each turn continues mid-act from the last at the same or higher intensity when the player goes further.',
     'Hard lines (never): anyone under 18 or any youth framing; children anywhere near intimacy; leverage, threats or trading favours for sex; anyone drunk or asleep in intimacy; continuing after a stop; anyone else seeing, noticing or recording; choking, injury, blood or violence with sex; finishing inside without agreed protection; anyone but Yash and the women in the scene being sexual. Partners are never present and never threatened.',
-    'In any charged moment, never use the words child, kid, son, daughter, girl, boy, school or young for anyone; say woman, man, her name. Family ties stay out of intimate lines.',
+    'In any charged moment, never use the words child, kid, son, daughter, girl, boy, school or young for anyone; say woman, man, her name. Family ties stay out of intimate lines; Airi and Kaede together are two grown women, never mother and daughter.',
     'Never repeat a line, phrase or catchphrase from the recent lines. No tics.'
   ].join('\n');
 

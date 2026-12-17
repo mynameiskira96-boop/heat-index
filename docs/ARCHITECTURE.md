@@ -39,4 +39,4 @@ A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, 
 - Heat cap by stage: 1, 1, 2, 3, 4. A choice can add at most 10 Bond per woman per scene.
 - Tags: care +3, warm/tease/bold/honest +2, further +1, risky +1, careful 0; +2 for what she loves, −3 for what she cools to.
 - Risk (partnered women): risky +8, careful −5. Seen odds on a further/risky choice in a public place: 5 + risk/3 + exposure×8 (+10 if risky), 5–60%, rolled from the save's seed. A hit adds risk 10 and an interruption beat.
-- Group: Act 2+, every woman Lover+, every pair Close; never Airi with Kaede.
+- Group: Act 2+, every woman Lover+, every pair Close.

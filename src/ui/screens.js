@@ -87,7 +87,7 @@
       const sel = h('select', { onchange: (e) => { place = e.target.value; } }, Object.keys(HI.places).filter((k) => !HI.places[k].noHeat).map((k) => h('option', { value: k }, HI.places[k].name)));
       const ms = h('select', { onchange: (e) => { mood = e.target.value; } }, ['night', 'day', 'summer'].map((m) => h('option', { value: m }, m)));
       return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story: pick up to three women, a place and a mood. Everything is open; nothing here touches your story.'), box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), prem,
-        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); if (!E.groupOK({ lab: true }, [...pick])) return U.toast('Airi and Kaede are never together in a scene like this.'); U.startLab({ who: [...pick], place, mood, premise: prem.value }); } }, 'Begin'), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
+        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); U.startLab({ who: [...pick], place, mood, premise: prem.value }); } }, 'Begin'), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
     }
   };
 })(HI.UI);

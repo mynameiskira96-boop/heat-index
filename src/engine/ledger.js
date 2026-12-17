@@ -14,7 +14,7 @@
   /* each event type: check(S, ev) returns an error string or '' ; apply(S, ev) changes the state */
   const T = {
     start: { check: (S, e) => (typeof e.seed === 'string' ? '' : 'no seed'), apply: () => {} },
-    lab: { check: (S, e) => (Array.isArray(e.who) && e.who.length && e.who.every(heroine) && HI.places[e.place] ? (E.groupOK({ lab: true }, e.who) ? '' : 'those two are never together') : 'bad lab setup'),
+    lab: { check: (S, e) => (Array.isArray(e.who) && e.who.length && e.who.every(heroine) && HI.places[e.place] ? '' : 'bad lab setup'),
       apply: (S, e) => { S.lab = true; S.labSetup = { who: e.who, place: e.place, mood: e.mood || 'night', premise: String(e.premise || '').slice(0, 400) };
         for (const id of e.who) Object.assign(S.rel[id], { met: true, bond: 90, stage: 4, prot: true }); for (const a of e.who) for (const b of e.who) if (a < b) S.pairs[HI.pairKey(a, b)] = 2; } },
     meet: { check: (S, e) => (heroine(e.who) ? '' : 'meet: not a heroine'), apply: (S, e) => { S.rel[e.who].met = true; S.rel[e.who].lastSeen = S.n; } },

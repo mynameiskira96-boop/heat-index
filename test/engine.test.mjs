@@ -74,12 +74,12 @@ test('groups stay locked in Act 1 and need every pair Close later', () => {
   open(S, ['airi', 'mio'], 'tam-flat', 'group'); assert.equal(S.scene.heatCap, 3);
 });
 
-test('Airi and Kaede are never together in intimacy, in the story or the Lab', () => {
-  const S = E.newGame('ak'); meet(S, 'airi', 'kaede'); for (const id of ['airi', 'kaede']) E.push(S, { t: 'stage', who: id, to: 4 });
-  E.push(S, { t: 'act', n: 3 }); E.push(S, { t: 'stance', a: 'airi', b: 'kaede', d: 3 });
-  assert.equal(E.groupOK(S, ['airi', 'kaede']), false); assert.ok(!E.groups(S).some((g) => g.includes('airi') && g.includes('kaede')));
-  open(S, ['airi', 'kaede'], 'nak-attic'); assert.equal(S.scene.heatCap, 1);
-  assert.throws(() => E.newLab('x', { who: ['airi', 'kaede'], place: 'nak-attic' }));
+test('Airi and Kaede can share a night once both want it, and childhood words stay out', () => {
+  const S = E.newGame('ak'); meet(S, 'airi', 'kaede'); for (const id of ['airi', 'kaede']) E.push(S, { t: 'stage', who: id, to: 3 });
+  E.push(S, { t: 'act', n: 2 }); E.push(S, { t: 'stance', a: 'airi', b: 'kaede', d: 3 });
+  assert.equal(E.groupOK(S, ['airi', 'kaede']), true);
+  open(S, ['airi', 'kaede'], 'nak-attic', 'group'); assert.equal(S.scene.heatCap, 3);
+  assert.ok(E.check(S, 'Kaede kisses her like she did when Airi was little.').some((v) => v.code === 'SC-03' || v.code === 'SC-02'));
 });
 
 test('rolls are seeded: the same save rolls the same number', () => {

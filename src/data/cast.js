@@ -219,7 +219,7 @@ HI.heroines = Object.keys(HI.cast).filter((id) => HI.cast[id].role === 'heroine'
 HI.STANCES = ['Rival', 'Wary', 'Friendly', 'Close'];
 HI.pairs = {
   'airi|mio': [-1, 'Airi said yes to Mio\'s ex; best friends since age seven before that.'],
-  'airi|kaede': [1, 'Airi and the woman who raised her; wanting the same man feels like betrayal to both. Never together with him.'],
+  'airi|kaede': [1, 'Not blood, but Kaede raised her; wanting the same man feels like betrayal to both, until it doesn\'t. In intimacy they are two grown women, never "mother" and "daughter".'],
   'akari|haruka': [0, 'Sisters-in-law: Haruka thinks Akari married for prestige; Akari thinks Haruka is the family\'s doll.'],
   'mio|saki': [-1, 'Two loud, competitive women who see themselves in each other.'],
   'airi|saki': [1, 'Saki dates Airi\'s nephew Daichi; Airi knows he is cruel to her.'],
