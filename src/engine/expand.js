@@ -2,7 +2,7 @@
    and one "she saw something" scene per pair. Runs once at load, before the director indexes the storylets. */
 (function (E) {
   const fill = (t, m) => String(t).replace(/\{(\w+)\}/g, (_, k) => (m[k] != null ? m[k] : '{' + k + '}'));
-  const where = (key, id) => (key === 'turf' ? HI.SPOTS.turf[id] : key === 'home' ? HI.SPOTS.home[id] : key === 'partner' ? HI.cast[id].partnerPlace : key);
+  const where = (key, id) => (key === 'partner' ? HI.cast[id].partnerPlace : HI.SPOTS[key] ? HI.SPOTS[key][id] : key);
   /* a template's fx, relative to her (and her partner, and another woman), made absolute */
   E.absFx = function (fx, id, p, other) {
     return (fx || []).map(([k, a]) => {
@@ -56,6 +56,30 @@
         { label: g.sexy, fx: [['heat', id, 8, 'a gift for both of them'], ['heart', id, 2], ['fact', id, `Yash gave her ${g.sexy}.`]] }
       ] } });
   }
+  /* her phone is found during a photo game: one Trouble scene, for each woman with a partner */
+  for (const id of HI.heroines) {
+    const p = HI.cast[id].partner; if (!p) continue; const ph = C.phone; const m = { her: E.name(id), partner: E.name(p) }; const pl = where(ph.place, id);
+    out.push({ id: `phone-${id}`, kind: 'rival', act: 1, title: fill(ph.title, m), teaser: fill(ph.teaser, m), place: pl, mood: ph.mood, req: { flags: [`phone:${id}`] }, who: [id], lead: id, heatCap: 0,
+      beats: ph.beats.map((b) => fill(b, m)),
+      choice: { q: ph.q, options: ph.options.map((o) => ({ label: fill(o.label, m), req: absReq(o.req, id, p), fx: E.absFx(o.fx, id, p) })) } });
+  }
+
+  /* flings: the night, the rare second night, the trouble with the heroine who finds out (src/data/flings.js) */
+  for (const id in HI.flings) {
+    const f = HI.flings[id]; const own = (x) => Object.assign({ kind: 'fling', who: [id], lead: id, mood: 'night' }, x);
+    out.push(own({ id: `f-${id}`, act: f.act, title: f.title, teaser: f.teaser, place: f.place, req: f.req, heatCap: 3, beats: f.beats, fx: [['meet', id], ['heat', id, 30], ['standing', id, 6]].concat(f.fx || []) }));
+    const a = f.again; out.push(own({ id: `f2-${id}`, act: a.act, title: a.title, teaser: a.teaser, place: a.place, req: Object.assign({ done: [`f-${id}`] }, a.req || {}), heatCap: 4, beats: a.beats, fx: [['heat', id, 10], ['standing', id, 4]] }));
+    const t = f.trouble; const m = { her: t.with, fling: id }; const mm = { her: E.name(t.with), fling: E.name(id) };
+    out.push({ id: `ft-${id}`, kind: 'rival', act: f.act, title: t.title, teaser: t.teaser, place: t.place, mood: 'day', req: { done: [`f-${id}`], met: [t.with] }, who: [t.with], lead: t.with, heatCap: 0,
+      beats: t.beats.concat(`Whatever Yash says, ${mm.her} decides what ${mm.fling} means to her, and to him.`),
+      choice: { q: `What does Yash tell ${mm.her}?`, options: HI.flingTrouble.map((o) => ({ label: fill(o.label, mm), req: o.req ? { heat: { [t.with]: o.req.heat['{her}'] } } : undefined, fx: o.fx.map((x) => x.map((v) => (typeof v === 'string' ? fill(v, m) : v))) })) } });
+  }
+
+  /* fantasies: each woman's three-step roleplay route (src/data/fantasies.js) */
+  for (const id in HI.fantasies) HI.fantasies[id].steps.forEach((st, i) => out.push({ id: `r-${id}-${i + 1}`, kind: 'fantasy', act: st.act, title: st.title, teaser: st.teaser, place: st.place, mood: 'night',
+    req: Object.assign({ heat: { [id]: i ? 4 : 3 } }, i ? { done: [`r-${id}-${i}`] } : {}), who: [id], lead: id, heatCap: 4, beats: st.beats,
+    fx: [['heat', id, 5, HI.fantasies[id].title], ['nerve', id, 6], ['fact', id, `${HI.fantasies[id].title}, part ${i + 1}: ${st.title}.`]] }));
+
   HI.storylets.push(...out);
   E.fill = fill; E.spot = where;
 })(HI.E);

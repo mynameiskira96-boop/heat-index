@@ -1,6 +1,6 @@
 # Dev notes
 
-**Current:** r6.3.0 on the branch: every act filled (Acts 2 to 5 content files), the harem endgame and Year Two. Before that, r6.2.0: the big-pass foundation (Heart/Heat/Standing, partner states, voices, story memory), risk and plays, the world, and step 4 wave 1 (Act 1 content, side women as flings). Not yet published; r5.2.0 is still the live page.
+**Current:** r6.4.0 on the branch: the filthy list and the gaps (fantasies, tease games, group modes, after-dark festivals, flings table, new places), content files by kind. Before that, r6.3.0: every act filled (Acts 2 to 5 content files), the harem endgame and Year Two. Before that, r6.2.0: the big-pass foundation (Heart/Heat/Standing, partner states, voices, story memory), risk and plays, the world, and step 4 wave 1 (Act 1 content, side women as flings). Not yet published; r5.2.0 is still the live page.
 
 Next: publish a beta copy for Light to play on iPhone; tune pacing from real play trails (how fast Heat and Heart climb, how often secrets are offered).
 

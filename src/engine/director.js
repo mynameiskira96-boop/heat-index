@@ -41,7 +41,9 @@
     for (const k in q.stance || {}) if (S.pairs[k] == null || S.pairs[k] < q.stance[k]) return false;
     /* a written night of two or more: only when every woman wants it and every pair is Close (the same gate as any group night) */
     if (sl.kind === 'harem' && (sl.heatCap || 0) >= 3) { const ws = sl.who.filter(E.isLover); if (ws.length > 1 && !E.groupOK(S, ws)) return false; }
-    if (sl.kind !== 'main' && sl.kind !== 'finale' && sl.kind !== 'fling' && !sl.who.filter(E.isLover).every((id) => S.rel[id].met)) return false;
+    /* while she is making him wait (a denial game), her written nights wait too */
+    if ((sl.heatCap || 0) >= 3 && E.denied(S, sl.who)) return false;
+    if (sl.kind !== 'main' && sl.kind !== 'finale' && !sl.who.filter((id) => HI.heroines.includes(id)).every((id) => S.rel[id].met)) return false;
     return true;
   };
 
@@ -57,7 +59,8 @@
     for (const s of avail.filter((s) => s.kind === 'netori')) rows.push(rowOf(S, s, 'Her secret'));
     for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, s.who.filter(E.isLover).length > 2 ? 'All of them' : 'Two of them'));
     for (const s of avail.filter((s) => s.kind === 'dream')) rows.push(rowOf(S, s, 'Her dream'));
-    rows.push(...E.eventRows(S), ...E.playRows(S), ...E.annivRows(S));
+    for (const s of avail.filter((s) => s.kind === 'fantasy')) rows.push(rowOf(S, s, 'Her fantasy'));
+    rows.push(...E.eventRows(S), ...E.playRows(S), ...E.gameRows(S), ...E.annivRows(S));
     const away = (id) => !!S.rel[id].estranged;
     for (const id of H()) { const inv = S.invites[id]; if (inv && !away(id)) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
     for (const id of H()) { const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || away(id) || !c.wants || (r.heartStage < 1 && r.heatStage < 1)) continue; const w = c.wants[r.want]; rows.push({ kind: 'want', section: 'What they want', who: [id], lead: id, place: w.place, title: w.title, teaser: w.beat, wantOf: id }); }
@@ -65,14 +68,12 @@
     for (const s of avail.filter((s) => s.kind === 'side')) rows.push(rowOf(S, s, 'Around town'));
     for (const s of avail.filter((s) => s.kind === 'fling')) rows.push(rowOf(S, s, 'Someone new'));
     rows.push(...E.dateRow(S));
-    for (const g of E.groups(S)) rows.push({ kind: 'group', section: 'Together', who: g, lead: g[0], place: groupPlace(g), title: `A night with ${g.map(E.name).join(' and ')}`, teaser: 'They both want it.' });
+    rows.push(...E.groupRows(S));
     return rows;
   };
   function rowOf(S, s, section) { return { kind: 'story', section, sid: s.id, title: s.title, teaser: s.teaser || '', who: s.who, lead: leadOf(S, s), place: s.place }; }
   function leadOf(S, s) { if (s.id === 'a3-photos') return E.riskiest(S) || s.lead; return s.lead; }
   E.riskiest = (S) => { const sus = (id) => { const p = E.partnerOf(id); return p && S.partners[p] ? S.partners[p].suspicion : 0; }; const ws = H().filter((id) => S.rel[id].heatStage >= 2 || S.rel[id].heartStage >= 3); if (!ws.length) return null; return ws.sort((a, b) => (sus(b) - sus(a)) || (S.rel[b].heat + S.rel[b].heart - S.rel[a].heat - S.rel[a].heart))[0]; };
-  function groupPlace(g) { const home = { mio: 'tam-flat', kaede: 'nak-attic', airi: 'airi-room', saki: 'saki-studio', akari: 'akari-home', haruka: 'hotel' }; return home[g[0]] || 'res-304'; }
-  E.groups = function (S) { const out = []; const ws = H().filter((id) => S.rel[id].met && !S.rel[id].estranged && E.capOf(S, id) >= 3); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (E.groupOK(S, [ws[i], ws[j]])) out.push([ws[i], ws[j]]); return out; };
 
   /* open a row: one event, every fact of the scene fixed here (roster rule: nothing in the scene changes who is in it) */
   E.openRow = function (S, row) {
@@ -86,11 +87,13 @@
       ev = { t: 'open', kind: 'play', pid: pl.id, title: row.title, place: row.place, mood: pl.mood || 'night', who, lead: id, beats: E.playBeats(pl, id, row.place), playCap: pl.heatCap, near: !!pl.near };
     } else if (row.kind === 'event' || row.kind === 'birthday') { ev = E.openEvent(S, row);
     } else if (row.kind === 'anniv') { ev = E.openAnniv(S, row);
+    } else if (row.kind === 'game') { ev = E.openGame(S, row);
+    } else if (row.kind === 'group') { ev = E.openGroup(S, row);
     } else if (row.kind === 'date') { ev = E.openDate(S, row);
     } else if (row.kind === 'lab') {
       const L = S.labSetup; ev = { t: 'open', kind: 'lab', title: 'Scene Lab', place: L.place, mood: L.mood, who: L.who.slice(), lead: L.who[0], beats: L.premise ? [L.premise] : [] };
     } else {
-      const beats = row.kind === 'want' ? [row.teaser] : row.kind === 'invite' ? [`She invited him: ${row.teaser}`] : row.kind === 'group' ? ['Both of them chose this night together; the three of them, nobody else.'] : [];
+      const beats = row.kind === 'want' ? [row.teaser] : row.kind === 'invite' ? [`She invited him: ${row.teaser}`] : [];
       ev = { t: 'open', kind: row.kind, title: row.title, place: row.place, mood: moodFor(S, row), who: row.who.slice(), lead: row.lead, beats, wantOf: row.wantOf || null };
     }
     const out = [ev]; if (row.kind === 'invite') out.push({ t: 'uninvite', who: row.lead });
@@ -116,7 +119,7 @@
     }
     if (sc.pid) { const pl = E.play(sc.pid); for (const f of E.absFx(pl.fx, sc.lead, E.partnerOf(sc.lead))) out.push(fxEvent(f, S)); out.push({ t: 'flag', k: `play:${sc.pid}:${sc.lead}` }); }
     if (sc.kind === 'want' && sc.wantOf) out.push({ t: 'meter', who: sc.wantOf, m: 'heart', n: 6, why: 'what she wanted' }, { t: 'want', who: sc.wantOf });
-    out.push(...E.worldClose(S, sc));
+    out.push(...E.worldClose(S, sc), ...E.gameClose(S, sc), ...E.groupClose(S, sc));
     const recap = E.recapOf(S); if (recap) out.push(recap);
     out.push({ t: 'close' });
     E.pushAll(S, out); E.settle(S); E.tick(S); return S;
@@ -166,7 +169,6 @@
   E.playOK = function (S, pl, id) {
     const r = S.rel[id]; const c = HI.cast[id]; const n = pl.needs || {}; const p = c.partner; const P = p && S.partners[p];
     if (!r.met || r.estranged || S.flags[`play:${pl.id}:${id}`] != null) return false;
-    if (pl.only && !pl.only.includes(id)) return false;
     if (pl.act && S.act < pl.act) return false;
     if (pl.partnered && (!P || P.state === 'left')) return false;
     if (n.heat && r.heatStage < n.heat) return false;
@@ -190,7 +192,7 @@
   /* between scenes: invitations come and go, a neglected lover reaches out */
   E.tick = function (S) {
     E.push(S, { t: 'tick' }); if (S.lab) return S;
-    E.pushAll(S, E.textEvents(S));
+    E.pushAll(S, E.textEvents(S)); E.pushAll(S, E.gameEvents(S));
     for (const id of H()) {
       const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || !c.invites || Math.max(r.heartStage, r.heatStage) < 1 || S.invites[id]) continue; const neglect = S.n - r.lastSeen;
       if (Math.max(r.heartStage, r.heatStage) >= 3 && neglect >= 8) { E.push(S, { t: 'meter', who: id, m: r.heartStage >= r.heatStage ? 'heart' : 'heat', n: -2, why: 'he has been away' }); E.push(S, { t: 'invite', who: id, text: c.invites[S.n % c.invites.length], place: c.places[0], until: S.n + 4, missing: true }); continue; }

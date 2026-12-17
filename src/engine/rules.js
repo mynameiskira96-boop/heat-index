@@ -5,7 +5,6 @@
   E.heartName = (n) => HI.HEART[n] || HI.HEART[0];
   E.heatName = (n) => HI.HEAT[n] || HI.HEAT[0];
   E.standingName = (v) => HI.STANDING.find(([lim]) => v < lim)[1];
-  E.stageOf = (S, id, m) => S.rel[id][m + 'Stage'];
 
   /* the physical heat each stage allows. Heat leads: a lust affair needs no love. Heart alone reaches kisses, then making love. */
   const HEAT_CAP = [1, 1, 2, 3, 4];
@@ -34,6 +33,7 @@
     if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' || sl.kind === 'fling' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
     if (ws.length > 1 && !E.groupOK(S, ws)) cap = Math.min(cap, 1);
     if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival')) cap = Math.min(cap, 1); /* partners are never in the room for it */
+    if (!S.lab && !(sc.game || '').endsWith(':end') && E.denied(S, ws)) cap = Math.min(cap, 2); /* she is making him wait (a denial game) */
     if (sc.stopped) cap = Math.min(cap, 1); /* stop means stop: words and closeness only, for the rest of the scene */
     return cap;
   };

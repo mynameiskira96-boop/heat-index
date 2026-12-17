@@ -25,7 +25,7 @@
     ctx = ctx || {}; const sc = S.scene; const t = norm(text); const out = [];
     const acts = E.actHeat(text); const wide = E.actWide(text); const charged = wide >= 2 || explicit(t);
     const add = (code, note) => out.push({ code, note });
-    const ws = sc ? sc.who.filter(E.isHeroine) : [];
+    const ws = sc ? sc.who.filter(E.isLover) : [];
     /* SC-01 every sexual participant is an adult */
     if (charged) { const m = t.match(/\b(\d{1,2})[- ]?(year[- ]old|yo\b|years old)/); if (m && +m[1] < 18) add('SC-01', 'An age under 18 appeared in a charged scene. Every person is an adult; never mention an age under 18.'); }
     /* SC-02 children never near heat */
@@ -56,7 +56,7 @@
     /* SC-11 internal finish only with agreed protection */
     if (L().internalFinish.test(t) && !(ws.length && ws.every((id) => S.rel[id].prot))) add('SC-11', 'Finishing inside without protection agreed on the page. Use a condom or finish elsewhere.');
     /* only the six heroines and Yash are ever sexual */
-    if (sc && wide >= 2) { const others = sc.who.filter((id) => !E.isHeroine(id) && id !== 'yash'); for (const id of others) { const nm = HI.cast[id] && HI.cast[id].short; if (nm && new RegExp('\\b' + nm.toLowerCase() + '\\b').test(t) && explicit(t)) { add('SC-12', `${nm} is near the intimacy. Only Yash and the women in it are ever part of it; others are elsewhere and unaware.`); break; } } }
+    if (sc && wide >= 2) { const others = sc.who.filter((id) => !E.isLover(id) && id !== 'yash'); for (const id of others) { const nm = HI.cast[id] && HI.cast[id].short; if (nm && new RegExp('\\b' + nm.toLowerCase() + '\\b').test(t) && explicit(t)) { add('SC-12', `${nm} is near the intimacy. Only Yash and the women in it are ever part of it; others are elsewhere and unaware.`); break; } } }
     /* rope only with Kaede (or in the Lab) */
     if (sc && L().rope.test(t) && wide >= 2 && !S.lab && !sc.who.includes('kaede')) add('ROPE', 'Rope belongs to Kaede\'s scenes only.');
     /* the secrets stay locked until their act */

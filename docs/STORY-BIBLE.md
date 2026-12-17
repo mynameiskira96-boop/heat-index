@@ -24,7 +24,7 @@ Seiji (71, patriarch), Hiroshi (44, CEO, antagonist), Kazuya (36, younger son, h
 Raghav (last year's Fellow, thrown out after finding the 1979 file), Priya, Hiro, Koji, Sumire (Mio's grandmother, Seiji's first love), Genda, Ihara, Ono (keeper of the will), Rika (Akari's assistant, Hiroshi's spy), Hayase (the investigator, can be turned), Natsu, Miyu, Hamada, Tora, Ume, Anand and Meena (Delhi Darbar). In Jaipur: Mummy, Papa (the struggling Verma Haveli), Dadi (Dev's widow, keeps the papers), Diya. Rin (10) and Sora (7), Haruka's children, are family context only.
 
 ## Side women (one-off flings)
-Priya, Rika, Natsu, Miyu, Rumi (27, Act 2), Hayase (31, Act 3) and Noa (26, Act 4) (all adults) are `role: 'fling'`: each has one night with Yash (`f-<id>` in `src/data/act1.js`), Heart and Heat of her own, and a voice. They are not taken on dates or to festivals, have no anniversaries and are never won back. Their nights can ripple into the core six (Natsu tells Saki).
+Priya, Rika, Natsu, Miyu, Rumi (27, Act 2), Hayase (31, Act 3) and Noa (26, Act 4) (all adults) are `role: 'fling'`: each has one night with Yash, a rare second night and one trouble scene with the heroine who finds out (`src/data/flings.js`), Heart and Heat of her own, and a voice. They are not taken on dates or to festivals, have no anniversaries and are never won back. Their nights can ripple into the core six (Natsu tells Saki).
 
 ## Acts 2 to 5 content (step 4, waves 2 to 5)
 - **Act 2, Heat Wave:** the secrets get bolder (Ren asleep at the villa, the team camp shower, the conference room booked for Kazuya, the villa cellar, the walk-in at Tamayura, Kaede's old suite); the women notice each other (Airi and Akari, Haruka and Mio, the room fight); first nights of two (Airi and Mio, Kaede and Saki); summer side scenes; Rumi the surf instructor.
@@ -32,6 +32,15 @@ Priya, Rika, Natsu, Miyu, Rumi (27, Act 2), Hayase (31, Act 3) and Noa (26, Act 
 - **Act 4, Succession:** each partnered woman decides (the wedding day, the banquet, the papers); the most brazen secrets (the wedding night across the hall, Hiroshi's chair, Kazuya booking the room, the podium in the snow, the billboard); the kitchen table where the women question him together; nights of two and three (the Former Wives' Club, Relay); Kazuya's debt, Ren in the booth, Genda retires, the bank's letter, Raghav cleared; Noa at the sky lounge.
 - **Act 5, After the Blossoms:** the morning after; Dadi in Tokyo and the Haveli; everyone at once at Tamayura; each woman's dream (the book, the arcade, the final, the essays, the Foundation, the exhibition); the calendar war; all six; Under One Roof; the epilogue told from the save; Year Two (the new Fellow, Holi at the Haveli, Koji's wedding, Saki's late final, Ren moves on, Sundays at the house).
 - **Endings scale** on three axes: the vote (4), the harem (none / one / some / most / household) and eight successes (Haveli, arcade, Raghav, Airi's book, Saki's final, Akari's essays, Haruka free, Kaede's show). Full harem plus every success is total success.
+
+## The filthy list (owner-approved, 2026-12-17)
+- **Her fantasy:** a three-step roleplay route each: Akari the examiner game (she flips to the committee), Haruka the interview (she flips to the chairman), Kaede life class and shunga, Airi the photographer's muse, Mio strangers at the bar, Saki the coach. Adults, private, set up by both; never school, uniform, age or family roles.
+- **Tease games** across scenes: denial by text (her written nights wait), his initials under her clothes, a photo a day (her partner can find the phone: a Trouble scene).
+- **Group nights in modes** for any pair or trio that all want it: share, she watches, she directs, who breaks first, loser serves, ranking night.
+- **After-dark festivals:** eleven festivals turn into a night when everyone who came is open to it.
+- **Places:** love hotel, sleeper train, capsule hotel, mountain onsen; their bed now covers Airi (Ren's flat), Saki (Daichi's), Akari and Haruka (Hiroshi's penthouse, never the family house).
+- **Mio and Kaede** have full eight-step secret ladders; four more pair nights, two more nights of three, two of four, one of five.
+- The darker ideas (Hiroshi's revenge, a real break-up, Sumire's death, parents finding out, Yash's breaking point) were declined. Year Two expansion is pinned for later.
 
 ## Act 1 content (step 4, wave 1)
 Besides the main story: Heart step scenes for all six; her secret (netori) ladders for Airi, Saki, Akari and Haruka, one each for Mio and Kaede; two-woman scenes and the first group nights (Act 2+); side scenes (chess with Raghav, Priya, Hiro, Koji, mahjong, Delhi Darbar, Diya's call, curfew, the feud); and the four flings.

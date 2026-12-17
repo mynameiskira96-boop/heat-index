@@ -10,6 +10,7 @@ The new build reuses every picture from the live artifact (`src/data/art-index.j
 | Seiji (71), Hiroshi (44), Kazuya (36), Daichi (23) | One standing pose and a face each (Ren already has art) | Rivals; they are never in intimate scenes. |
 | Hayase (31) | One standing pose and a face | Story scenes in Act 3. |
 | Rumi (27), Noa (26), Hayase (31) | Full sprite set and face | New side women for flings (adults). Looks on their cast cards. |
+| Backgrounds `bg-lovehotel`, `bg-sleeper`, `bg-capsule`, `bg-onsen`, `bg-ren-flat`, `bg-daichi-flat` | New places | Until then those scenes show no background. |
 | Background `bg-haveli` | The Verma Haveli, Jaipur: sandstone courtyard, stepwell | Act 5 and Year Two. Until then the scene shows no background. |
 | Priya, Rika, Natsu, Miyu | Check their existing art matches the looks now written on their cast cards; an undressed outfit (o5) for each | Side women for one-off flings (adults). |
 

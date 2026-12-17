@@ -8,7 +8,7 @@
   const close = (S, id) => Math.max(S.rel[id].heartStage, S.rel[id].heatStage);
   /* flings are one-offs: they are not taken to festivals, on dates, or remembered on anniversaries */
   E.company = (S) => HI.heroines.filter((id) => S.rel[id].met && !S.rel[id].estranged && close(S, id) >= 1);
-  const them = (ids) => (ids.length ? ids.map(E.name).join(ids.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') : 'his friends');
+  const them = (ids) => (ids.length ? E.names(ids) : 'his friends');
 
   /* ---- festivals and holidays ---- */
   const evById = {}; for (const ev of HI.events) evById[ev.id] = ev; E.event = (id) => evById[id];
@@ -21,7 +21,13 @@
   };
   E.openEvent = function (S, row) {
     const who = row.who.slice(); const m = { her: who.length ? E.name(who[0]) : 'she', them: them(who) };
-    if (row.kind === 'event') { const ev = evById[row.eid]; return { t: 'open', kind: 'event', eid: ev.id, title: ev.title, place: ev.place, mood: ev.mood, who, lead: who[0], beats: ev.beats.map((b) => E.fill(b, m)), playCap: ev.heatCap }; }
+    if (row.kind === 'event') {
+      const ev = evById[row.eid];
+      /* the after-dark version: every woman who came is open to sex with him, and two or more pass the group gate */
+      const dark = ev.after && who.length && who.every((id) => E.capOf(S, id) >= 3) && (who.length < 2 || E.groupOK(S, who));
+      const v = dark ? ev.after : ev;
+      return { t: 'open', kind: 'event', eid: ev.id, title: ev.title, place: v.place, mood: dark ? 'night' : ev.mood, who, lead: who[0], beats: v.beats.map((b) => E.fill(b, m)), playCap: dark ? 4 : ev.heatCap };
+    }
     if (row.yash) return { t: 'open', kind: 'birthday', bday: 'yash', title: 'Your birthday', place: row.place, mood: 'night', who, lead: who[0], beats: HI.birthdayBeats.yash.map((b) => E.fill(b, m)), playCap: 3 };
     return { t: 'open', kind: 'birthday', bday: who[0], title: row.title, place: row.place, mood: 'night', who, lead: who[0], beats: HI.birthdayBeats.her.map((b) => E.fill(b, m)), playCap: 4 };
   };

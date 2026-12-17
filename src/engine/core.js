@@ -8,8 +8,9 @@ HI.E = HI.E || {};
   E.hash = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   E.roll = (seed, salt) => { let t = (E.hash(seed + ':' + salt) + 0x6d2b79f5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   E.name = (id) => (HI.cast[id] ? HI.cast[id].short : id);
+  /* 'Airi', 'Airi and Mio', 'Airi, Mio and Saki' */
+  E.names = (ids) => ids.map(E.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
   E.isLover = (id) => HI.lovers.includes(id);
-  E.isHeroine = E.isLover;
   E.partnerOf = (id) => (HI.cast[id] && HI.cast[id].partner) || null;
   /* option tags: the direction a choice nudges, read by the engine (never from the words).
      heart = romance, heat = lust, standing = friendship (negative = enmity), sus = her partner's suspicion */
@@ -28,7 +29,6 @@ HI.E = HI.E || {};
     mock: { label: 'Mock', dir: 'enemy', standing: -2, heat: 1 },
     leave: { label: 'Leave', dir: 'leave' }
   };
-  E.METERS = ['heart', 'heat', 'standing'];
   E.MOODS = ['neutral', 'happy', 'laugh', 'shy', 'excited', 'think', 'hurt', 'sad', 'tease', 'tender', 'want', 'afterglow', 'upset', 'surprised', 'flustered', 'crying', 'angry'];
   /* how a line is said: the screen styles it, the writer picks it */
   E.TONES = ['whisper', 'breathless', 'stammer', 'low', 'high', 'sharp', 'shout', 'moan', 'sob', 'laugh', 'murmur', 'flat', 'purr', 'gasp'];

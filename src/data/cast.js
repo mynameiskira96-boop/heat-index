@@ -1,7 +1,7 @@
 /* HEAT INDEX cast. Prompt text the writer reads; every number lives in the save, never here.
    Story bible: docs/STORY-BIBLE.md. Every heroine is an adult; ages are fixed here and never change. */
 /* two meters per woman, 0–100 each, five stages each; nothing is either/or: both can grow with the same woman.
-   A stage past the first also needs her step scene, when the story has written one (src/data/storylets.js, kind 'stage'). */
+   A stage past the first also needs her step scene, when the story has written one (src/data/routes.js, kind 'stage'). */
 HI.HEART = ['Stranger', 'Friend', 'Close', 'In Love', 'Devoted'];
 HI.HEAT = ['Aware', 'Tempted', 'Hooked', 'Craving', 'Insatiable'];
 HI.METER_AT = [0, 12, 30, 55, 80];
@@ -72,11 +72,11 @@ HI.cast = {
       { place: 'kappabashi', title: 'Knife street', beat: 'Mio wants a pack mule for Kappabashi kitchen street; she will haggle like a war and needs someone to carry the stone.' },
       { place: 'tam-kitchen', title: 'Staff meal', beat: 'Mio wants him to cook the staff meal tonight and is fully prepared to mock it.' },
       { place: 'pearl', title: 'The holdouts', beat: 'Mio wants backup while she talks Tora-san and Ume-san into not selling.' },
-      { place: 'tam-roof', title: 'Roof beer', beat: 'Mio wants one beer on the roof after closing and nobody asking how she is.' },
+      { place: 'tam-roof', title: 'Roof ramune', beat: 'Mio wants one cold ramune on the roof after closing and nobody asking how she is.' },
       { place: 'tam-bar', title: 'Busy night', beat: 'Mio is short-handed on a packed bar night and wants him behind the counter.' },
       { place: 'karaoke', title: 'Rematch', beat: 'Mio wants a karaoke rematch; she has been practising and will not lose again.' }
     ],
-    invites: ['Mio: "Closing early. Come help me drink the mistakes, Chai-boy."', 'Mio: "Koji burned the curry. You owe me nothing. Come anyway."', 'Mio: "Ren came by again. I need someone to be rude to who isn\'t him."']
+    invites: ['Mio: "Closing early. Come help me eat the mistakes, Chai-boy."', 'Mio: "Koji burned the curry. You owe me nothing. Come anyway."', 'Mio: "Ren came by again. I need someone to be rude to who isn\'t him."']
   },
 
   saki: {
@@ -101,7 +101,7 @@ HI.cast = {
       { place: 'saki-studio', title: 'Spot me', beat: 'Saki wants a spotter at the studio after her last client leaves.' },
       { place: 'park', title: 'Dare', beat: 'Saki has a dare for him in the park and will not say what it is until he arrives.' },
       { place: 'sento', title: 'Ice and heat', beat: 'Saki wants company at the bathhouse after a brutal session; her knee needs the heat.' },
-      { place: 'izakaya', title: 'Without Daichi', beat: 'Saki wants a drink with someone who does not talk about Daichi\'s times.' },
+      { place: 'izakaya', title: 'Without Daichi', beat: 'Saki wants a late bowl of ramen with someone who does not talk about Daichi\'s times.' },
       { place: 'track', title: 'Night laps', beat: 'Saki wants to run the empty track at night where no sponsor can see her limp.' }
     ],
     invites: ['Saki: "Studio. 21:00. Bring water and your ego."', 'Saki: "Daichi cancelled. I have energy to burn and a key to the gym."', 'Saki: "Race me. Loser buys. You are buying."']
@@ -126,7 +126,7 @@ HI.cast = {
     places: ['econ1', 'lib', 'akari-home', 'izakaya', 'maru'],
     wants: [
       { place: 'econ1', title: 'Defend it', beat: 'Akari wants him to defend his essay in her office, and she has marked it in red from top to bottom.' },
-      { place: 'izakaya', title: 'Off the record', beat: 'Akari wants a drink somewhere no colleague will ever go, to talk about anything but work.' },
+      { place: 'izakaya', title: 'Off the record', beat: 'Akari wants a coffee somewhere no colleague will ever go, to talk about anything but work.' },
       { place: 'lib', title: 'Late stacks', beat: 'Akari needs help pulling old company records from the library basement and does not want her assistant to know.' },
       { place: 'maru', title: 'The paper', beat: 'Akari wants a reader for the anonymous essay she is about to publish.' },
       { place: 'akari-home', title: 'Empty house', beat: 'Kazuya is away again; Akari wants company for dinner and will say it is about his thesis.' },
@@ -241,7 +241,7 @@ HI.pairs = {
   'kaede|mio': [1, 'Grandma Sumire and Kaede are old friends; the ryokan is Mio\'s safe place.'],
   'airi|haruka': [0, 'Haruka is married to the brother who forced Airi\'s engagement.'],
   'airi|akari': [0, 'Polite sisters-in-law who have never once talked honestly.'],
-  'akari|mio': [0, 'Akari drinks alone at Tamayura on Thursdays; Mio calls her Red Pen and has no idea who she is.'],
+  'akari|mio': [0, 'Akari sits alone at Tamayura on Thursdays; Mio calls her Red Pen and has no idea who she is.'],
   'akari|saki': [0, 'Strangers: a professor and an athlete who would never meet without him.'],
   'akari|kaede': [0, 'The family\'s current wife and its divorced one; a careful respect.'],
   'haruka|mio': [0, 'Haruka\'s husband is buying Mio\'s arcade.'],

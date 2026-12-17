@@ -355,3 +355,76 @@ test('her decision: a partnered woman leaves, tells, or keeps a front, and the b
   assert.equal(S.partners.ren.state, 'left'); assert.ok(S.flags['airi-free'] != null); assert.ok(!E.reqOK(S, E.storylet('decide-airi')));
   assert.ok(!E.reqOK(S, E.storylet('n-airi-front')), 'no wedding night if she walked out');
 });
+
+test('flings: the night, a second night only after the first, and trouble with the heroine who finds out', () => {
+  for (const id in HI.flings) for (const k of ['f-', 'f2-', 'ft-']) assert.ok(E.storylet(k + id), k + id);
+  const S = E.newGame('fl2'); meet(S, 'saki'); E.push(S, { t: 'done', sid: 'a1-track' });
+  assert.ok(!E.reqOK(S, E.storylet('ft-natsu')) && !E.reqOK(S, E.storylet('f2-natsu')));
+  E.openRow(S, { kind: 'story', sid: 'f-natsu' }); E.closeScene(S);
+  assert.ok(E.reqOK(S, E.storylet('ft-natsu')), 'Saki finds out'); assert.ok(!E.reqOK(S, E.storylet('f2-natsu')), 'the second night waits for its act');
+  E.push(S, { t: 'act', n: 3 }); assert.ok(E.reqOK(S, E.storylet('f2-natsu')));
+  E.openRow(S, { kind: 'story', sid: 'ft-natsu' }); E.closeScene(S); const opts = E.storylet('ft-natsu').choice.options;
+  assert.ok(!E.optionOK(S, opts[2]), 'wanting every detail needs her Heat'); const h = S.rel.saki.heart; E.choose(S, 0); assert.ok(S.rel.saki.heart > h);
+});
+
+test('a side scene with a fling opens before they meet (the scene can be the meeting)', () => {
+  const S = E.newGame('sp'); E.push(S, { t: 'done', sid: 'a1-raghav' }); assert.ok(E.reqOK(S, E.storylet('s-priya')));
+});
+
+test('her fantasy: three steps in order, Hooked to start and Craving to go on', () => {
+  const S = E.newGame('fa'); meet(S, 'kaede'); E.push(S, { t: 'act', n: 4 });
+  assert.ok(!E.reqOK(S, E.storylet('r-kaede-1'))); E.push(S, { t: 'stage', who: 'kaede', m: 'heat', to: 3 }); assert.ok(E.reqOK(S, E.storylet('r-kaede-1')));
+  E.push(S, { t: 'done', sid: 'r-kaede-1' }); assert.ok(!E.reqOK(S, E.storylet('r-kaede-2')), 'step two needs Craving');
+  E.push(S, { t: 'stage', who: 'kaede', m: 'heat', to: 4 }); assert.ok(E.reqOK(S, E.storylet('r-kaede-2'))); assert.ok(!E.reqOK(S, E.storylet('r-kaede-3')));
+});
+
+test('a tease game: it starts, she texts in order, her other scenes wait, and the payoff opens when it has held', () => {
+  const S = E.newGame('gm'); meet(S, 'mio'); E.push(S, { t: 'stage', who: 'mio', m: 'heat', to: 3 }); E.push(S, { t: 'nerve', who: 'mio', n: 25 });
+  const row = E.gameRows(S)[0]; assert.equal(row.game, 'denial'); assert.equal(row.lead, 'mio');
+  E.openRow(S, row); E.closeScene(S); assert.ok(S.flags['game:denial:mio'] != null); assert.equal(E.gameRows(S).length, 0, 'one game at a time, and not done yet');
+  open(S, ['mio'], 'tam-flat'); assert.equal(S.scene.heatCap, 2, 'she is making him wait'); E.closeScene(S);
+  for (let i = 0; i < 4; i++) { open(S, ['raghav'], 'res-305'); E.closeScene(S); }
+  const texts = S.inbox.filter((m) => m.who === 'mio' && /Day one|meeting|rule|Tomorrow/.test(m.text)).map((m) => m.text);
+  assert.ok(texts.length >= 3 && texts[0].includes('Day one'), 'her texts arrive in order');
+  const end = E.gameRows(S).find((r) => r.step === 'end'); assert.ok(end); E.openRow(S, end); assert.equal(S.scene.heatCap, 3, 'the payoff goes as far as her stage');
+  const h = S.rel.mio.heat; E.closeScene(S); assert.ok(S.flags['gamedone:denial:mio'] != null); assert.ok(S.rel.mio.heat > h);
+});
+
+test('the photo game can get her phone found, and that is a Trouble scene, never the end', () => {
+  let found = null;
+  for (let k = 0; k < 40 && !found; k++) {
+    const S = E.newGame('ph' + k); meet(S, 'akari'); E.push(S, { t: 'stage', who: 'akari', m: 'heat', to: 3 }); E.push(S, { t: 'nerve', who: 'akari', n: 40 });
+    E.push(S, { t: 'flag', k: 'gamedone:denial:akari' }); E.push(S, { t: 'flag', k: 'gamedone:marked:akari' });
+    const row = E.gameRows(S)[0]; assert.equal(row.game, 'photos'); E.openRow(S, row); E.closeScene(S);
+    for (let i = 0; i < 5; i++) { open(S, ['raghav'], 'res-305'); E.closeScene(S); }
+    if (S.flags['phone:akari'] != null) found = S;
+  }
+  assert.ok(found, 'over forty saves, someone\'s phone is found'); assert.ok(E.reqOK(found, E.storylet('phone-akari'))); assert.ok(found.partners.kazuya.suspicion >= 15);
+});
+
+test('group nights: pairs and trios that all want it, each in a mode they have not played yet', () => {
+  const S = E.newGame('gr'); haremOf(S, 2); E.push(S, { t: 'act', n: 3 });
+  const rows = E.groupRows(S); assert.equal(rows.length, 3, 'the hub shows three'); assert.ok(E.groups(S).some((g) => g.length === 3), 'trios count');
+  const r = rows[0]; E.openRow(S, r); E.closeScene(S); const again = E.groupRows(S).find((x) => x.who.join() === r.who.join());
+  assert.ok(!again || again.mode !== r.mode, 'the next night of that group is a different mode');
+  assert.ok(!E.groups(E.newGame('x')).length);
+});
+
+test('festivals turn after-dark when everyone who came is open to it', () => {
+  const S = E.newGame('fd'); meet(S, 'airi'); E.push(S, { t: 'stage', who: 'airi', m: 'heart', to: 1 });
+  E.openRow(S, { kind: 'event', eid: 'hanami', who: ['airi'], place: 'park', title: 'Hanami' }); assert.equal(S.scene.place, 'park'); assert.ok(S.scene.heatCap <= 2); E.closeScene(S);
+  const T = E.newGame('fd2'); meet(T, 'airi'); E.push(T, { t: 'stage', who: 'airi', m: 'heat', to: 3 });
+  E.openRow(T, { kind: 'event', eid: 'hanami', who: ['airi'], place: 'park', title: 'Hanami' }); assert.equal(T.scene.place, 'res-304'); assert.equal(T.scene.heatCap, 3);
+});
+
+test('their bed: every woman with a partner and a bed that is not a family home', () => {
+  const S = E.newGame('bd'); const pl = E.play('his-bed');
+  for (const id of ['airi', 'saki', 'akari', 'haruka']) { meet(S, id); E.push(S, { t: 'stage', who: id, m: 'heat', to: 3 }); E.push(S, { t: 'nerve', who: id, n: 40 }); assert.ok(E.playOK(S, pl, id), id); }
+  assert.notEqual(E.playPlace(pl, 'haruka'), 'haruka-home');
+});
+
+test('no drinking in any scene that can turn intimate', () => {
+  const re = /\b(sake|beer|wine|drunk|tipsy|rum|whisky|cocktails?|champagne|three drinks)\b/i;
+  const scenes = [...HI.storylets, ...HI.plays, ...HI.events, ...HI.events.filter((e) => e.after).map((e) => ({ id: e.id + '-after', heatCap: 4, beats: e.after.beats }))];
+  for (const s of scenes) if ((s.heatCap || 0) >= 2) for (const b of s.beats || []) assert.ok(!re.test(b) || /alcohol-free|sparkling water|drinks neither/.test(b), `${s.id}: ${b}`);
+});

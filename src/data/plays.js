@@ -1,12 +1,13 @@
 /* HEAT INDEX risqué plays: risky scenes as data. Each one opens for any woman who meets its needs, once per woman.
    {her} = her name, {partner} = her partner's name, {place} = the place's name. The engine fills them, checks the needs and shows the odds.
-   place: a place id, or 'turf' (where she works), 'home' (her bed), 'partner' (where her partner is near).
+   place: a place id, or 'turf' (where she works), 'home' (her bed), 'bed' (the bed her partner sleeps in), 'partner' (where her partner is near).
    needs: heat = her Heat stage, nerve = her Nerve (how bold she has become), act, faceBelow = her partner's face must be under this.
    partnered: only women with a partner she has not left. near: her partner is close by, unaware (never in the room, never sees).
    fx: ['nerve', n] her boldness · ['heat', n] her Heat · ['face', n] her partner's face · ['suspicion', n] his suspicion. */
 HI.SPOTS = {
   turf: { airi: 'lib', mio: 'tam-bar', saki: 'saki-studio', akari: 'econ1', haruka: 'found', kaede: 'nak' },
-  home: { airi: 'airi-room', mio: 'tam-flat', saki: 'saki-studio', akari: 'akari-home', haruka: 'hotel', kaede: 'nak-attic' }
+  home: { airi: 'airi-room', mio: 'tam-flat', saki: 'saki-studio', akari: 'akari-home', haruka: 'hotel', kaede: 'nak-attic' },
+  bed: { airi: 'ren-flat', saki: 'daichi-flat', akari: 'akari-home', haruka: 'penthouse' }
 };
 
 HI.plays = [
@@ -25,7 +26,7 @@ HI.plays = [
     fx: [['nerve', 8]] },
   { id: 'karaoke', title: 'Booth Seven', place: 'karaoke', mood: 'night', needs: { heat: 2 }, heatCap: 3,
     teaser: 'A karaoke booth with a window in the door, and {her} has stopped singing.',
-    beats: ['A karaoke booth, two hours paid. {her} sings one song badly on purpose and then sits in his lap.', 'The staff knock with drinks; she does not move off him, only fixes her face and smiles at the door until it closes.', 'The timer phone rings for the last ten minutes. She picks the longest song in the machine and ignores it.'],
+    beats: ['A karaoke booth, two hours paid. {her} sings one song badly on purpose and then sits in his lap.', 'The staff knock with the fries; she does not move off him, only fixes her face and smiles at the door until it closes.', 'The timer phone rings for the last ten minutes. She picks the longest song in the machine and ignores it.'],
     fx: [['nerve', 6]] },
   { id: 'festival', title: 'Behind the Stalls', place: 'fest', mood: 'night', act: 2, needs: { heat: 2, nerve: 15 }, heatCap: 3,
     teaser: 'Yukata, lanterns, a crowd, and the dark space behind the food stalls.',
@@ -77,7 +78,7 @@ HI.plays = [
     teaser: '{partner} is just down the hall. {her} wants it anyway.',
     beats: ['{place}. {partner} is close by, one wall and a closed door away, unaware. {her} locks the door and turns to Yash.', 'A cough from down the hall, his footsteps passing and fading. She presses her mouth to Yash\'s shoulder to swallow every sound.', 'She fixes her hair in the dark window and walks out to {partner} with a perfectly normal face.'],
     fx: [['face', -15], ['suspicion', 6], ['nerve', 15]] },
-  { id: 'his-bed', title: 'Their Bed', place: 'home', mood: 'day', partnered: true, only: ['akari'], needs: { heat: 3, nerve: 35 }, heatCap: 4,
+  { id: 'his-bed', title: 'Their Bed', place: 'bed', mood: 'day', partnered: true, needs: { heat: 3, nerve: 35 }, heatCap: 4,
     teaser: '{partner} is away. {her} wants it in their bed.',
     beats: ['{partner} is away for the night. {her} leads Yash past the couch, past the guest room, into the bed she shares with {partner}.', 'His side of the bed. His pillow. She wants Yash to know exactly where he is.', 'In the morning she changes the sheets and hums.'],
     fx: [['face', -15], ['nerve', 12]] },
@@ -89,6 +90,24 @@ HI.plays = [
     teaser: '{her} has started comparing. Out loud.',
     beats: ['Tangled up with Yash, {her} starts talking about {partner}: what he never does, what he never noticed.', 'She tells Yash, very precisely, every way he is better, and makes him prove it.', 'She laughs, a little cruelly, and says she does not even feel guilty any more.'],
     fx: [['face', -12], ['heat', 4]] },
+
+  /* ---- away from everyone: rooms that exist for it ---- */
+  { id: 'lovehotel', title: 'Pick a Theme', place: 'lovehotel', mood: 'night', needs: { heat: 3, nerve: 20 }, heatCap: 4,
+    teaser: 'A love hotel, a touch screen of themed rooms, and {her} choosing.',
+    beats: ['A love hotel in Uguisudani. {her} scrolls the touch screen of themed rooms like a menu: the classroom is out, the spaceship, the jungle, the mirror room. She picks the mirror room and pays in cash.', 'Mirrors on every wall and the ceiling. She wants to watch all of it from every angle, and she turns him to make sure he watches too; the jacuzzi changes colour the whole time.', 'The front desk calls with ten minutes left. She extends by two hours without asking him.'],
+    fx: [['nerve', 10], ['heat', 4]] },
+  { id: 'sleeper', title: 'The Night Train', place: 'sleeper', mood: 'night', act: 2, needs: { heat: 3, nerve: 20 }, heatCap: 4,
+    teaser: 'A two-berth compartment on the overnight train west. {her} has the top bunk. She will not be using it.',
+    beats: ['The overnight sleeper west, a private compartment with two narrow bunks. {her} latches the door and says the bottom bunk is for both of them.', 'The rocking of the rails sets the rhythm. At midnight the conductor knocks for tickets; she slides the door open a hand\'s width, hands them out, thanks him, and latches it again.', 'Dawn over the Inland Sea through the window. She says she has never slept less on a train in her life.'],
+    fx: [['nerve', 10], ['heat', 3]] },
+  { id: 'capsule', title: 'One Capsule', place: 'capsule', mood: 'night', needs: { heat: 3, nerve: 35 }, heatCap: 3,
+    teaser: 'A capsule hotel. Two people in one capsule. Strangers snoring on every side.',
+    beats: ['A capsule hotel after a missed last train: a wall of plastic pods, a blind for a door. {her} climbs into his capsule after lights out, which is against every rule printed on the wall.', 'There is no room to do anything and they do it anyway, in total silence, strangers snoring a hand\'s width away above and below; every creak of the plastic is a crisis.', 'At six she slips back to the women\'s floor before the cleaners come, and texts him "never again" and then "next week?"'],
+    fx: [['nerve', 14]] },
+  { id: 'onsen', title: 'Snow on the Water', place: 'onsen', mood: 'night', act: 3, needs: { heat: 3, nerve: 15 }, heatCap: 4,
+    teaser: 'A mountain onsen inn, a private outdoor bath, snow falling into the steam. {her} booked it under his name.',
+    beats: ['An old onsen inn in the mountains, a private open-air bath behind a bamboo fence. Snow falling into the steam. {her} undresses at the edge without hurry and steps in.', 'Hot water, freezing air, her skin pink, the stars out. She wants him on the warm stones at the edge with the snow landing on both of them.', 'They eat dinner in their yukata, hair wet, and she says this is the first time in her life she has been entirely warm.'],
+    fx: [['nerve', 8], ['heat', 4]] },
 
   /* ---- her rules: the deepest end of her list, in private ---- */
   { id: 'her-rules', title: 'Her Rules', place: 'home', mood: 'night', needs: { heat: 4, nerve: 40 }, heatCap: 4,
@@ -124,6 +143,17 @@ HI.caught = {
     teaser: '{her} has kept her distance. Long enough.',
     beats: ['{her} has not answered him in days. He goes to {place} and waits until she comes out.', 'She tells him what the distance felt like, angry and honest.', 'She decides, there, whether to let him back in.'],
     fx: [['estrange', 0], ['heart', 10], ['heat', 6]] },
+  phone: {
+    title: '{partner} Has Her Phone', place: 'turf', mood: 'day',
+    teaser: '{partner} picked up {her}\'s phone. The hidden album was not hidden enough.',
+    beats: ['{her} calls Yash from a stairwell, whispering: {partner} picked up her phone to check a booking and the hidden album opened. He saw one photograph before she took it back.', 'She does not know how much he understood. She tells Yash exactly what was in the frame.', 'They have to decide, fast, what she tells him.'],
+    q: 'What does she tell {partner}?',
+    options: [
+      { label: 'It was a photo for herself. A new habit', fx: [['suspicion', -5], ['nerve', 6]] },
+      { label: 'Delete everything, deny everything', fx: [['suspicion', -10], ['heat', -3]] },
+      { label: 'Let him think what he likes', req: { heat: 4 }, fx: [['face', -15], ['suspicion', 10], ['nerve', 10]] },
+      { label: 'Tell him the truth', req: { heart: 3 }, fx: [['pstate', 'knows'], ['face', -15], ['heart', 6]] }
+    ] },
   witness: {
     title: '{her} Saw Something', place: 'turf', mood: 'day',
     teaser: '{her} saw Yash with {other}. She wants to talk.',

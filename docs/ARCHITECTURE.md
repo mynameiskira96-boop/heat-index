@@ -19,9 +19,10 @@ Event types: `start lab meet meter stage standing suspicion pstate stance flag f
 There is no clock. `S.n` counts finished scenes; invitations expire and neglect is measured in scenes.
 
 ## Storylets: the one content primitive
-A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, teaser, place, mood, who, lead, req, beats, heatCap, fx, stage, choice, reveals`.
-- **kind:** `main` and `finale` (the act's story), `stage` (her next step on one meter: `step: [who, 'heart'|'heat', stage]`), `rival` (trouble), `netori` (her secret with Yash behind her partner's back, needs her Heat), `harem` (two of them; group nights also need `req.stance` between the pair), `side` (the world: friends, rivals, family, funny and sad scenes, mostly heat 0), `fling` (a side woman's one-off night: offered before they meet, the scene is the meeting, its heat cap is not held to a ladder), `gift` (only asked after birthdays and gift festivals), `dream` (her own ambition in Act 5; earns a success flag).
-- Content lives in `src/data/act1.js` … `act5.js`, one file per act; `act5.js` also holds the endgame tables (`HI.haremEndings`, `HI.successes`, `HI.totalSuccess`).
+A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, lead, req, beats, heatCap, fx, step, choice, reveals`. The full key list is at the top of `src/data/story.js`.
+- **kind:** `main` and `finale` (the act's story), `stage` (her next step on one meter: `step: [who, 'heart'|'heat', stage]`), `rival` (trouble), `netori` (her secret with Yash behind her partner's back, needs her Heat), `harem` (two of them; group nights also need `req.stance` between the pair), `side` (the world: friends, rivals, family, funny and sad scenes, mostly heat 0), `fling` (a side woman's one-off night: offered before they meet, the scene is the meeting, its heat cap is not held to a ladder), `gift` (only asked after birthdays and gift festivals), `dream` (her own ambition in Act 5; earns a success flag), `fantasy` (her roleplay route).
+- **Content files, one kind each**, every file in act order: `story.js` (main, finale, the endings tables), `routes.js` (stage), `secrets.js` (netori and partner trouble), `harem.js` (two, three, four, five, six; talks and fights), `town.js` (side), `dreams.js` (dream).
+- **Content tables, generated into storylets** by `engine/expand.js`: `flings.js` (each side woman's night `f-`, second night `f2-`, trouble `ft-`), `fantasies.js` (each woman's three roleplay steps `r-<who>-1..3`), and the caught templates in `plays.js` (confront, expose, winback, witness, phone).
 - **req** keys beyond the basics: `harem` (at least n women are his), `household` (all six are his and every pair is at least Friendly), `ending` (the vote went one of these ways), `anyFlag`, `pstate`. Story-choice options take the same keys; every choice keeps at least one option with no req, so nobody is ever stuck (tested).
 - **fx** `['harem', n]`: every pair among the women who are his now moves n.
 - A written harem night (heat 3+) is offered only when `E.groupOK` holds for its women: the same gate as any group night.
@@ -48,10 +49,12 @@ A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, 
 | `data/voices.js` | How each person talks: level, everyday, nervous, angry, flirty, aroused, peak, after, and her sounds |
 | `engine/voice.js` | Picks the voice part for this moment from facts (heat now, last choice, her last mood) and sounds not used recently |
 | `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), writes recaps, finds repeated phrases |
-| `data/plays.js` | The risqué play library (21 plays) and the caught-ladder templates |
-| `engine/expand.js` | Turns the caught-ladder templates into storylets for each partnered woman and each pair |
+| `data/plays.js` | The risqué play library (24 plays) and the caught-ladder templates |
+| `engine/expand.js` | Turns tables into storylets: the caught ladder per partnered woman and pair, flings, fantasies, the found phone |
 | `data/world.js` | Seasons, festivals and holidays, birthdays, gifts, date spots, her texts |
 | `engine/world.js` | Which festivals, birthdays, anniversaries and dates are open; what they leave behind; the phone |
+| `data/games.js` | Tease games (start, texts, payoff) and the group-night modes |
+| `engine/games.js` | Which tease game is offered and running, its texts and phone risk, a denial game's hold on her heat; group nights for every pair and trio in a mode they have not played |
 | `engine/rules.js` | All arithmetic: meters, caps, nudges, suspicion, odds, stage moves |
 | `engine/director.js` | What is offered, opening and closing scenes, story choices, invitations |
 | `engine/safety.js` | Hard lines only |

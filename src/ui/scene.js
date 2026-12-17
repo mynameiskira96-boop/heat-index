@@ -53,8 +53,8 @@
   };
 
   function speakerOf(pages, at, sc) {
-    for (let i = at; i >= 0; i--) { const p = pages[i]; if (!p || p.k === 'h') break; if (p.k === 's' && E.isHeroine(p.who)) return p; }
-    const id = E.target({ scene: sc }) || sc.lead || sc.who.find(E.isHeroine) || sc.who[0];
+    for (let i = at; i >= 0; i--) { const p = pages[i]; if (!p || p.k === 'h') break; if (p.k === 's' && E.isLover(p.who)) return p; }
+    const id = E.target({ scene: sc }) || sc.lead || sc.who.find(E.isLover) || sc.who[0];
     return { who: id, mood: 'neutral' };
   }
 
