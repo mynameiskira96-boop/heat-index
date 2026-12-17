@@ -45,6 +45,16 @@
         choice: { q: `What do you say to ${mm.her}?`, options: w.options.map((o) => ({ label: fill(o.label, mm), req: absReq(o.req, id), fx: E.absFx(o.fx, id, null, other) })) } });
     }
   }
+  /* the gift you choose (birthdays, Christmas Eve, White Day): never offered on its own, only asked after those scenes */
+  for (const id in HI.gifts) {
+    const g = HI.gifts[id];
+    out.push({ id: 'gift-' + id, kind: 'gift', act: 1, title: `A gift for ${E.name(id)}`, place: HI.SPOTS.home[id], who: [id], lead: id,
+      choice: { q: `What do you give ${E.name(id)}?`, options: [
+        { label: g.loves, fx: [['heart', id, 8, 'the perfect gift'], ['fact', id, `Yash gave her ${g.loves}.`]] },
+        { label: g.likes, fx: [['heart', id, 4, 'a good gift'], ['fact', id, `Yash gave her ${g.likes}.`]] },
+        { label: g.sexy, fx: [['heat', id, 8, 'a gift for both of them'], ['heart', id, 2], ['fact', id, `Yash gave her ${g.sexy}.`]] }
+      ] } });
+  }
   HI.storylets.push(...out);
   E.fill = fill; E.spot = where;
 })(HI.E);

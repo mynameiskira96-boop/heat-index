@@ -19,6 +19,8 @@
   };
   U.play = function (row) {
     const A = U.app; if (!row || A.S.scene) return;
+    if (row.kind === 'event' && !row.who.length) { A.pending = row; return U.go('company'); }
+    if (row.kind === 'dateplan') { A.dateHer = null; return U.go('date'); }
     E.openRow(A.S, row); A.pages.push({ k: 'h', text: A.S.scene.title, L: A.S.ledger.length }); A.cur = A.pages.length; A.delta = null; U.save(); U.go('scene');
   };
   async function boot() {

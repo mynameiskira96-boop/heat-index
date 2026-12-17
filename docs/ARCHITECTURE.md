@@ -43,6 +43,8 @@ A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, 
 | `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), writes recaps, finds repeated phrases |
 | `data/plays.js` | The risqué play library (21 plays) and the caught-ladder templates |
 | `engine/expand.js` | Turns the caught-ladder templates into storylets for each partnered woman and each pair |
+| `data/world.js` | Seasons, festivals and holidays, birthdays, gifts, date spots, her texts |
+| `engine/world.js` | Which festivals, birthdays, anniversaries and dates are open; what they leave behind; the phone |
 | `engine/rules.js` | All arithmetic: meters, caps, nudges, suspicion, odds, stage moves |
 | `engine/director.js` | What is offered, opening and closing scenes, story choices, invitations |
 | `engine/safety.js` | Hard lines only |
@@ -64,3 +66,10 @@ A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, 
 - **Caught ladder** per partnered woman: close call (a seeded roll) → suspicious at 35 (her rival scene) → confrontation at 70 (lie, turn it on him, own it, or she tells him herself if she loves Yash) → exposure at 90 (she leaves him, stays and he knows, he accepts it if broken, or she pulls away for 6 scenes) → win her back. Never a game over.
 - **Witness:** when they are almost seen, another woman he is close to may have seen it (40%, seeded); her scene offers truth, silence, or, if she wants him, wanting in.
 - Choice options can need something (`req`): hidden until open.
+
+## The world (step 3)
+- No clock: each act is a season (spring, summer, autumn into winter, winter into spring). Its festivals and birthdays open while you play it and are gone when it ends. In After the Blossoms the year turns every 40 scenes and everything comes back.
+- Festivals: you pick who comes (one, or up to three; several women together stay at flirting until the group opens). Christmas Eve and White Day end with a gift choice; so do birthdays.
+- Firsts (first kiss, first night, first close call) are recorded; 15 scenes later each comes back once as a "Remember" scene built from that scene's recap.
+- Dates: pick her, pick the spot (12 spots; each needs her closeness; once per spot per woman). The spot's vibe nudges Heart, Heat or Standing.
+- Phone: between scenes she may text (35%, seeded, one unanswered at a time), picked from her own lines by how things stand (friend, heart, heat, careful when her partner suspects). You answer once: Sweet ♥+2, Flirt 🔥+2, Friendly ☺+2, Brush off ☺−3.

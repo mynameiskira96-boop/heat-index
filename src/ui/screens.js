@@ -1,7 +1,7 @@
 /* HEAT INDEX screens: title, the hub (What now), people, journal, menu, the Lab setup and story choices. */
 (function (U) {
   const { h } = U; const E = HI.E;
-  const tabs = (active) => h('nav.tabs', {}, [['hub', 'Story'], ['people', 'People'], ['journal', 'Journal'], ['menu', 'Menu']].map(([k, l]) => h('button' + (k === active ? '.on' : ''), { onclick: () => U.go(k) }, l)));
+  const tabs = (active) => { const un = U.app.S ? E.unread(U.app.S) : 0; return h('nav.tabs', {}, [['hub', 'Story'], ['people', 'People'], ['phone', un ? `Phone (${un})` : 'Phone'], ['journal', 'Journal'], ['menu', 'Menu']].map(([k, l]) => h('button' + (k === active ? '.on' : ''), { onclick: () => U.go(k) }, l))); };
   const pips = (n) => h('span.pips', {}, [1, 2, 3, 4].map((i) => h('i' + (i <= n ? '.on' : ''))));
   const portrait = (id, cls) => U.img(U.faceSrc(id), id, cls || 'face');
 
@@ -62,6 +62,33 @@
         others.length && !S.lab ? h('section.web', {}, h('h3', {}, 'Everyone else'), others.map((id) => h('p', {}, h('b', {}, E.name(id)), ' ', E.standingName(S.standing[id]), h('small', {}, ` (${S.standing[id]})`)))) : null,
         met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id] && S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k][1])))) : null,
         tabs('people'));
+    },
+    /* who comes along to a festival: one woman, or several */
+    company() {
+      const S = U.app.S; const row = U.app.pending; if (!row) return U.screens.hub(); const ev = E.event(row.eid); const comp = E.company(S); const pick = new Set();
+      const go = (who) => { U.app.pending = null; U.play(Object.assign({}, row, { who, lead: who[0] })); };
+      const box = h('div.grid'); const draw = () => box.replaceChildren(...comp.map((id) => h('button.pick' + (pick.has(id) ? '.on' : ''), { onclick: () => { if (row.pick === 'one') return go([id]); if (pick.has(id)) pick.delete(id); else if (pick.size < 3) pick.add(id); draw(); } }, portrait(id), h('small', {}, E.name(id)))));
+      draw();
+      return h('div.screen.lab', {}, h('small', {}, HI.SEASONS[Math.min(S.act, 5)]), h('h2', {}, ev.title), h('p.fine', {}, row.teaser), h('h3', {}, row.pick === 'one' ? 'Who do you go with?' : 'Who comes? (up to three)'), box,
+        row.pick === 'one' ? null : h('button.primary', { onclick: () => (pick.size ? go([...pick]) : U.toast('Pick at least one.')) }, 'Go'), h('button.ghost', { onclick: () => { U.app.pending = null; U.go('hub'); } }, 'Not now'));
+    },
+    /* plan a date: her, then the place */
+    date() {
+      const S = U.app.S; const her = U.app.dateHer;
+      if (!her) return h('div.screen.lab', {}, h('h2', {}, 'Plan a date'), h('h3', {}, 'Who do you ask?'), h('div.grid', {}, E.company(S).map((id) => h('button.pick', { onclick: () => { U.app.dateHer = id; U.go('date'); } }, portrait(id), h('small', {}, E.name(id))))), h('button.ghost', { onclick: () => U.go('hub') }, 'Back'));
+      const spots = HI.dateSpots.filter((d) => E.dateOK(S, d, her)); const V = { heart: '♥', heat: '🔥', friend: '☺' };
+      return h('div.screen.list', {}, h('h2', {}, `A date with ${E.name(her)}`), spots.length ? null : h('p.fine', {}, 'Nothing new to do together right now. Get closer first.'),
+        spots.map((d) => h('button.row', { onclick: () => { U.app.dateHer = null; U.play({ kind: 'date', spot: d.id, who: [her], lead: her, place: d.place }); } }, h('b', {}, `${V[d.vibe]} ${d.title}`), h('small', {}, HI.places[d.place].name))),
+        h('button.ghost', { onclick: () => { U.app.dateHer = null; U.go('date'); } }, 'Someone else'));
+    },
+    /* Yash's phone: her texts, newest first; you answer with a direction */
+    phone() {
+      const S = U.app.S; const list = S.inbox.map((m, i) => [m, i]).reverse();
+      return h('div.screen.phone', {}, h('h2', {}, 'Phone'), list.length ? null : h('p.fine', {}, 'No messages yet.'),
+        list.map(([m, i]) => h('article.msg' + (m.replied ? '.done' : ''), { style: { '--c': U.color(m.who) } }, portrait(m.who),
+          h('div', {}, h('p', {}, m.text.replace(/^[^:]+:\s*/, '')), m.replied ? h('small', {}, 'You replied: ' + (E.REPLIES.find((r) => r[0] === m.replied) || [0, ''])[1]) :
+            h('div.replies', {}, E.REPLIES.map(([tag, label]) => h('button', { onclick: () => { const evs = E.reply(S, i, tag); U.save(); U.go('phone'); const line = E.deltaLine(evs); if (line) U.toast(line); } }, label)))))),
+        tabs('phone'));
     },
     journal() {
       const S = U.app.S; const facts = S.facts.slice().reverse();

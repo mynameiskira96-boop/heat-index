@@ -104,3 +104,9 @@ img.big { width: 76px; height: 76px; border-radius: 18px; object-fit: cover; obj
 .box.tone-shout p { font-weight: 700; text-transform: none; } .box.tone-low p { color: #d8c4cf; } .box.tone-high p { color: #ffe1ec; }
 .offer.risque { border-color: #ff8a3d88; background: linear-gradient(135deg, #2a1810, var(--panel)); }
 .offer .odds { font-style: normal; font-size: 12px; color: var(--warm); }
+
+/* phone */
+.msg { display: flex; gap: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--hot)); border-radius: var(--r); }
+.msg > div { flex: 1; min-width: 0; } .msg p { margin: 0 0 6px; } .msg.done { opacity: .7; }
+.replies { display: flex; flex-wrap: wrap; gap: 6px; } .replies button { padding: 6px 10px; font-size: 13px; border-radius: 999px; }
+.tabs { grid-template-columns: repeat(5, 1fr); } .tabs button { font-size: 13px; }

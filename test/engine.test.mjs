@@ -224,3 +224,50 @@ test('when they are almost seen, another woman may have seen it, and she has her
   }
   assert.ok(found, 'a witness turns up in some seeds');
 });
+
+/* ---- step 3: the world ---- */
+test('festivals open in their season with whoever you bring, once per season, and come back every year after the blossoms', () => {
+  const S = E.newGame('ev'); lover(S, 'mio', 1, 1); lover(S, 'airi', 2, 1); E.push(S, { t: 'done', sid: 'a1-arrival' });
+  const rows = E.eventRows(S); assert.ok(rows.some((r) => r.eid === 'hanami')); assert.ok(!rows.some((r) => r.eid === 'tanabata'), 'summer waits for Act 2');
+  assert.ok(rows.some((r) => r.kind === 'birthday' && r.lead === 'airi'), 'Airi\'s birthday falls in Act 1');
+  E.openRow(S, Object.assign({}, rows.find((r) => r.eid === 'hanami'), { who: ['mio', 'airi'], lead: 'mio' }));
+  assert.equal(S.scene.heatCap, 1, 'two women together stay at flirting until the group opens'); assert.ok(S.scene.beats[0].includes('Mio and Airi'));
+  E.closeScene(S); assert.ok(!E.eventRows(S).some((r) => r.eid === 'hanami'));
+  E.push(S, { t: 'act', n: 5 }); assert.ok(E.eventRows(S).some((r) => r.eid === 'hanami'), 'a new year after the blossoms');
+  E.openRow(S, Object.assign({}, E.eventRows(S).find((r) => r.eid === 'hanami'), { who: ['mio'], lead: 'mio' })); E.closeScene(S);
+  assert.ok(!E.eventRows(S).some((r) => r.eid === 'hanami'), 'not again in the same year');
+  for (let i = 0; i < E.YEAR; i++) E.tick(S); assert.ok(E.eventRows(S).some((r) => r.eid === 'hanami'), 'the next year it comes back');
+});
+
+test('a birthday ends with the gift you choose, and the gift is remembered', () => {
+  const S = E.newGame('bd'); lover(S, 'airi', 2, 1);
+  const row = E.eventRows(S).find((r) => r.kind === 'birthday' && r.lead === 'airi'); E.openRow(S, row); E.closeScene(S);
+  assert.equal(S.choice, 'gift-airi'); const h0 = S.rel.airi.heart; E.choose(S, 0);
+  assert.ok(S.rel.airi.heart > h0); assert.ok(S.facts.some((f) => f.who === 'airi' && /first edition/.test(f.text)));
+  assert.equal(E.reqOK(S, E.storylet('gift-airi')), false, 'a gift is never offered on its own');
+});
+
+test('firsts are remembered and come back as anniversaries', () => {
+  const S = E.newGame('fi'); lover(S, 'saki', 1, 3); open(S, ['saki'], 'saki-studio');
+  E.commitTurn(S, { heat: 3, options: [], notes: [] }); assert.deepEqual(S.firsts.map((f) => f.k).sort(), ['kiss', 'night']);
+  E.closeScene(S); assert.equal(E.annivRows(S).length, 0);
+  for (let i = 0; i < 15; i++) E.tick(S); const rows = E.annivRows(S); assert.ok(rows.length >= 1);
+  E.openRow(S, rows[0]); assert.ok(S.scene.beats[0].includes('Saki')); E.closeScene(S);
+  assert.ok(E.annivRows(S).length <= 1);
+});
+
+test('dates: her, the place, once each; the vibe nudges its way', () => {
+  const S = E.newGame('dt'); lover(S, 'kaede', 2, 2);
+  const spots = HI.dateSpots.filter((d) => E.dateOK(S, d, 'kaede')).map((d) => d.id); assert.ok(spots.includes('onsen') && !spots.includes('hotel-night'));
+  const h0 = S.rel.kaede.heat; E.openRow(S, { kind: 'date', spot: 'onsen', who: ['kaede'], lead: 'kaede' }); E.closeScene(S);
+  assert.ok(S.rel.kaede.heat > h0); assert.equal(E.dateOK(S, HI.dateSpots.find((d) => d.id === 'onsen'), 'kaede'), false);
+});
+
+test('the phone: she texts between scenes in her own voice, you answer once, and it counts', () => {
+  const S = E.newGame('ph'); lover(S, 'haruka', 2, 3);
+  for (let i = 0; i < 12 && !S.inbox.length; i++) E.tick(S);
+  assert.ok(S.inbox.length >= 1 && S.inbox[0].text.startsWith('Haruka:'));
+  const heat = S.rel.haruka.heat; E.reply(S, 0, 'tease'); assert.ok(S.rel.haruka.heat > heat); assert.equal(E.unread(S), S.inbox.filter((m) => !m.replied).length);
+  assert.throws(() => E.push(S, { t: 'reply', i: 0, tag: 'care' }), 'one answer per text');
+  const R = E.rebuild(S.ledger); assert.deepEqual(R.inbox, S.inbox);
+});

@@ -132,11 +132,11 @@
     }
     return { ok: false, violations: [{ code: 'EMPTY', note: 'The writer returned nothing usable.' }], attempts: 2 };
   };
-  E.commitTurn = function (S, p) { E.pushAll(S, E.noteEvents(S, p.notes)); E.push(S, { t: 'turn', heat: p.heat, options: p.options, end: p.end }); return S; };
+  E.commitTurn = function (S, p) { E.pushAll(S, E.noteEvents(S, p.notes)); E.push(S, { t: 'turn', heat: p.heat, options: p.options, end: p.end }); E.pushAll(S, E.firstEvents(S)); return S; };
   /* the player's pick: an option (its tag decides), or their own words with the direction they chose for them */
   E.commitPick = function (S, opt, typedTag) {
     const typed = typeof opt === 'string'; const tag = typed ? (E.TAGS[typedTag] ? typedTag : 'warm') : opt.tag;
     const events = [{ t: 'pick', tag, text: typed ? opt : opt.text, typed }].concat(tag === 'leave' ? [] : E.pickEffects(S, tag));
-    E.pushAll(S, events); return events.concat(E.settle(S));
+    E.pushAll(S, events); const firsts = E.firstEvents(S); E.pushAll(S, firsts); return events.concat(firsts, E.settle(S));
   };
 })(HI.E);
