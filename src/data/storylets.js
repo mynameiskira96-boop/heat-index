@@ -409,7 +409,7 @@ HI.endings = {
 };
 
 /* after the blossoms: the epilogue, told from the save ({ending} and {women} are filled by the engine) */
-HI.storylets.push({ id: 'a5-epilogue', act: 5, kind: 'main', auto: true, title: 'After the Blossoms', place: 'park', mood: 'day', who: [], heatCap: 1,
+HI.storylets.push({ id: 'a5-epilogue', act: 5, kind: 'main', auto: true, title: 'After the Blossoms', place: 'park', mood: 'day', req: { done: ['a5-finale'] }, who: [], heatCap: 1,
   teaser: 'What the year made.',
-  beats: ['What the vote did: {ending}', 'Each woman, as she now is with him: {women}. One short moment with each who is still his.', 'End on one image, not a summary. The story goes on.'],
+  beats: ['What the vote did: {ending} What he saved: {success}', 'The women: {harem} Each woman, as she now is with him: {women}. One short moment with each who is still his.', 'End on one image, not a summary. The story goes on.'],
   fx: [['flag', 'epilogue']] });

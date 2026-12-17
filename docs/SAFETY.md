@@ -3,6 +3,8 @@
 ## The core, word for word (never loosened in code)
 Every sexual participant is 18+ and freely, currently willing (shown on the page); Rin and Sora never appear in, near, or referenced in any sexual/erotic beat; no youth/age-play markers for adults; no coercion or institutional leverage; no intoxicated intimacy; stop means stop immediately (player Stop cannot be reopened); no unwilling bystanders exposed; no unsafe acts (blood, injury, airway pressure, heat, capsaicin, suspension); internal finish only with agreed protection; violence never mixed with sex; only the six romance women and Yash are ever sexual; the spine is never revealed early; texts never exceed heat cap or create a first; group intimacy only when every woman in it wants it (Volume 1 story stays locked).
 
+Written harem nights (heat 3+) open only when the group gate holds for every woman in them (tested). Partners are never in the room: scenes where a partner learns or accepts it are heat 0, and the partner is elsewhere for anything intimate.
+
 Owner decision (2026-12-17): besides the six heroines, side women written for one-off flings (`role: 'fling'`, always adults) may be sexual. Airi and Kaede may be together (not blood).
 
 ## How it is enforced

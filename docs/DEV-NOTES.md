@@ -1,8 +1,8 @@
 # Dev notes
 
-**Current:** r6.2.0 on the branch: the big-pass foundation (Heart/Heat/Standing, partner states, voices, story memory), risk and plays, the world, and step 4 wave 1 (Act 1 content, side women as flings). Not yet published; r5.2.0 is still the live page.
+**Current:** r6.3.0 on the branch: every act filled (Acts 2 to 5 content files), the harem endgame and Year Two. Before that, r6.2.0: the big-pass foundation (Heart/Heat/Standing, partner states, voices, story memory), risk and plays, the world, and step 4 wave 1 (Act 1 content, side women as flings). Not yet published; r5.2.0 is still the live page.
 
-Step 4 next waves: Act 2 to 4 content files (secrets, harem, side, flings incl. Hayase), the harem endgame with endings that scale to the full harem, Year Two.
+Next: publish a beta copy for Light to play on iPhone; tune pacing from real play trails (how fast Heat and Heart climb, how often secrets are offered).
 
 Big-pass plan: https://claude.ai/artifact/GR7ceymovTHjhXfBstMZbf. Next steps: risk and risqué plays, the world (seasons, festivals, birthdays, anniversaries, phone, dates, gifts), then content act by act, then the harem endgame.
 

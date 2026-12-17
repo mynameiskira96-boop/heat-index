@@ -152,7 +152,7 @@ HI.storylets.push(
     fx: [['suspicion', 'kazuya', 4], ['face', 'kazuya', -8], ['nerve', 'akari', 8]] },
   { id: 'n-akari-party', kind: 'netori', act: 1, title: 'Faculty Party', place: 'hotel', mood: 'night', req: { heat: { akari: 3 }, done: ['n-akari-door'] }, who: ['akari'], lead: 'akari', heatCap: 3,
     teaser: 'The faculty party. Kazuya is charming everyone. Akari finds the coat room.',
-    beats: ['The economics faculty party at the Tachibana Grand. Kazuya is charming the dean; Akari is bored and three glasses of wine away from reckless.', 'The coat room, behind the furs. Kazuya\'s laugh carries through the door. She makes Yash keep his hand over her mouth.', 'She comes out and takes Kazuya\'s arm, and corrects the dean\'s statistics with her lipstick slightly wrong.'],
+    beats: ['The economics faculty party at the Tachibana Grand. Kazuya is charming the dean; Akari has drunk nothing but sparkling water all night and is bored enough to be reckless.', 'The coat room, behind the furs. Kazuya\'s laugh carries through the door. She bites down on her own glove to keep quiet and very nearly manages it.', 'She comes out and takes Kazuya\'s arm, and corrects the dean\'s statistics with her lipstick slightly wrong.'],
     fx: [['suspicion', 'kazuya', 6], ['face', 'kazuya', -12], ['nerve', 'akari', 10]] },
   { id: 'n-akari-anniversary', kind: 'netori', act: 2, title: 'Their Anniversary', place: 'hotel', mood: 'night', req: { heat: { akari: 3 }, done: ['n-akari-party'] }, who: ['akari'], lead: 'akari', heatCap: 3,
     teaser: 'Akari and Kazuya\'s wedding anniversary dinner. She texts Yash the room number of the restroom.',

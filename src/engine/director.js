@@ -5,25 +5,42 @@
   E.storylet = (id) => byId[id];
   const mainDone = (S, act) => HI.storylets.filter((s) => s.act === act && s.kind === 'main' && S.done[s.id] != null).length;
 
+  /* the harem: the core six who are his now (In Love or Hooked and up, not keeping her distance) */
+  E.harem = (S) => HI.heroines.filter((id) => { const r = S.rel[id]; return r.met && !r.estranged && (r.heartStage >= 3 || r.heatStage >= 3); });
+  /* the household: all six are his and no two of them are still rivals or wary */
+  E.household = (S) => { const h = E.harem(S); if (h.length < HI.heroines.length) return false; for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) if (S.pairs[HI.pairKey(h[i], h[j])] < 1) return false; return true; };
+  E.haremTier = (S) => { const n = E.harem(S).length; return E.household(S) ? 'household' : n >= 4 ? 'most' : n >= 2 ? 'some' : n === 1 ? 'one' : 'none'; };
+  E.successes = (S) => Object.keys(HI.successes).filter((k) => S.flags[k] != null);
+  const shared = (S, q) => {
+    if (q.harem != null && E.harem(S).length < q.harem) return false;
+    if (q.household && !E.household(S)) return false;
+    if (q.ending && !q.ending.includes(S.ending)) return false;
+    if (q.flags && !q.flags.every((k) => S.flags[k] != null)) return false;
+    if (q.anyFlag && !q.anyFlag.some((k) => S.flags[k] != null)) return false;
+    if (q.not && q.not.some((k) => S.flags[k] != null)) return false;
+    for (const p in q.pstate || {}) if (!S.partners[p] || !q.pstate[p].includes(S.partners[p].state)) return false;
+    return true;
+  };
+
   E.reqOK = function (S, sl) {
     const q = sl.req || {};
+    if (!shared(S, q)) return false;
     if (sl.kind === 'gift') return false;
     if (S.done[sl.id] != null && !sl.repeat) return false;
     if (sl.winback) { const r = S.rel[sl.winback]; if (!r.estranged || S.n < r.estranged) return false; }
     if (sl.kind === 'main' || sl.kind === 'finale') { if (S.act !== sl.act) return false; } else if (S.act < (sl.act || 1)) return false;
     if (q.done && !q.done.every((id) => S.done[id] != null)) return false;
     if (q.any && !q.any.some((id) => S.done[id] != null)) return false;
-    if (q.flags && !q.flags.every((k) => S.flags[k] != null)) return false;
-    if (q.not && q.not.some((k) => S.flags[k] != null)) return false;
     if (q.met && !q.met.every((id) => S.rel[id] && S.rel[id].met)) return false;
     for (const m of ['heart', 'heat']) for (const id in q[m] || {}) if (!S.rel[id] || S.rel[id][m + 'Stage'] < q[m][id]) return false;
     for (const id in q.standing || {}) if (S.standing[id] == null || (q.standing[id] >= 0 ? S.standing[id] < q.standing[id] : S.standing[id] > q.standing[id])) return false;
     for (const p in q.suspicion || {}) if (!S.partners[p] || S.partners[p].suspicion < q.suspicion[p]) return false;
-    for (const p in q.pstate || {}) if (!S.partners[p] || !q.pstate[p].includes(S.partners[p].state)) return false;
     for (const p in q.faceBelow || {}) if (!S.partners[p] || S.partners[p].face >= q.faceBelow[p]) return false;
     if (q.mainDone && mainDone(S, sl.act) < q.mainDone) return false;
     if (sl.kind === 'stage' && sl.step) { const [id, m, to] = sl.step; if (S.rel[id].estranged) return false; const r = S.rel[id]; if (r[m + 'Stage'] !== to - 1 || r[m] < HI.METER_AT[to]) return false; }
     for (const k in q.stance || {}) if (S.pairs[k] == null || S.pairs[k] < q.stance[k]) return false;
+    /* a written night of two or more: only when every woman wants it and every pair is Close (the same gate as any group night) */
+    if (sl.kind === 'harem' && (sl.heatCap || 0) >= 3) { const ws = sl.who.filter(E.isLover); if (ws.length > 1 && !E.groupOK(S, ws)) return false; }
     if (sl.kind !== 'main' && sl.kind !== 'finale' && sl.kind !== 'fling' && !sl.who.filter(E.isLover).every((id) => S.rel[id].met)) return false;
     return true;
   };
@@ -38,7 +55,8 @@
     for (const s of avail.filter((s) => s.kind === 'rival')) rows.push(rowOf(S, s, 'Trouble'));
     for (const s of avail.filter((s) => s.kind === 'stage')) rows.push(rowOf(S, s, 'Her moment'));
     for (const s of avail.filter((s) => s.kind === 'netori')) rows.push(rowOf(S, s, 'Her secret'));
-    for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, 'Two of them'));
+    for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, s.who.filter(E.isLover).length > 2 ? 'All of them' : 'Two of them'));
+    for (const s of avail.filter((s) => s.kind === 'dream')) rows.push(rowOf(S, s, 'Her dream'));
     rows.push(...E.eventRows(S), ...E.playRows(S), ...E.annivRows(S));
     const away = (id) => !!S.rel[id].estranged;
     for (const id of H()) { const inv = S.invites[id]; if (inv && !away(id)) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
@@ -80,7 +98,10 @@
   };
   function moodFor(S, row) { return (S.n + row.who.length) % 3 === 0 ? 'day' : 'night'; }
   E.fillBeats = function (S, s) {
-    return (s.beats || []).map((b) => b.replace('{ending}', S.ending ? HI.endings[S.ending] : 'the vote was never cast.').replace('{women}', H().filter((id) => S.rel[id].met).map((id) => `${E.name(id)} (${E.heartName(S.rel[id].heartStage)}, ${E.heatName(S.rel[id].heatStage)})`).join(', ')));
+    const h = E.harem(S);
+    const haremLine = HI.haremEndings[E.haremTier(S)].replace('{names}', h.map(E.name).join(', ') || 'nobody');
+    const done = E.successes(S); const succ = done.map((k) => HI.successes[k]).join(' ') + (done.length === Object.keys(HI.successes).length && E.household(S) ? ' ' + HI.totalSuccess : '');
+    return (s.beats || []).map((b) => b.replace('{harem}', haremLine).replace('{success}', succ || 'Nothing else he set out to save was saved.').replace('{ending}', S.ending ? HI.endings[S.ending] : 'the vote was never cast.').replace('{women}', HI.heroines.filter((id) => S.rel[id].met).map((id) => `${E.name(id)} (${E.heartName(S.rel[id].heartStage)}, ${E.heatName(S.rel[id].heatStage)})`).join(', ')));
   };
 
   /* close the scene: storylet effects, her stage, her want, then the hub moves on one step */
@@ -88,7 +109,7 @@
     const sc = S.scene; if (!sc) return S; const out = [];
     if (sc.sid) {
       const s = byId[sc.sid];
-      for (const f of s.fx || []) out.push(fxEvent(f, S));
+      for (const f of s.fx || []) out.push(...[].concat(fxEvent(f, S)));
       if (s.step) out.push({ t: 'stage', who: s.step[0], m: s.step[1], to: s.step[2] });
       out.push({ t: 'done', sid: s.id });
       if (s.choice) out.push({ t: 'ask', sid: s.id });
@@ -118,18 +139,21 @@
       case 'meet': return { t, who: a };
       case 'act': return { t, n: a };
       case 'ending': return { t, k: a };
+      /* ['harem', n]: every two women who are his now grow closer (or cooler) to each other by n */
+      case 'harem': { const h = S ? E.harem(S) : []; const ev = []; for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) ev.push({ t: 'stance', a: h[i], b: h[j], d: a }); return ev; }
       default: throw new Error('unknown fx ' + t);
     }
   }
   E.fxEvent = fxEvent;
   E.choose = function (S, i) {
     const s = byId[S.choice]; const o = s && s.choice.options[i]; if (!o || !E.optionOK(S, o)) throw new Error('no such option');
-    E.pushAll(S, o.fx.map((f) => fxEvent(f, S))); E.push(S, { t: 'chose', i }); E.settle(S); return S;
+    E.pushAll(S, [].concat(...o.fx.map((f) => fxEvent(f, S)))); E.push(S, { t: 'chose', i }); E.settle(S); return S;
   };
 
   /* a story choice can need something (her Heart, his broken face); options that are not open now are not shown */
   E.optionOK = function (S, o) {
     const q = o.req; if (!q) return true;
+    if (!shared(S, q)) return false;
     for (const m of ['heart', 'heat']) for (const id in q[m] || {}) if (S.rel[id][m + 'Stage'] < q[m][id]) return false;
     for (const p in q.faceBelow || {}) if (S.partners[p].face >= q.faceBelow[p]) return false;
     return true;

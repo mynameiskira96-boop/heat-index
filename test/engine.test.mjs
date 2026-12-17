@@ -11,7 +11,7 @@ const meet = (S, ...ids) => { for (const id of ids) E.push(S, { t: 'meet', who: 
 async function walk(seed, maxScenes = 400) {
   const S = E.newGame(seed); const pages = [];
   for (let k = 0; k < maxScenes && !S.done['a5-epilogue']; k++) {
-    if (S.choice) { E.choose(S, 0); continue; }
+    if (S.choice) { E.choose(S, E.storylet(S.choice).choice.options.findIndex((o) => E.optionOK(S, o))); continue; }
     const rows = E.offers(S); const row = rows.find((r) => r.section === 'Story') || rows[0];
     E.openRow(S, row);
     for (let t = 0; t < 3; t++) {
@@ -310,4 +310,48 @@ test('Act 1 has a scene for every kind, and every netori, harem, side and fling 
   for (const s of HI.storylets.filter((s) => ['netori', 'harem', 'side', 'fling'].includes(s.kind))) {
     assert.ok(s.beats && s.beats.length >= 3, s.id + ' needs at least 3 beats'); assert.ok(s.teaser, s.id + ' needs a teaser');
   }
+});
+
+/* make every one of the six his, and every pair of them at least `pair` with each other */
+const haremOf = (S, pair = 2) => {
+  meet(S, ...HI.heroines); for (const id of HI.heroines) { E.push(S, { t: 'stage', who: id, m: 'heart', to: 3 }); E.push(S, { t: 'stage', who: id, m: 'heat', to: 4 }); }
+  for (let i = 0; i < HI.heroines.length; i++) for (let j = i + 1; j < HI.heroines.length; j++) E.push(S, { t: 'stance', a: HI.heroines[i], b: HI.heroines[j], d: 3 - (pair === 2 ? 0 : 1) });
+};
+
+test('the harem: who is his, the household, and the night of all six only when every pair is Close', () => {
+  const S = E.newGame('hm'); assert.equal(E.haremTier(S), 'none');
+  meet(S, 'mio'); E.push(S, { t: 'stage', who: 'mio', m: 'heat', to: 3 }); assert.deepEqual(E.harem(S), ['mio']); assert.equal(E.haremTier(S), 'one');
+  const T = E.newGame('hm2'); haremOf(T, 1); E.push(T, { t: 'act', n: 5 });
+  assert.equal(E.haremTier(T), 'household'); assert.ok(!E.reqOK(T, E.storylet('g-six')), 'Friendly is not enough for a night of six');
+  const U = E.newGame('hm3'); haremOf(U, 2); E.push(U, { t: 'act', n: 5 }); assert.ok(E.reqOK(U, E.storylet('g-six')));
+  E.openRow(U, { kind: 'story', sid: 'g-six' }); assert.equal(U.scene.heatCap, 4);
+  E.push(U, { t: 'estrange', who: 'saki', until: U.n + 5 }); assert.equal(E.haremTier(U), 'most', 'a woman keeping her distance is not counted');
+});
+
+test('the harem effect moves every pair of the women who are his, and nobody else', () => {
+  const S = E.newGame('hf'); meet(S, 'airi', 'mio', 'saki'); for (const id of ['airi', 'mio']) E.push(S, { t: 'stage', who: id, m: 'heart', to: 3 });
+  const before = E.clone(S.pairs); E.pushAll(S, [].concat(E.fxEvent(['harem', 1], S)));
+  assert.equal(S.pairs['airi|mio'], before['airi|mio'] + 1); assert.equal(S.pairs['airi|saki'], before['airi|saki']);
+});
+
+test('every story choice always has at least one option open, whatever the save', () => {
+  for (const s of HI.storylets) if (s.choice) assert.ok(s.choice.options.some((o) => !o.req), s.id + ': every option needs something; a player could be stuck');
+});
+
+test('the ending scales: the vote, the harem and every success are told from the save; all of it is total success', () => {
+  const S = E.newGame('end'); haremOf(S, 2); E.push(S, { t: 'act', n: 5 }); E.push(S, { t: 'ending', k: 'break' });
+  for (const k in HI.successes) E.push(S, { t: 'flag', k });
+  const beats = E.fillBeats(S, E.storylet('a5-epilogue')).join(' ');
+  assert.ok(beats.includes(HI.endings.break)); assert.ok(beats.includes('All six stayed')); assert.ok(beats.includes(HI.totalSuccess));
+  const L = E.newGame('end2'); const lone = E.fillBeats(L, E.storylet('a5-epilogue')).join(' ');
+  assert.ok(lone.includes(HI.haremEndings.none)); assert.ok(!lone.includes(HI.totalSuccess));
+});
+
+test('her decision: a partnered woman leaves, tells, or keeps a front, and the brazen scenes follow from it', () => {
+  const S = E.newGame('dc'); meet(S, 'airi', 'kaede'); E.push(S, { t: 'act', n: 4 }); E.push(S, { t: 'done', sid: 'n-airi-vows' }); E.push(S, { t: 'stage', who: 'airi', m: 'heart', to: 3 });
+  assert.ok(E.reqOK(S, E.storylet('decide-airi')));
+  const opts = E.storylet('decide-airi').choice.options; assert.ok(!E.optionOK(S, opts[2]), 'a front marriage needs her Heat at its peak');
+  E.openRow(S, { kind: 'story', sid: 'decide-airi' }); E.closeScene(S); E.choose(S, 0);
+  assert.equal(S.partners.ren.state, 'left'); assert.ok(S.flags['airi-free'] != null); assert.ok(!E.reqOK(S, E.storylet('decide-airi')));
+  assert.ok(!E.reqOK(S, E.storylet('n-airi-front')), 'no wedding night if she walked out');
 });
