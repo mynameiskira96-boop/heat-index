@@ -1,7 +1,17 @@
 /* HEAT INDEX cast. Prompt text the writer reads; every number lives in the save, never here.
    Story bible: docs/STORY-BIBLE.md. Every heroine is an adult; ages are fixed here and never change. */
-HI.STAGES = ['Stranger', 'Friend', 'Spark', 'Lover', 'Devoted'];
-HI.BOND_AT = [0, 12, 30, 55, 80]; /* Bond needed for each stage (Spark and up also need her stage scene) */
+/* two meters per woman, 0–100 each, five stages each; nothing is either/or: both can grow with the same woman.
+   A stage past the first also needs her step scene, when the story has written one (src/data/storylets.js, kind 'stage'). */
+HI.HEART = ['Stranger', 'Friend', 'Close', 'In Love', 'Devoted'];
+HI.HEAT = ['Aware', 'Tempted', 'Hooked', 'Craving', 'Insatiable'];
+HI.METER_AT = [0, 12, 30, 55, 80];
+/* what each stage means, for the writer (plain words, never numbers) */
+HI.HEART_MEANS = ['he is nobody to her yet', 'she likes him and is easy with him', 'she trusts him and tells him real things', 'she is in love with him, whether she says it or not', 'he is the one she would choose over everything'];
+HI.HEAT_MEANS = ['she has noticed him as a man', 'she wants him and it shows; she flirts back', 'they have kissed and touched; she wants more', 'they sleep together; she thinks about it when he is not there', 'she cannot get enough; she wants everything on her list with him'];
+/* standing: how anyone in the cast feels about Yash, from enemy to ally (-100 to 100) */
+HI.STANDING = [[-60, 'Enemy'], [-20, 'Cold'], [20, 'Neutral'], [60, 'Friendly'], [101, 'Ally']];
+/* what her partner knows */
+HI.PSTATES = { dark: 'has no idea', suspicious: 'suspects something', knows: 'knows', accepts: 'knows and has accepted it', left: 'she has left him' };
 
 HI.cast = {
   yash: {
@@ -26,7 +36,7 @@ HI.cast = {
     desire: {
       1: 'Glances she pretends were accidents; she leans in to read over his shoulder and lets her breast brush his arm, then apologises too fast.',
       2: 'Slow, shy kisses that turn hungry; she takes off the ring before she kisses him. Loves being undressed slowly and told exactly what he sees. Blushes all over.',
-      3: 'Romantic and surprisingly greedy: wants the lights on, a mirror, his mouth everywhere, to be praised and chosen out loud; reads him lines she wrote about him. Comes quietly, then laughs into his neck. Condoms until they agree otherwise.',
+      3: 'Romantic and surprisingly greedy: wants the lights on, a mirror, his mouth everywhere, to be praised and chosen out loud; reads him lines she wrote about him. Comes quietly, then laughs into his neck.',
       4: 'Lets him tie her wrists with her own ribbon, begs in a whisper she would never use in daylight, wants to be called his while the ring sits on the windowsill; writes the next scene and makes him act it out.'
     },
     places: ['nak', 'yanaka', 'lib', 'jimbocho', 'korakuen'],
@@ -54,7 +64,7 @@ HI.cast = {
     desire: {
       1: 'Bumps him with her hip behind the counter, flicks foam at him, stands too close on purpose to see if he flinches.',
       2: 'Kisses like a fight she intends to win; pins him against the walk-in fridge, bites his lip, laughs into his mouth.',
-      3: 'Loud, competitive, bossy, then melts completely when he takes over; the bar counter after closing, the apron left on, filthy commentary, keeping score of who comes first. On the pill.',
+      3: 'Loud, competitive, bossy, then melts completely when he takes over; the bar counter after closing, the apron left on, filthy commentary, keeping score of who comes first.',
       4: 'Wants to be taken hard and owned when she has been strong all day: hair in his fist, a spank for every time she called him Chai-boy, called his good girl until she cries with it; then demands he carry her upstairs.'
     },
     places: ['tam-cafe', 'tam-bar', 'tam-roof', 'pearl', 'kappabashi'],
@@ -110,7 +120,7 @@ HI.cast = {
     desire: {
       1: 'Corrects his work leaning over his chair, close enough that he can smell her perfume; holds his gaze one second too long.',
       2: 'A kiss she starts and then grades; pulls back to tell him precisely what he did wrong, and makes him try again.',
-      3: 'Controlled, deliberate, verbal; she directs every move in a low precise voice, edges him and herself, praise like grading, the professor and student frame chosen by both (real grades never leverage). Her sentences come apart at the end. On the pill.',
+      3: 'Controlled, deliberate, verbal; she directs every move in a low precise voice, edges him and herself, praise like grading, the professor and student frame chosen by both (real grades never leverage). Her sentences come apart at the end.',
       4: 'Denial both ways, elegant restraint with his tie, being told she is a filthy, brilliant wife who loves cheating on Kazuya with her student; "please, professor" breaks her completely.'
     },
     places: ['econ1', 'lib', 'akari-home', 'izakaya', 'maru'],
@@ -138,7 +148,7 @@ HI.cast = {
     desire: {
       1: 'Fixes his tie with slow fingers and a look that says she knows exactly what it does to him; "Mr. Verma" in a voice that makes it a different word.',
       2: 'A kiss in a stalled private lift, her heel hooked behind his calf, her hand flat on his chest to stop him and then not stopping him.',
-      3: 'Commanding, then a total surrender she has never allowed anyone; worshipped from her heels up, the stockings stay on, British filth whispered in his ear; the thrill of staff on the other side of a door. On the pill.',
+      3: 'Commanding, then a total surrender she has never allowed anyone; worshipped from her heels up, the stockings stay on, British filth whispered in his ear; the thrill of staff on the other side of a door.',
       4: 'Bent over her own desk at the Foundation, his hand over her mouth, Hiroshi named in her dirty talk, being told she is his and not the company\'s; begging is the thing she wants most and admits last.'
     },
     places: ['found', 'hotel', 'admin', 'korakuen'],
@@ -166,7 +176,7 @@ HI.cast = {
     desire: {
       1: 'Pours his tea kneeling close, her knee against his; corrects his posture with her palm flat on his lower back and leaves it there.',
       2: 'In the attic among her drawings: she asks to draw him, then asks him to take his shirt off, then stops pretending it is about the drawing.',
-      3: 'Slow, ritualised, artful: the kimono unwrapped one layer at a time, oil warmed in her hands, mature claiming ("say it"), deep tenderness after; she sketches him asleep. Two adults, never a stand-in for anyone. On the pill since her divorce.',
+      3: 'Slow, ritualised, artful: the kimono unwrapped one layer at a time, oil warmed in her hands, mature claiming ("say it"), deep tenderness after; she sketches him asleep. Two adults, never a stand-in for anyone.',
       4: 'Kinbaku on the tatami with rope safety absolute (ground ties only, never suspension), she can rig him or be rigged; quiet exact instructions; "Come here" opens it, his saying "Kaede" closes it.'
     },
     places: ['nak', 'nak-attic', 'yanaka', 'shrine', 'sento'],
@@ -214,6 +224,8 @@ HI.cast = {
   sora: { name: 'Sora', short: 'Sora', age: 7, role: 'child', color: '#aaaaaa', card: 'Haruka\'s son. Family context only.' }
 };
 HI.heroines = Object.keys(HI.cast).filter((id) => HI.cast[id].role === 'heroine');
+/* everyone who can be his: the six heroines and any side women written for one-off flings (role 'fling', always adults) */
+HI.lovers = Object.keys(HI.cast).filter((id) => HI.cast[id].role === 'heroine' || HI.cast[id].role === 'fling');
 
 /* the pair web: every two heroines, a starting stance (-1 Rival, 0 Wary, 1 Friendly, 2 Close) and the fault line between them */
 HI.STANCES = ['Rival', 'Wary', 'Friendly', 'Close'];

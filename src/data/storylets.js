@@ -1,9 +1,11 @@
 /* HEAT INDEX storylets: every scene the story owns. The page decides when each one is offered (req), who is in it, where,
    and what it changes (fx, choice). The writer only dramatizes the beats, one beat per turn, in order.
-   fx shorthand: ['bond', who, n, why] ['flag', key] ['unflag', key] ['stance', a, b, delta] ['fact', who, text]
-                 ['risk', who, n] ['prot', who] ['meet', who] ['act', n] ['ending', key]
-   req: { done: [ids], any: [ids], stage: {who: n}, bond: {who: n}, met: [ids], flags: [keys], not: [keys], mainDone: n, risk: {who: n} }
-   kind: main (the act's story), finale (ends the act), stage (her next stage), rival (a partner closes in), harem (two of them), ending. */
+   fx shorthand: ['heart'|'heat'|'standing', who, n, why] ['flag', key] ['unflag', key] ['stance', a, b, delta] ['fact', who, text]
+                 ['suspicion', partner, n] ['pstate', partner, state] ['prot', who] ['meet', who] ['act', n] ['ending', key]
+   req: { done: [ids], any: [ids], heart: {who: stage}, heat: {who: stage}, standing: {who: n}, met: [ids], flags: [keys], not: [keys],
+          mainDone: n, suspicion: {partner: n}, pstate: {partner: [states]} }
+   kind: main (the act's story), finale (ends the act), stage (her next step on one meter: step [who, 'heart'|'heat', stage]),
+         rival (a partner closes in), harem (two of them). */
 HI.ACTS = [
   null,
   { title: 'Act 1: The Fellow', question: 'Why did Seiji choose him, and who will he become to these women?' },
@@ -22,7 +24,7 @@ HI.storylets = [
       'A knock: Kaede, the ryokan owner from next door, in an indigo kimono with a lacquered tray of dinner. She looks him over slowly, as if deciding something. She says she feeds the Fellows; the last one stopped eating, near the end.',
       'Kaede lingers in the doorway, asks one question about his grandfather, and leaves before he can ask why she knows he had one.'
     ],
-    fx: [['meet', 'kaede'], ['bond', 'kaede', 6, 'dinner on a tray'], ['fact', 'kaede', 'She feeds the Fellows most nights; she asked Yash about his grandfather on his first night.']] },
+    fx: [['meet', 'kaede'], ['heart', 'kaede', 6, 'dinner on a tray'], ['fact', 'kaede', 'She feeds the Fellows most nights; she asked Yash about his grandfather on his first night.']] },
 
   { id: 'a1-dinner', act: 1, kind: 'main', title: 'Sunday Dinner', place: 'hotel', mood: 'night', req: { done: ['a1-arrival'] },
     who: ['seiji', 'hiroshi', 'haruka', 'kazuya', 'akari', 'airi', 'ren'], lead: 'airi', heatCap: 1,
@@ -32,7 +34,7 @@ HI.storylets = [
       'Airi arrives late with her fiancé Ren and sits opposite Yash. She turns her engagement ring under the table the whole meal. Haruka asks Yash a pointed question about Jaipur; Seiji watches his answer, not his face.',
       'Seiji announces, between courses, that he will name his heir when the cherry blossoms come again. Nobody eats after that. As the table breaks up, Airi passes Yash in the corridor and says, very quietly, "Don\'t let them make you into one of their things."'
     ],
-    fx: [['meet', 'haruka'], ['meet', 'akari'], ['meet', 'airi'], ['bond', 'airi', 6, 'a warning in the corridor'], ['bond', 'haruka', 4, 'his answer about Jaipur'], ['bond', 'akari', 3, 'he held his own'],
+    fx: [['meet', 'haruka'], ['meet', 'akari'], ['meet', 'airi'], ['heart', 'airi', 6, 'a warning in the corridor'], ['heart', 'haruka', 4, 'his answer about Jaipur'], ['heart', 'akari', 3, 'he held his own'],
       ['fact', 'airi', 'At the first Sunday dinner she warned Yash not to let the family make him one of their things.'], ['flag', 'heir-announced']] },
 
   { id: 'a1-tamayura', act: 1, kind: 'main', title: 'Tamayura', place: 'tam-cafe', mood: 'day', req: { done: ['a1-arrival'] }, who: ['raghav', 'mio', 'koji', 'sumire'], lead: 'mio', heatCap: 1,
@@ -42,7 +44,7 @@ HI.storylets = [
       'Ren Kimura walks in smiling with a folder: the company\'s final offer for the arcade. Mio knows him far too well. Grandma Sumire, at her mahjong table, says two words to Ren that make him leave.',
       'Mio slams a plate of curry in front of Yash, "on the house, because you look like you need it, Chai-boy", and asks what the Tachibana want with a boy from Jaipur. She does not believe his answer, and she wants to.'
     ],
-    fx: [['meet', 'mio'], ['bond', 'mio', 5, 'he did not run'], ['fact', 'mio', 'Ren brought the company\'s final offer for the arcade while Yash was there.'], ['flag', 'buyout-known']] },
+    fx: [['meet', 'mio'], ['heart', 'mio', 5, 'he did not run'], ['fact', 'mio', 'Ren brought the company\'s final offer for the arcade while Yash was there.'], ['flag', 'buyout-known']] },
 
   { id: 'a1-track', act: 1, kind: 'main', title: '6:30', place: 'track', mood: 'day', req: { done: ['a1-dinner'] }, who: ['saki', 'daichi', 'natsu'], lead: 'saki', heatCap: 1,
     teaser: 'A dawn run, a woman who does not slow down, and her boyfriend with a stopwatch.',
@@ -51,7 +53,7 @@ HI.storylets = [
       'Daichi Tachibana arrives with a stopwatch and calls Saki "babe" like a brand. He knows exactly who Yash is: "Grandpa\'s pet." Saki says nothing, and Yash sees her favour her left knee when Daichi is not looking.',
       'Natsu, Saki\'s teammate, tells Yash loudly that Saki runs here every day at 6:30 and "would never ask anyone to come". Saki throws a water bottle at her.'
     ],
-    fx: [['meet', 'saki'], ['bond', 'saki', 6, 'he kept up, nearly'], ['fact', 'saki', 'Yash noticed her favouring her left knee at the track.']] },
+    fx: [['meet', 'saki'], ['heart', 'saki', 6, 'he kept up, nearly'], ['fact', 'saki', 'Yash noticed her favouring her left knee at the track.']] },
 
   { id: 'a1-mentor', act: 1, kind: 'main', title: 'Red Ink', place: 'econ1', mood: 'day', req: { done: ['a1-dinner'] }, who: ['akari'], lead: 'akari', heatCap: 1,
     teaser: 'His mentor has read everything he has ever written, and marked it.',
@@ -60,7 +62,7 @@ HI.storylets = [
       'She tests him with a real argument about family companies and who they are for. When he pushes back properly, she uncaps her pen, writes nothing, caps it.',
       'As he leaves she asks, too casually, whether Seiji said why he chose him. When Yash says no, she looks relieved and worried at the same time.'
     ],
-    fx: [['bond', 'akari', 6, 'he argued properly'], ['fact', 'akari', 'She is Yash\'s Fellowship mentor and must sign off on his year.']] },
+    fx: [['heart', 'akari', 6, 'he argued properly'], ['fact', 'akari', 'She is Yash\'s Fellowship mentor and must sign off on his year.']] },
 
   { id: 'a1-foundation', act: 1, kind: 'main', title: 'The One Rule', place: 'found', mood: 'day', req: { done: ['a1-mentor'] }, who: ['haruka'], lead: 'haruka', heatCap: 1,
     teaser: 'Haruka explains the Fellowship\'s only rule.',
@@ -69,7 +71,7 @@ HI.storylets = [
       'Off the record, her voice drops into London and dry jokes. She asks what he actually thinks of the family, and his honest answer makes her go very still.',
       'She walks him to the private lift and straightens his tie with slow fingers. "The last Fellow was clever too," she says. "Be cleverer."'
     ],
-    fx: [['bond', 'haruka', 6, 'an honest answer'], ['flag', 'rule-known'], ['fact', 'haruka', 'She told Yash the Fellowship\'s one rule: no scandal, or he goes home.']] },
+    fx: [['heart', 'haruka', 6, 'an honest answer'], ['flag', 'rule-known'], ['fact', 'haruka', 'She told Yash the Fellowship\'s one rule: no scandal, or he goes home.']] },
 
   { id: 'a1-study', act: 1, kind: 'main', title: 'Shogi', place: 'hotel', mood: 'night', req: { done: ['a1-foundation', 'a1-tamayura', 'a1-track'] }, who: ['seiji', 'ono'], lead: 'seiji', heatCap: 0,
     teaser: 'Seiji summons him for a game.',
@@ -80,7 +82,7 @@ HI.storylets = [
     ],
     fx: [['flag', 'met-seiji'], ['fact', 'yash', 'Seiji asked about Grandpa Dev and the Verma Haveli as if he had seen it.']] },
 
-  { id: 'a1-holdouts', act: 1, kind: 'main', title: 'The Holdouts', place: 'tam-bar', mood: 'night', req: { done: ['a1-tamayura'], stage: { mio: 1 } }, who: ['mio', 'sumire', 'tora', 'ume', 'koji'], lead: 'mio', heatCap: 1,
+  { id: 'a1-holdouts', act: 1, kind: 'main', title: 'The Holdouts', place: 'tam-bar', mood: 'night', req: { done: ['a1-tamayura'], heart: { mio: 1 } }, who: ['mio', 'sumire', 'tora', 'ume', 'koji'], lead: 'mio', heatCap: 1,
     teaser: 'Mio gathers the arcade to decide whether to sell.',
     beats: [
       'After closing, Tamayura is full of arcade shopkeepers: Tora-san from the tofu shop, Ume-san from the alterations stall, others. Mio runs the meeting like a bar fight. The offer is generous and everyone is tired.',
@@ -88,19 +90,19 @@ HI.storylets = [
       'Whatever he says, Grandma Sumire ends the meeting with one line about a poor boy from this arcade who once promised her it would never be sold. Mio has never heard that story.'
     ],
     choice: { q: 'What do you tell the holdouts?', options: [
-      { label: 'Hold out together', fx: [['flag', 'holdouts-united'], ['bond', 'mio', 6, 'he stood with the arcade']] },
-      { label: 'Take the money while it is good', fx: [['flag', 'holdouts-split'], ['bond', 'mio', -4, 'he told them to sell']] }
+      { label: 'Hold out together', fx: [['flag', 'holdouts-united'], ['heart', 'mio', 6, 'he stood with the arcade']] },
+      { label: 'Take the money while it is good', fx: [['flag', 'holdouts-split'], ['heart', 'mio', -4, 'he told them to sell']] }
     ] },
     fx: [['fact', 'mio', 'Grandma Sumire said a poor boy from the arcade once promised her it would never be sold.']] },
 
-  { id: 'a1-fitting', act: 1, kind: 'main', title: 'The Dress', place: 'street', mood: 'day', req: { done: ['a1-dinner'], stage: { airi: 1 } }, who: ['airi'], lead: 'airi', heatCap: 1,
+  { id: 'a1-fitting', act: 1, kind: 'main', title: 'The Dress', place: 'street', mood: 'day', req: { done: ['a1-dinner'], heart: { airi: 1 } }, who: ['airi'], lead: 'airi', heatCap: 1,
     teaser: 'Airi needs a neutral opinion on her engagement dress.',
     beats: [
       'Airi asks Yash to come to her engagement-party dress fitting because "you are the only person who does not want anything from me". A boutique, a curtain, Airi stepping out in ivory silk that clings everywhere.',
       'She asks him if she looks happy. Not beautiful: happy.',
       'Afterwards, on the street, she tells him why she said yes to Ren: Hiroshi will take Kaede\'s ryokan if she doesn\'t. She makes him promise not to tell Kaede.'
     ],
-    fx: [['bond', 'airi', 6, 'he told her the truth about the dress'], ['flag', 'airi-why'], ['fact', 'airi', 'She told Yash she agreed to marry Ren because Hiroshi threatened Kaede\'s ryokan. Kaede must not know.']] },
+    fx: [['heart', 'airi', 6, 'he told her the truth about the dress'], ['flag', 'airi-why'], ['fact', 'airi', 'She told Yash she agreed to marry Ren because Hiroshi threatened Kaede\'s ryokan. Kaede must not know.']] },
 
   { id: 'a1-photo', reveals: 'rev1', act: 1, kind: 'main', title: 'The Photograph', place: 'hotel', mood: 'night', req: { done: ['a1-study'], mainDone: 7 }, who: ['ono'], lead: 'ono', heatCap: 0,
     teaser: 'The picture on Seiji\'s wall, turned to face it.',
@@ -119,8 +121,8 @@ HI.storylets = [
       'On the empty roof terrace, Airi finds Yash. She takes the ring off and sets it on the railing. She says she cannot breathe in that room. What happens next is up to them.'
     ],
     choice: { q: 'On the roof, with the ring on the railing:', options: [
-      { label: 'Kiss her', fx: [['flag', 'roof-kiss'], ['bond', 'airi', 8, 'the roof'], ['risk', 'airi', 10], ['fact', 'airi', 'On the hotel roof, with her ring off, she kissed Yash the night Seiji collapsed.']] },
-      { label: 'Hold her and wait', fx: [['flag', 'roof-held'], ['bond', 'airi', 6, 'he stayed'], ['fact', 'airi', 'On the hotel roof the night Seiji collapsed, Yash held her and asked for nothing.']] }
+      { label: 'Kiss her', fx: [['flag', 'roof-kiss'], ['heart', 'airi', 8, 'the roof'], ['suspicion', 'ren', 10], ['fact', 'airi', 'On the hotel roof, with her ring off, she kissed Yash the night Seiji collapsed.']] },
+      { label: 'Hold her and wait', fx: [['flag', 'roof-held'], ['heart', 'airi', 6, 'he stayed'], ['fact', 'airi', 'On the hotel roof the night Seiji collapsed, Yash held her and asked for nothing.']] }
     ] },
     fx: [['flag', 'seiji-collapsed'], ['act', 2]] },
 
@@ -197,8 +199,8 @@ HI.storylets = [
       'Akari asks Yash what she should do with a husband she does not love and cannot let drown.'
     ],
     choice: { q: 'What do you tell Akari?', options: [
-      { label: 'Expose Kazuya', fx: [['flag', 'kazuya-exposed'], ['bond', 'akari', 4, 'the truth first']] },
-      { label: 'Help her save him quietly', fx: [['flag', 'kazuya-saved'], ['bond', 'akari', 6, 'he chose mercy']] }
+      { label: 'Expose Kazuya', fx: [['flag', 'kazuya-exposed'], ['heart', 'akari', 4, 'the truth first']] },
+      { label: 'Help her save him quietly', fx: [['flag', 'kazuya-saved'], ['heart', 'akari', 6, 'he chose mercy']] }
     ] },
     fx: [['flag', 'rev3'], ['fact', 'akari', 'She found Rika reporting to Hiroshi and Kazuya stealing from the company.']] },
 
@@ -250,7 +252,7 @@ HI.storylets = [
       'They play one hand of mahjong. She wins, of course. He tells her the arcade will not be sold while he lives. She says "Then live." He laughs until he coughs.',
       'Mio watches her grandmother cry for the first time in her life, and takes Yash\'s hand under the counter.'
     ],
-    fx: [['bond', 'mio', 6, 'he brought Seiji home'], ['fact', 'mio', 'Yash brought Seiji to Tamayura to keep a promise to Sumire.']] },
+    fx: [['heart', 'mio', 6, 'he brought Seiji home'], ['fact', 'mio', 'Yash brought Seiji to Tamayura to keep a promise to Sumire.']] },
 
   { id: 'a4-farewell', act: 4, kind: 'main', title: 'Snow', place: 'hotel', mood: 'night', req: { done: ['a4-sumire'] }, who: ['ono'], lead: 'ono', heatCap: 0, mourning: true,
     teaser: 'Ono calls before dawn.',
@@ -277,122 +279,122 @@ HI.storylets = [
     fx: [['act', 5]] },
 
   /* ================= HER STAGE SCENES ================= */
-  { id: 'airi-spark', kind: 'stage', stage: ['airi', 2], title: 'Rain on the Steps', place: 'yanaka', mood: 'night', act: 1, req: { stage: { airi: 1 }, bond: { airi: 30 } }, who: ['airi'], lead: 'airi', heatCap: 2,
+  { id: 'airi-spark', kind: 'stage', step: ['airi', 'heat', 2], title: 'Rain on the Steps', place: 'yanaka', mood: 'night', act: 1, who: ['airi'], lead: 'airi', heatCap: 2,
     teaser: 'One umbrella, the Yanaka steps, and the ring in her pocket.',
     beats: ['Rain on the Yanaka steps at night; one umbrella, Airi pressed against his side. She talks about her novel and admits the hero has his eyebrow scar.', 'Under a temple roof she takes off the ring and puts it in her pocket, and looks at him and waits.', 'Whatever happens, she walks home soaked and smiling and does not put the ring back on until the ryokan gate.'],
     fx: [['fact', 'airi', 'She took off her engagement ring on the Yanaka steps in the rain, with Yash.']] },
-  { id: 'airi-lover', kind: 'stage', stage: ['airi', 3], title: 'The Attic Light', place: 'airi-room', mood: 'night', act: 1, req: { stage: { airi: 2 }, bond: { airi: 55 } }, who: ['airi'], lead: 'airi', heatCap: 3,
+  { id: 'airi-lover', kind: 'stage', step: ['airi', 'heat', 3], title: 'The Attic Light', place: 'airi-room', mood: 'night', act: 1, who: ['airi'], lead: 'airi', heatCap: 3,
     teaser: 'Kaede is away for the night. Airi is not.',
     beats: ['Kaede is away overnight. Airi lets Yash into her room at the ryokan, the ring box open and empty on the sill. She has written this scene already and wants to see if it is true.', 'She asks him to undress her slowly and tell her exactly what he sees; she is shaking and certain.', 'Her first night chosen for herself. Afterwards she laughs into his neck and asks him not to be careful with her any more.'],
-    fx: [['prot', 'airi'], ['risk', 'airi', 8], ['fact', 'airi', 'Their first night was in her room at the ryokan while Kaede was away; condoms, her choice.']] },
-  { id: 'airi-devoted', kind: 'stage', stage: ['airi', 4], title: 'Her Own Name', place: 'airi-room', mood: 'night', act: 3, req: { stage: { airi: 3 }, bond: { airi: 80 } }, who: ['airi'], lead: 'airi', heatCap: 4,
+    fx: [['prot', 'airi'], ['suspicion', 'ren', 8], ['fact', 'airi', 'Their first night was in her room at the ryokan while Kaede was away; condoms, her choice.']] },
+  { id: 'airi-devoted', kind: 'stage', step: ['airi', 'heat', 4], title: 'Her Own Name', place: 'airi-room', mood: 'night', act: 3, req: { heart: { airi: 2 } }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'Airi has decided something.',
     beats: ['Airi has finished her novel and signed it with her own name, Tachibana and Takahashi both crossed out. She gives Yash the last chapter to read in bed.', 'The last chapter is about him; she asks him to do everything in it.', 'She tells him she is breaking the engagement, whatever Hiroshi does.'],
     fx: [['flag', 'airi-free'], ['fact', 'airi', 'She finished her novel under her own name and decided to break the engagement.']] },
 
-  { id: 'mio-spark', kind: 'stage', stage: ['mio', 2], title: 'After Closing', place: 'tam-roof', mood: 'night', act: 1, req: { stage: { mio: 1 }, bond: { mio: 30 } }, who: ['mio'], lead: 'mio', heatCap: 2,
+  { id: 'mio-spark', kind: 'stage', step: ['mio', 'heat', 2], title: 'After Closing', place: 'tam-roof', mood: 'night', act: 1, who: ['mio'], lead: 'mio', heatCap: 2,
     teaser: 'One beer on the roof, and a bet.',
     beats: ['The roof of Tamayura after closing, fairy lights and trains. Mio, apron still on, bets him a week of dishes that he would not dare.', 'She is the one who doesn\'t dare, for exactly one second.', 'She calls it a draw and says a draw means a rematch.'],
     fx: [['fact', 'mio', 'First kiss on the Tamayura roof after closing, over a bet.']] },
-  { id: 'mio-lover', kind: 'stage', stage: ['mio', 3], title: 'Ren\'s Ring', place: 'tam-flat', mood: 'night', act: 1, req: { stage: { mio: 2 }, bond: { mio: 55 } }, who: ['mio'], lead: 'mio', heatCap: 3,
+  { id: 'mio-lover', kind: 'stage', step: ['mio', 'heat', 3], title: 'Ren\'s Ring', place: 'tam-flat', mood: 'night', act: 1, who: ['mio'], lead: 'mio', heatCap: 3,
     teaser: 'Mio opens her kitchen drawer.',
     beats: ['Mio\'s flat above the café. She shows Yash Ren\'s ring in the kitchen drawer, then drops it in the bin without ceremony.', 'She shoves him onto the futon and tells him she keeps score, then loses count.', 'Afterwards she makes him instant ramen at 3 a.m. and calls it a date.'],
     fx: [['prot', 'mio'], ['fact', 'mio', 'She threw Ren\'s ring away the night they first slept together; she is on the pill.']] },
-  { id: 'mio-devoted', kind: 'stage', stage: ['mio', 4], title: 'The Worst Night', place: 'tam-kitchen', mood: 'night', act: 2, req: { stage: { mio: 3 }, bond: { mio: 80 } }, who: ['mio'], lead: 'mio', heatCap: 4,
+  { id: 'mio-devoted', kind: 'stage', step: ['mio', 'heat', 4], title: 'The Worst Night', place: 'tam-kitchen', mood: 'night', act: 2, req: { heart: { mio: 2 } }, who: ['mio'], lead: 'mio', heatCap: 4,
     teaser: 'The rent is due and Mio has stopped performing.',
     beats: ['The rent is due and short. Mio is not funny tonight; she is scrubbing a clean pot. Yash just does the dishes beside her.', 'When she finally breaks, she wants to be held down and owned until she stops thinking.', 'She tells him she has never been anyone\'s first choice. She asks him not to lie about it.'],
     fx: [['fact', 'mio', 'On her worst night he stayed and did the dishes; she let herself be first.']] },
 
-  { id: 'saki-spark', kind: 'stage', stage: ['saki', 2], title: 'The Dare', place: 'saki-studio', mood: 'night', act: 1, req: { stage: { saki: 1 }, bond: { saki: 30 } }, who: ['saki'], lead: 'saki', heatCap: 2,
+  { id: 'saki-spark', kind: 'stage', step: ['saki', 'heat', 2], title: 'The Dare', place: 'saki-studio', mood: 'night', act: 1, who: ['saki'], lead: 'saki', heatCap: 2,
     teaser: 'Saki\'s studio after hours, and a dare.',
     beats: ['Saki\'s studio after her last client. Spotting turns into wrestling on the mats; she pins him and dares him to get out.', 'He sees the knee brace. She waits for pity and does not get it.', 'Daichi texts her mid-moment; she turns the phone face down.'],
-    fx: [['risk', 'saki', 6], ['fact', 'saki', 'He saw her knee brace in the studio and didn\'t pity her.']] },
-  { id: 'saki-lover', kind: 'stage', stage: ['saki', 3], title: 'Mine', place: 'saki-studio', mood: 'night', act: 1, req: { stage: { saki: 2 }, bond: { saki: 55 } }, who: ['saki'], lead: 'saki', heatCap: 3,
+    fx: [['suspicion', 'daichi', 6], ['fact', 'saki', 'He saw her knee brace in the studio and didn\'t pity her.']] },
+  { id: 'saki-lover', kind: 'stage', step: ['saki', 'heat', 3], title: 'Mine', place: 'saki-studio', mood: 'night', act: 1, who: ['saki'], lead: 'saki', heatCap: 3,
     teaser: 'Saki wants to lose for once.',
     beats: ['The studio, lights low, mirrors everywhere. Saki tells him flatly she wants to be overpowered and called his, and that she brought condoms.', 'Sweat, mats, the mirror; she fights for every inch and wants to lose.', 'After, unexpectedly soft: she massages his shoulders and says Daichi has never once asked what she wanted.'],
-    fx: [['prot', 'saki'], ['risk', 'saki', 8], ['fact', 'saki', 'Their first time was on the studio mats; she wanted to be overpowered.']] },
-  { id: 'saki-devoted', kind: 'stage', stage: ['saki', 4], title: 'Both', place: 'track', mood: 'night', act: 3, req: { stage: { saki: 3 }, bond: { saki: 80 } }, who: ['saki'], lead: 'saki', heatCap: 4,
+    fx: [['prot', 'saki'], ['suspicion', 'daichi', 8], ['fact', 'saki', 'Their first time was on the studio mats; she wanted to be overpowered.']] },
+  { id: 'saki-devoted', kind: 'stage', step: ['saki', 'heat', 4], title: 'Both', place: 'track', mood: 'night', act: 3, req: { heart: { saki: 2 } }, who: ['saki'], lead: 'saki', heatCap: 4,
     teaser: 'The empty track at night.',
     beats: ['The empty track at night. Saki has decided: she is leaving Daichi and the sponsorship, and she will run anyway.', 'She wants him on the infield grass under the floodlights, fast and rough, to prove she can be strong and wanted at once.', 'She makes him promise to be at the line next season.'],
     fx: [['flag', 'saki-free'], ['fact', 'saki', 'She left Daichi and the sponsorship and decided to run on her own terms.']] },
 
-  { id: 'akari-spark', kind: 'stage', stage: ['akari', 2], title: 'Office Hours', place: 'econ1', mood: 'night', act: 1, req: { stage: { akari: 1 }, bond: { akari: 30 } }, who: ['akari'], lead: 'akari', heatCap: 2,
+  { id: 'akari-spark', kind: 'stage', step: ['akari', 'heat', 2], title: 'Office Hours', place: 'econ1', mood: 'night', act: 1, who: ['akari'], lead: 'akari', heatCap: 2,
     teaser: 'A late argument behind the red door.',
     beats: ['Late, behind the red door, the building empty. An argument about his essay gets personal and then very quiet.', 'Akari tells him precisely what would happen if she kissed him, as an academic hypothesis.', 'Rika\'s footsteps in the corridor. Akari smooths her skirt and says, "We will continue this."'],
-    fx: [['risk', 'akari', 6], ['fact', 'akari', 'A first kiss in her office, interrupted by Rika in the corridor.']] },
-  { id: 'akari-lover', kind: 'stage', stage: ['akari', 3], title: 'The Lesson', place: 'akari-home', mood: 'night', act: 2, req: { stage: { akari: 2 }, bond: { akari: 55 } }, who: ['akari'], lead: 'akari', heatCap: 3,
+    fx: [['suspicion', 'kazuya', 6], ['fact', 'akari', 'A first kiss in her office, interrupted by Rika in the corridor.']] },
+  { id: 'akari-lover', kind: 'stage', step: ['akari', 'heat', 3], title: 'The Lesson', place: 'akari-home', mood: 'night', act: 2, who: ['akari'], lead: 'akari', heatCap: 3,
     teaser: 'Kazuya is in Singapore. Akari has prepared.',
     beats: ['Akari\'s apartment, Kazuya\'s shoes gone from the door. She has set the terms like a syllabus: the frame is theirs, the words to stop are hers and his, real grades are never part of it.', 'She directs every move in a low exact voice until her sentences start coming apart.', 'After, in Kazuya\'s bathrobe, she asks him whether she was interesting only because she was forbidden.'],
-    fx: [['prot', 'akari'], ['risk', 'akari', 8], ['fact', 'akari', 'Their first night was at her apartment while Kazuya was in Singapore; she is on the pill.']] },
-  { id: 'akari-devoted', kind: 'stage', stage: ['akari', 4], title: 'Please, Professor', place: 'econ1', mood: 'night', act: 3, req: { stage: { akari: 3 }, bond: { akari: 80 } }, who: ['akari'], lead: 'akari', heatCap: 4,
+    fx: [['prot', 'akari'], ['suspicion', 'kazuya', 8], ['fact', 'akari', 'Their first night was at her apartment while Kazuya was in Singapore; she is on the pill.']] },
+  { id: 'akari-devoted', kind: 'stage', step: ['akari', 'heat', 4], title: 'Please, Professor', place: 'econ1', mood: 'night', act: 3, req: { heart: { akari: 2 } }, who: ['akari'], lead: 'akari', heatCap: 4,
     teaser: 'Akari stops grading herself.',
     beats: ['Akari publishes the anonymous essay under her own name and comes to her office afterwards shaking.', 'She wants to be undone on her own desk, completely, by someone who takes her mind seriously.', 'She tells him she is leaving Kazuya, because of Kazuya and because of her, not because of him.'],
     fx: [['flag', 'akari-free'], ['fact', 'akari', 'She published under her own name and decided to leave Kazuya.']] },
 
-  { id: 'haruka-spark', kind: 'stage', stage: ['haruka', 2], title: 'The Private Lift', place: 'hotel', mood: 'night', act: 1, req: { stage: { haruka: 1 }, bond: { haruka: 30 } }, who: ['haruka'], lead: 'haruka', heatCap: 2,
+  { id: 'haruka-spark', kind: 'stage', step: ['haruka', 'heat', 2], title: 'The Private Lift', place: 'hotel', mood: 'night', act: 1, who: ['haruka'], lead: 'haruka', heatCap: 2,
     teaser: 'After the gala, the private lift stops between floors.',
     beats: ['After a hotel gala, Haruka takes the private lift with Yash. Between floors she presses the stop button.', 'She says she wants to know one thing that is not useful. Her hand on his chest, to stop him, and then not.', 'The lift moves again; the doors open on a security guard. She is "Mrs. Tachibana" again in a heartbeat.'],
-    fx: [['risk', 'haruka', 8], ['fact', 'haruka', 'In the stalled private lift after the gala, she and Yash nearly crossed the line.']] },
-  { id: 'haruka-lover', kind: 'stage', stage: ['haruka', 3], title: 'Room 1203', place: 'hotel', mood: 'night', act: 2, req: { stage: { haruka: 2 }, bond: { haruka: 55 } }, who: ['haruka'], lead: 'haruka', heatCap: 3,
+    fx: [['suspicion', 'hiroshi', 8], ['fact', 'haruka', 'In the stalled private lift after the gala, she and Yash nearly crossed the line.']] },
+  { id: 'haruka-lover', kind: 'stage', step: ['haruka', 'heat', 3], title: 'Room 1203', place: 'hotel', mood: 'night', act: 2, who: ['haruka'], lead: 'haruka', heatCap: 3,
     teaser: 'A suite for a conference she is not attending.',
     beats: ['A suite at the Tachibana Grand booked under a conference. Haruka in stockings and heels and nothing she has to be.', 'She commands everything, then lets go completely for the first time in her life.', 'After, in the dark, she tells him about London and the children and the plan, and asks him not to say anything useful.'],
-    fx: [['prot', 'haruka'], ['risk', 'haruka', 10], ['fact', 'haruka', 'Their first night was in Room 1203 of her husband\'s hotel; she told him her plan to leave.']] },
-  { id: 'haruka-devoted', kind: 'stage', stage: ['haruka', 4], title: 'Nothing to Offer', place: 'found', mood: 'night', act: 3, req: { stage: { haruka: 3 }, bond: { haruka: 80 } }, who: ['haruka'], lead: 'haruka', heatCap: 4,
+    fx: [['prot', 'haruka'], ['suspicion', 'hiroshi', 10], ['fact', 'haruka', 'Their first night was in Room 1203 of her husband\'s hotel; she told him her plan to leave.']] },
+  { id: 'haruka-devoted', kind: 'stage', step: ['haruka', 'heat', 4], title: 'Nothing to Offer', place: 'found', mood: 'night', act: 3, req: { heart: { haruka: 2 } }, who: ['haruka'], lead: 'haruka', heatCap: 4,
     teaser: 'Haruka has resigned. Tonight she is nobody.',
     beats: ['Haruka has written her resignation from the Foundation and left it unsigned on her desk. Tonight she has nothing to offer anyone.', 'She wants him to take her on that desk as if she were nobody, and to make her beg.', 'She signs the letter afterwards with his pen.'],
     fx: [['flag', 'haruka-free'], ['fact', 'haruka', 'She resigned from the Foundation and chose her own life.']] },
 
-  { id: 'kaede-spark', kind: 'stage', stage: ['kaede', 2], title: 'Sketchbook', place: 'nak-attic', mood: 'night', act: 1, req: { stage: { kaede: 1 }, bond: { kaede: 30 } }, who: ['kaede'], lead: 'kaede', heatCap: 2,
+  { id: 'kaede-spark', kind: 'stage', step: ['kaede', 'heat', 2], title: 'Sketchbook', place: 'nak-attic', mood: 'night', act: 1, who: ['kaede'], lead: 'kaede', heatCap: 2,
     teaser: 'Kaede wants to draw him.',
     beats: ['Kaede\'s attic under the ryokan roof, drawings everywhere, some of them of him. She asks him to sit for her.', 'Then to take his shirt off. Then she puts the brush down and stops pretending.', 'She sends him home before it goes further and says "Ara" to herself in the dark.'],
     fx: [['fact', 'kaede', 'In her attic she drew him with his shirt off and stopped pretending it was about the drawing.']] },
-  { id: 'kaede-lover', kind: 'stage', stage: ['kaede', 3], title: 'Say It', place: 'nak-attic', mood: 'night', act: 2, req: { stage: { kaede: 2 }, bond: { kaede: 55 } }, who: ['kaede'], lead: 'kaede', heatCap: 3,
+  { id: 'kaede-lover', kind: 'stage', step: ['kaede', 'heat', 3], title: 'Say It', place: 'nak-attic', mood: 'night', act: 2, who: ['kaede'], lead: 'kaede', heatCap: 3,
     teaser: 'Kaede asks what he wants, by name.',
     beats: ['The ryokan asleep. Kaede kneels on the attic tatami and asks him what he wants, and makes him say it with her name in it.', 'The kimono unwrapped one layer at a time; warm oil; slow, ritual, devastating.', 'After, she sketches him half asleep and asks how she will ever tell Airi.'],
     fx: [['prot', 'kaede'], ['fact', 'kaede', 'Their first night was in her attic; she made him say her name.']] },
-  { id: 'kaede-devoted', kind: 'stage', stage: ['kaede', 4], title: 'The Rope', place: 'nak-attic', mood: 'night', act: 3, req: { stage: { kaede: 3 }, bond: { kaede: 80 } }, who: ['kaede'], lead: 'kaede', heatCap: 4,
+  { id: 'kaede-devoted', kind: 'stage', step: ['kaede', 'heat', 4], title: 'The Rope', place: 'nak-attic', mood: 'night', act: 3, req: { heart: { kaede: 2 } }, who: ['kaede'], lead: 'kaede', heatCap: 4,
     teaser: 'Kaede shows him the box she has never opened for anyone.',
     beats: ['Kaede opens a lacquered box of soft hemp rope. Ground ties only, safety shears beside the tatami; "Come here" begins it, his saying "Kaede" ends it.', 'She rigs him or lets him rig her, by her own choice tonight, with quiet exact instructions.', 'After, she tells him she has decided to tell Airi the truth.'],
     fx: [['flag', 'kaede-told'], ['fact', 'kaede', 'She opened her rope box for him and decided to tell Airi the truth.']] },
 
   /* ================= PARTNERS CLOSING IN (by Risk) ================= */
-  { id: 'r-ren', kind: 'rival', title: 'Ren Notices', place: 'nak', mood: 'night', act: 1, req: { risk: { airi: 35 }, stage: { airi: 2 } }, who: ['ren', 'airi'], lead: 'airi', heatCap: 1,
+  { id: 'r-ren', kind: 'rival', title: 'Ren Notices', place: 'nak', mood: 'night', act: 1, req: { suspicion: { ren: 35 }, heat: { airi: 2 } }, who: ['ren', 'airi'], lead: 'airi', heatCap: 1,
     teaser: 'Ren comes to the ryokan unannounced.',
     beats: ['Ren arrives at the ryokan unannounced while Yash is there. He looks at Airi\'s bare ring finger and at Yash.', 'Ren is not angry. He is tired. He says Hiroshi will ask him things and he would rather not know the answers.', 'He leaves, and Airi asks Yash whether Ren is a better man than she thought, or just a better liar.'],
-    fx: [['risk', 'airi', -10], ['flag', 'ren-knows']] },
-  { id: 'r-daichi', kind: 'rival', title: 'Daichi\'s Phone', place: 'track', mood: 'day', act: 1, req: { risk: { saki: 35 }, stage: { saki: 2 } }, who: ['daichi', 'saki'], lead: 'saki', heatCap: 0,
+    fx: [['suspicion', 'ren', -10], ['flag', 'ren-knows']] },
+  { id: 'r-daichi', kind: 'rival', title: 'Daichi\'s Phone', place: 'track', mood: 'day', act: 1, req: { suspicion: { daichi: 35 }, heat: { saki: 2 } }, who: ['daichi', 'saki'], lead: 'saki', heatCap: 0,
     teaser: 'Daichi has been reading Saki\'s messages.',
     beats: ['Daichi confronts Saki at the track with her phone in his hand, in front of the team.', 'He calls Yash "the help" and tells Saki the sponsor will hear about this. Saki goes very quiet.', 'When Daichi leaves, Saki tells Yash she is not sorry, and she is scared.'],
-    fx: [['risk', 'saki', -10], ['flag', 'daichi-knows']] },
-  { id: 'r-kazuya', kind: 'rival', title: 'Kazuya Comes Home Early', place: 'akari-home', mood: 'night', act: 2, req: { risk: { akari: 35 }, stage: { akari: 2 } }, who: ['akari', 'kazuya'], lead: 'akari', heatCap: 0,
+    fx: [['suspicion', 'daichi', -10], ['flag', 'daichi-knows']] },
+  { id: 'r-kazuya', kind: 'rival', title: 'Kazuya Comes Home Early', place: 'akari-home', mood: 'night', act: 2, req: { suspicion: { kazuya: 35 }, heat: { akari: 2 } }, who: ['akari', 'kazuya'], lead: 'akari', heatCap: 0,
     teaser: 'A key in the door.',
     beats: ['A key in the door: Kazuya home a day early, while Yash is there "for his thesis".', 'Kazuya is all charm, pours three drinks, and asks Yash a lot of friendly questions while Akari stands very still.', 'At the door he tells Yash, smiling, that he hopes his wife is being a good mentor.'],
-    fx: [['risk', 'akari', -10], ['flag', 'kazuya-suspects']] },
-  { id: 'r-hiroshi', kind: 'rival', title: 'Hiroshi\'s Dinner', place: 'hotel', mood: 'night', act: 2, req: { risk: { haruka: 35 }, stage: { haruka: 2 } }, who: ['hiroshi', 'haruka'], lead: 'haruka', heatCap: 0,
+    fx: [['suspicion', 'kazuya', -10], ['flag', 'kazuya-suspects']] },
+  { id: 'r-hiroshi', kind: 'rival', title: 'Hiroshi\'s Dinner', place: 'hotel', mood: 'night', act: 2, req: { suspicion: { hiroshi: 35 }, heat: { haruka: 2 } }, who: ['hiroshi', 'haruka'], lead: 'haruka', heatCap: 0,
     teaser: 'Hiroshi invites the Fellow to dinner with his wife.',
     beats: ['Hiroshi invites Yash to a private dinner with himself and Haruka. Three people, one table, a great deal of silver.', 'Hiroshi talks about loyalty and photographs, never once looking at his wife.', 'Under the table Haruka\'s foot finds Yash\'s ankle, and stays.'],
-    fx: [['risk', 'haruka', -5], ['flag', 'hiroshi-suspects']] },
+    fx: [['suspicion', 'hiroshi', -5], ['flag', 'hiroshi-suspects']] },
 
   /* ================= TWO OF THEM ================= */
-  { id: 'h-airi-mio', kind: 'harem', title: 'Old Friends', place: 'tam-cafe', mood: 'day', act: 1, req: { stage: { airi: 2, mio: 2 }, flags: ['airi-why'] }, who: ['airi', 'mio'], lead: 'mio', heatCap: 1,
+  { id: 'h-airi-mio', kind: 'harem', title: 'Old Friends', place: 'tam-cafe', mood: 'day', act: 1, req: { heart: { airi: 1, mio: 1 }, flags: ['airi-why'] }, who: ['airi', 'mio'], lead: 'mio', heatCap: 1,
     teaser: 'Airi walks into Tamayura for the first time in two years.',
     beats: ['Airi walks into Tamayura for the first time since the engagement. The café goes silent. Mio puts down a tray very carefully.', 'Yash is the only person in the room both of them will look at.', 'If Airi tells Mio why she said yes to Ren, it will change everything between them.'],
     choice: { q: 'Do you help Airi tell Mio the truth?', options: [
-      { label: 'Yes, tell her everything', fx: [['stance', 'airi', 'mio', 2], ['bond', 'airi', 4, 'he stood by her'], ['bond', 'mio', 4, 'the truth at last']] },
+      { label: 'Yes, tell her everything', fx: [['stance', 'airi', 'mio', 2], ['heart', 'airi', 4, 'he stood by her'], ['heart', 'mio', 4, 'the truth at last']] },
       { label: 'No, it is Airi\'s secret', fx: [['stance', 'airi', 'mio', 1]] }
     ] } },
-  { id: 'h-airi-kaede', kind: 'harem', title: 'The Drawing', place: 'nak', mood: 'night', act: 2, req: { stage: { airi: 3, kaede: 3 } }, who: ['airi', 'kaede'], lead: 'kaede', heatCap: 1,
+  { id: 'h-airi-kaede', kind: 'harem', title: 'The Drawing', place: 'nak', mood: 'night', act: 2, req: { heat: { airi: 3, kaede: 3 } }, who: ['airi', 'kaede'], lead: 'kaede', heatCap: 1,
     teaser: 'Airi finds a drawing in the attic.',
     beats: ['Airi finds Kaede\'s drawing of Yash in the attic. She brings it down to the kitchen where they are both sitting.', 'The three of them, one kitchen table, every word costing something.', 'Kaede asks Airi, not Yash, what she wants.'],
     choice: { q: 'What do you say?', options: [
       { label: 'Tell them both the truth', fx: [['stance', 'airi', 'kaede', 1], ['flag', 'airi-kaede-open']] },
       { label: 'Leave them to talk alone', fx: [['stance', 'airi', 'kaede', 0]] }
     ] } },
-  { id: 'h-mio-saki', kind: 'harem', title: 'Rematch', place: 'karaoke', mood: 'night', act: 2, req: { stage: { mio: 2, saki: 2 } }, who: ['mio', 'saki'], lead: 'saki', heatCap: 2,
+  { id: 'h-mio-saki', kind: 'harem', title: 'Rematch', place: 'karaoke', mood: 'night', act: 2, req: { heat: { mio: 2, saki: 2 } }, who: ['mio', 'saki'], lead: 'saki', heatCap: 2,
     teaser: 'Mio and Saki, a karaoke booth, and a contest about him.',
     beats: ['Mio and Saki end up in the same karaoke booth with Yash and turn it into a competition: songs, dares, then who can make him blush first.', 'The rivalry gets hot, then funny, then something else.', 'They call it a draw and look at each other like it isn\'t.'],
     fx: [['stance', 'mio', 'saki', 1]] },
-  { id: 'h-wives', kind: 'harem', title: 'Sisters-in-Law', place: 'izakaya', mood: 'night', act: 3, req: { stage: { akari: 3, haruka: 3 } }, who: ['akari', 'haruka'], lead: 'haruka', heatCap: 1,
+  { id: 'h-wives', kind: 'harem', title: 'Sisters-in-Law', place: 'izakaya', mood: 'night', act: 3, req: { heat: { akari: 3, haruka: 3 } }, who: ['akari', 'haruka'], lead: 'haruka', heatCap: 1,
     teaser: 'Haruka and Akari both know. They want a drink with him. Together.',
     beats: ['Haruka and Akari, both Tachibana wives, both sleeping with the same young man, sit across from him in an izakaya booth.', 'They expect to hate each other. Instead they discover they hate the same men.', 'By the third drink they are planning, and he is the only one who doesn\'t know what.'],
     fx: [['stance', 'akari', 'haruka', 2]] }

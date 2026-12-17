@@ -20,7 +20,7 @@ HI.IO = (() => {
   const key = (slot) => `hi6:${slot}`;
   const PAGES = 300;
   function pack(S, pages) { return { v: HI.E.SCHEMA, ledger: S.ledger, pages: (pages || []).slice(-PAGES), at: Date.now(), title: summary(S) }; }
-  function summary(S) { if (S.lab) return 'Scene Lab'; const act = HI.ACTS[S.act]; const lovers = HI.heroines.filter((id) => S.rel[id].stage >= 3).map(HI.E.name); return `${act ? act.title : ''}${lovers.length ? ' · ' + lovers.join(', ') : ''}`; }
+  function summary(S) { if (S.lab) return 'Scene Lab'; const act = HI.ACTS[S.act]; const lovers = HI.lovers.filter((id) => S.rel[id].heartStage >= 3 || S.rel[id].heatStage >= 3).map(HI.E.name); return `${act ? act.title : ''}${lovers.length ? ' · ' + lovers.join(', ') : ''}`; }
   function saveLocal(slot, S, pages) { try { localStorage.setItem(key(slot), JSON.stringify(pack(S, pages))); return true; } catch (e) { try { const p = pack(S, (pages || []).slice(-60)); localStorage.setItem(key(slot), JSON.stringify(p)); return true; } catch (e2) { return false; } } }
   function loadLocal(slot) { try { const o = JSON.parse(localStorage.getItem(key(slot)) || 'null'); return o && o.v === HI.E.SCHEMA ? o : null; } catch (e) { return null; } }
   function remove(slot) { try { localStorage.removeItem(key(slot)); } catch (e) {} if (cloudOK() && slot !== 'lab') db.doc(cpath(slot, 'head')).set({ v: 0 }).catch(() => {}); }

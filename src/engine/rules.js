@@ -1,18 +1,22 @@
-/* HEAT INDEX rules: the arithmetic. Stages, heat caps, what a choice changes, risk and the seeded rolls, the harem gate. */
+/* HEAT INDEX rules: the arithmetic. Heart and Heat stages, heat caps, what a choice nudges, partner suspicion and the seeded rolls, the harem gate. */
 (function (E) {
-  const H = () => HI.heroines;
-  E.present = (S) => (S.scene ? S.scene.who.filter(E.isHeroine) : []);
-  E.stageName = (n) => HI.STAGES[n] || HI.STAGES[0];
+  const L = () => HI.lovers;
+  E.present = (S) => (S.scene ? S.scene.who.filter(E.isLover) : []);
+  E.heartName = (n) => HI.HEART[n] || HI.HEART[0];
+  E.heatName = (n) => HI.HEAT[n] || HI.HEAT[0];
+  E.standingName = (v) => HI.STANDING.find(([lim]) => v < lim)[1];
+  E.stageOf = (S, id, m) => S.rel[id][m + 'Stage'];
 
-  /* heat each stage allows: Stranger and Friend flirt and notice, Spark kisses, Lover has sex, Devoted opens her whole ladder */
-  const STAGE_CAP = [1, 1, 2, 3, 4];
-  E.capOf = (S, id) => (S.lab ? 4 : STAGE_CAP[S.rel[id].stage]);
+  /* the physical heat each stage allows. Heat leads: a lust affair needs no love. Heart alone reaches kisses, then making love. */
+  const HEAT_CAP = [1, 1, 2, 3, 4];
+  const HEART_CAP = [1, 1, 1, 2, 3];
+  E.capOf = (S, id) => (S.lab ? 4 : Math.max(HEAT_CAP[S.rel[id].heatStage], HEART_CAP[S.rel[id].heartStage]));
 
-  /* group: two or more heroines may share intimacy only from Act 2, each at Lover or more, every pair Close (and in the Lab by setup) */
+  /* group: two or more women share intimacy only from Act 2, each open to sex with him, every pair Close (and in the Lab by setup) */
   E.groupOK = function (S, ids) {
     if (S.lab) return true;
     if (S.act < 2) return false;
-    if (!ids.every((id) => S.rel[id].stage >= 3)) return false;
+    if (!ids.every((id) => E.capOf(S, id) >= 3)) return false;
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (S.pairs[HI.pairKey(ids[i], ids[j])] < 2) return false;
     return true;
   };
@@ -20,66 +24,85 @@
   /* the scene's heat cap, from facts only: the women here, the place, who else is in the room, the storylet */
   E.sceneCap = function (S, sc) {
     sc = sc || S.scene; if (!sc) return 0;
-    const place = HI.places[sc.place] || {}; const ws = sc.who.filter(E.isHeroine);
+    const place = HI.places[sc.place] || {}; const ws = sc.who.filter(E.isLover);
     if (place.noHeat || sc.mourning || S.flags['seiji-died'] === S.n) return 0;
     if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'child')) return 0;
     if (!ws.length) return 0;
     let cap = Math.min(...ws.map((id) => E.capOf(S, id)));
     if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
     if (ws.length > 1 && !E.groupOK(S, ws)) cap = Math.min(cap, 1);
-    if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival')) cap = Math.min(cap, 1); /* partners are never present */
+    if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival')) cap = Math.min(cap, 1); /* partners are never in the room for it */
     if (sc.stopped) cap = Math.min(cap, 1); /* stop means stop: words and closeness only, for the rest of the scene */
     return cap;
   };
 
-  /* who a choice is aimed at: the lead if she is a heroine, else the first heroine here */
-  E.target = (S) => { const sc = S.scene; if (!sc) return null; if (sc.lead && E.isHeroine(sc.lead) && sc.who.includes(sc.lead)) return sc.lead; return E.present(S)[0] || null; };
+  /* who a choice is aimed at: the lead, else the first woman here, else anyone here */
+  E.target = (S) => { const sc = S.scene; if (!sc) return null; if (sc.lead && sc.who.includes(sc.lead)) return sc.lead; return E.present(S)[0] || sc.who[0] || null; };
+
+  /* the partners whose suspicion a scene can raise: the men of the women here, unless they already accept it or she left */
+  E.exposedPartners = (S) => (S.lab ? [] : E.present(S).map(E.partnerOf).filter((p) => p && S.partners[p] && S.partners[p].state !== 'accepts' && S.partners[p].state !== 'left'));
 
   /* the odds of being seen, shown before the player chooses */
   E.exposureOdds = function (S, tag) {
     const sc = S.scene; if (!sc || S.lab) return 0;
-    if (tag !== 'heat' && tag !== 'risky') return 0;
-    const place = HI.places[sc.place] || {}; const ws = E.present(S).filter((id) => HI.cast[id].partner);
-    if (!ws.length || !place.exposure || sc.heat < 1) return 0;
-    const risk = Math.max(...ws.map((id) => S.rel[id].risk));
-    return E.clamp(Math.round(5 + risk / 3 + place.exposure * 8 + (tag === 'risky' ? 10 : 0)), 5, 60);
+    if (tag !== 'heat' && tag !== 'risky' && tag !== 'dirty') return 0;
+    const place = HI.places[sc.place] || {}; const ps = E.exposedPartners(S);
+    if (!ps.length || !place.exposure || sc.heat < 1) return 0;
+    const sus = Math.max(...ps.map((p) => S.partners[p].suspicion));
+    return E.clamp(Math.round(5 + sus / 3 + place.exposure * 8 + (tag === 'risky' ? 10 : 0)), 5, 60);
   };
 
-  /* what a choice changes: a list of events, the same list the option chips preview */
+  /* what a choice nudges: a list of events, the same list the option chips preview */
   E.pickEffects = function (S, tag, opts) {
     opts = opts || {}; const sc = S.scene; const out = []; if (!sc) return out;
-    const T = E.TAGS[tag] ? tag : 'warm'; const who = E.target(S);
-    const ws = E.present(S);
-    if (who && !S.lab && T !== 'leave') {
-      const c = HI.cast[who]; let n = E.TAGS[T].bond + ((c.loves || []).includes(T) ? 2 : 0) - ((c.cools || []).includes(T) ? 3 : 0);
-      const room = E.SCENE_BOND_CAP - (sc.gain[who] || 0); if (n > room) n = Math.max(0, room);
-      if (n) out.push({ t: 'bond', who, n, why: E.TAGS[T].label.toLowerCase(), scene: true });
-      for (const o of ws) if (o !== who && n > 0) out.push({ t: 'bond', who: o, n: Math.ceil(n / 2), why: 'shared scene', scene: true });
+    const T = E.TAGS[tag] ? tag : 'warm'; const D = E.TAGS[T]; if (T === 'leave') return out;
+    const who = E.target(S); const ws = E.present(S);
+    const room = (id, m) => E.SCENE_CAP - ((sc.gain || {})[id + ':' + m] || 0);
+    if (who && !S.lab) {
+      const c = HI.cast[who]; const loves = (c.loves || []).includes(T); const cools = (c.cools || []).includes(T);
+      for (const m of ['heart', 'heat']) {
+        if (!E.isLover(who) || !D[m]) continue;
+        let n = D[m] + (loves && D.dir === m ? 2 : 0) - (cools ? 3 : 0); if (n > room(who, m)) n = Math.max(0, room(who, m));
+        if (n) out.push({ t: 'meter', who, m, n, scene: true });
+        if (n > 0) for (const o of ws) if (o !== who) { const k = Math.min(Math.ceil(n / 2), room(o, m)); if (k > 0) out.push({ t: 'meter', who: o, m, n: k, scene: true }); }
+      }
+      let st = (D.standing || 0) - (cools ? 1 : 0) + (loves && D.dir === 'friend' ? 1 : 0);
+      if (st && Object.prototype.hasOwnProperty.call(S.standing, who) && room(who, 'standing') > 0) out.push({ t: 'standing', who, n: st, scene: true });
     }
     if (!S.lab) {
-      const partnered = ws.filter((id) => HI.cast[id].partner);
-      if (T === 'risky') for (const id of partnered) out.push({ t: 'risk', who: id, n: 8 });
-      if (T === 'cover') for (const id of partnered) out.push({ t: 'risk', who: id, n: -5 });
+      const ps = E.exposedPartners(S);
+      if (D.sus) for (const p of ps) out.push({ t: 'suspicion', who: p, n: D.sus });
       const odds = E.exposureOdds(S, T);
-      if (odds && !opts.preview) { const r = E.roll(S.seed, 'seen:' + S.ledger.length); const hit = r * 100 < odds; out.push({ t: 'roll', p: odds, r: Math.round(r * 100), hit }); if (hit) for (const id of partnered) out.push({ t: 'risk', who: id, n: 10 }); }
+      if (odds && !opts.preview) { const r = E.roll(S.seed, 'seen:' + S.ledger.length); const hit = r * 100 < odds; out.push({ t: 'roll', p: odds, r: Math.round(r * 100), hit }); if (hit) for (const p of ps) out.push({ t: 'suspicion', who: p, n: 10 }); }
     }
     return out;
   };
 
-  /* after any change: Friend comes with Bond alone (Spark and up need her stage scene) */
+  /* after any change: a stage moves when its meter is high enough, if the story has no step scene for it (else that scene is offered);
+     a partner turns suspicious when his suspicion is high enough */
+  E.stepScene = (id, m, to) => HI.storylets.find((s) => s.kind === 'stage' && s.step[0] === id && s.step[1] === m && s.step[2] === to);
   E.autoEvents = function (S) {
     const out = []; if (S.lab) return out;
-    for (const id of H()) { const r = S.rel[id]; if (r.met && r.stage === 0 && r.bond >= HI.BOND_AT[1]) out.push({ t: 'stage', who: id, to: 1 }); }
+    for (const id of L()) {
+      const r = S.rel[id]; if (!r.met) continue;
+      for (const m of ['heart', 'heat']) { const cur = r[m + 'Stage']; const next = cur + 1; if (next > 4 || r[m] < HI.METER_AT[next]) continue; if (next === 1 || !E.stepScene(id, m, next)) out.push({ t: 'stage', who: id, m, to: next }); }
+    }
+    for (const p in S.partners) { const P = S.partners[p]; if (P.state === 'dark' && P.suspicion >= 35) out.push({ t: 'pstate', who: p, state: 'suspicious' }); }
     return out;
   };
+  /* keep applying until nothing more moves (a meter can cross two stages in one deed) */
+  E.settle = function (S) { const all = []; for (let k = 0; k < 6; k++) { const ev = E.autoEvents(S); if (!ev.length) break; E.pushAll(S, ev); all.push(...ev); } return all; };
 
   /* a short line of what changed, for the screen (never for the writer) */
+  const ICON = { heart: '♥', heat: '🔥' };
   E.deltaLine = function (events) {
     const parts = [];
     for (const e of events) {
-      if (e.t === 'bond' && e.n) parts.push(`${E.name(e.who)} ${e.n > 0 ? '+' : ''}${e.n}`);
-      if (e.t === 'risk' && e.n) parts.push(`Risk ${E.name(e.who)} ${e.n > 0 ? '+' : ''}${e.n}`);
-      if (e.t === 'stage') parts.push(`${E.name(e.who)}: ${E.stageName(e.to)}`);
+      if (e.t === 'meter' && e.n) parts.push(`${E.name(e.who)} ${ICON[e.m]}${e.n > 0 ? '+' : ''}${e.n}`);
+      if (e.t === 'standing' && e.n) parts.push(`${E.name(e.who)} ${e.n > 0 ? '☺+' : '✖'}${e.n}`);
+      if (e.t === 'suspicion' && e.n) parts.push(`${E.name(e.who)} suspicion ${e.n > 0 ? '+' : ''}${e.n}`);
+      if (e.t === 'stage') parts.push(`${E.name(e.who)}: ${e.m === 'heart' ? E.heartName(e.to) : E.heatName(e.to)}`);
+      if (e.t === 'pstate') parts.push(`${E.name(e.who)} ${HI.PSTATES[e.state]}`);
       if (e.t === 'roll') parts.push(e.hit ? `Almost seen (${e.p}%)` : `Unseen (${e.p}%)`);
       if (e.t === 'stance') parts.push(`${E.name(e.a)} and ${E.name(e.b)} ${e.d > 0 ? 'closer' : 'cooler'}`);
     }

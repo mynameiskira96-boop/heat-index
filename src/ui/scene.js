@@ -2,7 +2,8 @@
    checks it, and only the option the player picks changes the save. */
 (function (U) {
   const { h } = U; const E = HI.E;
-  const CHIP = { care: 'Care', warm: 'Warm', tease: 'Tease', bold: 'Bold', honest: 'Honest', heat: 'Further', risky: 'Risky', cover: 'Careful', leave: 'Leave' };
+  const DIRICON = { heart: '♥', heat: '🔥', friend: '☺', enemy: '✖', risk: '⚠', leave: '' };
+  const SAYDIRS = [['care', '♥ Sweet'], ['tease', '🔥 Flirt'], ['dirty', '🔥 Dirty'], ['warm', '☺ Friendly'], ['cold', '✖ Cold']];
   let ctrl = null; /* the writer call in flight, so it can be cancelled */
 
   /* a page records the ledger length when it was written, so a rewind can drop exactly the lines after it */
@@ -25,11 +26,11 @@
     } finally { A.busy = false; ctrl = null; if (U.app.screen === 'scene') U.go('scene'); }
   };
 
-  U.pick = function (opt, typed) {
-    const A = U.app; const S = A.S; if (!S.scene || A.busy) return;
+  U.pick = function (opt, typedTag) {
+    const A = U.app; const S = A.S; if (!S.scene || A.busy) return; const typed = typeof opt === 'string';
     if (!typed && opt.tag === 'leave') { E.commitPick(S, opt); return U.endScene(); }
     page({ k: 'p', text: typed ? opt : opt.text });
-    const evs = E.commitPick(S, opt, typed); A.delta = E.deltaLine(evs); U.save(); U.turn();
+    const evs = E.commitPick(S, opt, typedTag); A.delta = E.deltaLine(evs); U.save(); U.turn();
   };
 
   U.stop = function () {
@@ -40,7 +41,7 @@
 
   U.endScene = function () {
     const A = U.app; const S = A.S; if (ctrl) ctrl.abort(); A.busy = false; A.fail = null;
-    const from = S.ledger.length; E.closeScene(S); const line = E.deltaLine(S.ledger.slice(from).filter((e) => e.t === 'stage' || e.t === 'stance' || (e.t === 'bond' && Math.abs(e.n) >= 3)));
+    const from = S.ledger.length; E.closeScene(S); const line = E.deltaLine(S.ledger.slice(from).filter((e) => e.t === 'stage' || e.t === 'stance' || e.t === 'pstate' || (e.t === 'meter' && Math.abs(e.n) >= 3)));
     page({ k: 'h', text: '— end of scene —' }); A.cur = A.pages.length; A.delta = null; U.save(); U.go('hub'); if (line) U.toast(line, 4200);
   };
 
@@ -62,7 +63,7 @@
     if (p.k === 'n') return h('div.box.narr', {}, h('p', {}, p.text));
     if (p.k === 't') return h('div.box.think', {}, h('b', {}, 'Yash'), h('p', {}, h('i', {}, p.text)));
     if (p.k === 'p') return h('div.box.you', {}, h('b', {}, 'You'), h('p', {}, p.text));
-    return h('div.box', { style: { '--c': U.color(p.who) } }, h('b', {}, E.name(p.who)), h('p', {}, p.text));
+    return h('div.box' + (p.tone ? '.tone-' + p.tone : ''), { style: { '--c': U.color(p.who) } }, h('b', {}, E.name(p.who), p.tone ? h('small.tone', {}, ' ' + p.tone) : null), h('p', {}, p.text));
   }
 
   function options(S) {
@@ -70,13 +71,17 @@
     if (sc.end) return h('div.opts', {}, h('button.opt.primary', { onclick: U.endScene }, 'Let the scene end'));
     const list = (sc.opts || []).map((o) => {
       const fx = E.deltaLine(E.pickEffects(S, o.tag, { preview: true })); const odds = E.exposureOdds(S, o.tag);
-      return h('button.opt.t-' + o.tag, { onclick: () => U.pick(o) }, h('span', {}, o.text),
-        h('small.chips', {}, h('em', {}, CHIP[o.tag] || o.tag), fx ? ' ' + fx : '', odds ? h('strong', {}, ` · ${odds}% seen`) : ''));
+      const T = E.TAGS[o.tag] || {};
+      return h('button.opt.t-' + o.tag + '.d-' + (T.dir || 'friend'), { onclick: () => U.pick(o) }, h('span', {}, o.text),
+        h('small.chips', {}, h('em', {}, `${DIRICON[T.dir] || ''} ${T.label || o.tag}`), fx ? ' ' + fx : '', odds ? h('strong', {}, ` · ${odds}% seen`) : ''));
     });
+    let dir = U.app.sayDir || 'care';
+    const dirs = h('div.saydirs', {}); const drawDirs = () => dirs.replaceChildren(...SAYDIRS.map(([k, l]) => h('button' + (k === dir ? '.on' : ''), { onclick: () => { dir = U.app.sayDir = k; drawDirs(); } }, l)));
+    drawDirs();
     const inp = h('input', { type: 'text', placeholder: 'Or say or do something yourself…', enterkeyhint: 'send', maxlength: 300 });
-    const send = () => { const t = inp.value.trim(); if (!t) return; const v = E.checkTyped(S, t); if (v.length) return U.toast(v[0].note, 4200); U.pick(t, true); };
+    const send = () => { const t = inp.value.trim(); if (!t) return; const v = E.checkTyped(S, t); if (v.length) return U.toast(v[0].note, 4200); U.pick(t, dir); };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
-    return h('div.opts', {}, list, h('div.say', {}, inp, h('button', { onclick: send }, 'Say')));
+    return h('div.opts', {}, list, dirs, h('div.say', {}, inp, h('button', { onclick: send }, 'Say')));
   }
 
   function failView(f) {

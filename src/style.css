@@ -92,3 +92,13 @@ img.big { width: 76px; height: 76px; border-radius: 18px; object-fit: cover; obj
 /* toast */
 .toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -20px); opacity: 0; transition: .3s; z-index: 20; background: #2a1420; border: 1px solid var(--hot); border-radius: 999px; padding: 8px 16px; font-size: 14px; max-width: 92vw; text-align: center; }
 .toast.on { transform: translate(-50%, 0); opacity: 1; }
+
+/* meters, directions and tones */
+.meter p { margin: 6px 0 0; } .meter.heat .bar i { background: linear-gradient(90deg, #c2305f, #ff8a3d); } .meter.heart .bar i { background: linear-gradient(90deg, #8a3a8f, #ff5f8f); }
+.person .standing { color: var(--dim); }
+.opt.d-heart .chips em { color: #ff8fb5; } .opt.d-heat .chips em { color: #ff8a3d; } .opt.d-friend .chips em { color: var(--ok); } .opt.d-enemy .chips em { color: #9aa6ff; } .opt.d-risk .chips em { color: var(--warm); }
+.saydirs { display: flex; gap: 4px; overflow-x: auto; } .saydirs button { flex: none; padding: 6px 10px; font-size: 13px; border-radius: 999px; } .saydirs button.on { border-color: var(--hot); color: var(--hot); }
+.box .tone { color: var(--dim); font-weight: 400; font-style: italic; }
+.box.tone-whisper p, .box.tone-murmur p { font-style: italic; font-size: 16px; color: #e5d2dc; }
+.box.tone-breathless p, .box.tone-gasp p, .box.tone-moan p { font-style: italic; letter-spacing: .01em; }
+.box.tone-shout p { font-weight: 700; text-transform: none; } .box.tone-low p { color: #d8c4cf; } .box.tone-high p { color: #ffe1ec; }

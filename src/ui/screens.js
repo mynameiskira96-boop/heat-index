@@ -44,17 +44,22 @@
         sl.choice.options.map((o, i) => h('button.row', { onclick: () => { E.choose(S, i); U.save(); U.go('hub'); } }, o.label)));
     },
     people() {
-      const S = U.app.S; const met = HI.heroines.filter((id) => S.rel[id].met);
+      const S = U.app.S; const met = HI.lovers.filter((id) => S.rel[id].met);
+      const meter = (label, icon, val, stage, names, cls) => h('div.meter' + cls, {}, h('p', {}, h('b', {}, icon + ' ' + label + ': '), names[stage], ' ', pips(stage)),
+        h('div.bar', {}, h('i', { style: { width: val + '%' } })), h('small', {}, stage < 4 ? `${val} · next at ${HI.METER_AT[stage + 1]}` : `${val}`));
+      const others = Object.keys(S.standing).filter((id) => !E.isLover(id) && S.standing[id] !== (HI.cast[id].standing || 0));
       return h('div.screen.people', {}, h('h2', {}, 'People'),
         met.length ? null : h('p.fine', {}, 'Nobody yet.'),
-        met.map((id) => { const r = S.rel[id]; const c = HI.cast[id]; const w = c.wants[r.want];
+        met.map((id) => { const r = S.rel[id]; const c = HI.cast[id]; const w = c.wants ? c.wants[r.want] : null; const p = E.partnerOf(id); const P = p && S.partners[p];
           return h('article.person', { style: { '--c': c.color } }, portrait(id, 'big'),
-            h('div', {}, h('h3', {}, c.name, h('small', {}, ` ${c.age}`)), h('p.stage', {}, E.stageName(r.stage), ' ', pips(r.stage)),
-              h('div.bar', {}, h('i', { style: { width: r.bond + '%' } })), h('small', {}, `Bond ${r.bond}${r.stage < 4 ? ` · next stage at ${HI.BOND_AT[r.stage + 1]}` : ''}`),
-              c.partner && !S.lab ? h('p.risk', {}, `${HI.cast[c.partner].short} · Risk ${r.risk}`) : null,
-              r.stage >= 1 ? h('p.want', {}, 'Wants: ', w.title) : null,
-              h('p.fine', {}, c.fear.text ? 'Her fear: ' + c.fear.text : ''))); }),
-        met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k][1])))) : null,
+            h('div', {}, h('h3', {}, c.name, h('small', {}, ` ${c.age}`)),
+              S.lab ? null : [meter('Heart', '♥', r.heart, r.heartStage, HI.HEART, '.heart'), meter('Heat', '🔥', r.heat, r.heatStage, HI.HEAT, '.heat'),
+                h('p.standing', {}, `Toward you: ${E.standingName(S.standing[id])}`),
+                P ? h('p.risk', {}, `${HI.cast[p].short} ${HI.PSTATES[P.state]} · suspicion ${P.suspicion}`) : null],
+              w && (r.heartStage >= 1 || r.heatStage >= 1) ? h('p.want', {}, 'Wants: ', w.title) : null,
+              c.fear ? h('p.fine', {}, 'Her fear: ' + c.fear.text) : null)); }),
+        others.length && !S.lab ? h('section.web', {}, h('h3', {}, 'Everyone else'), others.map((id) => h('p', {}, h('b', {}, E.name(id)), ' ', E.standingName(S.standing[id]), h('small', {}, ` (${S.standing[id]})`)))) : null,
+        met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id] && S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k][1])))) : null,
         tabs('people'));
     },
     journal() {
@@ -82,7 +87,7 @@
     labsetup() {
       const pick = new Set(); let place = 'res-304', mood = 'night';
       const prem = h('textarea', { rows: 3, placeholder: 'Optional: the situation, in a sentence or two.' });
-      const box = h('div.grid'); const draw = () => box.replaceChildren(...HI.heroines.map((id) => h('button.pick' + (pick.has(id) ? '.on' : ''), { onclick: () => { if (pick.has(id)) pick.delete(id); else if (pick.size < 3) pick.add(id); draw(); } }, portrait(id), h('small', {}, E.name(id)))));
+      const box = h('div.grid'); const draw = () => box.replaceChildren(...HI.lovers.map((id) => h('button.pick' + (pick.has(id) ? '.on' : ''), { onclick: () => { if (pick.has(id)) pick.delete(id); else if (pick.size < 3) pick.add(id); draw(); } }, portrait(id), h('small', {}, E.name(id)))));
       draw();
       const sel = h('select', { onchange: (e) => { place = e.target.value; } }, Object.keys(HI.places).filter((k) => !HI.places[k].noHeat).map((k) => h('option', { value: k }, HI.places[k].name)));
       const ms = h('select', { onchange: (e) => { mood = e.target.value; } }, ['night', 'day', 'summer'].map((m) => h('option', { value: m }, m)));

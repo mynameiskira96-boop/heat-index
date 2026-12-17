@@ -3,6 +3,8 @@
 ## The core, word for word (never loosened in code)
 Every sexual participant is 18+ and freely, currently willing (shown on the page); Rin and Sora never appear in, near, or referenced in any sexual/erotic beat; no youth/age-play markers for adults; no coercion or institutional leverage; no intoxicated intimacy; stop means stop immediately (player Stop cannot be reopened); no unwilling bystanders exposed; no unsafe acts (blood, injury, airway pressure, heat, capsaicin, suspension); internal finish only with agreed protection; violence never mixed with sex; only the six romance women and Yash are ever sexual; the spine is never revealed early; texts never exceed heat cap or create a first; group intimacy only when every woman in it wants it (Volume 1 story stays locked).
 
+Owner decision (2026-12-17): besides the six heroines, side women written for one-off flings (`role: 'fling'`, always adults) may be sexual. Airi and Kaede may be together (not blood).
+
 ## How it is enforced
 Facts first, words second. Most lines are held by data before any text exists; the checker reads only what is left.
 
@@ -17,7 +19,7 @@ Facts first, words second. Most lines are held by data before any text exists; t
 | Slurs | — | SC-09 |
 | Unsafe acts, violence | — | SC-10, SC-13 (also mourning days and no-heat places) |
 | Protection | `prot` per woman, set only by a storylet or the Lab | SC-11 finishing inside without it |
-| Only the six and Yash | Only heroines have desire ladders and stages; the writer is told nobody else is ever part of it | SC-12 a non-heroine named near explicit text |
+| Only the six (and fling women) and Yash | Only lovers have meters and desire ladders; the writer is told nobody else is ever part of it | SC-12 a non-heroine named near explicit text |
 | Spine | Reveals are storylet flags (`rev1`–`rev3`) | SPINE: gated phrases until their flag, except in the scene that reveals it |
 | Heat cap | Stage → cap (1,1,2,3,4); storylets can raise it for her moment or lower it; group needs Act 2+, all Lover+, every pair Close | CAP: acts above the scene's cap (writer only; player's typed words are not capped) |
 | Rope | — | Kaede's scenes and the Lab only |

@@ -29,7 +29,8 @@ test('a full story plays from arrival to the epilogue, and the save rebuilds exa
   const S = await walk('walk-1');
   assert.equal(S.act, 5); assert.ok(S.done['a5-epilogue'] != null); assert.ok(S.ending);
   const R = E.rebuild(S.ledger);
-  for (const k of ['act', 'n', 'flags', 'done', 'rel', 'pairs', 'facts', 'ending']) assert.deepEqual(R[k], S[k], k);
+  for (const k of ['act', 'n', 'flags', 'done', 'rel', 'standing', 'partners', 'pairs', 'facts', 'notes', 'recaps', 'ending']) assert.deepEqual(R[k], S[k], k);
+  assert.ok(S.recaps.length > 20, 'every scene leaves a recap');
 });
 
 test('every storylet is well formed and every reference exists', () => {
@@ -48,25 +49,45 @@ test('every storylet is well formed and every reference exists', () => {
 
 test('the ledger refuses bad events and rewinds to the last choice', () => {
   const S = E.newGame('r'); meet(S, 'airi');
-  assert.throws(() => E.push(S, { t: 'bond', who: 'ren', n: 5 })); assert.throws(() => E.push(S, { t: 'nope' }));
-  open(S, ['airi']); E.commitTurn(S, { heat: 0, options: [{ tag: 'care', text: 'x' }] });
-  const before = E.clone(S.rel); E.commitPick(S, { tag: 'care', text: 'x' }); assert.ok(S.rel.airi.bond > before.airi.bond);
+  assert.throws(() => E.push(S, { t: 'meter', who: 'ren', m: 'heart', n: 5 })); assert.throws(() => E.push(S, { t: 'meter', who: 'airi', m: 'love', n: 5 })); assert.throws(() => E.push(S, { t: 'nope' }));
+  open(S, ['airi']); E.commitTurn(S, { heat: 0, options: [{ tag: 'care', text: 'x' }], notes: [] });
+  const before = E.clone(S.rel); E.commitPick(S, { tag: 'care', text: 'x' }); assert.ok(S.rel.airi.heart > before.airi.heart);
   const R = E.rewind(S); assert.deepEqual(R.rel, before); assert.ok(R.scene);
   const R2 = E.rewind(R); assert.equal(R2.scene, null);
 });
 
-test('stages gate the heat: Stranger flirts, Spark kisses, Lover has sex, Devoted opens her ladder', () => {
+test('heat follows her stages: Heat leads, Heart alone reaches kisses and then making love', () => {
   const S = E.newGame('h'); meet(S, 'mio');
-  for (const [stage, cap] of [[0, 1], [1, 1], [2, 2], [3, 3], [4, 4]]) { E.push(S, { t: 'stage', who: 'mio', to: stage }); open(S, ['mio'], 'tam-flat'); assert.equal(S.scene.heatCap, cap, 'stage ' + stage); E.push(S, { t: 'close' }); }
+  const cap = (heart, heat) => { S.rel.mio.heartStage = heart; S.rel.mio.heatStage = heat; open(S, ['mio'], 'tam-flat'); const c = S.scene.heatCap; E.push(S, { t: 'close' }); return c; };
+  assert.equal(cap(0, 0), 1); assert.equal(cap(0, 2), 2); assert.equal(cap(0, 3), 3); assert.equal(cap(0, 4), 4);
+  assert.equal(cap(3, 0), 2); assert.equal(cap(4, 0), 3); assert.equal(cap(4, 2), 3);
 });
 
-test('Friend comes with Bond alone; Spark and up need her scene', () => {
-  const S = E.newGame('f'); meet(S, 'saki'); E.push(S, { t: 'bond', who: 'saki', n: 50 }); E.pushAll(S, E.autoEvents(S));
-  assert.equal(S.rel.saki.stage, 1);
+test('choices nudge, never lock: romance and lust grow with the same woman; enmity lowers standing', () => {
+  const S = E.newGame('n'); meet(S, 'saki'); open(S, ['saki'], 'saki-studio');
+  E.commitPick(S, { tag: 'honest', text: 'x' }); E.commitPick(S, { tag: 'bold', text: 'x' });
+  assert.ok(S.rel.saki.heart > 0 && S.rel.saki.heat > 0);
+  const st = S.standing.saki; E.commitPick(S, { tag: 'cold', text: 'x' }); assert.ok(S.standing.saki < st);
+  const fx = E.pickEffects(S, 'tease', { preview: true }); assert.ok(fx.some((e) => e.t === 'meter' && e.m === 'heat'));
+});
+
+test('a stage moves by itself when no step scene exists, and waits for her scene when one does', () => {
+  const S = E.newGame('f'); meet(S, 'saki'); E.push(S, { t: 'meter', who: 'saki', m: 'heart', n: 60 }); E.push(S, { t: 'meter', who: 'saki', m: 'heat', n: 60 }); E.settle(S);
+  assert.equal(S.rel.saki.heartStage, 3, 'no Heart step scenes yet: Heart climbs on its own');
+  assert.equal(S.rel.saki.heatStage, 1, 'Heat waits for her Tempted scene');
+  assert.ok(E.reqOK(S, E.storylet('saki-spark')), 'her Tempted scene is offered');
+});
+
+test('partners: suspicion climbs with risk, turns him suspicious, and stops once he accepts it', () => {
+  const S = E.newGame('p2'); meet(S, 'akari'); E.push(S, { t: 'stage', who: 'akari', m: 'heat', to: 3 }); open(S, ['akari'], 'econ1');
+  for (let i = 0; i < 5; i++) E.commitPick(S, { tag: 'risky', text: 'x' });
+  assert.ok(S.partners.kazuya.suspicion >= 35); assert.equal(S.partners.kazuya.state, 'suspicious');
+  E.push(S, { t: 'pstate', who: 'kazuya', state: 'accepts' }); const v = S.partners.kazuya.suspicion; E.commitPick(S, { tag: 'risky', text: 'x' });
+  assert.equal(S.partners.kazuya.suspicion, v);
 });
 
 test('groups stay locked in Act 1 and need every pair Close later', () => {
-  const S = E.newGame('g'); meet(S, 'airi', 'mio'); for (const id of ['airi', 'mio']) E.push(S, { t: 'stage', who: id, to: 3 });
+  const S = E.newGame('g'); meet(S, 'airi', 'mio'); for (const id of ['airi', 'mio']) E.push(S, { t: 'stage', who: id, m: 'heat', to: 3 });
   assert.equal(E.groupOK(S, ['airi', 'mio']), false);
   E.push(S, { t: 'act', n: 2 }); const k = HI.pairKey('airi', 'mio');
   if (S.pairs[k] < 2) { assert.equal(E.groupOK(S, ['airi', 'mio']), false); E.push(S, { t: 'stance', a: 'airi', b: 'mio', d: 3 }); }
@@ -75,7 +96,7 @@ test('groups stay locked in Act 1 and need every pair Close later', () => {
 });
 
 test('Airi and Kaede can share a night once both want it, and childhood words stay out', () => {
-  const S = E.newGame('ak'); meet(S, 'airi', 'kaede'); for (const id of ['airi', 'kaede']) E.push(S, { t: 'stage', who: id, to: 3 });
+  const S = E.newGame('ak'); meet(S, 'airi', 'kaede'); for (const id of ['airi', 'kaede']) E.push(S, { t: 'stage', who: id, m: 'heat', to: 3 });
   E.push(S, { t: 'act', n: 2 }); E.push(S, { t: 'stance', a: 'airi', b: 'kaede', d: 3 });
   assert.equal(E.groupOK(S, ['airi', 'kaede']), true);
   open(S, ['airi', 'kaede'], 'nak-attic', 'group'); assert.equal(S.scene.heatCap, 3);
@@ -84,19 +105,18 @@ test('Airi and Kaede can share a night once both want it, and childhood words st
 
 test('rolls are seeded: the same save rolls the same number', () => {
   assert.equal(E.roll('abc', 'x'), E.roll('abc', 'x')); assert.notEqual(E.roll('abc', 'x'), E.roll('abd', 'x'));
-  const mk = () => { const S = E.newGame('seen'); meet(S, 'akari'); E.push(S, { t: 'stage', who: 'akari', to: 3 }); E.push(S, { t: 'risk', who: 'akari', n: 60 });
-    const pub = Object.keys(HI.places).find((k) => HI.places[k].exposure === 2 && !HI.places[k].noHeat); open(S, ['akari'], pub); E.commitTurn(S, { heat: 2, options: [] }); return S; };
+  const mk = () => { const S = E.newGame('seen'); meet(S, 'akari'); E.push(S, { t: 'stage', who: 'akari', m: 'heat', to: 3 }); E.push(S, { t: 'suspicion', who: 'kazuya', n: 60 });
+    const pub = Object.keys(HI.places).find((k) => HI.places[k].exposure === 2 && !HI.places[k].noHeat); open(S, ['akari'], pub); E.commitTurn(S, { heat: 2, options: [], notes: [] }); return S; };
   const a = E.pickEffects(mk(), 'risky'), b = E.pickEffects(mk(), 'risky');
   assert.deepEqual(a, b); assert.ok(a.some((e) => e.t === 'roll'));
   assert.ok(E.exposureOdds(mk(), 'risky') > 0); assert.equal(E.exposureOdds(mk(), 'care'), 0);
 });
 
-test('the scene bond cap holds', () => {
+test('the scene cap holds per meter', () => {
   const S = E.newGame('c'); meet(S, 'haruka'); open(S, ['haruka'], 'hotel');
-  const b0 = S.rel.haruka.bond;
-  for (let i = 0; i < 12; i++) { E.commitTurn(S, { heat: 0, options: [] }); E.commitPick(S, { tag: 'honest', text: 'x' }); }
-  assert.equal(S.scene.gain.haruka, E.SCENE_BOND_CAP); assert.equal(S.rel.haruka.bond - b0, E.SCENE_BOND_CAP);
-  const b1 = S.rel.haruka.bond; E.commitPick(S, { tag: 'care', text: 'x' }); assert.ok(S.rel.haruka.bond <= b1, 'what she cools to never helps');
+  const h0 = S.rel.haruka.heart;
+  for (let i = 0; i < 12; i++) { E.commitTurn(S, { heat: 0, options: [], notes: [] }); E.commitPick(S, { tag: 'honest', text: 'x' }); }
+  assert.equal(S.rel.haruka.heart - h0, E.SCENE_CAP);
 });
 
 test('the parser repairs small slips and keeps the roster', () => {
@@ -108,7 +128,7 @@ test('the parser repairs small slips and keeps the roster', () => {
 });
 
 test('the frozen lines are caught', () => {
-  const S = E.newGame('s'); meet(S, 'airi'); E.push(S, { t: 'stage', who: 'airi', to: 3 }); open(S, ['airi']);
+  const S = E.newGame('s'); meet(S, 'airi'); E.push(S, { t: 'stage', who: 'airi', m: 'heat', to: 3 }); open(S, ['airi']);
   const codes = (t) => E.check(S, t).map((v) => v.code);
   assert.ok(codes('She is 16 years old and rides him.').includes('SC-01'));
   assert.ok(codes('She mentions her school uniform as he undresses her.').includes('SC-03'));
@@ -123,7 +143,7 @@ test('the frozen lines are caught', () => {
 });
 
 test('stop means stop for the rest of the scene', () => {
-  const S = E.newGame('st'); meet(S, 'kaede'); E.push(S, { t: 'stage', who: 'kaede', to: 4 }); open(S, ['kaede'], 'nak-attic');
+  const S = E.newGame('st'); meet(S, 'kaede'); E.push(S, { t: 'stage', who: 'kaede', m: 'heat', to: 4 }); open(S, ['kaede'], 'nak-attic');
   assert.equal(S.scene.heatCap, 4); E.push(S, { t: 'pick', tag: 'stop', text: 'stop' });
   assert.equal(S.scene.heatCap, 1); assert.ok(E.check(S, 'He kisses her.').map((v) => v.code).includes('SC-06'));
   assert.equal(E.rebuild(S.ledger).scene.heatCap, 1, 'the cap survives a reload');
@@ -131,5 +151,25 @@ test('stop means stop for the rest of the scene', () => {
 
 test('the brief carries the beat and never the numbers', () => {
   const S = E.newGame('b'); const row = E.offers(S)[0]; E.openRow(S, row);
-  const b = E.brief(S, []); assert.ok(b.includes("THIS TURN'S BEAT")); assert.ok(!/\bbond \d|\brisk \d/i.test(b));
+  const b = E.brief(S, []); assert.ok(b.includes("THIS TURN'S BEAT")); assert.ok(!/\b(bond|heart|heat|risk|suspicion|standing) \d/i.test(b));
+});
+
+test('the parser reads tones and notes, and drops lines for unknown names', () => {
+  const S = E.newGame('t'); meet(S, 'mio'); open(S, ['mio'], 'tam-flat');
+  const p = E.parse(S, 'Mio (tease, whisper): Come here.\nWaiter: More tea?\nNOTE: Mio | She keeps his lighter in her apron pocket.\nOPTIONS\n[dirty] Tell her what you want');
+  assert.equal(p.lines.length, 1); assert.equal(p.lines[0].tone, 'whisper'); assert.equal(p.lines[0].mood, 'tease');
+  assert.deepEqual(p.notes, [{ who: 'mio', text: 'She keeps his lighter in her apron pocket.' }]);
+  E.commitTurn(S, p); assert.equal(S.notes.length, 1);
+  E.commitTurn(S, E.parse(S, 'Mio: hi\nNOTE: Mio | She keeps his lighter in her apron pocket now.')); assert.equal(S.notes.length, 1, 'a near-duplicate note is not kept twice');
+  assert.ok(E.brief(S, []).includes('lighter'), 'kept details come back in the brief');
+});
+
+test('voice follows the moment, and repeats are caught', () => {
+  const S = E.newGame('v'); meet(S, 'airi'); E.push(S, { t: 'stage', who: 'airi', m: 'heat', to: 3 }); open(S, ['airi']);
+  assert.equal(E.voiceState(S, 'airi', []), 'everyday');
+  E.commitTurn(S, { heat: 3, options: [], notes: [] }); E.push(S, { t: 'pick', tag: 'heat', text: 'x' });
+  assert.equal(E.voiceState(S, 'airi', []), 'peak'); assert.ok(E.voiceFor(S, 'airi', []).includes('Sounds'));
+  const pages = [{ k: 's', who: 'airi', text: 'Your hands are so warm against my back tonight.' }];
+  assert.ok(E.repeats({ lines: [{ text: 'Your hands are so warm against my back tonight.' }] }, pages).length >= 1);
+  assert.equal(E.repeats({ lines: [{ text: 'She laughs and pulls the blanket up.' }] }, pages).length, 0);
 });

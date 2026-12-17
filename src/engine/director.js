@@ -1,6 +1,6 @@
 /* HEAT INDEX director: what can happen now. Reads the save and the storylets, offers the hub rows, opens and closes scenes. */
 (function (E) {
-  const H = () => HI.heroines;
+  const H = () => HI.lovers;
   const byId = {}; for (const s of HI.storylets) byId[s.id] = s;
   E.storylet = (id) => byId[id];
   const mainDone = (S, act) => HI.storylets.filter((s) => s.act === act && s.kind === 'main' && S.done[s.id] != null).length;
@@ -14,12 +14,13 @@
     if (q.flags && !q.flags.every((k) => S.flags[k] != null)) return false;
     if (q.not && q.not.some((k) => S.flags[k] != null)) return false;
     if (q.met && !q.met.every((id) => S.rel[id] && S.rel[id].met)) return false;
-    for (const id in q.stage || {}) if (!S.rel[id] || S.rel[id].stage < q.stage[id]) return false;
-    for (const id in q.bond || {}) if (!S.rel[id] || S.rel[id].bond < q.bond[id]) return false;
-    for (const id in q.risk || {}) if (!S.rel[id] || S.rel[id].risk < q.risk[id]) return false;
+    for (const m of ['heart', 'heat']) for (const id in q[m] || {}) if (!S.rel[id] || S.rel[id][m + 'Stage'] < q[m][id]) return false;
+    for (const id in q.standing || {}) if (S.standing[id] == null || (q.standing[id] >= 0 ? S.standing[id] < q.standing[id] : S.standing[id] > q.standing[id])) return false;
+    for (const p in q.suspicion || {}) if (!S.partners[p] || S.partners[p].suspicion < q.suspicion[p]) return false;
+    for (const p in q.pstate || {}) if (!S.partners[p] || !q.pstate[p].includes(S.partners[p].state)) return false;
     if (q.mainDone && mainDone(S, sl.act) < q.mainDone) return false;
-    if (sl.kind === 'stage' && S.rel[sl.stage[0]].stage !== sl.stage[1] - 1) return false;
-    if (sl.kind !== 'main' && sl.kind !== 'finale' && !sl.who.filter(E.isHeroine).every((id) => S.rel[id].met)) return false;
+    if (sl.kind === 'stage') { const [id, m, to] = sl.step; const r = S.rel[id]; if (r[m + 'Stage'] !== to - 1 || r[m] < HI.METER_AT[to]) return false; }
+    if (sl.kind !== 'main' && sl.kind !== 'finale' && !sl.who.filter(E.isLover).every((id) => S.rel[id].met)) return false;
     return true;
   };
 
@@ -34,16 +35,16 @@
     for (const s of avail.filter((s) => s.kind === 'stage')) rows.push(rowOf(S, s, 'Her moment'));
     for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, 'Two of them'));
     for (const id of H()) { const inv = S.invites[id]; if (inv) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
-    for (const id of H()) { const r = S.rel[id]; if (!r.met || r.stage < 1) continue; const w = HI.cast[id].wants[r.want]; rows.push({ kind: 'want', section: 'What they want', who: [id], lead: id, place: w.place, title: w.title, teaser: w.beat, wantOf: id }); }
-    for (const id of H()) { const r = S.rel[id]; if (!r.met) continue; const places = HI.cast[id].places; rows.push({ kind: 'free', section: 'Spend time', who: [id], lead: id, place: places[S.n % places.length], title: `Time with ${E.name(id)}`, teaser: `${E.stageName(r.stage)} · ${HI.places[places[S.n % places.length]].name}` }); }
+    for (const id of H()) { const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || !c.wants || (r.heartStage < 1 && r.heatStage < 1)) continue; const w = c.wants[r.want]; rows.push({ kind: 'want', section: 'What they want', who: [id], lead: id, place: w.place, title: w.title, teaser: w.beat, wantOf: id }); }
+    for (const id of H()) { const r = S.rel[id]; if (!r.met) continue; const places = HI.cast[id].places; rows.push({ kind: 'free', section: 'Spend time', who: [id], lead: id, place: places[S.n % places.length], title: `Time with ${E.name(id)}`, teaser: `${E.heartName(r.heartStage)} · ${E.heatName(r.heatStage)} · ${HI.places[places[S.n % places.length]].name}` }); }
     for (const g of E.groups(S)) rows.push({ kind: 'group', section: 'Together', who: g, lead: g[0], place: groupPlace(g), title: `A night with ${g.map(E.name).join(' and ')}`, teaser: 'They both want it.' });
     return rows;
   };
   function rowOf(S, s, section) { return { kind: 'story', section, sid: s.id, title: s.title, teaser: s.teaser || '', who: s.who, lead: leadOf(S, s), place: s.place }; }
   function leadOf(S, s) { if (s.id === 'a3-photos') return E.riskiest(S) || s.lead; return s.lead; }
-  E.riskiest = (S) => { const ws = H().filter((id) => S.rel[id].stage >= 2); if (!ws.length) return null; return ws.sort((a, b) => (S.rel[b].risk - S.rel[a].risk) || (S.rel[b].bond - S.rel[a].bond))[0]; };
+  E.riskiest = (S) => { const sus = (id) => { const p = E.partnerOf(id); return p && S.partners[p] ? S.partners[p].suspicion : 0; }; const ws = H().filter((id) => S.rel[id].heatStage >= 2 || S.rel[id].heartStage >= 3); if (!ws.length) return null; return ws.sort((a, b) => (sus(b) - sus(a)) || (S.rel[b].heat + S.rel[b].heart - S.rel[a].heat - S.rel[a].heart))[0]; };
   function groupPlace(g) { const home = { mio: 'tam-flat', kaede: 'nak-attic', airi: 'airi-room', saki: 'saki-studio', akari: 'akari-home', haruka: 'hotel' }; return home[g[0]] || 'res-304'; }
-  E.groups = function (S) { const out = []; const ws = H().filter((id) => S.rel[id].stage >= 3); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (E.groupOK(S, [ws[i], ws[j]])) out.push([ws[i], ws[j]]); return out; };
+  E.groups = function (S) { const out = []; const ws = H().filter((id) => S.rel[id].met && E.capOf(S, id) >= 3); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (E.groupOK(S, [ws[i], ws[j]])) out.push([ws[i], ws[j]]); return out; };
 
   /* open a row: one event, every fact of the scene fixed here (roster rule: nothing in the scene changes who is in it) */
   E.openRow = function (S, row) {
@@ -58,12 +59,11 @@
       ev = { t: 'open', kind: row.kind, title: row.title, place: row.place, mood: moodFor(S, row), who: row.who.slice(), lead: row.lead, beats, wantOf: row.wantOf || null };
     }
     const out = [ev]; if (row.kind === 'invite') out.push({ t: 'uninvite', who: row.lead });
-    for (const id of ev.who) if (E.isHeroine(id) && !S.rel[id].met && (row.kind === 'story')) { /* introduced by the storylet's own fx at the end */ }
     E.pushAll(S, out); return S;
   };
   function moodFor(S, row) { return (S.n + row.who.length) % 3 === 0 ? 'day' : 'night'; }
   E.fillBeats = function (S, s) {
-    return (s.beats || []).map((b) => b.replace('{ending}', S.ending ? HI.endings[S.ending] : 'the vote was never cast.').replace('{women}', H().filter((id) => S.rel[id].met).map((id) => `${E.name(id)} (${E.stageName(S.rel[id].stage)})`).join(', ')));
+    return (s.beats || []).map((b) => b.replace('{ending}', S.ending ? HI.endings[S.ending] : 'the vote was never cast.').replace('{women}', H().filter((id) => S.rel[id].met).map((id) => `${E.name(id)} (${E.heartName(S.rel[id].heartStage)}, ${E.heatName(S.rel[id].heatStage)})`).join(', ')));
   };
 
   /* close the scene: storylet effects, her stage, her want, then the hub moves on one step */
@@ -72,23 +72,26 @@
     if (sc.sid) {
       const s = byId[sc.sid];
       for (const f of s.fx || []) out.push(fxEvent(f));
-      if (s.stage) out.push({ t: 'stage', who: s.stage[0], to: s.stage[1] });
+      if (s.step) out.push({ t: 'stage', who: s.step[0], m: s.step[1], to: s.step[2] });
       out.push({ t: 'done', sid: s.id });
       if (s.choice) out.push({ t: 'ask', sid: s.id });
     }
-    if (sc.kind === 'want' && sc.wantOf) out.push({ t: 'bond', who: sc.wantOf, n: 6, why: 'what she wanted' }, { t: 'want', who: sc.wantOf });
+    if (sc.kind === 'want' && sc.wantOf) out.push({ t: 'meter', who: sc.wantOf, m: 'heart', n: 6, why: 'what she wanted' }, { t: 'want', who: sc.wantOf });
+    const recap = E.recapOf(S); if (recap) out.push(recap);
     out.push({ t: 'close' });
-    E.pushAll(S, out); E.pushAll(S, E.autoEvents(S)); E.tick(S); return S;
+    E.pushAll(S, out); E.settle(S); E.tick(S); return S;
   };
   function fxEvent(f) {
     const [t, a, b, c] = f;
     switch (t) {
-      case 'bond': return { t, who: a, n: b, why: c || '' };
+      case 'heart': case 'heat': return { t: 'meter', who: a, m: t, n: b, why: c || '' };
+      case 'standing': return { t, who: a, n: b };
+      case 'suspicion': return { t, who: a, n: b };
+      case 'pstate': return { t, who: a, state: b };
       case 'flag': return { t, k: a };
       case 'unflag': return { t: 'flag', k: a, on: false };
       case 'stance': return { t, a, b, d: c };
       case 'fact': return { t, who: a, text: b };
-      case 'risk': return { t, who: a, n: b };
       case 'prot': return { t, who: a };
       case 'meet': return { t, who: a };
       case 'act': return { t, n: a };
@@ -99,16 +102,16 @@
   E.fxEvent = fxEvent;
   E.choose = function (S, i) {
     const s = byId[S.choice]; const o = s && s.choice.options[i]; if (!o) throw new Error('no such option');
-    E.pushAll(S, o.fx.map(fxEvent)); E.push(S, { t: 'chose', i }); E.pushAll(S, E.autoEvents(S)); return S;
+    E.pushAll(S, o.fx.map(fxEvent)); E.push(S, { t: 'chose', i }); E.settle(S); return S;
   };
 
   /* between scenes: invitations come and go, a neglected lover reaches out */
   E.tick = function (S) {
     E.push(S, { t: 'tick' }); if (S.lab) return S;
     for (const id of H()) {
-      const r = S.rel[id]; if (!r.met || r.stage < 1 || S.invites[id]) continue; const neglect = S.n - r.lastSeen; const c = HI.cast[id];
-      if (r.stage >= 3 && neglect >= 8) { E.push(S, { t: 'bond', who: id, n: -2, why: 'he has been away' }); E.push(S, { t: 'invite', who: id, text: c.invites[S.n % c.invites.length], place: c.places[0], until: S.n + 4, missing: true }); continue; }
-      if (neglect >= 3 && r.bond >= 20 && E.roll(S.seed, 'inv:' + id + ':' + S.n) < 0.5) E.push(S, { t: 'invite', who: id, text: c.invites[Math.floor(E.roll(S.seed, 'txt:' + id + S.n) * c.invites.length)], place: c.places[Math.floor(E.roll(S.seed, 'pl:' + id + S.n) * c.places.length)], until: S.n + 3 });
+      const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || !c.invites || Math.max(r.heartStage, r.heatStage) < 1 || S.invites[id]) continue; const neglect = S.n - r.lastSeen;
+      if (Math.max(r.heartStage, r.heatStage) >= 3 && neglect >= 8) { E.push(S, { t: 'meter', who: id, m: r.heartStage >= r.heatStage ? 'heart' : 'heat', n: -2, why: 'he has been away' }); E.push(S, { t: 'invite', who: id, text: c.invites[S.n % c.invites.length], place: c.places[0], until: S.n + 4, missing: true }); continue; }
+      if (neglect >= 3 && Math.max(r.heart, r.heat) >= 20 && E.roll(S.seed, 'inv:' + id + ':' + S.n) < 0.5) E.push(S, { t: 'invite', who: id, text: c.invites[Math.floor(E.roll(S.seed, 'txt:' + id + S.n) * c.invites.length)], place: c.places[Math.floor(E.roll(S.seed, 'pl:' + id + S.n) * c.places.length)], until: S.n + 3 });
     }
     return S;
   };

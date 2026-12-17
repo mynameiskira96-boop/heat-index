@@ -1,14 +1,16 @@
 /* HEAT INDEX ledger: the save is an append-only list of typed events. The state is rebuilt from it.
    Every change in the game goes through E.push (one door); a bad event is refused before it lands. */
 (function (E) {
-  const H = () => HI.heroines;
   function blank(seed, lab) {
-    const rel = {}; for (const id of H()) rel[id] = { met: false, bond: 0, stage: 0, risk: 0, lastSeen: 0, want: 0, prot: false };
+    const rel = {}; for (const id of HI.lovers) rel[id] = { met: false, heart: 0, heat: 0, heartStage: 0, heatStage: 0, lastSeen: 0, want: 0, prot: false };
+    const standing = {}; for (const id in HI.cast) if (id !== 'yash' && HI.cast[id].role !== 'child') standing[id] = HI.cast[id].standing || 0;
+    const partners = {}; for (const id of HI.lovers) { const p = E.partnerOf(id); if (p) partners[p] = { of: id, suspicion: 0, state: 'dark' }; }
     const pairs = {}; for (const k in HI.pairs) pairs[k] = HI.pairs[k][0];
-    return { v: E.SCHEMA, seed, lab: !!lab, act: 1, n: 0, flags: {}, done: {}, rel, pairs, facts: [], invites: {}, choice: null, scene: null, ending: null, labSetup: null };
+    return { v: E.SCHEMA, seed, lab: !!lab, act: 1, n: 0, flags: {}, done: {}, rel, standing, partners, pairs, facts: [], notes: [], recaps: [], invites: {}, choice: null, scene: null, ending: null, labSetup: null };
   }
+  const METER = { heart: 1, heat: 1 };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const heroine = (id) => E.isHeroine(id);
+  const heroine = (id) => E.isLover(id);
   const num = (x) => typeof x === 'number' && isFinite(x);
 
   /* each event type: check(S, ev) returns an error string or '' ; apply(S, ev) changes the state */
@@ -16,11 +18,17 @@
     start: { check: (S, e) => (typeof e.seed === 'string' ? '' : 'no seed'), apply: () => {} },
     lab: { check: (S, e) => (Array.isArray(e.who) && e.who.length && e.who.every(heroine) && HI.places[e.place] ? '' : 'bad lab setup'),
       apply: (S, e) => { S.lab = true; S.labSetup = { who: e.who, place: e.place, mood: e.mood || 'night', premise: String(e.premise || '').slice(0, 400) };
-        for (const id of e.who) Object.assign(S.rel[id], { met: true, bond: 90, stage: 4, prot: true }); for (const a of e.who) for (const b of e.who) if (a < b) S.pairs[HI.pairKey(a, b)] = 2; } },
+        for (const id of e.who) Object.assign(S.rel[id], { met: true, heart: 90, heat: 90, heartStage: 4, heatStage: 4, prot: true }); for (const a of e.who) for (const b of e.who) if (a < b) S.pairs[HI.pairKey(a, b)] = 2; } },
     meet: { check: (S, e) => (heroine(e.who) ? '' : 'meet: not a heroine'), apply: (S, e) => { S.rel[e.who].met = true; S.rel[e.who].lastSeen = S.n; } },
-    bond: { check: (S, e) => (heroine(e.who) && num(e.n) ? '' : 'bond: bad'), apply: (S, e) => { const r = S.rel[e.who]; r.bond = E.clamp(r.bond + e.n, 0, 100); if (S.scene && e.scene) S.scene.gain[e.who] = (S.scene.gain[e.who] || 0) + Math.max(0, e.n); } },
-    stage: { check: (S, e) => (heroine(e.who) && num(e.to) && e.to >= 0 && e.to <= 4 ? '' : 'stage: bad'), apply: (S, e) => { S.rel[e.who].stage = Math.max(S.rel[e.who].stage, e.to); } },
-    risk: { check: (S, e) => (heroine(e.who) && num(e.n) ? '' : 'risk: bad'), apply: (S, e) => { if (HI.cast[e.who].partner) S.rel[e.who].risk = E.clamp(S.rel[e.who].risk + e.n, 0, 100); } },
+    meter: { check: (S, e) => (heroine(e.who) && METER[e.m] && num(e.n) ? '' : 'meter: bad'),
+      apply: (S, e) => { const r = S.rel[e.who]; r[e.m] = E.clamp(r[e.m] + e.n, 0, 100); if (S.scene && e.scene) { const g = S.scene.gain; const k = e.who + ':' + e.m; g[k] = (g[k] || 0) + Math.max(0, e.n); } } },
+    stage: { check: (S, e) => (heroine(e.who) && METER[e.m] && num(e.to) && e.to >= 0 && e.to <= 4 ? '' : 'stage: bad'), apply: (S, e) => { const k = e.m + 'Stage'; S.rel[e.who][k] = Math.max(S.rel[e.who][k], e.to); } },
+    standing: { check: (S, e) => (Object.prototype.hasOwnProperty.call(S.standing, e.who) && num(e.n) ? '' : 'standing: bad'),
+      apply: (S, e) => { S.standing[e.who] = E.clamp(S.standing[e.who] + e.n, -100, 100); if (S.scene && e.scene) { const g = S.scene.gain; const k = e.who + ':standing'; g[k] = (g[k] || 0) + Math.abs(e.n); } } },
+    suspicion: { check: (S, e) => (S.partners[e.who] && num(e.n) ? '' : 'suspicion: not a partner'), apply: (S, e) => { const p = S.partners[e.who]; if (p.state !== 'accepts' && p.state !== 'left') p.suspicion = E.clamp(p.suspicion + e.n, 0, 100); } },
+    pstate: { check: (S, e) => (S.partners[e.who] && HI.PSTATES[e.state] ? '' : 'pstate: bad'), apply: (S, e) => { S.partners[e.who].state = e.state; } },
+    note: { check: (S, e) => (HI.cast[e.who] && typeof e.text === 'string' && e.text.length <= 200 ? '' : 'note: bad'), apply: (S, e) => { S.notes.push({ who: e.who, text: e.text, n: S.n }); } },
+    recap: { check: (S, e) => (Array.isArray(e.who) && typeof e.text === 'string' ? '' : 'recap: bad'), apply: (S, e) => { S.recaps.push({ who: e.who, text: e.text, n: S.n }); } },
     stance: { check: (S, e) => (has(S.pairs, HI.pairKey(e.a, e.b)) && num(e.d) ? '' : 'stance: bad pair'), apply: (S, e) => { const k = HI.pairKey(e.a, e.b); S.pairs[k] = E.clamp(S.pairs[k] + e.d, -1, 2); } },
     flag: { check: (S, e) => (typeof e.k === 'string' ? '' : 'flag: bad'), apply: (S, e) => { if (e.on === false) delete S.flags[e.k]; else S.flags[e.k] = S.n; } },
     fact: { check: (S, e) => (HI.cast[e.who] && typeof e.text === 'string' ? '' : 'fact: bad'), apply: (S, e) => { S.facts.push({ who: e.who, text: e.text, n: S.n }); } },
@@ -30,7 +38,7 @@
     open: { check: (S, e) => (S.scene ? 'a scene is already open' : HI.places[e.place] ? '' : 'open: unknown place'),
       apply: (S, e) => { S.scene = { kind: e.kind, sid: e.sid || null, title: e.title, place: e.place, mood: e.mood, who: e.who.slice(), lead: e.lead || null, heatCap: e.heatCap, beats: e.beats || [], turn: 0, heat: 0, gain: {}, stopped: false, push: false, caught: false, wantOf: e.wantOf || null, opts: [], mourning: !!e.mourning, reveals: e.reveals || null }; S.scene.heatCap = E.sceneCap(S); } },
     turn: { check: (S) => (S.scene ? '' : 'turn: no scene'),
-      apply: (S, e) => { const sc = S.scene; sc.turn++; sc.heat = Math.max(sc.heat, e.heat || 0); sc.opts = e.options || []; sc.push = false; sc.caught = false; if (e.stop) sc.stopped = true; sc.end = !!e.end; } },
+      apply: (S, e) => { const sc = S.scene; sc.turn++; sc.heat = Math.max(sc.heat, e.heat || 0); sc.heatNow = e.heat || 0; sc.opts = e.options || []; sc.push = false; sc.caught = false; if (e.stop) sc.stopped = true; sc.end = !!e.end; } },
     pick: { check: (S, e) => (S.scene ? '' : 'pick: no scene'), apply: (S, e) => { const sc = S.scene; if (e.tag === 'heat') sc.push = true; if (e.tag === 'stop') { sc.stopped = true; sc.heatCap = E.sceneCap(S); } sc.last = { tag: e.tag, text: e.text, typed: !!e.typed }; } },
     roll: { check: (S) => (S.scene ? '' : 'roll: no scene'), apply: (S, e) => { if (e.hit) S.scene.caught = true; } },
     close: { check: (S) => (S.scene ? '' : 'close: no scene'), apply: (S) => { for (const id of S.scene.who) if (S.rel[id]) S.rel[id].lastSeen = S.n + 1; S.scene = null; } },

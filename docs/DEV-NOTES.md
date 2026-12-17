@@ -1,6 +1,8 @@
 # Dev notes
 
-**Current:** r6.0.0, a full rebuild (story, engine, screens). Not yet published; r5.2.0 is still the live page.
+**Current:** r6.1.0 on the branch: the big-pass foundation (Heart/Heat/Standing, partner states, voices, story memory). Not yet published; r5.2.0 is still the live page.
+
+Big-pass plan: https://claude.ai/artifact/GR7ceymovTHjhXfBstMZbf. Next steps: risk and risqué plays, the world (seasons, festivals, birthdays, anniversaries, phone, dates, gifts), then content act by act, then the harem endgame.
 
 ## Open items
 - Publish: the game page needs the art folder from the live artifact beside it. Plan: a beta copy of the live artifact with the new `index.html`, then Light plays it on iPhone before it replaces live.
