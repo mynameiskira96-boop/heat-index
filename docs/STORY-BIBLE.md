@@ -23,6 +23,12 @@ Seiji (71, patriarch), Hiroshi (44, CEO, antagonist), Kazuya (36, younger son, h
 ## Allies and family
 Raghav (last year's Fellow, thrown out after finding the 1979 file), Priya, Hiro, Koji, Sumire (Mio's grandmother, Seiji's first love), Genda, Ihara, Ono (keeper of the will), Rika (Akari's assistant, Hiroshi's spy), Hayase (the investigator, can be turned), Natsu, Miyu, Hamada, Tora, Ume, Anand and Meena (Delhi Darbar). In Jaipur: Mummy, Papa (the struggling Verma Haveli), Dadi (Dev's widow, keeps the papers), Diya. Rin (10) and Sora (7), Haruka's children, are family context only.
 
+## Side women (one-off flings)
+Priya, Rika, Natsu and Miyu (all adults) are `role: 'fling'`: each has one night with Yash (`f-<id>` in `src/data/act1.js`), Heart and Heat of her own, and a voice. They are not taken on dates or to festivals, have no anniversaries and are never won back. Their nights can ripple into the core six (Natsu tells Saki).
+
+## Act 1 content (step 4, wave 1)
+Besides the main story: Heart step scenes for all six; her secret (netori) ladders for Airi, Saki, Akari and Haruka, one each for Mio and Kaede; two-woman scenes and the first group nights (Act 2+); side scenes (chess with Raghav, Priya, Hiro, Koji, mahjong, Delhi Darbar, Diya's call, curfew, the feud); and the four flings.
+
 ## The five acts
 1. **The Fellow.** *Why did Seiji choose him?* Arrival, Sunday dinner, Tamayura, the dawn track, red ink, the one rule, shogi, the holdouts, the dress, the photograph (reveal 1: Seiji and Dev in 1979). Finale: the engagement party; Seiji collapses; on the roof Airi takes off the ring.
 2. **Heat Wave.** *Can he keep more than one of them?* The Kamakura villa, the cove, Dadi's letter (reveal 2: the twelve percent), fireworks. Finale: Hiroshi learns about the trust and declares war.

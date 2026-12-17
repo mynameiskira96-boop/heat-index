@@ -20,14 +20,15 @@ There is no clock. `S.n` counts finished scenes; invitations expire and neglect 
 
 ## Storylets: the one content primitive
 A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, teaser, place, mood, who, lead, req, beats, heatCap, fx, stage, choice, reveals`.
-- **kind:** `main` and `finale` (the act's story), `stage` (her next step on one meter: `step: [who, 'heart'|'heat', stage]`), `rival`, `harem`.
+- **kind:** `main` and `finale` (the act's story), `stage` (her next step on one meter: `step: [who, 'heart'|'heat', stage]`), `rival` (trouble), `netori` (her secret with Yash behind her partner's back, needs her Heat), `harem` (two of them; group nights also need `req.stance` between the pair), `side` (the world: friends, rivals, family, funny and sad scenes, mostly heat 0), `fling` (a side woman's one-off night: offered before they meet, the scene is the meeting, its heat cap is not held to a ladder), `gift` (only asked after birthdays and gift festivals).
+- Act 1 content lives in `src/data/act1.js`; later acts get their own file the same way.
 - **beats:** one fixed beat per turn. The writer dramatizes it; it cannot change it.
 - **fx:** what the scene does when it closes (bond, flag, stance, fact, risk, prot, meet, act, ending).
 - **choice:** a story decision after the scene; the player picks, the fx apply.
 - An act moves when its finale closes. Main scenes in an act can be played in any order the requirements allow.
 
 ## A turn
-1. The hub (`E.offers`) lists rows: Story, Trouble, Her moment, Two of them, Invitations, What they want, Spend time, Together.
+1. The hub (`E.offers`) lists rows: Story, Trouble, Her moment, Her secret, Two of them, This season, Risqué, Remember, Invitations, What they want, Spend time, Around town, Someone new, Ask her out, Together.
 2. Picking a row opens a scene (`E.openRow`): one `open` event fixes the roster, place, mood, beats and heat cap.
 3. `E.runTurn` sends the brief (`E.brief`: rules, format, this scene's facts, each person's voice for this moment, established details and last times, this turn's beat, the last 14 lines), parses the reply (`E.parse`), checks hard lines (`E.check`) and repeats (`E.repeats`), redrafts once with a plain note, then refuses (hard lines) or accepts (repeats).
    The writer's NOTE lines (new concrete details) are validated and kept as `note` events (`memory.js`); every closed scene leaves a page-written `recap`.

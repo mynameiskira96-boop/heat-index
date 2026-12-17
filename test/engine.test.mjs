@@ -72,9 +72,14 @@ test('choices nudge, never lock: romance and lust grow with the same woman; enmi
 });
 
 test('a stage moves by itself when no step scene exists, and waits for her scene when one does', () => {
-  const S = E.newGame('f'); meet(S, 'saki'); E.push(S, { t: 'meter', who: 'saki', m: 'heart', n: 60 }); E.push(S, { t: 'meter', who: 'saki', m: 'heat', n: 60 }); E.settle(S);
-  assert.equal(S.rel.saki.heartStage, 3, 'no Heart step scenes yet: Heart climbs on its own');
+  const S = E.newGame('f'); meet(S, 'saki', 'natsu');
+  for (const id of ['saki', 'natsu']) { E.push(S, { t: 'meter', who: id, m: 'heart', n: 60 }); E.push(S, { t: 'meter', who: id, m: 'heat', n: 60 }); }
+  E.settle(S);
+  assert.equal(S.rel.natsu.heartStage, 3, 'a fling has no step scenes: her stages climb on their own');
+  assert.equal(S.rel.natsu.heatStage, 3);
+  assert.equal(S.rel.saki.heartStage, 1, 'Heart waits for her Close scene');
   assert.equal(S.rel.saki.heatStage, 1, 'Heat waits for her Tempted scene');
+  assert.ok(E.reqOK(S, E.storylet('saki-close')), 'her Close scene is offered');
   assert.ok(E.reqOK(S, E.storylet('saki-spark')), 'her Tempted scene is offered');
 });
 
@@ -270,4 +275,39 @@ test('the phone: she texts between scenes in her own voice, you answer once, and
   const heat = S.rel.haruka.heat; E.reply(S, 0, 'tease'); assert.ok(S.rel.haruka.heat > heat); assert.equal(E.unread(S), S.inbox.filter((m) => !m.replied).length);
   assert.throws(() => E.push(S, { t: 'reply', i: 0, tag: 'care' }), 'one answer per text');
   const R = E.rebuild(S.ledger); assert.deepEqual(R.inbox, S.inbox);
+});
+
+test('a fling opens after her story moment, meets her in the scene, and goes as far as she wants on the first night', () => {
+  const S = E.newGame('fl'); const f = E.storylet('f-natsu');
+  assert.ok(!E.reqOK(S, f), 'not before the track night');
+  E.push(S, { t: 'done', sid: 'a1-track' });
+  assert.ok(E.reqOK(S, f), 'offered although they have not met: the scene is the meeting');
+  E.openRow(S, { kind: 'story', sid: 'f-natsu' });
+  assert.equal(S.scene.heatCap, 3, 'a fling is not held to a stage ladder');
+  E.closeScene(S);
+  assert.ok(S.rel.natsu.met); assert.ok(S.rel.natsu.heat >= 30);
+  assert.ok(!E.reqOK(S, f), 'once only');
+  assert.ok(!E.company(S).includes('natsu'), 'flings are not taken on dates or to festivals');
+  assert.ok(!HI.storylets.some((s) => s.id === 'winback-natsu'), 'no winning back a one-off');
+});
+
+test('her secret needs her Heat; group nights need the two women close to each other', () => {
+  const S = E.newGame('ns'); meet(S, 'airi', 'mio', 'saki');
+  assert.ok(!E.reqOK(S, E.storylet('n-airi-ring')));
+  E.push(S, { t: 'stage', who: 'airi', m: 'heat', to: 2 });
+  assert.ok(E.reqOK(S, E.storylet('n-airi-ring')), 'Tempted opens her secret with Yash');
+  const g = E.storylet('g-mio-saki');
+  E.push(S, { t: 'act', n: 2 }); E.push(S, { t: 'done', sid: 'h-mio-saki' });
+  for (const id of ['mio', 'saki']) E.push(S, { t: 'stage', who: id, m: 'heat', to: 3 });
+  assert.ok(!E.reqOK(S, g), 'not until they are close to each other');
+  E.push(S, { t: 'stance', a: 'mio', b: 'saki', d: 3 }); /* they start as rivals (-1) */
+  assert.ok(E.reqOK(S, g));
+});
+
+test('Act 1 has a scene for every kind, and every netori, harem, side and fling scene is written in full', () => {
+  const kinds = new Set(HI.storylets.filter((s) => s.act === 1).map((s) => s.kind));
+  for (const k of ['main', 'stage', 'netori', 'harem', 'side', 'fling', 'rival']) assert.ok(kinds.has(k), 'missing kind ' + k);
+  for (const s of HI.storylets.filter((s) => ['netori', 'harem', 'side', 'fling'].includes(s.kind))) {
+    assert.ok(s.beats && s.beats.length >= 3, s.id + ' needs at least 3 beats'); assert.ok(s.teaser, s.id + ' needs a teaser');
+  }
 });

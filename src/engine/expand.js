@@ -33,7 +33,8 @@
       beats: ex.beats.map((b) => fill(b, Object.assign({ place: HI.places[ePlace].name }, m))),
       choice: { q: `What happens with ${m.her}?`, options: ex.options.map((o) => ({ label: fill(o.label, m), req: absReq(o.req, id, p), fx: E.absFx(o.fx, id, p) })) } });
   }
-  for (const id of HI.lovers) {
+  /* flings have no turf or home of their own: only the core six are won back or walk in on you (a fling can be the one they saw) */
+  for (const id of HI.heroines) {
     const m = { her: E.name(id) }; const wb = C.winback; const wPlace = where(wb.place, id);
     out.push({ id: `winback-${id}`, kind: 'stage', winback: id, repeat: true, act: 1, title: fill(wb.title, m), teaser: fill(wb.teaser, m), place: wPlace, mood: wb.mood,
       who: [id], lead: id, heatCap: 2, beats: wb.beats.map((b) => fill(b, Object.assign({ place: HI.places[wPlace].name }, m))), fx: E.absFx(wb.fx, id) });

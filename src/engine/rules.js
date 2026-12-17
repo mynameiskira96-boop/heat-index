@@ -31,7 +31,7 @@
     let cap = Math.min(...ws.map((id) => E.capOf(S, id)));
     if (sc.playCap != null) cap = Math.min(cap, sc.playCap);
     if (!S.lab && ws.some((id) => S.rel[id].estranged)) cap = Math.min(cap, 1); /* she is keeping her distance */
-    if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
+    if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' || sl.kind === 'fling' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
     if (ws.length > 1 && !E.groupOK(S, ws)) cap = Math.min(cap, 1);
     if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival')) cap = Math.min(cap, 1); /* partners are never in the room for it */
     if (sc.stopped) cap = Math.min(cap, 1); /* stop means stop: words and closeness only, for the rest of the scene */
@@ -86,7 +86,7 @@
   /* who else almost saw: sometimes one of the other women he is close to (seeded) */
   E.witnessFor = function (S) {
     const sc = S.scene; const who = E.target(S); if (!sc || !who || !E.isLover(who)) return null;
-    const cands = L().filter((id) => id !== who && !sc.who.includes(id) && S.rel[id].met && Math.max(S.rel[id].heartStage, S.rel[id].heatStage) >= 1 && !S.flags[`saw:${id}:${who}`]);
+    const cands = HI.heroines.filter((id) => id !== who && !sc.who.includes(id) && S.rel[id].met && Math.max(S.rel[id].heartStage, S.rel[id].heatStage) >= 1 && !S.flags[`saw:${id}:${who}`]);
     if (!cands.length || E.roll(S.seed, 'wit:' + S.ledger.length) > 0.4) return null;
     return cands[Math.floor(E.roll(S.seed, 'witwho:' + S.ledger.length) * cands.length)];
   };

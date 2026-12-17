@@ -23,7 +23,8 @@
     for (const p in q.faceBelow || {}) if (!S.partners[p] || S.partners[p].face >= q.faceBelow[p]) return false;
     if (q.mainDone && mainDone(S, sl.act) < q.mainDone) return false;
     if (sl.kind === 'stage' && sl.step) { const [id, m, to] = sl.step; if (S.rel[id].estranged) return false; const r = S.rel[id]; if (r[m + 'Stage'] !== to - 1 || r[m] < HI.METER_AT[to]) return false; }
-    if (sl.kind !== 'main' && sl.kind !== 'finale' && !sl.who.filter(E.isLover).every((id) => S.rel[id].met)) return false;
+    for (const k in q.stance || {}) if (S.pairs[k] == null || S.pairs[k] < q.stance[k]) return false;
+    if (sl.kind !== 'main' && sl.kind !== 'finale' && sl.kind !== 'fling' && !sl.who.filter(E.isLover).every((id) => S.rel[id].met)) return false;
     return true;
   };
 
@@ -36,12 +37,15 @@
     for (const s of avail.filter((s) => s.kind === 'finale' || s.kind === 'main')) rows.push(rowOf(S, s, 'Story'));
     for (const s of avail.filter((s) => s.kind === 'rival')) rows.push(rowOf(S, s, 'Trouble'));
     for (const s of avail.filter((s) => s.kind === 'stage')) rows.push(rowOf(S, s, 'Her moment'));
+    for (const s of avail.filter((s) => s.kind === 'netori')) rows.push(rowOf(S, s, 'Her secret'));
     for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, 'Two of them'));
     rows.push(...E.eventRows(S), ...E.playRows(S), ...E.annivRows(S));
     const away = (id) => !!S.rel[id].estranged;
     for (const id of H()) { const inv = S.invites[id]; if (inv && !away(id)) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
     for (const id of H()) { const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || away(id) || !c.wants || (r.heartStage < 1 && r.heatStage < 1)) continue; const w = c.wants[r.want]; rows.push({ kind: 'want', section: 'What they want', who: [id], lead: id, place: w.place, title: w.title, teaser: w.beat, wantOf: id }); }
     for (const id of H()) { const r = S.rel[id]; if (!r.met || away(id) || !HI.cast[id].places) continue; const places = HI.cast[id].places; rows.push({ kind: 'free', section: 'Spend time', who: [id], lead: id, place: places[S.n % places.length], title: `Time with ${E.name(id)}`, teaser: `${E.heartName(r.heartStage)} · ${E.heatName(r.heatStage)} · ${HI.places[places[S.n % places.length]].name}` }); }
+    for (const s of avail.filter((s) => s.kind === 'side')) rows.push(rowOf(S, s, 'Around town'));
+    for (const s of avail.filter((s) => s.kind === 'fling')) rows.push(rowOf(S, s, 'Someone new'));
     rows.push(...E.dateRow(S));
     for (const g of E.groups(S)) rows.push({ kind: 'group', section: 'Together', who: g, lead: g[0], place: groupPlace(g), title: `A night with ${g.map(E.name).join(' and ')}`, teaser: 'They both want it.' });
     return rows;

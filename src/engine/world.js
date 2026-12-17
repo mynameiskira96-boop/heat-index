@@ -6,7 +6,8 @@
   E.cycle = (S) => (S.act < 5 ? 'a' + S.act : 'y' + Math.floor((S.n - (S.actAt || 0)) / E.YEAR));
   const inSeason = (S, act) => S.act >= 5 || S.act === act;
   const close = (S, id) => Math.max(S.rel[id].heartStage, S.rel[id].heatStage);
-  E.company = (S) => L().filter((id) => S.rel[id].met && !S.rel[id].estranged && close(S, id) >= 1);
+  /* flings are one-offs: they are not taken to festivals, on dates, or remembered on anniversaries */
+  E.company = (S) => HI.heroines.filter((id) => S.rel[id].met && !S.rel[id].estranged && close(S, id) >= 1);
   const them = (ids) => (ids.length ? ids.map(E.name).join(ids.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') : 'his friends');
 
   /* ---- festivals and holidays ---- */
@@ -37,7 +38,7 @@
   };
   E.annivRows = function (S) {
     if (S.lab) return [];
-    return S.firsts.filter((f) => S.n >= f.n + 15 && S.flags[`anniv:${f.who}:${f.k}`] == null && S.rel[f.who].met && !S.rel[f.who].estranged).slice(0, 2)
+    return S.firsts.filter((f) => HI.heroines.includes(f.who) && S.n >= f.n + 15 && S.flags[`anniv:${f.who}:${f.k}`] == null && S.rel[f.who].met && !S.rel[f.who].estranged).slice(0, 2)
       .map((f) => ({ kind: 'anniv', section: 'Remember', who: [f.who], lead: f.who, first: f.k, place: HI.SPOTS.home[f.who], title: `Since ${FIRST[f.k]}`, teaser: `${E.name(f.who)} has not forgotten ${FIRST[f.k]}.` }));
   };
   E.openAnniv = function (S, row) {
