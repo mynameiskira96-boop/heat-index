@@ -33,15 +33,15 @@
       return h('div.screen.hub', {},
         h('header.act', {}, h('small', {}, S.lab ? 'Scene Lab' : act.title), h('h2', {}, S.lab ? 'Everything is open' : act.question)),
         threads.length ? h('ul.threads', {}, threads.map((t) => h('li', {}, t))) : null,
-        sections.map((s) => h('section', {}, h('h3', {}, s.name), s.rows.map((r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : ''), { onclick: () => U.play(r) },
+        sections.map((s) => h('section', {}, h('h3', {}, s.name), s.rows.map((r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : r.section === 'Risqué' ? '.risque' : ''), { onclick: () => U.play(r) },
           h('span.faces', {}, r.who.filter((id) => HI.cast[id] && HI.cast[id].role !== 'child').slice(0, 3).map((id) => portrait(id))),
-          h('span.txt', {}, h('b', {}, r.title), h('small', {}, r.teaser || (HI.places[r.place] || {}).name)))))),
+          h('span.txt', {}, h('b', {}, r.title), r.odds ? h('em.odds', {}, `${r.odds}% risk of being seen`) : null, h('small', {}, r.teaser || (HI.places[r.place] || {}).name)))))),
         tabs('hub'));
     },
     choice() {
       const S = U.app.S; const sl = E.storylet(S.choice);
       return h('div.screen.choice', {}, h('small', {}, sl.title), h('h2', {}, sl.choice.q),
-        sl.choice.options.map((o, i) => h('button.row', { onclick: () => { E.choose(S, i); U.save(); U.go('hub'); } }, o.label)));
+        sl.choice.options.map((o, i) => (E.optionOK(S, o) ? h('button.row', { onclick: () => { const from = S.ledger.length; E.choose(S, i); U.save(); U.go('hub'); const line = E.deltaLine(S.ledger.slice(from)); if (line) U.toast(line, 4200); } }, o.label) : null)));
     },
     people() {
       const S = U.app.S; const met = HI.lovers.filter((id) => S.rel[id].met);
@@ -54,8 +54,9 @@
           return h('article.person', { style: { '--c': c.color } }, portrait(id, 'big'),
             h('div', {}, h('h3', {}, c.name, h('small', {}, ` ${c.age}`)),
               S.lab ? null : [meter('Heart', '♥', r.heart, r.heartStage, HI.HEART, '.heart'), meter('Heat', '🔥', r.heat, r.heatStage, HI.HEAT, '.heat'),
-                h('p.standing', {}, `Toward you: ${E.standingName(S.standing[id])}`),
-                P ? h('p.risk', {}, `${HI.cast[p].short} ${HI.PSTATES[P.state]} · suspicion ${P.suspicion}`) : null],
+                h('p.standing', {}, `Toward you: ${E.standingName(S.standing[id])} · Nerve ${r.nerve}`),
+                r.estranged ? h('p.risk', {}, 'Keeping her distance') : null,
+                P ? h('p.risk', {}, `${HI.cast[p].short} ${HI.PSTATES[P.state]} · suspicion ${P.suspicion} · his face ${P.face}`) : null],
               w && (r.heartStage >= 1 || r.heatStage >= 1) ? h('p.want', {}, 'Wants: ', w.title) : null,
               c.fear ? h('p.fine', {}, 'Her fear: ' + c.fear.text) : null)); }),
         others.length && !S.lab ? h('section.web', {}, h('h3', {}, 'Everyone else'), others.map((id) => h('p', {}, h('b', {}, E.name(id)), ' ', E.standingName(S.standing[id]), h('small', {}, ` (${S.standing[id]})`)))) : null,

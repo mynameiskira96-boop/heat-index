@@ -41,6 +41,8 @@ A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, 
 | `data/voices.js` | How each person talks: level, everyday, nervous, angry, flirty, aroused, peak, after, and her sounds |
 | `engine/voice.js` | Picks the voice part for this moment from facts (heat now, last choice, her last mood) and sounds not used recently |
 | `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), writes recaps, finds repeated phrases |
+| `data/plays.js` | The risqué play library (21 plays) and the caught-ladder templates |
+| `engine/expand.js` | Turns the caught-ladder templates into storylets for each partnered woman and each pair |
 | `engine/rules.js` | All arithmetic: meters, caps, nudges, suspicion, odds, stage moves |
 | `engine/director.js` | What is offered, opening and closing scenes, story choices, invitations |
 | `engine/safety.js` | Hard lines only |
@@ -54,3 +56,11 @@ A storylet (`src/data/storylets.js`) is a scene as data: `id, kind, act, title, 
 - Partners: suspicion 0–100; at 35 he turns suspicious. States: in the dark, suspicious, knows, accepts, left (stories set the last three). Accepts or left: no more suspicion.
 - Seen odds on a further/dirty/risky choice in a public place: 5 + suspicion/3 + exposure×8 (+10 if risky), 5–60%, seeded. A hit adds suspicion 10 and an interruption beat.
 - Group: Act 2+, every woman open to sex with him, every pair Close.
+
+## Risk (step 2)
+- **Nerve** per woman (0–100): grows with plays and risky choices; bolder plays need more.
+- **Plays** (`data/plays.js`): opened per woman by her Heat stage, Nerve, Act, her partner's face; once each. The hub shows at most one per woman (seeded), four in all, with the odds of being seen. `near` plays put her partner close by, unaware (+15 odds); `withPartner` plays put him at the table (cap 1).
+- **Partner face** (100 down): netori plays and choices lower it; some plays and outcomes need it low.
+- **Caught ladder** per partnered woman: close call (a seeded roll) → suspicious at 35 (her rival scene) → confrontation at 70 (lie, turn it on him, own it, or she tells him herself if she loves Yash) → exposure at 90 (she leaves him, stays and he knows, he accepts it if broken, or she pulls away for 6 scenes) → win her back. Never a game over.
+- **Witness:** when they are almost seen, another woman he is close to may have seen it (40%, seeded); her scene offers truth, silence, or, if she wants him, wanting in.
+- Choice options can need something (`req`): hidden until open.

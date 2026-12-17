@@ -173,3 +173,54 @@ test('voice follows the moment, and repeats are caught', () => {
   assert.ok(E.repeats({ lines: [{ text: 'Your hands are so warm against my back tonight.' }] }, pages).length >= 1);
   assert.equal(E.repeats({ lines: [{ text: 'She laughs and pulls the blanket up.' }] }, pages).length, 0);
 });
+
+/* ---- step 2: risqué plays and the caught ladder ---- */
+const lover = (S, id, heart, heat, nerve = 0) => { meet(S, id); E.push(S, { t: 'stage', who: id, m: 'heart', to: heart }); E.push(S, { t: 'stage', who: id, m: 'heat', to: heat }); if (nerve) E.push(S, { t: 'nerve', who: id, n: nerve }); };
+
+test('plays open by her Heat and Nerve, show their odds, and each happens once', () => {
+  const S = E.newGame('pl'); lover(S, 'akari', 2, 3, 50); E.push(S, { t: 'done', sid: 'a1-arrival' });
+  const open = HI.plays.filter((pl) => E.playOK(S, pl, 'akari')).map((pl) => pl.id);
+  assert.ok(open.includes('stacks') && open.includes('near') && open.includes('his-bed')); assert.ok(!open.includes('remote'), 'needs Act 2 and Insatiable');
+  assert.ok(!HI.plays.filter((pl) => E.playOK(S, pl, 'akari')).some((pl) => pl.only && !pl.only.includes('akari')));
+  assert.ok(E.playOdds(S, E.play('near'), 'akari') >= 20, 'her husband down the hall is risky');
+  const row = { kind: 'play', pid: 'near', who: ['akari'], lead: 'akari', place: E.playPlace(E.play('near'), 'akari'), title: 'Next Door' };
+  E.openRow(S, row); assert.equal(S.scene.heatCap, 3); assert.ok(S.scene.beats[0].includes('Kazuya'));
+  const face = S.partners.kazuya.face; E.closeScene(S);
+  assert.ok(S.partners.kazuya.face < face && S.rel.akari.nerve > 50); assert.equal(E.playOK(S, E.play('near'), 'akari'), false);
+});
+
+test('a play never goes past her stage, and Haruka\'s house is never a place for one', () => {
+  const S = E.newGame('pc'); lover(S, 'mio', 0, 2, 50);
+  E.openRow(S, { kind: 'play', pid: 'bath', who: ['mio'], lead: 'mio', place: 'sento-family', title: 'x' }); assert.equal(S.scene.heatCap, 2);
+  assert.ok(Object.values(HI.SPOTS.home).every((p) => !HI.places[p].noHeat));
+});
+
+test('the caught ladder: confrontation at 70, a choice that needs her heart, exposure, distance, and winning her back', () => {
+  const S = E.newGame('cl'); lover(S, 'haruka', 2, 3); E.push(S, { t: 'suspicion', who: 'hiroshi', n: 75 }); E.settle(S);
+  assert.ok(E.reqOK(S, E.storylet('confront-haruka')));
+  const opts = E.storylet('confront-haruka').choice.options; const herself = opts.findIndex((o) => /herself/.test(o.label));
+  assert.equal(E.optionOK(S, opts[herself]), false, 'she tells him herself only when she loves him');
+  E.openRow(S, { kind: 'story', sid: 'confront-haruka' }); E.closeScene(S); assert.equal(S.choice, 'confront-haruka');
+  E.choose(S, 0); assert.ok(S.partners.hiroshi.suspicion < 75);
+  E.push(S, { t: 'suspicion', who: 'hiroshi', n: 60 }); assert.ok(E.reqOK(S, E.storylet('expose-haruka')));
+  E.openRow(S, { kind: 'story', sid: 'expose-haruka' }); E.closeScene(S);
+  const eo = E.storylet('expose-haruka').choice.options; const space = eo.findIndex((o) => /space/.test(o.label));
+  assert.equal(E.optionOK(S, eo.find((o) => /leave him/.test(o.label))), false);
+  E.choose(S, space); assert.ok(S.rel.haruka.estranged > S.n);
+  assert.ok(!E.offers(S).some((r) => r.who.includes('haruka') && r.kind !== 'story'), 'while she keeps her distance, nothing with her is offered');
+  assert.equal(E.reqOK(S, E.storylet('winback-haruka')), false);
+  while (S.n < S.rel.haruka.estranged) E.tick(S);
+  assert.ok(E.reqOK(S, E.storylet('winback-haruka')));
+  E.openRow(S, { kind: 'story', sid: 'winback-haruka' }); E.closeScene(S); assert.equal(S.rel.haruka.estranged, 0);
+});
+
+test('when they are almost seen, another woman may have seen it, and she has her own scene', () => {
+  let found = false;
+  for (let k = 0; k < 40 && !found; k++) {
+    const S = E.newGame('w' + k); lover(S, 'saki', 2, 3); lover(S, 'mio', 1, 1); E.push(S, { t: 'suspicion', who: 'daichi', n: 60 });
+    E.openRow(S, { kind: 'free', who: ['saki'], lead: 'saki', place: 'track', title: 'x' }); E.commitTurn(S, { heat: 2, options: [], notes: [] });
+    for (let i = 0; i < 4; i++) E.commitPick(S, { tag: 'risky', text: 'x' });
+    if (S.flags['saw:mio:saki'] != null) { found = true; E.push(S, { t: 'close' }); assert.ok(E.reqOK(S, E.storylet('witness-mio-saki'))); }
+  }
+  assert.ok(found, 'a witness turns up in some seeds');
+});

@@ -29,6 +29,8 @@
     if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'child')) return 0;
     if (!ws.length) return 0;
     let cap = Math.min(...ws.map((id) => E.capOf(S, id)));
+    if (sc.playCap != null) cap = Math.min(cap, sc.playCap);
+    if (!S.lab && ws.some((id) => S.rel[id].estranged)) cap = Math.min(cap, 1); /* she is keeping her distance */
     if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
     if (ws.length > 1 && !E.groupOK(S, ws)) cap = Math.min(cap, 1);
     if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival')) cap = Math.min(cap, 1); /* partners are never in the room for it */
@@ -43,13 +45,12 @@
   E.exposedPartners = (S) => (S.lab ? [] : E.present(S).map(E.partnerOf).filter((p) => p && S.partners[p] && S.partners[p].state !== 'accepts' && S.partners[p].state !== 'left'));
 
   /* the odds of being seen, shown before the player chooses */
+  E.odds = (S, ps, exposure, near, risky) => { if (!ps.length || (!exposure && !near)) return 0; const sus = Math.max(...ps.map((p) => S.partners[p].suspicion)); return E.clamp(Math.round(5 + sus / 3 + exposure * 8 + (near ? 15 : 0) + (risky ? 10 : 0)), 5, 60); };
   E.exposureOdds = function (S, tag) {
     const sc = S.scene; if (!sc || S.lab) return 0;
     if (tag !== 'heat' && tag !== 'risky' && tag !== 'dirty') return 0;
-    const place = HI.places[sc.place] || {}; const ps = E.exposedPartners(S);
-    if (!ps.length || !place.exposure || sc.heat < 1) return 0;
-    const sus = Math.max(...ps.map((p) => S.partners[p].suspicion));
-    return E.clamp(Math.round(5 + sus / 3 + place.exposure * 8 + (tag === 'risky' ? 10 : 0)), 5, 60);
+    if (sc.heat < 1) return 0;
+    return E.odds(S, E.exposedPartners(S), (HI.places[sc.place] || {}).exposure || 0, sc.near, tag === 'risky');
   };
 
   /* what a choice nudges: a list of events, the same list the option chips preview */
@@ -73,14 +74,26 @@
       const ps = E.exposedPartners(S);
       if (D.sus) for (const p of ps) out.push({ t: 'suspicion', who: p, n: D.sus });
       const odds = E.exposureOdds(S, T);
-      if (odds && !opts.preview) { const r = E.roll(S.seed, 'seen:' + S.ledger.length); const hit = r * 100 < odds; out.push({ t: 'roll', p: odds, r: Math.round(r * 100), hit }); if (hit) for (const p of ps) out.push({ t: 'suspicion', who: p, n: 10 }); }
+      if (odds && !opts.preview) {
+        const r = E.roll(S.seed, 'seen:' + S.ledger.length); const hit = r * 100 < odds; out.push({ t: 'roll', p: odds, r: Math.round(r * 100), hit });
+        if (hit) { for (const p of ps) out.push({ t: 'suspicion', who: p, n: 10 }); const w = E.witnessFor(S); if (w) out.push({ t: 'flag', k: `saw:${w}:${who}` }); }
+      }
+      if (D.dir === 'risk' && T === 'risky' && who && E.isLover(who)) out.push({ t: 'nerve', who, n: 3 });
     }
     return out;
   };
 
+  /* who else almost saw: sometimes one of the other women he is close to (seeded) */
+  E.witnessFor = function (S) {
+    const sc = S.scene; const who = E.target(S); if (!sc || !who || !E.isLover(who)) return null;
+    const cands = L().filter((id) => id !== who && !sc.who.includes(id) && S.rel[id].met && Math.max(S.rel[id].heartStage, S.rel[id].heatStage) >= 1 && !S.flags[`saw:${id}:${who}`]);
+    if (!cands.length || E.roll(S.seed, 'wit:' + S.ledger.length) > 0.4) return null;
+    return cands[Math.floor(E.roll(S.seed, 'witwho:' + S.ledger.length) * cands.length)];
+  };
+
   /* after any change: a stage moves when its meter is high enough, if the story has no step scene for it (else that scene is offered);
      a partner turns suspicious when his suspicion is high enough */
-  E.stepScene = (id, m, to) => HI.storylets.find((s) => s.kind === 'stage' && s.step[0] === id && s.step[1] === m && s.step[2] === to);
+  E.stepScene = (id, m, to) => HI.storylets.find((s) => s.kind === 'stage' && s.step && s.step[0] === id && s.step[1] === m && s.step[2] === to);
   E.autoEvents = function (S) {
     const out = []; if (S.lab) return out;
     for (const id of L()) {
@@ -103,6 +116,10 @@
       if (e.t === 'suspicion' && e.n) parts.push(`${E.name(e.who)} suspicion ${e.n > 0 ? '+' : ''}${e.n}`);
       if (e.t === 'stage') parts.push(`${E.name(e.who)}: ${e.m === 'heart' ? E.heartName(e.to) : E.heatName(e.to)}`);
       if (e.t === 'pstate') parts.push(`${E.name(e.who)} ${HI.PSTATES[e.state]}`);
+      if (e.t === 'nerve' && e.n) parts.push(`${E.name(e.who)} nerve +${e.n}`);
+      if (e.t === 'face' && e.n) parts.push(`${E.name(e.who)} loses face`);
+      if (e.t === 'estrange') parts.push(e.until ? `${E.name(e.who)} pulls away` : `${E.name(e.who)} is back`);
+      if (e.t === 'flag' && /^saw:/.test(e.k)) parts.push(`${E.name(e.k.split(':')[1])} saw something`);
       if (e.t === 'roll') parts.push(e.hit ? `Almost seen (${e.p}%)` : `Unseen (${e.p}%)`);
       if (e.t === 'stance') parts.push(`${E.name(e.a)} and ${E.name(e.b)} ${e.d > 0 ? 'closer' : 'cooler'}`);
     }

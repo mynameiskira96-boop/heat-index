@@ -7,7 +7,8 @@
 
   E.reqOK = function (S, sl) {
     const q = sl.req || {};
-    if (S.done[sl.id] != null) return false;
+    if (S.done[sl.id] != null && !sl.repeat) return false;
+    if (sl.winback) { const r = S.rel[sl.winback]; if (!r.estranged || S.n < r.estranged) return false; }
     if (sl.kind === 'main' || sl.kind === 'finale') { if (S.act !== sl.act) return false; } else if (S.act < (sl.act || 1)) return false;
     if (q.done && !q.done.every((id) => S.done[id] != null)) return false;
     if (q.any && !q.any.some((id) => S.done[id] != null)) return false;
@@ -18,8 +19,9 @@
     for (const id in q.standing || {}) if (S.standing[id] == null || (q.standing[id] >= 0 ? S.standing[id] < q.standing[id] : S.standing[id] > q.standing[id])) return false;
     for (const p in q.suspicion || {}) if (!S.partners[p] || S.partners[p].suspicion < q.suspicion[p]) return false;
     for (const p in q.pstate || {}) if (!S.partners[p] || !q.pstate[p].includes(S.partners[p].state)) return false;
+    for (const p in q.faceBelow || {}) if (!S.partners[p] || S.partners[p].face >= q.faceBelow[p]) return false;
     if (q.mainDone && mainDone(S, sl.act) < q.mainDone) return false;
-    if (sl.kind === 'stage') { const [id, m, to] = sl.step; const r = S.rel[id]; if (r[m + 'Stage'] !== to - 1 || r[m] < HI.METER_AT[to]) return false; }
+    if (sl.kind === 'stage' && sl.step) { const [id, m, to] = sl.step; if (S.rel[id].estranged) return false; const r = S.rel[id]; if (r[m + 'Stage'] !== to - 1 || r[m] < HI.METER_AT[to]) return false; }
     if (sl.kind !== 'main' && sl.kind !== 'finale' && !sl.who.filter(E.isLover).every((id) => S.rel[id].met)) return false;
     return true;
   };
@@ -34,9 +36,11 @@
     for (const s of avail.filter((s) => s.kind === 'rival')) rows.push(rowOf(S, s, 'Trouble'));
     for (const s of avail.filter((s) => s.kind === 'stage')) rows.push(rowOf(S, s, 'Her moment'));
     for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, 'Two of them'));
-    for (const id of H()) { const inv = S.invites[id]; if (inv) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
-    for (const id of H()) { const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || !c.wants || (r.heartStage < 1 && r.heatStage < 1)) continue; const w = c.wants[r.want]; rows.push({ kind: 'want', section: 'What they want', who: [id], lead: id, place: w.place, title: w.title, teaser: w.beat, wantOf: id }); }
-    for (const id of H()) { const r = S.rel[id]; if (!r.met) continue; const places = HI.cast[id].places; rows.push({ kind: 'free', section: 'Spend time', who: [id], lead: id, place: places[S.n % places.length], title: `Time with ${E.name(id)}`, teaser: `${E.heartName(r.heartStage)} · ${E.heatName(r.heatStage)} · ${HI.places[places[S.n % places.length]].name}` }); }
+    rows.push(...E.playRows(S));
+    const away = (id) => !!S.rel[id].estranged;
+    for (const id of H()) { const inv = S.invites[id]; if (inv && !away(id)) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
+    for (const id of H()) { const r = S.rel[id]; const c = HI.cast[id]; if (!r.met || away(id) || !c.wants || (r.heartStage < 1 && r.heatStage < 1)) continue; const w = c.wants[r.want]; rows.push({ kind: 'want', section: 'What they want', who: [id], lead: id, place: w.place, title: w.title, teaser: w.beat, wantOf: id }); }
+    for (const id of H()) { const r = S.rel[id]; if (!r.met || away(id) || !HI.cast[id].places) continue; const places = HI.cast[id].places; rows.push({ kind: 'free', section: 'Spend time', who: [id], lead: id, place: places[S.n % places.length], title: `Time with ${E.name(id)}`, teaser: `${E.heartName(r.heartStage)} · ${E.heatName(r.heatStage)} · ${HI.places[places[S.n % places.length]].name}` }); }
     for (const g of E.groups(S)) rows.push({ kind: 'group', section: 'Together', who: g, lead: g[0], place: groupPlace(g), title: `A night with ${g.map(E.name).join(' and ')}`, teaser: 'They both want it.' });
     return rows;
   };
@@ -44,7 +48,7 @@
   function leadOf(S, s) { if (s.id === 'a3-photos') return E.riskiest(S) || s.lead; return s.lead; }
   E.riskiest = (S) => { const sus = (id) => { const p = E.partnerOf(id); return p && S.partners[p] ? S.partners[p].suspicion : 0; }; const ws = H().filter((id) => S.rel[id].heatStage >= 2 || S.rel[id].heartStage >= 3); if (!ws.length) return null; return ws.sort((a, b) => (sus(b) - sus(a)) || (S.rel[b].heat + S.rel[b].heart - S.rel[a].heat - S.rel[a].heart))[0]; };
   function groupPlace(g) { const home = { mio: 'tam-flat', kaede: 'nak-attic', airi: 'airi-room', saki: 'saki-studio', akari: 'akari-home', haruka: 'hotel' }; return home[g[0]] || 'res-304'; }
-  E.groups = function (S) { const out = []; const ws = H().filter((id) => S.rel[id].met && E.capOf(S, id) >= 3); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (E.groupOK(S, [ws[i], ws[j]])) out.push([ws[i], ws[j]]); return out; };
+  E.groups = function (S) { const out = []; const ws = H().filter((id) => S.rel[id].met && !S.rel[id].estranged && E.capOf(S, id) >= 3); for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (E.groupOK(S, [ws[i], ws[j]])) out.push([ws[i], ws[j]]); return out; };
 
   /* open a row: one event, every fact of the scene fixed here (roster rule: nothing in the scene changes who is in it) */
   E.openRow = function (S, row) {
@@ -52,6 +56,10 @@
     if (row.kind === 'story') {
       const s = byId[row.sid]; const lead = leadOf(S, s); const who = s.who.slice(); if (s.id === 'a3-photos' && lead && !who.includes(lead)) who.push(lead);
       ev = { t: 'open', kind: s.kind, sid: s.id, title: s.title, place: s.place, mood: s.mood || 'day', who, lead, beats: E.fillBeats(S, s), mourning: !!s.mourning, reveals: s.reveals || null };
+    } else if (row.kind === 'play') {
+      const pl = E.play(row.pid); const id = row.lead; const p = E.partnerOf(id);
+      const who = [id].concat(pl.withPartner && p ? [p] : []);
+      ev = { t: 'open', kind: 'play', pid: pl.id, title: row.title, place: row.place, mood: pl.mood || 'night', who, lead: id, beats: E.playBeats(pl, id, row.place), playCap: pl.heatCap, near: !!pl.near };
     } else if (row.kind === 'lab') {
       const L = S.labSetup; ev = { t: 'open', kind: 'lab', title: 'Scene Lab', place: L.place, mood: L.mood, who: L.who.slice(), lead: L.who[0], beats: L.premise ? [L.premise] : [] };
     } else {
@@ -71,23 +79,27 @@
     const sc = S.scene; if (!sc) return S; const out = [];
     if (sc.sid) {
       const s = byId[sc.sid];
-      for (const f of s.fx || []) out.push(fxEvent(f));
+      for (const f of s.fx || []) out.push(fxEvent(f, S));
       if (s.step) out.push({ t: 'stage', who: s.step[0], m: s.step[1], to: s.step[2] });
       out.push({ t: 'done', sid: s.id });
       if (s.choice) out.push({ t: 'ask', sid: s.id });
     }
+    if (sc.pid) { const pl = E.play(sc.pid); for (const f of E.absFx(pl.fx, sc.lead, E.partnerOf(sc.lead))) out.push(fxEvent(f, S)); out.push({ t: 'flag', k: `play:${sc.pid}:${sc.lead}` }); }
     if (sc.kind === 'want' && sc.wantOf) out.push({ t: 'meter', who: sc.wantOf, m: 'heart', n: 6, why: 'what she wanted' }, { t: 'want', who: sc.wantOf });
     const recap = E.recapOf(S); if (recap) out.push(recap);
     out.push({ t: 'close' });
     E.pushAll(S, out); E.settle(S); E.tick(S); return S;
   };
-  function fxEvent(f) {
+  function fxEvent(f, S) {
     const [t, a, b, c] = f;
     switch (t) {
       case 'heart': case 'heat': return { t: 'meter', who: a, m: t, n: b, why: c || '' };
       case 'standing': return { t, who: a, n: b };
       case 'suspicion': return { t, who: a, n: b };
       case 'pstate': return { t, who: a, state: b };
+      case 'nerve': return { t, who: a, n: b };
+      case 'face': return { t, who: a, n: b };
+      case 'estrange': return { t, who: a, until: b ? (S ? S.n : 0) + b : 0 };
       case 'flag': return { t, k: a };
       case 'unflag': return { t: 'flag', k: a, on: false };
       case 'stance': return { t, a, b, d: c };
@@ -101,8 +113,44 @@
   }
   E.fxEvent = fxEvent;
   E.choose = function (S, i) {
-    const s = byId[S.choice]; const o = s && s.choice.options[i]; if (!o) throw new Error('no such option');
-    E.pushAll(S, o.fx.map(fxEvent)); E.push(S, { t: 'chose', i }); E.settle(S); return S;
+    const s = byId[S.choice]; const o = s && s.choice.options[i]; if (!o || !E.optionOK(S, o)) throw new Error('no such option');
+    E.pushAll(S, o.fx.map((f) => fxEvent(f, S))); E.push(S, { t: 'chose', i }); E.settle(S); return S;
+  };
+
+  /* a story choice can need something (her Heart, his broken face); options that are not open now are not shown */
+  E.optionOK = function (S, o) {
+    const q = o.req; if (!q) return true;
+    for (const m of ['heart', 'heat']) for (const id in q[m] || {}) if (S.rel[id][m + 'Stage'] < q[m][id]) return false;
+    for (const p in q.faceBelow || {}) if (S.partners[p].face >= q.faceBelow[p]) return false;
+    return true;
+  };
+
+  /* risqué plays: which are open for whom, how they read on the hub (with the odds), and their beats */
+  const playById = {}; for (const pl of HI.plays) playById[pl.id] = pl;
+  E.play = (id) => playById[id];
+  E.playPlace = (pl, id) => E.spot(pl.place, id);
+  E.playOK = function (S, pl, id) {
+    const r = S.rel[id]; const c = HI.cast[id]; const n = pl.needs || {}; const p = c.partner; const P = p && S.partners[p];
+    if (!r.met || r.estranged || S.flags[`play:${pl.id}:${id}`] != null) return false;
+    if (pl.only && !pl.only.includes(id)) return false;
+    if (pl.act && S.act < pl.act) return false;
+    if (pl.partnered && (!P || P.state === 'left')) return false;
+    if (n.heat && r.heatStage < n.heat) return false;
+    if (n.nerve && r.nerve < n.nerve) return false;
+    if (n.faceBelow && (!P || P.face >= n.faceBelow)) return false;
+    const place = E.playPlace(pl, id); return !!(place && HI.places[place] && !HI.places[place].noHeat);
+  };
+  E.playBeats = (pl, id, place) => { const p = E.partnerOf(id); const m = { her: E.name(id), partner: p ? E.name(p) : 'him', place: HI.places[place].name }; return pl.beats.map((b) => E.fill(b, m)); };
+  E.playOdds = function (S, pl, id) { if (S.lab) return 0; const p = E.partnerOf(id); const ps = p && S.partners[p] && S.partners[p].state !== 'accepts' && S.partners[p].state !== 'left' ? [p] : []; return E.odds(S, ps, (HI.places[E.playPlace(pl, id)] || {}).exposure || 0, pl.near, false); };
+  E.playRows = function (S) {
+    const rows = [];
+    for (const id of H()) {
+      const open = HI.plays.filter((pl) => E.playOK(S, pl, id)); if (!open.length) continue;
+      const pl = open[Math.floor(E.roll(S.seed, 'play:' + id + ':' + S.n) * open.length)]; const place = E.playPlace(pl, id); const p = E.partnerOf(id);
+      const odds = E.playOdds(S, pl, id); const m = { her: E.name(id), partner: p ? E.name(p) : '', place: HI.places[place].name };
+      rows.push({ kind: 'play', section: 'Risqué', pid: pl.id, who: [id], lead: id, place, title: `${pl.title} · ${E.name(id)}`, teaser: E.fill(pl.teaser, m), odds });
+    }
+    return rows.slice(0, 4);
   };
 
   /* between scenes: invitations come and go, a neglected lover reaches out */
@@ -125,6 +173,8 @@
     if (S.flags['war'] != null && S.flags['denied-her'] == null && S.flags['stood-by-her'] == null) t.push('Hiroshi wants a scandal. Someone is watching.');
     if (S.flags['airi-why'] != null && S.flags['airi-free'] == null) t.push('Airi is engaged to Ren to protect Kaede\'s ryokan.');
     if (S.flags['rev3'] != null && S.flags['kazuya-exposed'] == null && S.flags['kazuya-saved'] == null) t.push('Kazuya has been stealing from the company.');
+    for (const id of H()) if (S.rel[id].estranged) t.push(`${E.name(id)} is keeping her distance${S.n >= S.rel[id].estranged ? '; it may be time to go to her' : ''}.`);
+    for (const p in S.partners) { const P = S.partners[p]; if (P.suspicion >= 60 && P.state !== 'accepts' && P.state !== 'left') t.push(`${E.name(p)} is close to working it out.`); }
     return t.slice(0, 3);
   };
 })(HI.E);

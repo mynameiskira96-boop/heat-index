@@ -24,7 +24,7 @@ HI.cast = {
 
   /* ---------------- the six heroines ---------------- */
   airi: {
-    name: 'Airi Takahashi', short: 'Airi', age: 20, role: 'heroine', color: '#d98ba8', sprite: 'airi', partner: 'ren',
+    name: 'Airi Takahashi', short: 'Airi', age: 20, role: 'heroine', color: '#d98ba8', sprite: 'airi', partner: 'ren', partnerPlace: 'nak',
     look: '160 cm, voluptuous soft hourglass; heart-shaped face, large warm brown eyes with gold flecks, beauty mark below the outer corner of her LEFT eye, faint freckles; jet-black mid-back hair with wispy bangs.',
     background: 'Seiji Tachibana\'s daughter by his second wife, who died when Airi was two. Raised by Kaede, Seiji\'s third wife; when they divorced she chose Kaede and took her surname at sixteen. Literature student, part-time model. Lives at Kaede\'s ryokan next door to the scholar house. Engaged to Ren Kimura in a match her brother Hiroshi arranged; Ren has never touched her and she has never wanted him to. Mio Suzuki was her best friend from age seven until she said yes to Mio\'s ex.',
     secret: 'She said yes to Ren because Hiroshi threatened to contest Kaede\'s ownership of the ryokan. She is writing a novel about her family under a false name.',
@@ -80,7 +80,7 @@ HI.cast = {
   },
 
   saki: {
-    name: 'Saki Hayashi', short: 'Saki', age: 21, role: 'heroine', color: '#5fb3a1', sprite: null, partner: 'daichi',
+    name: 'Saki Hayashi', short: 'Saki', age: 21, role: 'heroine', color: '#5fb3a1', sprite: null, partner: 'daichi', partnerPlace: 'track',
     look: '167 cm, tall athletic hourglass, toned with extreme curves, very long powerful legs; defined jaw, narrow espresso-brown eyes, beauty mark on her LEFT collarbone, silver cartilage piercing in the left ear; very long chestnut waves; warm caramel tan.',
     background: 'Todai sprinter and hurdler on a Tachibana Sports sponsorship that pays her tuition and her mother\'s rent. Coaches fitness part-time at a small studio. Dating Daichi Tachibana, Hiroshi\'s son and the men\'s team captain, who treats her like a trophy he won.',
     secret: 'An old knee injury is back. If the sponsor finds out, the money stops.',
@@ -108,7 +108,7 @@ HI.cast = {
   },
 
   akari: {
-    name: 'Akari Fujisawa', short: 'Akari', age: 32, role: 'heroine', color: '#9b7fd1', sprite: 'akari', partner: 'kazuya',
+    name: 'Akari Fujisawa', short: 'Akari', age: 32, role: 'heroine', color: '#9b7fd1', sprite: 'akari', partner: 'kazuya', partnerPlace: 'akari-home',
     look: '168 cm, elegant voluptuous hourglass, long legs in heels; refined oval face, sharp almond near-black eyes, small beauty mark below the outer corner of her RIGHT eye; long black hair in a sleek low bun at work.',
     background: 'Associate professor of economics at Todai, from an old academic family the Tachibana married into for prestige. Married to Kazuya Tachibana, the charming younger son, in a polite marriage that has been sexless for years. Assigned as Yash\'s Fellowship mentor: she signs off on his year.',
     secret: 'She suspects Kazuya is taking company money to cover gambling debts. She writes anonymous essays tearing apart the Tachibana hotel projects.',
@@ -136,7 +136,7 @@ HI.cast = {
   },
 
   haruka: {
-    name: 'Haruka Voss', short: 'Haruka', age: 36, role: 'heroine', color: '#a7a0e8', sprite: 'haruka', partner: 'hiroshi',
+    name: 'Haruka Voss', short: 'Haruka', age: 36, role: 'heroine', color: '#a7a0e8', sprite: 'haruka', partner: 'hiroshi', partnerPlace: 'admin',
     look: '170 cm in 4–5 inch heels, mature hyper-voluptuous hourglass; strikingly beautiful, pale grey-blue eyes, beauty mark below the outer corner of her RIGHT eye, tiny mole on her LEFT collarbone; lilac-purple hair in a full wavy shoulder-length bob; deep berry lips; stockings.',
     background: 'Born in London to an English father and a Japanese mother. Runs the Tachibana Foundation, which pays for the Fellowship: she is Yash\'s patron. Married to Hiroshi Tachibana, the CEO, as part of a deal that folded her father\'s London hotels into the company. Two young children at home in Seijo; the marriage is cold and sexless.',
     secret: 'She plans to leave Hiroshi after the succession and take her children to London, and she needs one person she can trust.',

@@ -2,9 +2,9 @@
    Every change in the game goes through E.push (one door); a bad event is refused before it lands. */
 (function (E) {
   function blank(seed, lab) {
-    const rel = {}; for (const id of HI.lovers) rel[id] = { met: false, heart: 0, heat: 0, heartStage: 0, heatStage: 0, lastSeen: 0, want: 0, prot: false };
+    const rel = {}; for (const id of HI.lovers) rel[id] = { met: false, heart: 0, heat: 0, heartStage: 0, heatStage: 0, nerve: 0, estranged: 0, lastSeen: 0, want: 0, prot: false };
     const standing = {}; for (const id in HI.cast) if (id !== 'yash' && HI.cast[id].role !== 'child') standing[id] = HI.cast[id].standing || 0;
-    const partners = {}; for (const id of HI.lovers) { const p = E.partnerOf(id); if (p) partners[p] = { of: id, suspicion: 0, state: 'dark' }; }
+    const partners = {}; for (const id of HI.lovers) { const p = E.partnerOf(id); if (p) partners[p] = { of: id, suspicion: 0, state: 'dark', face: 100 }; }
     const pairs = {}; for (const k in HI.pairs) pairs[k] = HI.pairs[k][0];
     return { v: E.SCHEMA, seed, lab: !!lab, act: 1, n: 0, flags: {}, done: {}, rel, standing, partners, pairs, facts: [], notes: [], recaps: [], invites: {}, choice: null, scene: null, ending: null, labSetup: null };
   }
@@ -27,6 +27,9 @@
       apply: (S, e) => { S.standing[e.who] = E.clamp(S.standing[e.who] + e.n, -100, 100); if (S.scene && e.scene) { const g = S.scene.gain; const k = e.who + ':standing'; g[k] = (g[k] || 0) + Math.abs(e.n); } } },
     suspicion: { check: (S, e) => (S.partners[e.who] && num(e.n) ? '' : 'suspicion: not a partner'), apply: (S, e) => { const p = S.partners[e.who]; if (p.state !== 'accepts' && p.state !== 'left') p.suspicion = E.clamp(p.suspicion + e.n, 0, 100); } },
     pstate: { check: (S, e) => (S.partners[e.who] && HI.PSTATES[e.state] ? '' : 'pstate: bad'), apply: (S, e) => { S.partners[e.who].state = e.state; } },
+    nerve: { check: (S, e) => (heroine(e.who) && num(e.n) ? '' : 'nerve: bad'), apply: (S, e) => { S.rel[e.who].nerve = E.clamp(S.rel[e.who].nerve + e.n, 0, 100); } },
+    face: { check: (S, e) => (S.partners[e.who] && num(e.n) ? '' : 'face: not a partner'), apply: (S, e) => { S.partners[e.who].face = E.clamp(S.partners[e.who].face + e.n, 0, 100); } },
+    estrange: { check: (S, e) => (heroine(e.who) && num(e.until) ? '' : 'estrange: bad'), apply: (S, e) => { S.rel[e.who].estranged = e.until; } },
     note: { check: (S, e) => (HI.cast[e.who] && typeof e.text === 'string' && e.text.length <= 200 ? '' : 'note: bad'), apply: (S, e) => { S.notes.push({ who: e.who, text: e.text, n: S.n }); } },
     recap: { check: (S, e) => (Array.isArray(e.who) && typeof e.text === 'string' ? '' : 'recap: bad'), apply: (S, e) => { S.recaps.push({ who: e.who, text: e.text, n: S.n }); } },
     stance: { check: (S, e) => (has(S.pairs, HI.pairKey(e.a, e.b)) && num(e.d) ? '' : 'stance: bad pair'), apply: (S, e) => { const k = HI.pairKey(e.a, e.b); S.pairs[k] = E.clamp(S.pairs[k] + e.d, -1, 2); } },
@@ -36,7 +39,7 @@
     invite: { check: (S, e) => (heroine(e.who) && HI.places[e.place] ? '' : 'invite: bad'), apply: (S, e) => { S.invites[e.who] = { text: e.text, place: e.place, until: e.until, missing: !!e.missing }; } },
     uninvite: { check: () => '', apply: (S, e) => { delete S.invites[e.who]; } },
     open: { check: (S, e) => (S.scene ? 'a scene is already open' : HI.places[e.place] ? '' : 'open: unknown place'),
-      apply: (S, e) => { S.scene = { kind: e.kind, sid: e.sid || null, title: e.title, place: e.place, mood: e.mood, who: e.who.slice(), lead: e.lead || null, heatCap: e.heatCap, beats: e.beats || [], turn: 0, heat: 0, gain: {}, stopped: false, push: false, caught: false, wantOf: e.wantOf || null, opts: [], mourning: !!e.mourning, reveals: e.reveals || null }; S.scene.heatCap = E.sceneCap(S); } },
+      apply: (S, e) => { S.scene = { kind: e.kind, sid: e.sid || null, title: e.title, place: e.place, mood: e.mood, who: e.who.slice(), lead: e.lead || null, heatCap: e.heatCap, beats: e.beats || [], turn: 0, heat: 0, gain: {}, stopped: false, push: false, caught: false, wantOf: e.wantOf || null, opts: [], mourning: !!e.mourning, reveals: e.reveals || null, pid: e.pid || null, playCap: e.playCap != null ? e.playCap : null, near: !!e.near }; S.scene.heatCap = E.sceneCap(S); } },
     turn: { check: (S) => (S.scene ? '' : 'turn: no scene'),
       apply: (S, e) => { const sc = S.scene; sc.turn++; sc.heat = Math.max(sc.heat, e.heat || 0); sc.heatNow = e.heat || 0; sc.opts = e.options || []; sc.push = false; sc.caught = false; if (e.stop) sc.stopped = true; sc.end = !!e.end; } },
     pick: { check: (S, e) => (S.scene ? '' : 'pick: no scene'), apply: (S, e) => { const sc = S.scene; if (e.tag === 'heat') sc.push = true; if (e.tag === 'stop') { sc.stopped = true; sc.heatCap = E.sceneCap(S); } sc.last = { tag: e.tag, text: e.text, typed: !!e.typed }; } },
