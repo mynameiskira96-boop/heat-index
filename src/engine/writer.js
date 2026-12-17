@@ -124,6 +124,7 @@
       const text = await call(E.brief(S, pages, note));
       const p = E.parse(S, text);
       if (!p.lines.length) { note = 'The draft had no scene lines. Write narration and dialogue, then OPTIONS.'; continue; }
+      if (p.options.length < 3 && attempt === 0) { note = 'The draft had too few options. End with OPTIONS: three or four tagged lines.'; continue; }
       const v = E.check(S, p.body + '\n' + p.options.map((o) => o.text).join('\n') + '\n' + p.notes.map((n) => n.text).join('\n'));
       if (v.length) { note = v.map((x) => x.note).join(' '); if (attempt === 1) return { ok: false, violations: v, attempts: 2 }; continue; }
       const rep = E.repeats(p, pages);
