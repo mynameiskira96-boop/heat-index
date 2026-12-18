@@ -56,7 +56,6 @@
     ending: { check: (S, e) => (HI.endings[e.k] ? '' : 'ending: bad'), apply: (S, e) => { S.ending = e.k; } },
     tick: { check: () => '', apply: (S) => { S.n++; for (const id in S.invites) if (S.invites[id].until < S.n) delete S.invites[id]; } }
   };
-  E.EVENT_TYPES = Object.keys(T);
 
   /* the one door: validate, apply, append */
   E.push = function (S, ev) {

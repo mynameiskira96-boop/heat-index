@@ -6,9 +6,10 @@ const path = require('path');
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto('file://' + path.resolve(__dirname, '../dist/index.html'));
   await p.click('text=I am 18 or older'); await p.click('text=New story'); await p.click('text=Slot 1');
+  const LINE = '.box.line:not(.still):not(.wait) .ln'; /* a line waiting for a tap */
   for (let k = 0; k < 700; k++) {
     try {
-      if (await p.$('.tap')) { await p.click('.tap', { timeout: 2000 }); continue; }
+      if (await p.$(LINE)) { await p.click(LINE, { timeout: 2000 }); continue; }
       if (await p.$('.opt')) { await p.click(k % 5 === 4 ? '.opt >> nth=-1' : '.opt >> nth=0', { timeout: 2000 }); continue; }
       if (await p.$('.choice .row')) { await p.click('.choice .row', { timeout: 2000 }); continue; }
       if (await p.$('.offer.story')) { await p.click('.offer.story', { timeout: 2000 }); continue; }

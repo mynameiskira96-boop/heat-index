@@ -5,7 +5,7 @@
   U.go = function (name) {
     const A = U.app; const draw = U.screens[name]; if (!draw) return;
     if (name !== 'gate' && name !== 'title' && name !== 'newgame' && name !== 'load' && name !== 'labsetup' && !A.S) name = 'title';
-    const same = A.screen === name; A.screen = name; U.mount(U.screens[name]()); if (!same) window.scrollTo(0, 0);
+    const same = A.screen === name; A.screen = name; const el = U.screens[name](); if (!same) { el.classList.add('enter'); window.scrollTo(0, 0); } U.mount(el);
   };
   const seed = () => Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36);
   function begin(S, slot, pages) { Object.assign(U.app, { S, slot, pages: pages || [], cur: (pages || []).length, busy: false, fail: null, delta: null, log: false }); }

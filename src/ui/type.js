@@ -6,7 +6,6 @@
   const { h } = U; const E = HI.E;
   const MOOD = { happy: '😊', laugh: '😆', shy: '😳', excited: '🤩', think: '🤔', hurt: '😣', sad: '😔', tease: '😏', tender: '🥹', want: '🥵', afterglow: '🥰', upset: '😟', surprised: '😮', flustered: '😳', crying: '😢', angry: '😠' };
   const TONE = { whisper: 'whispers', breathless: 'breathless', stammer: 'stammering', low: 'low', high: 'high', sharp: 'sharp', shout: 'shouts', moan: 'moaning', sob: 'sobbing', laugh: 'laughing', murmur: 'murmurs', flat: 'flat', purr: 'purrs', gasp: 'gasps' };
-  U.moodEmoji = (m) => MOOD[m] || '';
 
   /* inline marks → spans. Order matters: gestures and stress first, then shouted words, then the small symbols. */
   const INLINE = /\*([^*\n]+)\*|_([^_\n]+)_|(\b[A-Z][A-Z'’]+(?:[\s-]+[A-Z][A-Z'’]+)*[!?]*)|([♡♥❤]\uFE0F?)|(~+)|([♪♫]+)|([★☆✦])/g;
@@ -28,7 +27,9 @@
     return out;
   };
 
-  const tag = (id, extra) => h('span.who', { style: { '--c': U.color(id) } }, E.name(id), extra || null);
+  const tag = (id) => h('span.who', { style: { '--c': U.color(id) } }, E.name(id));
+  /* her expression for this line: the face that matches the mood, or her drawn initial */
+  const face = (id, mood) => { const src = U.faceSrc(id, mood); return src ? U.img(src, id, 'mini') : h('span.mini.drawn', { style: { '--c': U.color(id) } }, (HI.cast[id] || { short: '?' }).short[0]); };
 
   /* one line → one block. opts.log draws the compact version for the log. */
   U.line = function (p, opts) {
@@ -37,14 +38,14 @@
       case 'h': return h('div.ln.mark' + sz, {}, h('span', {}, p.text));
       case 'n': return h('div.ln.narr' + sz, {}, h('p', {}, p.text));
       case 'f': return h('div.ln.sfx' + sz, {}, h('p', {}, p.text));
-      case 't': return h('div.ln.think' + sz, {}, h('span.who.me', {}, '💭 Yash'), h('p', {}, p.text));
-      case 'p': return h('div.ln.you' + sz, {}, h('span.who.me', {}, 'You'), h('p', {}, p.text));
-      case 'a': return h('div.ln.action' + sz, { style: { '--c': U.color(p.who) } }, h('p', {}, tag(p.who), ' ', p.text, MOOD[p.mood] ? h('span.emo', {}, ' ' + MOOD[p.mood]) : null));
-      case 'x': return h('div.ln.sms' + sz, { style: { '--c': U.color(p.who) } }, h('span.who', {}, '📱 ', E.name(p.who)), h('p.bubble', {}, U.rich(p.text)));
+      case 't': return h('div.ln.think' + sz, {}, h('div.head', {}, face('yash', p.mood || 'think'), h('span.who.me', {}, 'Yash thinks'), h('span.emo', {}, '💭')), h('p', {}, p.text));
+      case 'p': return h('div.ln.you' + sz, {}, h('div.head', {}, face('yash', 'neutral'), h('span.who.me', {}, 'You')), h('p', {}, p.text));
+      case 'a': return h('div.ln.action' + sz, { style: { '--c': U.color(p.who) } }, h('div.head', {}, face(p.who, p.mood), tag(p.who), MOOD[p.mood] ? h('span.emo', {}, MOOD[p.mood]) : null), h('p', {}, p.text));
+      case 'x': return h('div.ln.sms' + sz, { style: { '--c': U.color(p.who) } }, h('div.head', {}, face(p.who, p.mood), h('span.who', {}, E.name(p.who)), h('span.emo', {}, '📱')), h('p.bubble', {}, U.rich(p.text)));
       default: {
         const mood = MOOD[p.mood] ? h('span.emo', {}, MOOD[p.mood]) : null; const tone = TONE[p.tone] ? h('span.tone', {}, TONE[p.tone]) : null;
         return h('div.ln.speech' + (p.tone ? '.tone-' + p.tone : '') + (p.mood ? '.mood-' + p.mood : '') + sz, { style: { '--c': U.color(p.who) } },
-          h('div.head', {}, tag(p.who), mood, tone), h('p', {}, U.rich(p.text)));
+          h('div.head', {}, face(p.who, p.mood), tag(p.who), mood, tone), h('p', {}, U.rich(p.text)));
       }
     }
   };

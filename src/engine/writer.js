@@ -9,7 +9,7 @@
     '> Narration: present tense, third person, short. Yash is "he".',
     'Name (mood, tone): what they say out loud. Inside a spoken line: *a quick gesture* between asterisks, _one stressed word_ between underscores.',
     'Name (action, mood): what they do, without words, in one short sentence.',
-    'Yash (thinks): his private thought.',
+    'Yash (thinks, mood): his private thought.',
     'Name (texts): a phone message they send, only when the beat has a phone in it.',
     'SFX: a sound effect in 1 to 3 words (a knock, the phone buzzing, the bed creaking).',
     'mood is one of: ' + E.MOODS.join(', ') + '.',
@@ -108,7 +108,7 @@
         const id = byName[sm[1].trim().toLowerCase().split(' ')[0]]; const bits = (sm[2] || '').toLowerCase().split(/\s*,\s*/).map((x) => x.trim());
         const mood = bits.find((b) => E.MOODS.includes(b)) || 'neutral'; const tone = bits.find((b) => E.TONES.includes(b)) || null;
         const words = sm[3].trim().replace(/^["“]|["”]$/g, '');
-        if (id === 'yash' && bits.some((b) => /think/.test(b))) { lines.push({ k: 't', text: plain(words) }); continue; }
+        if (id === 'yash' && bits.some((b) => /think/.test(b))) { lines.push(Object.assign({ k: 't', text: plain(words) }, mood !== 'neutral' ? { mood } : {})); continue; }
         const k = bits.some((b) => /^(action|acts|does)$/.test(b)) ? 'a' : bits.some((b) => /^texts?$/.test(b)) ? 'x' : 's';
         if (id && roster.has(id)) { lines.push(Object.assign({ k, who: id, mood, text: k === 'a' ? plain(words) : words }, k === 's' && tone ? { tone } : {})); continue; }
         continue; /* roster rule: a line for someone not here, or for a name the page does not know, is dropped */

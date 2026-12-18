@@ -24,11 +24,27 @@
     if (poses && poses.length) { let m = mood || 'neutral'; for (let k = 0; k < 4 && m; k++) { if (poses.includes(POSE[m])) return `${DIR}${key}-${fit}-p${POSE[m]}.webp`; m = NEAR[m]; } return `${DIR}${key}-${fit}-p${poses[0]}.webp`; }
     const n = CLOSE[mood] || 1; const k = (A.close || []).includes(n) ? n : (A.close || [])[0]; return k ? `${DIR}${key}-e${k}.webp` : null;
   };
-  U.faceSrc = function (id) { const c = HI.cast[id]; const key = (c && c.sprite) || id; const A = (GAME.sprites || {})[key]; if (!A) return null; if ((A.face || []).length) return `${DIR}${key}-f${A.face.includes(1) ? 1 : A.face[0]}.webp`; return (A.close || []).length ? `${DIR}${key}-e${A.close[0]}.webp` : null; };
+  /* her face for this mood (the close-up crops), for the speaker chip and the hub; falls back along NEAR, then to her first face */
+  U.faceSrc = function (id, mood) {
+    const c = HI.cast[id]; const key = (c && c.sprite) || id; const A = (GAME.sprites || {})[key]; if (!A) return null;
+    const pickOf = (list, kind) => { if (!(list || []).length) return null; let m = mood || 'neutral'; for (let k = 0; k < 4 && m; k++) { if (list.includes(CLOSE[m])) return `${DIR}${key}-${kind}${CLOSE[m]}.webp`; m = NEAR[m]; } return `${DIR}${key}-${kind}${list.includes(1) ? 1 : list[0]}.webp`; };
+    return pickOf(A.face, 'f') || pickOf(A.close, 'e');
+  };
+  /* the stage keeps one layer per slot across redraws: the same picture stays put, a new one fades in over the old */
+  const layers = {};
+  U.layer = function (slot, src, fbId, cls) {
+    const L = layers[slot] || (layers[slot] = { el: U.h('div.layer.' + slot), key: null }); const k = (src || '') + '|' + (fbId || '');
+    if (L.key !== k) {
+      const old = [...L.el.children]; L.key = k;
+      if (src || fbId) { const im = U.img(src, fbId, cls); if (old.length) im.classList.add('in'); L.el.append(im); }
+      for (const o of old) { o.classList.add('out'); setTimeout(() => o.remove(), 420); }
+    }
+    return L.el;
+  };
   /* a drawn card for anyone without art yet: their initial on their colour */
   U.drawn = function (id) {
     const c = HI.cast[id] || { short: '?', color: '#888' }; const col = c.color;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="#120d12" stop-opacity=".9"/></linearGradient></defs><rect width="200" height="300" rx="18" fill="url(#g)"/><circle cx="100" cy="110" r="52" fill="#ffffff" fill-opacity=".12"/><text x="100" y="128" font-family="Georgia,serif" font-size="56" text-anchor="middle" fill="#fff">${c.short[0]}</text><text x="100" y="240" font-family="Georgia,serif" font-size="22" text-anchor="middle" fill="#fff" fill-opacity=".85">${c.short}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="#120d12" stop-opacity=".9"/></linearGradient></defs><rect width="200" height="300" rx="18" fill="url(#g)"/><circle cx="100" cy="110" r="52" fill="#ffffff" fill-opacity=".12"/><text x="100" y="128" font-family="ui-rounded,SF Pro Rounded,Nunito,system-ui,sans-serif" font-weight="800" font-size="60" text-anchor="middle" fill="#fff">${c.short[0]}</text><text x="100" y="240" font-family="ui-rounded,SF Pro Rounded,Nunito,system-ui,sans-serif" font-weight="700" font-size="22" text-anchor="middle" fill="#fff" fill-opacity=".85">${c.short}</text></svg>`;
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   };
   U.img = function (src, fallbackId, cls) {

@@ -90,27 +90,36 @@
       h('div.logbox', {}, h('div.grab', {}), A.pages.slice(-60).map((p) => U.line(p, { log: true })), h('button', { onclick: close }, 'Close')));
   }
 
+  /* the first line of the scene now playing: the page after its last scene marker */
+  function sceneStart(pages, at) { for (let i = at; i >= 0; i--) if (pages[i] && pages[i].k === 'h') return i + 1; return 0; }
+
   U.screens.scene = function () {
     const A = U.app; const S = A.S; const sc = S.scene; if (!sc) return U.screens.hub();
     if (A.cur == null || A.cur > A.pages.length) A.cur = A.pages.length;
     const waiting = A.cur < A.pages.length; const p = waiting ? A.pages[A.cur] : null;
     const needTurn = !A.busy && !A.fail && !waiting && !sc.end && !(sc.opts || []).length;
     if (needTurn) setTimeout(() => U.turn(), 0);
-    const sp = speakerOf(A.pages, waiting ? A.cur : A.pages.length - 1, sc);
+    const at = waiting ? A.cur : A.pages.length - 1; const last = A.pages[A.pages.length - 1];
+    const sp = speakerOf(A.pages, at, sc);
     const bg = U.bgSrc(sc.place, sc.mood); const place = HI.places[sc.place];
-    const view = h('div.screen.scene' + (S.lab ? '.lab' : ''), {},
-      h('div.bg', {}, bg ? U.img(bg, null, 'bgimg') : null),
-      sp ? h('div.sprite', {}, U.img(U.spriteSrc(sp.who, sp.mood, sc), sp.who, 'spr')) : null,
+    /* step through the lines already written: back one, or on to the next (tapping the stage works too) */
+    const canBack = !A.busy && at - 1 >= sceneStart(A.pages, at);
+    const back = (e) => { e.stopPropagation(); if (!canBack) return; A.cur = at - 1; A.delta = null; U.go('scene'); };
+    const next = () => { if (waiting) { A.cur++; U.go('scene'); } };
+    const onStage = (e) => { if (!e.target.closest('button, input, header, .log, .opts')) next(); };
+    const nav = (label) => h('div.nav', {}, h('button.step' + (canBack ? '' : '.off'), { onclick: back, 'aria-label': 'Previous line' }, '‹ Back'), h('span.more', {}, label));
+    const box = waiting ? h('div.box.line', { onclick: next }, U.line(p), nav(A.cur + 1 < A.pages.length ? 'tap ›' : 'tap to choose ›'))
+      : A.busy ? h('div.box.line.wait', {}, h('p', {}, h('span.dots', {}, h('i'), h('i'), h('i')), ' writing'), h('button.ghost', { onclick: () => ctrl && ctrl.abort() }, 'Cancel'))
+        : A.fail ? failView(A.fail)
+          : (sc.opts || []).length || sc.end ? h('div', {}, h('div.box.line.still', {}, U.line(last && last.k !== 'h' ? last : null), nav('choose ↓')), options(S)) : null;
+    return h('div.screen.scene' + (S.lab ? '.lab' : ''), { onclick: onStage },
+      U.layer('bg', bg, null, 'bgimg'),
+      U.layer('fig', sp ? U.spriteSrc(sp.who, sp.mood, sc) : null, sp ? sp.who : null, 'spr'),
       h('header.top', {}, h('div', {}, h('b', {}, sc.title), h('small', {}, place ? place.name : '', sc.heatCap ? ` · ${'♥'.repeat(sc.heatCap)}` : '', sc.stopped ? ' · stopped' : '')),
-        h('div.tools', {}, h('button', { onclick: () => { A.log = true; U.go('scene'); }, title: 'Log' }, 'Log'), h('button', { onclick: U.rewind, title: 'Rewind' }, 'Back'),
+        h('div.tools', {}, h('button', { onclick: () => { A.log = true; U.go('scene'); }, title: 'Story so far' }, 'Log'),
+          h('button', { onclick: U.rewind, title: 'Undo your last choice' }, '↺ Undo'),
           sc.heatCap >= 2 && !sc.stopped ? h('button.stop', { onclick: U.stop }, 'Stop') : null)),
-      h('div.bottom', {},
-        A.delta && !waiting ? h('p.delta', {}, A.delta) : null,
-        waiting ? h('div.tap', { onclick: () => { A.cur++; U.go('scene'); } }, U.line(p), h('small.more', {}, A.cur + 1 < A.pages.length ? 'tap ›' : 'tap to choose ›'))
-          : A.busy ? h('div.box.wait', {}, h('p', {}, h('span.dots', {}, h('i'), h('i'), h('i')), ' writing'), h('button.ghost', { onclick: () => ctrl && ctrl.abort() }, 'Cancel'))
-            : A.fail ? failView(A.fail)
-              : (sc.opts || []).length || sc.end ? h('div', {}, U.line(A.pages[A.pages.length - 1] && A.pages[A.pages.length - 1].k !== 'h' ? A.pages[A.pages.length - 1] : null), options(S)) : null),
+      h('div.bottom', {}, A.delta && !waiting ? h('p.delta', {}, A.delta) : null, box),
       A.log ? logView(A) : null);
-    return view;
   };
 })(HI.UI);
