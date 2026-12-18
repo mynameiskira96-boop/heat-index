@@ -338,7 +338,7 @@ HI.storylets.push(
       'Kaede wants Yash here, of all places, slowly, and with the lights on. She says it is time this room had a better memory.',
       'She opens the window for the first time in eight years and lets the room air out.'],
     fx: [['nerve', 'kaede', 10], ['standing', 'seiji', -4], ['fact', 'kaede', 'Kaede took Yash to Seiji\'s old room in the annex and opened its window for the first time in eight years.']] },
-  { id: 'n-kaede-bath', kind: 'netori', act: 2, title: 'After Hours', place: 'nak', mood: 'night', req: { heat: { kaede: 3 }, done: ['n-kaede-seiji'] }, who: ['kaede'], lead: 'kaede', heatCap: 4,
+  { id: 'n-kaede-bath', dress: 'o3', kind: 'netori', act: 2, title: 'After Hours', place: 'nak', mood: 'night', req: { heat: { kaede: 3 }, done: ['n-kaede-seiji'] }, who: ['kaede'], lead: 'kaede', heatCap: 4,
     teaser: 'The inn\'s bath closes at eleven. Kaede has the key.',
     beats: [
       'The inn\'s cedar bath, closed at eleven, a sign on the door. Kaede has the key and a lantern and lets Yash in at one in the morning while the guests sleep down the corridor.',

@@ -1,6 +1,6 @@
 /* HEAT INDEX story: the spine. Each act's main scenes and its finale, in the order the acts run, then the endings.
    Every content file (story, routes, secrets, harem, town, dreams) holds storylets of one kind; the shape is the same everywhere:
-   id, kind, act, title, place, mood, req, who, lead, heatCap, teaser, beats (one fixed beat per turn), fx, choice.
+   id, kind, act, title, place, mood, req, who, lead, heatCap, dress (what the women wear, a key of HI.WARDROBE; optional), teaser, beats (one fixed beat per turn), fx, choice.
    fx: ['heart'|'heat'|'standing', who, n, why] ['flag'|'unflag', key] ['stance', a, b, d] ['fact', who, text] ['suspicion'|'face', partner, n]
        ['pstate', partner, state] ['nerve', who, n] ['estrange', who, scenes] ['prot', who] ['meet', who] ['act', n] ['ending', key] ['harem', d]
    req: done, any (storylets) · flags, anyFlag, not (flags) · heart, heat ({who: stage}) · standing · met · suspicion, faceBelow, pstate (partners)
@@ -21,7 +21,7 @@ HI.storylets.push(
     teaser: 'A key, a narrow room, and the woman next door.',
     beats: [
       'Night. Mr. Genda shows Yash his room in the Tachibana scholar house: the rules (no guests after ten, no scandal, Sunday dinner is not optional) and a key on a red tassel. Genda says the Chairman chose this year\'s Fellow himself, then looks as if he wishes he had not said it.',
-      'A knock: Kaede, the ryokan owner from next door, in an indigo kimono with a lacquered tray of dinner. She looks him over slowly, as if deciding something. She says she feeds the Fellows; the last one stopped eating, near the end.',
+      'A knock: Kaede, the ryokan owner from next door, in an indigo kimono with a lacquered tray of dinner. She looks him over slowly, as if deciding something. She says she feeds the Fellows; last year\'s, Raghav next door, stopped eating near the end of his year, and she would rather this one did not.',
       'Kaede lingers in the doorway, asks one question about his grandfather, and leaves before he can ask why she knows he had one.'],
     fx: [['meet', 'kaede'], ['heart', 'kaede', 6, 'dinner on a tray'], ['fact', 'kaede', 'She feeds the Fellows most nights; she asked Yash about his grandfather on his first night.']] },
   { id: 'a1-dinner', kind: 'main', act: 1, title: 'Sunday Dinner', place: 'hotel', mood: 'night', req: { done: ['a1-arrival'] }, who: ['seiji', 'hiroshi', 'haruka', 'kazuya', 'akari', 'airi', 'ren'], lead: 'airi', heatCap: 1,

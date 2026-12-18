@@ -37,8 +37,8 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 ## A turn
 1. The hub (`E.offers`) lists rows: Story, Trouble, Her moment, Her secret, Two of them, All of them, Her dream, This season, Risqué, Remember, Invitations, What they want, Spend time, Around town, Someone new, Ask her out, Together.
 2. Picking a row opens a scene (`E.openRow`): one `open` event fixes the roster, place, mood, beats and heat cap.
-3. `E.runTurn` sends the brief (`E.brief`: rules, format, this scene's facts, each person's voice for this moment, established details and last times, this turn's beat, the last 14 lines), parses the reply (`E.parse`), checks hard lines (`E.check`) and repeats (`E.repeats`), redrafts once with a plain note, then refuses (hard lines) or accepts (repeats).
-   The writer's NOTE lines (new concrete details) are validated and kept as `note` events (`memory.js`); every closed scene leaves a page-written `recap`.
+3. `E.runTurn` sends the brief (`E.brief`: rules (clear first, real talk), format, the act and its question, established details and the story so far, this scene's facts, each person's voice for this moment and what she is wearing (`E.outfit`), the scene plan (done / NOW / later), this scene's lines only (`E.sceneLines`), what Yash just did and how it landed with each woman (`E.landing`)), parses the reply (`E.parse`), checks hard lines (`E.check`) and repeats (`E.repeats`), redrafts once with a plain note, then refuses (hard lines) or accepts (repeats).
+   The writer's NOTE lines (new concrete details) are validated and kept as `note` events (`memory.js`); each turn's RECAP sentence is kept on its `turn` event, and every closed scene leaves a `recap`: a page-written header (place, who, how far, how he played it) plus those turn recaps. The latest recaps and the earlier ones with the women present are the story so far in every later brief.
 4. The page shows the lines; the player taps through, then picks an option or types. Each option shows what it changes (`E.pickEffects` preview) and the odds of being seen.
 5. The pick is recorded (`pick` + effects + any seeded `roll`), and the next turn is written.
 6. Leave or END closes the scene (`E.closeScene`): storylet effects, stage, want, then `tick`.
@@ -48,7 +48,7 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 | --- | --- |
 | `data/voices.js` | How each person talks: level, everyday, nervous, angry, flirty, aroused, peak, after, and her sounds |
 | `engine/voice.js` | Picks the voice part for this moment from facts (heat now, last choice, her last mood) and sounds not used recently |
-| `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), writes recaps, finds repeated phrases |
+| `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), joins turn recaps into scene recaps, builds the story so far and how a choice landed, finds repeated phrases |
 | `data/plays.js` | The risqué play library (24 plays) and the caught-ladder templates |
 | `engine/expand.js` | Turns tables into storylets: the caught ladder per partnered woman and pair, flings, fantasies, the found phone |
 | `data/world.js` | Seasons, festivals and holidays, birthdays, gifts, date spots, her texts |

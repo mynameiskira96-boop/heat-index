@@ -1,4 +1,4 @@
-/* HEAT INDEX stage: which picture to show. Backgrounds by place and mood; each woman's pose by mood, outfit by place and heat.
+/* HEAT INDEX stage: which picture to show. Backgrounds by place and mood; each woman's pose by mood, her outfit as the engine decides (E.outfit).
    Pictures come from the existing art (src/data/art-index.js, loaded by src/platform/pics.js); anyone without art gets a drawn card. */
 (function (U) {
   const DIR = 'art/';
@@ -10,17 +10,14 @@
     const pick = p.variant && v.includes(p.variant) ? p.variant : mood === 'night' && v.includes('night') ? 'night' : mood === 'summer' && v.includes('summer') ? 'summer' : '';
     return `${DIR}bg-${p.bg}${pick ? '-' + pick : ''}.webp`;
   };
-  function outfit(id, sc) {
-    const A = GAME.sprites[id]; const has = (o) => ((A.outfits || {})[o] || []).length; const p = HI.places[sc.place] || {};
-    if (sc.heat >= 3 && p.exposure === 0 && has('o5')) return 'o5';
-    if (sc.place === 'beach' && has('o2')) return 'o2';
-    if (sc.place === 'fest' && has('o3')) return 'o3';
-    if (sc.mood === 'night' && p.exposure === 0 && has('o4')) return 'o4';
-    return has('o1') ? 'o1' : Object.keys(A.outfits || {}).find(has);
+  /* the engine says what she wears (E.outfit); the picture follows when that outfit has art, else her everyday set */
+  function outfit(id, key) {
+    const A = GAME.sprites[key]; const has = (o) => ((A.outfits || {})[o] || []).length; const want = U.app.S ? HI.E.outfit(U.app.S, id) : 'o1';
+    return has(want) ? want : has('o1') ? 'o1' : Object.keys(A.outfits || {}).find(has);
   }
-  U.spriteSrc = function (id, mood, sc) {
+  U.spriteSrc = function (id, mood) {
     const c = HI.cast[id]; const key = (c && c.sprite) || id; const A = (GAME.sprites || {})[key]; if (!A) return null;
-    const fit = sc ? outfit(key, sc) : 'o1'; const poses = fit ? A.outfits[fit] : null;
+    const fit = outfit(id, key); const poses = fit ? A.outfits[fit] : null;
     if (poses && poses.length) { let m = mood || 'neutral'; for (let k = 0; k < 4 && m; k++) { if (poses.includes(POSE[m])) return `${DIR}${key}-${fit}-p${POSE[m]}.webp`; m = NEAR[m]; } return `${DIR}${key}-${fit}-p${poses[0]}.webp`; }
     const n = CLOSE[mood] || 1; const k = (A.close || []).includes(n) ? n : (A.close || [])[0]; return k ? `${DIR}${key}-e${k}.webp` : null;
   };

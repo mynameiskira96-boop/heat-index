@@ -39,6 +39,13 @@
   };
 
   /* who a choice is aimed at: the lead, else the first woman here, else anyone here */
+  /* what she is wearing in this scene (a key of HI.WARDROBE): once a private scene reaches undressing, lingerie or less;
+     else the scene's own dress, the place's, her at-home clothes in her own home, or her everyday clothes. The picture and the brief both read this. */
+  E.outfit = function (S, id) {
+    const sc = S.scene; if (!sc) return 'o1'; const place = HI.places[sc.place] || {}; const s = sc.sid ? E.storylet(sc.sid) : null;
+    if (sc.heat >= 3 && !place.exposure && E.isLover(id)) return 'o5';
+    return (s && s.dress) || place.dress || (place.home === id ? 'o4' : 'o1');
+  };
   E.target = (S) => { const sc = S.scene; if (!sc) return null; if (sc.lead && sc.who.includes(sc.lead)) return sc.lead; return E.present(S)[0] || sc.who[0] || null; };
 
   /* the partners whose suspicion a scene can raise: the men of the women here, unless they already accept it or she left */

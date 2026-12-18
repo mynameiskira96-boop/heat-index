@@ -114,7 +114,7 @@
           : (sc.opts || []).length || sc.end ? h('div', {}, h('div.box.line.still', {}, U.line(last && last.k !== 'h' ? last : null), nav('choose ↓')), options(S)) : null;
     return h('div.screen.scene' + (S.lab ? '.lab' : ''), { onclick: onStage },
       U.layer('bg', bg, null, 'bgimg'),
-      U.layer('fig', sp ? U.spriteSrc(sp.who, sp.mood, sc) : null, sp ? sp.who : null, 'spr'),
+      U.layer('fig', sp ? U.spriteSrc(sp.who, sp.mood) : null, sp ? sp.who : null, 'spr'),
       h('header.top', {}, h('div', {}, h('b', {}, sc.title), h('small', {}, place ? place.name : '', sc.heatCap ? ` · ${'♥'.repeat(sc.heatCap)}` : '', sc.stopped ? ' · stopped' : '')),
         h('div.tools', {}, h('button', { onclick: () => { A.log = true; U.go('scene'); }, title: 'Story so far' }, 'Log'),
           h('button', { onclick: U.rewind, title: 'Undo your last choice' }, '↺ Undo'),

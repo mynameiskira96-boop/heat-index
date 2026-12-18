@@ -122,7 +122,7 @@ HI.storylets.push(
       { label: 'Respect what he asked', fx: [['standing', 'raghav', 4], ['fact', 'yash', 'Yash let Raghav fight his own battle over the grant.']] },
       { label: 'Help Priya write the appeal', fx: [['standing', 'priya', 6], ['standing', 'raghav', 6], ['flag', 'raghav-appeal']] }
     ] } },
-  { id: 's-fireworks-after', kind: 'side', act: 2, title: 'After the Fireworks', place: 'beach', mood: 'night', req: { done: ['a2-fireworks'], harem: 2 }, who: [], lead: null, heatCap: 0,
+  { id: 's-fireworks-after', dress: 'o3', kind: 'side', act: 2, title: 'After the Fireworks', place: 'beach', mood: 'night', req: { done: ['a2-fireworks'], harem: 2 }, who: [], lead: null, heatCap: 0,
     teaser: 'Everyone has gone to bed. Almost everyone.',
     beats: [
       'After the fireworks the beach is empty and smells of gunpowder. Yash sits alone where the sand is still warm, thinking about how many women he is lying to and how few of them he is lying to about the same thing.',

@@ -438,3 +438,28 @@ test('the parser tags actions, texts, sound effects and keeps inline marks only 
   assert.equal(p.lines[3].text, 'knock knock'); assert.equal(p.lines[4].text, 'The kettle clicks off.'); assert.equal(p.lines[5].text, 'Breathe.');
   assert.equal(E.lineText(p.lines[0]), 'Mio (action): She slowly tucks her hair back.');
 });
+
+test('continuity: each turn\'s recap is kept, joined into the scene recap, and carried into later briefs as the story so far', async () => {
+  const S = E.newGame('recap'); meet(S, 'airi'); const pages = [{ k: 'h', text: 'old' }, { k: 's', who: 'mio', text: 'A line from another scene entirely.' }, { k: 'h', text: 't' }];
+  open(S, ['airi']);
+  const turn = (recap) => E.commitTurn(S, E.parse(S, `> She waits.\nAiri (shy): Hi.\nOPTIONS\n[care] Ask\n[tease] Tease\n[leave] Go\nRECAP: ${recap}`));
+  turn('Airi admits she kept his note.'); E.commitPick(S, { tag: 'care', text: 'Ask about it' }); turn('He asks why; she says it made her brave.');
+  assert.deepEqual(S.scene.said, ['Airi admits she kept his note.', 'He asks why; she says it made her brave.']);
+  const b = E.brief(S, pages);
+  assert.ok(b.includes('HOW HIS CHOICE LANDED') && /Airi: it touched her/.test(b), 'the brief says how his choice landed');
+  assert.ok(!b.includes('another scene entirely'), 'lines from an earlier scene never bleed into this one');
+  E.closeScene(S);
+  const r = S.recaps[S.recaps.length - 1].text; assert.ok(r.includes('kept his note') && r.includes('made her brave'), r);
+  open(S, ['airi']); assert.ok(E.brief(S, []).includes('STORY SO FAR') && E.brief(S, []).includes('kept his note'));
+  assert.equal(E.rebuild(S.ledger).recaps.length, S.recaps.length, 'recaps rebuild from the ledger');
+});
+
+test('wardrobe: the engine picks one outfit per woman per scene and the brief names it', () => {
+  const S = E.newGame('dress'); meet(S, 'airi', 'mio');
+  open(S, ['airi'], 'beach'); assert.equal(E.outfit(S, 'airi'), 'o2'); E.closeScene(S);
+  open(S, ['mio'], 'tam-flat'); assert.equal(E.outfit(S, 'mio'), 'o4'); assert.ok(E.brief(S, []).includes('Wearing: ' + HI.WARDROBE.o4)); E.closeScene(S);
+  open(S, ['airi'], 'fest'); assert.equal(E.outfit(S, 'airi'), 'o3'); E.closeScene(S);
+  open(S, ['airi'], 'yanaka'); assert.equal(E.outfit(S, 'airi'), 'o1'); E.closeScene(S);
+  for (const p of Object.values(HI.places)) assert.ok(!p.dress || HI.WARDROBE[p.dress], 'place dress is a wardrobe key');
+  for (const s of HI.storylets) assert.ok(!s.dress || HI.WARDROBE[s.dress], s.id);
+});

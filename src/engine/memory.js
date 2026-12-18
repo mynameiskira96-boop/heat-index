@@ -1,6 +1,9 @@
 /* HEAT INDEX memory: what the writer adds gets kept, checked and fed back, so nothing is forgotten, contradicted or repeated.
    - Notes: concrete details the writer introduced (a gift, a nickname, a promise, what she likes). Kept per person; never change numbers.
-   - Recaps: one plain sentence per finished scene, written by the page from the ledger (never by the writer).
+   - Turn recaps: each turn the writer sums up what happened in one plain sentence (RECAP); the ledger keeps it with the turn.
+   - Scene recaps: when a scene closes, the page joins its turn recaps under a header built from the ledger (place, who, how far,
+     how he played it). These are the story so far that every later brief carries.
+   - Landing: how the player's last choice moved each woman (from the ledger), in words, so her reaction follows his choice.
    - Repeats: phrases the new turn copies from recent lines; the turn is redrafted once. */
 (function (E) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -19,7 +22,7 @@
     return out;
   };
 
-  /* the recap of the scene that is closing, from the ledger since it opened */
+  /* the recap of the scene that is closing: a header from the ledger, then what the turns said happened */
   const DIRWORD = { heart: 'tender', heat: 'hungry', friend: 'easy and friendly', enemy: 'cold', risk: 'reckless' };
   E.recapOf = function (S) {
     const sc = S.scene; if (!sc || S.lab) return null; let i = S.ledger.length - 1; while (i > 0 && S.ledger[i].t !== 'open') i--;
@@ -27,21 +30,36 @@
     const ws = sc.who.filter(E.isLover); const place = (HI.places[sc.place] || {}).name || sc.place;
     const dirs = {}; for (const p of picks) { const d = (E.TAGS[p.tag] || {}).dir; if (d && DIRWORD[d]) dirs[d] = (dirs[d] || 0) + 1; }
     const top = Object.keys(dirs).sort((a, b) => dirs[b] - dirs[a]).slice(0, 2).map((d) => DIRWORD[d]);
-    const parts = [`${sc.title} (${place})${ws.length ? ', with ' + ws.map(E.name).join(' and ') : ''}`];
-    if (sc.heat >= 2) parts.push(`it went as far as ${E.HEAT[Math.min(sc.heat, 4)].split(':')[0]}`);
-    if (top.length) parts.push(`he was ${top.join(' and ')}`);
-    if (since.some((e) => e.t === 'roll' && e.hit)) parts.push('they were almost caught');
-    if (sc.stopped) parts.push('they stopped');
-    return { t: 'recap', who: sc.who.slice(), text: parts.join('; ') + '.' };
+    const head = [`${sc.title} (${place})${ws.length ? ', with ' + ws.map(E.name).join(' and ') : ''}`];
+    if (sc.heat >= 2) head.push(`it went as far as ${E.HEAT[Math.min(sc.heat, 4)].split(':')[0]}`);
+    if (top.length) head.push(`he was ${top.join(' and ')}`);
+    if (since.some((e) => e.t === 'roll' && e.hit)) head.push('they were almost caught');
+    if (sc.stopped) head.push('they stopped');
+    let told = sc.said.join(' '); if (told.length > 600) told = sc.said.slice(0, 2).join(' ') + ' … ' + sc.said[sc.said.length - 1];
+    return { t: 'recap', who: sc.who.slice(), text: head.join('; ') + '.' + (told ? ' ' + told : '') };
   };
 
-  /* what the brief carries: details already established and the last times with each person here */
+  /* how his last choice landed with each woman here, in words (no numbers reach the writer) */
+  const LAND = { heart: ['it touched her', 'it hurt her'], heat: ['it turned her on', 'it cooled her off'], standing: ['she liked him better for it', 'it annoyed her'] };
+  E.landing = function (S) {
+    let i = S.ledger.length - 1; while (i >= 0 && S.ledger[i].t !== 'pick' && S.ledger[i].t !== 'open') i--;
+    if (i < 0 || S.ledger[i].t !== 'pick') return [];
+    const by = {}; for (const e of S.ledger.slice(i + 1)) {
+      const k = e.t === 'meter' ? e.m : e.t === 'standing' ? 'standing' : null; if (!k || !e.n || !LAND[k]) continue;
+      (by[e.who] = by[e.who] || []).push(LAND[k][e.n > 0 ? 0 : 1] + (Math.abs(e.n) >= 4 ? ', a lot' : ''));
+    }
+    return Object.keys(by).map((id) => `${E.name(id)}: ${by[id].join('; ')}.`);
+  };
+
+  /* what the brief carries: details already established, and the story so far (the latest scenes, then earlier ones with these women) */
   E.memoryFor = function (S, ids) {
     const out = [];
     const notes = S.notes.filter((n) => ids.includes(n.who) || n.who === 'yash').slice(-12);
     if (notes.length) out.push('ESTABLISHED DETAILS (true; use them when they fit, never contradict them):', ...notes.map((n) => `- ${E.name(n.who)}: ${n.text}`));
-    const recaps = S.recaps.filter((r) => r.who.some((id) => ids.includes(id) && E.isLover(id))).slice(-3);
-    if (recaps.length) out.push('LAST TIMES (what already happened; do not replay it):', ...recaps.map((r) => '- ' + r.text));
+    const latest = S.recaps.slice(-3);
+    const withHer = S.recaps.filter((r) => !latest.includes(r) && r.who.some((id) => ids.includes(id) && E.isLover(id))).slice(-3);
+    const story = withHer.concat(latest);
+    if (story.length) out.push('STORY SO FAR (already happened, oldest first; build on it, never replay it):', ...story.map((r) => '- ' + r.text));
     return out;
   };
 
