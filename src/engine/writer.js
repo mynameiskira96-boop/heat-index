@@ -7,10 +7,14 @@
   const FORMAT = [
     'FORMAT (exactly this, nothing else):',
     '> Narration: present tense, third person, short. Yash is "he".',
-    'Name (mood, tone): what they say, out loud, nothing else on the line.',
+    'Name (mood, tone): what they say out loud. Inside a spoken line: *a quick gesture* between asterisks, _one stressed word_ between underscores.',
+    'Name (action, mood): what they do, without words, in one short sentence.',
     'Yash (thinks): his private thought.',
+    'Name (texts): a phone message they send, only when the beat has a phone in it.',
+    'SFX: a sound effect in 1 to 3 words (a knock, the phone buzzing, the bed creaking).',
     'mood is one of: ' + E.MOODS.join(', ') + '.',
     'tone (optional) is one of: ' + E.TONES.join(', ') + '.',
+    'Lettering, true to the moment: CAPS only for a word or two that is shouted or cried out; ~ for a teasing, sing-song or melting drawl (Yashh~); ♡ after a moan or a soft, loving line; ♪ when humming or sing-song; … trailing off; — cut off. At most one emoji in a line, only in texts and playful lines. Narration stays plain.',
     'OPTIONS, then 3 or 4 options, each starting with a tag:',
     '[care] [honest] sweet, toward her heart  ·  [tease] [bold] [dirty] [heat] toward lust ([heat] = he goes one step further)  ·  [warm] [joke] friendly  ·  [cold] [mock] hostile  ·  [risky] reckless, could be seen  ·  [cover] careful  ·  [leave] he ends the scene.',
     'Options point in DIFFERENT directions (one toward her heart, one toward lust when the cap allows more than talk, one other), plus one [leave]. Under 12 words each, in his voice, no numbers.',
@@ -70,7 +74,7 @@
     const mem = E.memoryFor(S, sc.who); if (mem.length) out.push('', ...mem);
     out.push('', `THIS TURN'S BEAT: ${beat}`);
     if (sc.caught) out.push('INTERRUPTION (the page rolled it): someone almost walks in, or a partner\'s message lights up a phone. Nobody actually sees anything; they freeze, hide, recover.');
-    const recent = (pages || []).filter((p) => p.k !== 'h').slice(-14).map((p) => (p.k === 'n' ? '> ' + p.text : p.k === 't' ? 'Yash (thinks): ' + p.text : p.k === 'p' ? '[He chose] ' + p.text : `${E.name(p.who)}: ${p.text}`));
+    const recent = (pages || []).filter((p) => p.k !== 'h').slice(-14).map(E.lineText);
     if (recent.length) out.push('', 'RECENT LINES (continue from here; never repeat them):', ...recent);
     if (sc.last) out.push('', `WHAT YASH JUST DID: ${sc.last.text}${sc.last.typed ? ' (the player\'s own words: play them as written)' : ''}${sc.push ? ' He goes one step further.' : ''}`);
     if (extraNote) out.push('', 'FIX THIS FROM YOUR LAST DRAFT: ' + extraNote);
@@ -78,7 +82,12 @@
     return out.join('\n');
   };
 
+  /* a page line back as the format writes it (for the brief's recent lines and the log) */
+  E.lineText = (p) => (p.k === 'n' ? '> ' + p.text : p.k === 't' ? 'Yash (thinks): ' + p.text : p.k === 'p' ? '[He chose] ' + p.text : p.k === 'f' ? 'SFX: ' + p.text
+    : p.k === 'a' ? `${E.name(p.who)} (action): ${p.text}` : p.k === 'x' ? `${E.name(p.who)} (texts): ${p.text}` : `${E.name(p.who)}: ${p.text}`);
+
   /* the parser: one format; small slips are repaired silently */
+  const plain = (t) => t.replace(/(^|\s)[*_]+|[*_]+(?=\s|$|[.,!?…])/g, '$1').trim(); /* narration, actions and thoughts carry no inline marks */
   const TAGRE = /^\s*(?:\d+[.)]\s*)?\[(\w+)\]\s*(.+)$/;
   E.parse = function (S, text) {
     const sc = S.scene; const roster = new Set(sc.who.concat('yash'));
@@ -91,14 +100,17 @@
       if (/^END\.?$/i.test(raw)) { end = true; continue; }
       const nm = raw.match(/^NOTE:?\s*([^|:]+?)\s*[|:]\s*(.+)$/i); if (nm) { const id = byName[nm[1].trim().toLowerCase().split(' ')[0]]; if (id) notes.push({ who: id, text: nm[2].trim() }); continue; }
       const om = raw.match(TAGRE); if (om || inOpts) { const tag = om ? om[1].toLowerCase() : 'warm'; const txt = (om ? om[2] : raw.replace(/^[-*\d.)\s]+/, '')).trim(); if (txt) options.push({ tag: E.TAGS[tag] ? tag : 'warm', text: txt.replace(/^["']|["']$/g, '') }); continue; }
-      if (raw.startsWith('>')) { lines.push({ k: 'n', text: raw.replace(/^>\s*/, '') }); continue; }
+      const fx = raw.match(/^(?:SFX|SOUND)\s*:\s*(.+)$/i); if (fx) { lines.push({ k: 'f', text: fx[1].replace(/^[*~\s]+|[*~\s]+$/g, '') }); continue; }
+      if (raw.startsWith('>')) { lines.push({ k: 'n', text: plain(raw.replace(/^>\s*/, '')) }); continue; }
+      if (/^\*[^*]+\*$/.test(raw)) { lines.push({ k: 'n', text: raw.slice(1, -1).trim() }); continue; } /* a whole line in asterisks is narration */
       const sm = raw.match(/^([A-Za-z][A-Za-z.' -]{0,24}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/);
       if (sm) {
         const id = byName[sm[1].trim().toLowerCase().split(' ')[0]]; const bits = (sm[2] || '').toLowerCase().split(/\s*,\s*/).map((x) => x.trim());
         const mood = bits.find((b) => E.MOODS.includes(b)) || 'neutral'; const tone = bits.find((b) => E.TONES.includes(b)) || null;
         const words = sm[3].trim().replace(/^["“]|["”]$/g, '');
-        if (id === 'yash' && bits.some((b) => /think/.test(b))) { lines.push({ k: 't', text: words }); continue; }
-        if (id && roster.has(id)) { lines.push({ k: 's', who: id, mood, tone, text: words }); continue; }
+        if (id === 'yash' && bits.some((b) => /think/.test(b))) { lines.push({ k: 't', text: plain(words) }); continue; }
+        const k = bits.some((b) => /^(action|acts|does)$/.test(b)) ? 'a' : bits.some((b) => /^texts?$/.test(b)) ? 'x' : 's';
+        if (id && roster.has(id)) { lines.push(Object.assign({ k, who: id, mood, text: k === 'a' ? plain(words) : words }, k === 's' && tone ? { tone } : {})); continue; }
         continue; /* roster rule: a line for someone not here, or for a name the page does not know, is dropped */
       }
       lines.push({ k: 'n', text: raw });
@@ -113,8 +125,9 @@
   /* a stand-in writer for offline play and the tests: always valid, always inside the rules, never the same twice */
   E.stubWriter = function (S) {
     const sc = S.scene; const lead = sc.lead && sc.who.includes(sc.lead) ? sc.lead : sc.who[0]; const beat = sc.beats[sc.turn] || `They stay a while longer (${sc.turn + 1}).`;
-    const say = lead ? `${E.name(lead)} (happy, murmur): Hi ${S.ledger.length}.` : '';
-    return [`> ${beat}`, say, `Yash (thinks): Beat ${S.ledger.length}.`, 'OPTIONS', '[care] Ask how she is, and mean it', '[tease] Tease her about it', '[heat] Step closer', '[leave] Say goodnight', `HEAT ${Math.min(1, sc.heatCap)}`].filter(Boolean).join('\n');
+    const say = lead ? `${E.name(lead)} (happy, murmur): *smiles* Hi _you_ ${S.ledger.length}~ ♡` : '';
+    const act = lead ? `${E.name(lead)} (action, shy): She tucks her hair back.` : '';
+    return [`> ${beat}`, act, say, 'SFX: a door clicks', `Yash (thinks): Beat ${S.ledger.length}.`, 'OPTIONS', '[care] Ask how she is, and mean it', '[tease] Tease her about it', '[heat] Step closer', '[leave] Say goodnight', `HEAT ${Math.min(1, sc.heatCap)}`].filter(Boolean).join('\n');
   };
 
   /* one turn: brief → writer → parse → hard lines → repeats; one redraft with a plain note; then refuse (hard lines) or accept (repeats). */

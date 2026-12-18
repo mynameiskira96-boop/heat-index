@@ -2,9 +2,9 @@
    Pictures come from the existing art (src/data/art-index.js, loaded by src/platform/pics.js); anyone without art gets a drawn card. */
 (function (U) {
   const DIR = 'art/';
-  const POSE = { neutral: 1, happy: 2, laugh: 3, shy: 4, excited: 5, think: 6, hurt: 7, sad: 8, tease: 9, tender: 10, want: 11, afterglow: 13, upset: 14, surprised: 5, flustered: 4, crying: 8 };
-  const NEAR = { laugh: 'happy', excited: 'happy', think: 'neutral', hurt: 'sad', sad: 'upset', want: 'tender', afterglow: 'tender', surprised: 'excited', flustered: 'shy', crying: 'sad', tease: 'happy', tender: 'happy', shy: 'neutral', upset: 'neutral' };
-  const CLOSE = { neutral: 1, happy: 2, laugh: 3, shy: 4, excited: 5, think: 6, hurt: 7, sad: 8, tease: 9, tender: 10, want: 11, surprised: 12, afterglow: 13, upset: 14, flustered: 15, crying: 16 };
+  const POSE = { neutral: 1, happy: 2, laugh: 3, shy: 4, excited: 5, think: 6, hurt: 7, sad: 8, tease: 9, tender: 10, want: 11, afterglow: 13, upset: 14, surprised: 5, flustered: 4, crying: 8, angry: 14 };
+  const NEAR = { laugh: 'happy', excited: 'happy', think: 'neutral', hurt: 'sad', sad: 'upset', want: 'tender', afterglow: 'tender', surprised: 'excited', flustered: 'shy', crying: 'sad', angry: 'upset', tease: 'happy', tender: 'happy', shy: 'neutral', upset: 'neutral' };
+  const CLOSE = { neutral: 1, happy: 2, laugh: 3, shy: 4, excited: 5, think: 6, hurt: 7, sad: 8, tease: 9, tender: 10, want: 11, surprised: 12, afterglow: 13, upset: 14, flustered: 15, crying: 16, angry: 14 };
   U.bgSrc = function (placeId, mood) {
     const p = HI.places[placeId]; if (!p) return null; const v = (GAME.bgs || {})[p.bg]; if (!v) return null;
     const pick = p.variant && v.includes(p.variant) ? p.variant : mood === 'night' && v.includes('night') ? 'night' : mood === 'summer' && v.includes('summer') ? 'summer' : '';

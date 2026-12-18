@@ -428,3 +428,13 @@ test('no drinking in any scene that can turn intimate', () => {
   const scenes = [...HI.storylets, ...HI.plays, ...HI.events, ...HI.events.filter((e) => e.after).map((e) => ({ id: e.id + '-after', heatCap: 4, beats: e.after.beats }))];
   for (const s of scenes) if ((s.heatCap || 0) >= 2) for (const b of s.beats || []) assert.ok(!re.test(b) || /alcohol-free|sparkling water|drinks neither/.test(b), `${s.id}: ${b}`);
 });
+
+test('the parser tags actions, texts, sound effects and keeps inline marks only in speech', () => {
+  const S = E.newLab('ty', { who: ['mio'], place: 'tam-cafe', heatCap: 2 }); E.openRow(S, E.offers(S)[0]);
+  const p = E.parse(S, 'Mio (action, shy): She *slowly* tucks her hair back.\nMio (tease, purr): *leans in* You _really_ came~ ♡\nMio (texts): miss u already 😘\nSFX: ~knock knock~\n*The kettle clicks off.*\nYash (thinks): *Breathe.*\nOPTIONS\n[care] Ask\n[tease] Tease\n[leave] Go');
+  const k = p.lines.map((l) => l.k).join(''); assert.equal(k, 'asxfnt');
+  assert.equal(p.lines[0].text, 'She slowly tucks her hair back.', 'actions carry no marks');
+  assert.equal(p.lines[1].text, '*leans in* You _really_ came~ ♡'); assert.equal(p.lines[1].tone, 'purr');
+  assert.equal(p.lines[3].text, 'knock knock'); assert.equal(p.lines[4].text, 'The kettle clicks off.'); assert.equal(p.lines[5].text, 'Breathe.');
+  assert.equal(E.lineText(p.lines[0]), 'Mio (action): She slowly tucks her hair back.');
+});

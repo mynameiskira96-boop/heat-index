@@ -52,18 +52,12 @@
     U.save(); U.go(S2.scene ? 'scene' : 'hub');
   };
 
+  /* the picture follows whoever last spoke, acted or texted; narration and thoughts keep the last one */
+  const shown = (id) => !!(id && id !== 'yash' && HI.cast[id] && HI.cast[id].role !== 'child'); /* no art yet: her drawn card */
   function speakerOf(pages, at, sc) {
-    for (let i = at; i >= 0; i--) { const p = pages[i]; if (!p || p.k === 'h') break; if (p.k === 's' && E.isLover(p.who)) return p; }
-    const id = E.target({ scene: sc }) || sc.lead || sc.who.find(E.isLover) || sc.who[0];
-    return { who: id, mood: 'neutral' };
-  }
-
-  function lineView(p) {
-    if (!p) return null;
-    if (p.k === 'n') return h('div.box.narr', {}, h('p', {}, p.text));
-    if (p.k === 't') return h('div.box.think', {}, h('b', {}, 'Yash'), h('p', {}, h('i', {}, p.text)));
-    if (p.k === 'p') return h('div.box.you', {}, h('b', {}, 'You'), h('p', {}, p.text));
-    return h('div.box' + (p.tone ? '.tone-' + p.tone : ''), { style: { '--c': U.color(p.who) } }, h('b', {}, E.name(p.who), p.tone ? h('small.tone', {}, ' ' + p.tone) : null), h('p', {}, p.text));
+    for (let i = at; i >= 0; i--) { const p = pages[i]; if (!p || p.k === 'h') break; if ((p.k === 's' || p.k === 'a' || p.k === 'x') && shown(p.who)) return p; }
+    const id = [E.target({ scene: sc }), sc.lead, ...sc.who].find(shown);
+    return id ? { who: id, mood: 'neutral' } : null;
   }
 
   function options(S) {
@@ -91,10 +85,9 @@
   }
 
   function logView(A) {
-    const back = A.pages.slice(-40);
-    return h('div.log', { onclick: (e) => { if (e.target.classList.contains('log')) { A.log = false; U.go('scene'); } } },
-      h('div.logbox', {}, back.map((p) => p.k === 'h' ? h('p.hr', {}, p.text) : p.k === 'n' ? h('p.n', {}, p.text) : p.k === 't' ? h('p.t', {}, h('i', {}, p.text)) : p.k === 'p' ? h('p.y', {}, '› ', p.text) : h('p', {}, h('b', { style: { color: U.color(p.who) } }, E.name(p.who) + ': '), p.text)),
-        h('button', { onclick: () => { A.log = false; U.go('scene'); } }, 'Close')));
+    const close = () => { A.log = false; U.go('scene'); };
+    return h('div.log', { onclick: (e) => { if (e.target.classList.contains('log')) close(); } },
+      h('div.logbox', {}, h('div.grab', {}), A.pages.slice(-60).map((p) => U.line(p, { log: true })), h('button', { onclick: close }, 'Close')));
   }
 
   U.screens.scene = function () {
@@ -107,16 +100,16 @@
     const bg = U.bgSrc(sc.place, sc.mood); const place = HI.places[sc.place];
     const view = h('div.screen.scene' + (S.lab ? '.lab' : ''), {},
       h('div.bg', {}, bg ? U.img(bg, null, 'bgimg') : null),
-      sp && sp.who && HI.cast[sp.who] && HI.cast[sp.who].role !== 'child' && sp.who !== 'yash' ? h('div.sprite', {}, U.img(U.spriteSrc(sp.who, sp.mood, sc), sp.who, 'spr')) : null,
+      sp ? h('div.sprite', {}, U.img(U.spriteSrc(sp.who, sp.mood, sc), sp.who, 'spr')) : null,
       h('header.top', {}, h('div', {}, h('b', {}, sc.title), h('small', {}, place ? place.name : '', sc.heatCap ? ` · ${'♥'.repeat(sc.heatCap)}` : '', sc.stopped ? ' · stopped' : '')),
         h('div.tools', {}, h('button', { onclick: () => { A.log = true; U.go('scene'); }, title: 'Log' }, 'Log'), h('button', { onclick: U.rewind, title: 'Rewind' }, 'Back'),
           sc.heatCap >= 2 && !sc.stopped ? h('button.stop', { onclick: U.stop }, 'Stop') : null)),
       h('div.bottom', {},
         A.delta && !waiting ? h('p.delta', {}, A.delta) : null,
-        waiting ? h('div.tap', { onclick: () => { A.cur++; U.go('scene'); } }, lineView(p), h('small.more', {}, A.cur + 1 < A.pages.length ? 'tap ›' : 'tap to choose ›'))
-          : A.busy ? h('div.box.wait', {}, h('p', {}, h('span.dots', {}, '…'), ' writing'), h('button.ghost', { onclick: () => ctrl && ctrl.abort() }, 'Cancel'))
+        waiting ? h('div.tap', { onclick: () => { A.cur++; U.go('scene'); } }, U.line(p), h('small.more', {}, A.cur + 1 < A.pages.length ? 'tap ›' : 'tap to choose ›'))
+          : A.busy ? h('div.box.wait', {}, h('p', {}, h('span.dots', {}, h('i'), h('i'), h('i')), ' writing'), h('button.ghost', { onclick: () => ctrl && ctrl.abort() }, 'Cancel'))
             : A.fail ? failView(A.fail)
-              : (sc.opts || []).length || sc.end ? h('div', {}, lineView(A.pages[A.pages.length - 1] && A.pages[A.pages.length - 1].k !== 'h' ? A.pages[A.pages.length - 1] : null), options(S)) : null),
+              : (sc.opts || []).length || sc.end ? h('div', {}, U.line(A.pages[A.pages.length - 1] && A.pages[A.pages.length - 1].k !== 'h' ? A.pages[A.pages.length - 1] : null), options(S)) : null),
       A.log ? logView(A) : null);
     return view;
   };

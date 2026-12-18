@@ -83,3 +83,6 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 - Firsts (first kiss, first night, first close call) are recorded; 15 scenes later each comes back once as a "Remember" scene built from that scene's recap.
 - Dates: pick her, pick the spot (12 spots; each needs her closeness; once per spot per woman). The spot's vibe nudges Heart, Heat or Standing.
 - Phone: between scenes she may text (35%, seeded, one unanswered at a time), picked from her own lines by how things stand (friend, heart, heat, careful when her partner suspects). You answer once: Sweet ♥+2, Flirt 🔥+2, Friendly ☺+2, Brush off ☺−3.
+
+## Screens: type
+`src/ui/type.js` is the only place a story line becomes text on screen. The writer tags each line (narration, speech with mood and tone, action, Yash's thought, a phone text, a sound effect); the parser strips marks from everything but speech; `U.line` draws each kind with one look, and tone and mood only adjust it (size, case, glow, emoji).
