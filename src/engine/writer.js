@@ -18,14 +18,15 @@
     'OPTIONS, then 3 or 4 options, each starting with a tag:',
     '[care] [honest] sweet, toward her heart  ·  [tease] [bold] [dirty] [heat] toward lust ([heat] = he goes one step further)  ·  [warm] [joke] friendly  ·  [cold] [mock] hostile  ·  [risky] reckless, could be seen  ·  [cover] careful  ·  [leave] he ends the scene.',
     'Options point in DIFFERENT directions (one toward her heart, one toward lust when the cap allows more than talk, one other), plus one [leave]. Under 12 words each, in his voice, no numbers.',
-    'Then always: RECAP: one plain sentence of what happened this turn and where it left them (it becomes the story so far).',
+    'Then always: RECAP: one plain, specific sentence of what happened this turn and where it left them, for a reader weeks later with no other context ("On the roof Airi took off the ring and asked him to stay", not "they bonded").',
     'Then, only if true: HEAT n (0-4, the most physical thing that happened this turn), NOTE: Name | one new concrete detail this turn introduced that should be remembered (max 2), END (only when the scene has truly finished).'
   ].join('\n');
 
   const RULES = [
     'You write HEAT INDEX, an adult interactive romance drama played on a phone. Every character is an adult. Your only job: write the next turn of this scene so it plays like a good TV drama: clear, natural, alive.',
-    'Clear first: the reader always knows who is talking, where they are, what is happening and why. People say what they mean in everyday words. Subtext is fine; riddles are not: no ominous hints, no vague "something", no line that only makes sense to you. When the beat holds a secret, a person can dodge the question, and the reader sees the dodge.',
-    'Real talk: people answer what was just said, ask normal questions and get answers. Short lines, contractions, small words, interruptions, trailing off (…), restarts and stammers when nervous (I— I mean), laughs, sighs. Most people are not eloquent. Each person sounds like their Voice line: not like you, not like each other.',
+    'Clear first. The test: after one quick read on a phone, the reader can say what happened, how each person feels about it, and what Yash has to decide now. People say what they mean in everyday words; name a feeling when it matters ("She is not angry. She is scared he will leave."). Subtext only when the reader can follow it. No riddles, ominous hints or vague "something". When the beat holds a secret, a person can dodge the question, and the reader sees the dodge.',
+    'Real talk. Most lines are clear, complete and simple ("Sit down." "Are you hungry?"); a trailing line only means something when most lines finish. By moment: shocked = fragments, saying the obvious; scared = short and literal; nervous = too many words, a bad joke; hurt = dodging, then one plain sentence; angry = loud, or very calm and precise. Not everyone is witty: usually one person in a scene is the funny one, and nobody performs while someone hurts. Each person sounds like their Voice line, not like you and not like each other.',
+    'Heard, not reported: when what someone says matters, it is on the page as their line. Never "he tells her what he sees" or "she says his name": write it.',
     'Bad: "Kaede: The last one stopped eating. Near the end." Good: "Kaede: Raghav, last year\'s Fellow, barely touched his food by the end. *sets the tray down* I\'d rather you didn\'t do the same."',
     'Facts: use only what this brief says. Do not invent names, history, places, money, injuries, outcomes or relationships. Unnamed background people say a few words at most. The cards tell you who people are; Yash knows only what he has seen, been told (WHAT YASH KNOWS) or lived (STORY SO FAR), so nobody hints at secrets he could not follow.',
     'Story: first, the women react to what Yash just did, the way HOW HIS CHOICE LANDED says they feel. Then play THIS TURN\'S BEAT fully and plainly. Nothing from the later beats yet.',
@@ -81,6 +82,7 @@
     if (!S.lab) { const known = S.facts.filter((f) => f.who === 'yash').map((f) => f.text); if (known.length) out.push('', 'WHAT YASH KNOWS: ' + known.join(' ')); }
     /* the scene's plan: what is done, what to play now, what waits (so the turn leads somewhere, and never runs ahead) */
     if (sc.beats.length) out.push('', 'SCENE PLAN:', ...sc.beats.map((b, i) => (i < sc.turn ? '- done: ' : i === sc.turn ? '- NOW: ' : '- later (not yet): ') + b));
+    if (first) out.push('', 'OPENING: this is the scene\'s first turn. Open with one or two plain sentences: where Yash is, who is with him, and what is at stake.');
     if (sc.turn >= sc.beats.length) out.push('', `THIS TURN'S BEAT: ${sc.beats.length ? 'The planned beats are done: follow what he chooses; let it land; END when it has.' : 'Free scene: follow what he chooses; keep it about them.'}`);
     if (sc.caught) out.push('INTERRUPTION (the page rolled it): someone almost walks in, or a partner\'s message lights up a phone. Nobody actually sees anything; they freeze, hide, recover.');
     const recent = E.sceneLines(pages).slice(-16).map(E.lineText);
@@ -143,7 +145,7 @@
     return [`> ${beat}`, act, say, 'SFX: a door clicks', `Yash (thinks): Beat ${S.ledger.length}.`, 'OPTIONS', '[care] Ask how she is, and mean it', '[tease] Tease her about it', '[heat] Step closer', '[leave] Say goodnight', `RECAP: ${beat}`, `HEAT ${Math.min(1, sc.heatCap)}`].filter(Boolean).join('\n');
   };
 
-  /* one turn: brief → writer → parse → hard lines → repeats; one redraft with a plain note; then refuse (hard lines) or accept (repeats). */
+  /* one turn: brief → writer → parse → hard lines → repeats and style lint; one redraft with a plain note; then refuse (hard lines) or accept (repeats, lint). */
   E.runTurn = async function (S, pages, call) {
     let note = '';
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -153,8 +155,8 @@
       if (p.options.length < 3 && attempt === 0) { note = 'The draft had too few options. End with OPTIONS: three or four tagged lines.'; continue; }
       const v = E.check(S, p.body + '\n' + p.options.map((o) => o.text).join('\n') + '\n' + p.notes.map((n) => n.text).join('\n') + '\n' + (p.recap || ''));
       if (v.length) { note = v.map((x) => x.note).join(' '); if (attempt === 1) return { ok: false, violations: v, attempts: 2 }; continue; }
-      const rep = E.repeats(p, pages);
-      if (rep.length >= 2 && attempt === 0) { note = `These phrases repeat earlier lines; write them fresh: "${rep.slice(0, 4).join('", "')}".`; continue; }
+      const rep = E.repeats(p, pages); const lint = E.lint(p);
+      if (attempt === 0 && (rep.length >= 2 || lint.length)) { note = [rep.length >= 2 ? `These phrases repeat earlier lines; write them fresh: "${rep.slice(0, 4).join('", "')}".` : '', lint.length ? `Rewrite in plain, natural words: ${lint.slice(0, 4).join('; ')}.` : ''].filter(Boolean).join(' '); continue; }
       return { ok: true, parsed: p, attempts: attempt + 1 };
     }
     return { ok: false, violations: [{ code: 'EMPTY', note: 'The writer returned nothing usable.' }], attempts: 2 };

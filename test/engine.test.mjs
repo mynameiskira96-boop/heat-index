@@ -463,3 +463,14 @@ test('wardrobe: the engine picks one outfit per woman per scene and the brief na
   for (const p of Object.values(HI.places)) assert.ok(!p.dress || HI.WARDROBE[p.dress], 'place dress is a wardrobe key');
   for (const s of HI.storylets) assert.ok(!s.dress || HI.WARDROBE[s.dress], s.id);
 });
+
+test('style lint: stock AI phrases, coy words, reported speech and mark-heavy speakers earn one redraft, never a refusal', async () => {
+  const S = E.newGame('lint'); meet(S, 'airi'); open(S, ['airi']);
+  const bad = '> Something shifts between them. He tells her what he sees.\nAiri (shy): Hi~ ♡\nAiri (happy): You came~\nAiri (tease): Stay ♪\nOPTIONS\n[care] Ask\n[tease] Tease\n[leave] Go\nRECAP: They talk.';
+  const hits = E.lint(E.parse(S, bad)); assert.ok(hits.length >= 3, hits.join(' | '));
+  assert.equal(E.lint(E.parse(S, '> Rain on the window.\nAiri (shy): You came. I didn\'t think you would.\nOPTIONS\n[care] Ask\n[leave] Go')).length, 0);
+  const drafts = [bad, '> Rain on the window.\nAiri (shy): You came.\nOPTIONS\n[care] Ask\n[tease] Tease\n[leave] Go\nRECAP: Airi admits she hoped he would come.'];
+  const notes = []; const res = await E.runTurn(S, [], async (prompt) => { notes.push(prompt); return drafts.shift(); });
+  assert.ok(res.ok && res.attempts === 2); assert.ok(/Rewrite in plain, natural words/.test(notes[1]));
+  const again = await E.runTurn(S, [], async () => bad); assert.ok(again.ok, 'a second lint hit is accepted, not refused');
+});

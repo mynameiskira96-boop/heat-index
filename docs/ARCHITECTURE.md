@@ -48,6 +48,7 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 | --- | --- |
 | `data/voices.js` | How each person talks: level, everyday, nervous, angry, flirty, aroused, peak, after, and her sounds |
 | `engine/voice.js` | Picks the voice part for this moment from facts (heat now, last choice, her last mood) and sounds not used recently |
+| `engine/style.js` | Lints a parsed turn against `data/style.js` (AI tells, stock lines, coy words, reported speech, mark-heavy speakers); hits earn one redraft |
 | `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), joins turn recaps into scene recaps, builds the story so far and how a choice landed, finds repeated phrases |
 | `data/plays.js` | The risqué play library (24 plays) and the caught-ladder templates |
 | `engine/expand.js` | Turns tables into storylets: the caught ladder per partnered woman and pair, flings, fantasies, the found phone |
