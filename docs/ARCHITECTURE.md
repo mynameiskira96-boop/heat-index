@@ -14,7 +14,7 @@ One HTML page, built from `src/` by `build.mjs`. No dependencies. The data and e
 ## The save: an event ledger
 The save is an append-only list of typed events (`src/engine/ledger.js`). The state is rebuilt from it. Every change goes through `E.push`, which validates the event and refuses a bad one. Rewind = rebuild from a shorter ledger (back to the last choice, or to before the scene).
 
-Event types: `start lab meet meter stage standing suspicion pstate stance flag fact note recap prot invite uninvite open turn pick roll close done want ask chose act ending tick`.
+Event types: `start lab meet meter stage standing suspicion pstate stance flag fact note night recap prot invite uninvite open turn pick roll close done want ask chose act ending tick`.
 
 There is no clock. `S.n` counts finished scenes; invitations expire and neglect is measured in scenes.
 
@@ -48,6 +48,7 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 | --- | --- |
 | `data/voices.js` | How each person talks: level, everyday, nervous, angry, flirty, aroused, peak, after, and her sounds |
 | `engine/voice.js` | Picks the voice part for this moment from facts (heat now, last choice, her last mood) and sounds not used recently |
+| `engine/heat.js` | Heat memory from the ledger: nights together, scene shape, appetite (never her last), talk register, sound ladder, SFX palette, noticing rotation |
 | `engine/style.js` | Lints a parsed turn against `data/style.js` (AI tells, stock lines, coy words, reported speech, mark-heavy speakers); hits earn one redraft |
 | `engine/memory.js` | Keeps the writer's notes (deduped, no numbers), joins turn recaps into scene recaps, builds the story so far and how a choice landed, finds repeated phrases |
 | `data/plays.js` | The risqué play library (24 plays) and the caught-ladder templates |

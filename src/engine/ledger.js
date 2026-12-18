@@ -34,6 +34,7 @@
     text: { check: (S, e) => (heroine(e.who) && typeof e.text === 'string' ? '' : 'text: bad'), apply: (S, e) => { S.inbox.push({ who: e.who, text: e.text, n: S.n, replied: null }); if (S.inbox.length > 60) S.inbox.splice(0, S.inbox.length - 60); } },
     reply: { check: (S, e) => (S.inbox[e.i] && !S.inbox[e.i].replied ? '' : 'reply: nothing to answer'), apply: (S, e) => { S.inbox[e.i].replied = e.tag; } },
     note: { check: (S, e) => (HI.cast[e.who] && typeof e.text === 'string' && e.text.length <= 200 ? '' : 'note: bad'), apply: (S, e) => { S.notes.push({ who: e.who, text: e.text, n: S.n }); } },
+    night: { check: (S, e) => (S.rel[e.who] && typeof e.appetite === 'string' ? '' : 'night: bad'), apply: (S, e) => { const r = S.rel[e.who]; r.nights = (r.nights || 0) + 1; r.appetite = e.appetite; } },
     recap: { check: (S, e) => (Array.isArray(e.who) && typeof e.text === 'string' ? '' : 'recap: bad'), apply: (S, e) => { S.recaps.push({ who: e.who, text: e.text, n: S.n }); } },
     stance: { check: (S, e) => (has(S.pairs, HI.pairKey(e.a, e.b)) && num(e.d) ? '' : 'stance: bad pair'), apply: (S, e) => { const k = HI.pairKey(e.a, e.b); S.pairs[k] = E.clamp(S.pairs[k] + e.d, -1, 2); } },
     flag: { check: (S, e) => (typeof e.k === 'string' ? '' : 'flag: bad'), apply: (S, e) => { if (e.on === false) delete S.flags[e.k]; else S.flags[e.k] = S.n; } },

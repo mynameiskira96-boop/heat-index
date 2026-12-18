@@ -53,8 +53,9 @@
     lines.push(E.voiceFor(S, id, pages));
     if (!S.lab) lines.push(`  To Yash: ${HI.HEART_MEANS[r.heartStage]}; ${HI.HEAT_MEANS[r.heatStage]}. She feels ${E.standingName(S.standing[id]).toLowerCase()} toward him.`);
     if (S.scene) lines.push(`  Wearing: ${HI.WARDROBE[E.outfit(S, id)]}.`);
-    if (c.notice) lines.push(`  What he notices: ${c.notice}`);
+    const nt = S.scene ? E.noticeFor(S, id) : null; if (nt) lines.push(`  This scene he notices: ${nt.what.join('; ')}. When she catches him looking, she ${nt.answer}.`);
     const cap = S.scene ? S.scene.heatCap : 1; if (c.desire) lines.push(`  Her desire at this heat: ${c.desire[Math.min(4, Math.max(1, cap))]}`);
+    if (cap >= 3) lines.push(...E.heatLines(S, id));
     const p = E.partnerOf(id); if (p && !S.lab) { const P = S.partners[p]; lines.push(`  Her ${PARTNER_WORD(id)}: ${C(p).name}, never here; he ${HI.PSTATES[P.state]}.`); }
     lines.push(`  Protection: ${r.prot ? 'agreed (she is covered)' : 'nothing agreed yet: condoms, or he finishes elsewhere'}.`);
     const facts = S.facts.filter((f) => f.who === id).slice(-6).map((f) => f.text);
@@ -73,6 +74,7 @@
     const mem = E.memoryFor(S, sc.who); if (mem.length) out.push(...mem);
     out.push('', `SCENE: ${sc.title}. ${place.name}, ${sc.mood}. ${place.desc}${place.exposure ? ' Other people could be near; they never see or notice anything intimate.' : ' Private.'}`);
     out.push(`HEAT CAP: ${sc.heatCap} = ${E.HEAT[sc.heatCap]}. Physical acts never go beyond this.${sc.stopped ? ' Someone said stop earlier: nothing physical now.' : ''}`);
+    const fx = E.sfxFor(S); if (fx.length) out.push('SOUND EFFECTS for this moment (a palette; at most one SFX line per run of rhythm): ' + fx.join(' | '));
     out.push('', 'YASH:', `- ${C('yash').card}${first ? ' Looks: ' + C('yash').look : ''}`, E.voiceFor(S, 'yash', pages));
     out.push('', 'WHO IS HERE (nobody else speaks):');
     for (const id of sc.who) out.push(cardOf(S, id, first, pages));

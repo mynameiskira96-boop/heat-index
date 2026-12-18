@@ -120,6 +120,7 @@
     if (sc.pid) { const pl = E.play(sc.pid); for (const f of E.absFx(pl.fx, sc.lead, E.partnerOf(sc.lead))) out.push(fxEvent(f, S)); out.push({ t: 'flag', k: `play:${sc.pid}:${sc.lead}` }); }
     if (sc.kind === 'want' && sc.wantOf) out.push({ t: 'meter', who: sc.wantOf, m: 'heart', n: 6, why: 'what she wanted' }, { t: 'want', who: sc.wantOf });
     out.push(...E.worldClose(S, sc), ...E.gameClose(S, sc), ...E.groupClose(S, sc));
+    if (!S.lab && sc.heat >= 3) for (const id of E.present(S)) out.push({ t: 'night', who: id, appetite: E.appetite(S, id) }); /* a night together: the next one differs */
     const recap = E.recapOf(S); if (recap) out.push(recap);
     out.push({ t: 'close' });
     E.pushAll(S, out); E.settle(S); E.tick(S); return S;

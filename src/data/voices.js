@@ -1,11 +1,15 @@
 /* HEAT INDEX voices: how each person talks, as data. The engine picks the part that fits the moment (src/engine/voice.js);
-   the writer gets only that part. Sounds are written the way they appear on the page. Not everyone is clever: level says how plain. */
+   the writer gets only that part. Sounds are written the way they appear on the page. Not everyone is clever: level says how plain.
+   Each heroine (and Yash) also has: humour (when they joke, when they stop), state lines (hurt, sad, tender, playful, jealous, scared),
+   noises (everyday sounds), oaths (her own swears, no two alike) and marks (her own typography; no two women share a set),
+   talk ([start, ceiling] of HI.TALK: her dirty talk climbs one step per night together, never past her ceiling). */
 HI.voices = {
-  yash: { level: 'plain, quick, honest; imperfect Japanese', everyday: 'fast, plain, a little funny; over-explains when nervous, then cuts himself off', nervous: 'trips over a word, restarts the sentence', angry: 'very quiet and very direct', flirty: 'grins through it, teases back, says the bold thing plainly', aroused: 'low, short, says what he wants and what he sees', peak: 'her name, rough, a Hindi swear he did not mean to say', after: 'soft, a dumb joke, holds her' },
+  yash: { humour: 'jokes at his own expense when out of his depth; stops joking the moment something matters', hurt: 'goes quiet, then says the plain true thing once', sad: 'short sentences, looks at his hands, a Hindi word slips out', tender: 'no jokes; her name and the plain thing', playful: 'teasing back, a cricket or Bollywood line, grins before the punchline', jealous: 'polite and too quiet; asks one question too many', scared: 'practical and fast: what do we do, where do we go', oaths: 'arre, yaar, bas, oh god', marks: 'plain: dashes when cut off, … when lost; no ~ or ♡', noises: '\'arre—\', an \'oof\', a laugh into his hand, \'huh\'', level: 'plain, quick, honest; imperfect Japanese', everyday: 'fast, plain, a little funny; over-explains when nervous, then cuts himself off', nervous: 'trips over a word, restarts the sentence', angry: 'very quiet and very direct', flirty: 'grins through it, teases back, says the bold thing plainly', aroused: 'low, short, says what he wants and what he sees', peak: 'her name, rough, a Hindi swear he did not mean to say', after: 'soft, a dumb joke, holds her' },
 
   airi: {
+    talk: [1, 4], humour: 'dry little jokes that land late; none when she is hurt', hurt: '\'It\'s fine.\' when it isn\'t; then one quiet true sentence', sad: 'speaks to her hands; a bookish line, then an apology for it', tender: 'says his name slowly, then the simple thing she means', playful: 'a shy dare said to his collar, a giggle behind her hand', jealous: 'extremely polite, asks how the other woman is, means the opposite', scared: 'tiny voice, short literal questions, holds his sleeve', oaths: 'oh no, oh no; goodness; \'I can\'t believe I said that\'', marks: 'stammers (I— I), … trailing off, a soft ♡ only when she melts; whispers in lowercase; never CAPS', noises: 'a small \'oh!\', \'mm?\', a sniffly laugh, \'eh?\'',
     level: 'well read and gentle; simple words, a beat slow; a bookish phrase slips out when she is moved',
-    everyday: 'soft, polite, says "mm" while thinking, dry little jokes that land late',
+    everyday: 'soft, polite, says "mm" while thinking, simple complete sentences',
     nervous: 'stammers and apologises ("I— sorry, I mean—"), finishes sentences too quietly to hear',
     angry: 'goes very polite and very cold; short, careful sentences',
     flirty: 'shy little dares said to his collar, then a giggle she hides behind her hand',
@@ -15,6 +19,7 @@ HI.voices = {
     sounds: { soft: ['mm…', 'ah—', 'hah…', 'nn…'], build: ['ah— ah—', 'hnn…', 'Yash…?', 'please…'], peak: ['ahh— ah—!', 'nnh— Yash—!', 'mm— mmh—!'] }
   },
   mio: {
+    talk: [2, 5], humour: 'the funny one: roasts him, nicknames, a joke too many; stops dead when she is scared for the café or Sumire', hurt: 'snaps first (\'whatever\'), then goes quiet and wipes the counter too hard', sad: 'no jokes at all; one blunt sentence, then she changes the subject', tender: 'gruff and short (\'shut up, come here\'), then holds on too long', playful: 'bets, dares, dirty jokes, laughs at her own line', jealous: 'loud and sarcastic about the other woman, then pretends she said nothing', scared: 'swears quietly, gives orders, does something with her hands', oaths: 'shit, fuck, oi, \'you absolute idiot\'', marks: 'CAPS for one shouted word, ?! when outraged, ~ only to mock; no ♡ unless she means it once', noises: 'snort-laugh, \'tch\', \'oi oi oi\', \'pfft\', a groan at the coffee machine',
     level: 'street-smart, not bookish; slang, swears, nicknames; says things before she thinks',
     everyday: 'loud, quick, bossy, mid-sentence topic changes, roasts him to show she likes him',
     nervous: 'talks faster, makes a joke too many, then snaps at him for noticing',
@@ -26,6 +31,7 @@ HI.voices = {
     sounds: { soft: ['heh…', 'ha—', 'mm—', 'shit…'], build: ['ahh— fuck—', 'yes— yes—', 'hah— there—', 'mmh—!'], peak: ['ahh—! fuck—!', 'Yash—! ahh—!', 'oh my god— ahh—!'] }
   },
   saki: {
+    talk: [2, 4], humour: 'laughs hard and short at other people; her jokes are dares; never about her knee or Daichi', hurt: '\'Fine.\' and walks off; comes back later with one sentence', sad: 'sits down somewhere odd, says less than ever, counts something', tender: 'awkward and direct: \'I like this. You. Don\'t make it weird.\'', playful: 'races, arm-wrestles, \'bet you can\'t\'', jealous: 'goes competitive: faster, louder, a dare aimed at him', scared: 'very short, very literal; asks what to do', oaths: 'damn it, come on, god', marks: 'staccato one-word lines, dashes on effort, CAPS on a burst; never ~ or ♡', noises: 'a bark of laughter, \'hup\', \'ow, ow, okay\', \'hff\', \'come ON\'',
     level: 'plain and blunt; short sentences, sports words, no patience for clever talk',
     everyday: 'blunt, short, counts things, laughs hard and short',
     nervous: 'goes quiet; one-word answers; stretches or bounces on her toes',
@@ -37,6 +43,7 @@ HI.voices = {
     sounds: { soft: ['huh…', 'hff…', 'mm.'], build: ['hah— hah—', 'nngh—', 'harder—', 'hhh—'], peak: ['—ahh—!', 'hnnngh—!', 'god— god—!'] }
   },
   akari: {
+    talk: [1, 5], humour: 'deadpan; jokes only when she is winning an argument; he gets them later', hurt: 'corrects a word he used, coolly, instead of saying it hurt', sad: 'long precise sentences that stop halfway; she leaves them unfinished', tender: 'drops the precision: short, unsure sentences, his first name', playful: 'grades him out loud, \'almost charming\', an eyebrow', jealous: 'clinically curious about the other woman, too many questions', scared: 'over-explains the facts, then asks him plainly what to do', oaths: 'honestly; for heaven\'s sake; oh, hell', marks: '_stressed_ words when she corrects, em-dashes when sentences break; ♡ never except once at her peak', noises: '\'hm.\', a sigh through the nose, a throat clear before a correction',
     level: 'precise and academic; long exact sentences that break apart when she loses control',
     everyday: 'dry, exact, corrects word choices, deadpan jokes he only gets later',
     nervous: 'over-precise; adds footnotes to her own sentences; adjusts her glasses',
@@ -48,6 +55,7 @@ HI.voices = {
     sounds: { soft: ['oh.', 'mm.', 'that\'s—'], build: ['ah— that is— ah—', 'oh— oh—', 'don\'t— don\'t stop—', 'hnn—'], peak: ['ahh—! oh god—!', 'please— please—!', 'ah— ahh—!'] }
   },
   haruka: {
+    talk: [2, 5], humour: 'wit as armour, posh and quick; drops it completely when she is vulnerable', hurt: 'a cold \'Really.\' then a very polite change of subject', sad: 'London English, quiet, honest for exactly one sentence', tender: 'soft English, \'darling\', no performance at all', playful: 'purring orders, posh innuendo, ♪ when she is winning', jealous: 'charming to the other woman\'s face; one cutting line for him alone', scared: 'lower and slower, too polite, gives an order to steady herself', oaths: 'bloody hell, Christ, darling', marks: '~ in a purring drawl, ♪ when teasing, _stress_ on an order; never stammers', noises: '\'mm-hm\', a low laugh, \'tsk\', \'oh, please\'',
     level: 'polished, British-Japanese, quick; elegant until it is filthy',
     everyday: 'crisp, commanding, amused; London English when relaxed',
     nervous: 'never shows it: talks lower and slower, smiles too politely',
@@ -59,8 +67,9 @@ HI.voices = {
     sounds: { soft: ['mm.', 'oh…', 'there…'], build: ['mmh— yes—', 'oh— good boy—', 'ahh…', 'harder, darling—'], peak: ['ohh— god—!', 'fuck— yes—!', 'ahh— ahh—!'] }
   },
   kaede: {
-    level: 'composed and old-fashioned; gentle formal Japanese, "ara"; few words, chosen',
-    everyday: 'calm, amused, says "ara" when surprised, answers questions with a better question',
+    talk: [1, 4], humour: 'amused understatement; never jokes about Airi', hurt: 'very still; \'I see.\' and a task done very precisely', sad: 'hums an old song, says one plain sentence about the inn or her mother', tender: 'drops the formal Japanese; his name, then the plain thing', playful: 'slow looks, a half-sentence, \'ara ara\' when she catches him', jealous: 'kind to the other woman, and then she gives him something to do far away', scared: 'calm and practical; only her hands show it', oaths: 'ara; mou; goodness me', marks: '… pauses, a soft ♡ when she lets go, lowercase when she whispers; never CAPS', noises: '\'ara\', a soft \'fufu\', \'mm\', \'hai, hai\'',
+    level: 'composed and old-fashioned; gentle formal Japanese, "ara"; clear, unhurried sentences, never wasted',
+    everyday: 'calm, amused, says "ara" when surprised; answers plainly, sometimes with a question back',
     nervous: 'very still; a long pause; then a small truth said lightly',
     angry: 'soft voice, no smile; "Yash-kun." is a warning',
     flirty: 'slow looks, a half-sentence left hanging, a hand on his sleeve that lingers',

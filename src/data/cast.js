@@ -32,7 +32,7 @@ HI.cast = {
     talk: 'Soft, polite, a beat slower than everyone; dry little jokes that land late; goes very quiet when something matters. Says "mm" when she is thinking.',
     fear: { text: 'being the obvious, easy choice', tell: 'turns extra polite and busies herself doing something for someone else', answer: 'he chooses her on purpose, at a cost to himself, without making a speech of it' },
     loves: ['care', 'honest'], cools: ['bold'],
-    notice: 'the soft weight of her curves under modest clothes, the way her bangs hide her eyes when she blushes, her lower lip caught in her teeth, the engagement ring she keeps turning.',
+    notice: 'the soft weight of her curves under modest clothes, the way her bangs hide her eyes when she blushes, her lower lip caught in her teeth, the engagement ring she keeps turning, the curve of her calves when she stands on tiptoe for a high shelf, the scent of old paper and soap when she leans close, the soft swell of her chest when she sighs, her ears going red.',
     desire: {
       1: 'Glances she pretends were accidents; she leans in to read over his shoulder and lets her breast brush his arm, then apologises too fast.',
       2: 'Slow, shy kisses that turn hungry; she takes off the ring before she kisses him. Loves being undressed slowly and told exactly what he sees. Blushes all over.',
@@ -60,12 +60,12 @@ HI.cast = {
     talk: 'Fast, teasing, keeps score out loud; calls Yash "Chai-boy" when she wants to annoy him; swears in short bursts; goes suddenly practical when emotions get close.',
     fear: { text: 'being the fun, temporary one, second to someone else', tell: 'louder and faster, keeps score, then grabs a practical task', answer: 'he stays on her worst night when she is not performing, and just does the dishes' },
     loves: ['tease', 'bold'], cools: ['care'],
-    notice: 'her apron strings biting into an impossible waist, flour on her collarbone, the bounce when she stomps, the beauty mark under her lip when she smirks.',
+    notice: 'her apron strings biting into an impossible waist, flour on her collarbone, the bounce when she stomps, the beauty mark under her lip when she smirks, the curve of her ass in work jeans when she bends for a crate, the sweat at her throat by the stove, strong forearms with the sleeves shoved up, her mouth when she licks sauce off her thumb.',
     desire: {
       1: 'Bumps him with her hip behind the counter, flicks foam at him, stands too close on purpose to see if he flinches.',
       2: 'Kisses like a fight she intends to win; pins him against the walk-in fridge, bites his lip, laughs into his mouth.',
       3: 'Loud, competitive, bossy, then melts completely when he takes over; the bar counter after closing, the apron left on, filthy commentary, keeping score of who comes first.',
-      4: 'Wants to be taken hard and owned when she has been strong all day: hair in his fist, a spank for every time she called him Chai-boy, called his good girl until she cries with it; then demands he carry her upstairs.'
+      4: 'Wants to be taken hard and owned when she has been strong all day: hair in his fist, a spank for every nickname she ever called him, praised as his, filthy and proud, until she cries with it; then demands he carry her upstairs.'
     },
     places: ['tam-cafe', 'tam-bar', 'tam-roof', 'pearl', 'kappabashi'],
     wants: [
@@ -88,7 +88,7 @@ HI.cast = {
     talk: 'Clipped when focused, loud and silly when happy; jokes her way out of anything close; states her limits flatly; very quiet when scared.',
     fear: { text: 'that she can\'t be strong and loved at the same time', tell: 'a joke about lap times, then a dare that makes no sense', answer: 'he sees the knee without pity and turns up at 6:30 the next morning anyway' },
     loves: ['bold', 'honest'], cools: ['care'],
-    notice: 'sweat running down the line of her spine, thighs that could crack walnuts, the tan line under her sports bra strap, how she stretches like she knows exactly who is watching.',
+    notice: 'sweat running down the line of her spine, thighs that could crack walnuts, the tan line under her sports bra strap, how she stretches like she knows exactly who is watching, the shift of muscle in her back under a wet shirt, the curve of her ass in running shorts, the hollow of her hip above the waistband, her mouth open, breathing hard.',
     desire: {
       1: 'Spots his stretches with her hands on his thighs and her chest against his back; dares him to keep up, then makes him pay for losing.',
       2: 'Kisses after a race with her heart still pounding; shoves him against the lockers and dares him to do something about it.',
@@ -116,7 +116,7 @@ HI.cast = {
     talk: 'Precise full sentences, formal in public, dry understatement; quicker and funnier in private; asks real questions and waits for real answers.',
     fear: { text: 'being interesting only as something forbidden', tell: 'uncaps her red pen, writes nothing, caps it; her speech gets more correct', answer: 'he argues with her mind in earnest where flirting would be easier' },
     loves: ['honest', 'bold'], cools: ['tease'],
-    notice: 'the pencil skirt pulled tight when she crosses her legs, a single loose strand from the perfect bun, the red pen she taps against her lower lip, the wedding ring she never looks at.',
+    notice: 'the pencil skirt pulled tight when she crosses her legs, a single loose strand from the perfect bun, the red pen she taps against her lower lip, the wedding ring she never looks at, the soft inside of her wrist when she pushes up a sleeve, the line of her throat when she tilts her head to read, her stockinged foot slipping out of a heel under the desk, the hint of lace at an open collar.',
     desire: {
       1: 'Corrects his work leaning over his chair, close enough that he can smell her perfume; holds his gaze one second too long.',
       2: 'A kiss she starts and then grades; pulls back to tell him precisely what he did wrong, and makes him try again.',
@@ -144,7 +144,7 @@ HI.cast = {
     talk: 'Smooth and in charge in public, "Mr. Verma"; blunt, funny and very British in private; plain honesty makes her go quiet.',
     fear: { text: 'being loved only for being useful', tell: 'a perfectly level voice, then a sudden procedural question', answer: 'he wants her when she has nothing to offer him at all' },
     loves: ['honest', 'bold'], cools: ['care'],
-    notice: 'the seam of her stockings when she walks ahead, the sway of her hips in those heels, berry lipstick on a coffee cup, how her blouse strains when she folds her arms.',
+    notice: 'the seam of her stockings when she walks ahead, the sway of her hips in those heels, berry lipstick on a coffee cup, how her blouse strains when she folds her arms, the long line of her back in a low-cut dress, the slow cross and uncross of her legs, her perfume when she passes too close, the swell of her breasts when she leans over his shoulder to read.',
     desire: {
       1: 'Fixes his tie with slow fingers and a look that says she knows exactly what it does to him; "Mr. Verma" in a voice that makes it a different word.',
       2: 'A kiss in a stalled private lift, her heel hooked behind his calf, her hand flat on his chest to stop him and then not stopping him.',
@@ -172,7 +172,7 @@ HI.cast = {
     talk: 'Few words, slow; formal with guests, dry with people she likes; often answers with a question; says "Ara." before she decides something.',
     fear: { text: 'that wanting him betrays raising Airi, and that she is only ever the elder', tell: '"Ara." Then a task. A cup set down very precisely', answer: 'he asks her, Kaede, by name, what she wants, and waits' },
     loves: ['care', 'honest'], cools: ['tease'],
-    notice: 'the nape of her neck under the low twist, the obi pressing a heavy bust high, a glimpse of ankle and calf when she kneels, ink on her fingertips.',
+    notice: 'the nape of her neck under the low twist, the obi pressing a heavy bust high, a glimpse of ankle and calf when she kneels, ink on her fingertips, the soft weight of her hips as she rises from kneeling, the long sleeve slipping back from a pale forearm, the curve of her mouth when she is amused, the scent of cedar and ink in her hair.',
     desire: {
       1: 'Pours his tea kneeling close, her knee against his; corrects his posture with her palm flat on his lower back and leaves it there.',
       2: 'In the attic among her drawings: she asks to draw him, then asks him to take his shirt off, then stops pretending it is about the drawing.',

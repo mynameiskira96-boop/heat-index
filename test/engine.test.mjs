@@ -474,3 +474,38 @@ test('style lint: stock AI phrases, coy words, reported speech and mark-heavy sp
   assert.ok(res.ok && res.attempts === 2); assert.ok(/Rewrite in plain, natural words/.test(notes[1]));
   const again = await E.runTurn(S, [], async () => bad); assert.ok(again.ok, 'a second lint hit is accepted, not refused');
 });
+
+test('voices: every heroine has humour, the new state lines, her own noises, swears and marks, and no two share marks or swears', () => {
+  const STATES = ['everyday', 'nervous', 'angry', 'flirty', 'aroused', 'peak', 'after', 'hurt', 'sad', 'tender', 'playful', 'jealous', 'scared'];
+  const marks = new Set(), oaths = new Set();
+  for (const id of HI.heroines) { const V = HI.voices[id];
+    for (const k of STATES.concat(['humour', 'noises', 'oaths', 'marks'])) assert.ok(V[k], `${id} lacks ${k}`);
+    assert.ok(!marks.has(V.marks) && !oaths.has(V.oaths), id); marks.add(V.marks); oaths.add(V.oaths); }
+  const S = E.newGame('voice'); meet(S, 'airi'); open(S, ['airi']);
+  const v = E.voiceFor(S, 'airi', []); assert.ok(/Humour:/.test(v) && /Their own marks:/.test(v) && /Everyday sounds:/.test(v), v);
+  E.commitTurn(S, E.parse(S, 'Airi (hurt): It\'s fine.\nOPTIONS\n[care] Ask\n[leave] Go'));
+  assert.equal(E.voiceState(S, 'airi', [{ k: 's', who: 'airi', mood: 'hurt', text: 'It\'s fine.' }]), 'hurt');
+});
+
+test('heat memory: nights together change the shape, the feel never repeats her last night, talk climbs to her ceiling, looks rotate', () => {
+  const S = E.newGame('nights'); meet(S, 'mio');
+  E.push(S, { t: 'stage', who: 'mio', m: 'heat', to: 3 });
+  const seen = []; let last = null;
+  for (let i = 0; i < 6; i++) {
+    open(S, ['mio'], 'tam-flat'); assert.ok(S.scene.heatCap >= 3, 'cap');
+    const b = E.brief(S, []); assert.ok(b.includes('In bed with him: ' + (i === 0 ? 'first time' : i <= 3 ? 'growing' : 'established')), b.split('In bed')[1]);
+    seen.push(E.noticeFor(S, 'mio').what.join());
+    E.commitTurn(S, E.parse(S, '> They kiss.\nMio (want): Come here.\nOPTIONS\n[heat] More\n[leave] Go\nHEAT 3')); const a = E.appetite(S, 'mio');
+    assert.notEqual(a, last, 'never the same feel twice in a row'); last = a; E.closeScene(S);
+    assert.equal(S.rel.mio.nights, i + 1); assert.equal(S.rel.mio.appetite, a);
+  }
+  assert.equal(E.talkNow(S, 'mio'), HI.voices.mio.talk[1], 'talk reaches her ceiling and stops');
+  assert.ok(new Set(seen).size >= 3, 'what he notices rotates');
+  assert.deepEqual(E.rebuild(S.ledger).rel.mio, S.rel.mio, 'nights rebuild from the ledger');
+});
+
+test('heat data never uses the words the writer is told never to use in a charged moment', () => {
+  const bad = /\b(child|kid|son|daughter|girl|boy|school|young)\b/i;
+  for (const id of HI.heroines) { const c = HI.cast[id]; for (const t of [].concat(c.notice || [], Object.values(c.desire || {}))) assert.ok(!bad.test(t), `${id}: ${t}`); }
+  for (const t of Object.values(HI.APPETITES).concat(HI.TALK.slice(1), HI.LADDER.slice(1), Object.values(HI.SFX), HI.LOOK_ANSWERS)) assert.ok(!bad.test(t), t);
+});
