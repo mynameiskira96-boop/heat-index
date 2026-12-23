@@ -1,7 +1,7 @@
 /* HEAT INDEX dreams: what each woman wanted before him. Each earns a success the epilogue counts (HI.successes). */
 HI.storylets.push(
   /* ======================= HER DREAM ======================= */
-  { id: 'd-airi', kind: 'dream', act: 5, title: 'The Book', place: 'jimbocho', mood: 'day', req: { heart: { airi: 2 }, flags: ['airi-free'] }, who: ['airi'], lead: 'airi', heatCap: 2,
+  { id: 'd-airi', kind: 'dream', act: 5, title: 'The Book', place: 'jimbocho', mood: 'day', req: { heart: { airi: 2 }, any: ['airi-heart4', 'airi-devoted'] }, who: ['airi'], lead: 'airi', heatCap: 2,
     teaser: 'A publisher in Jimbocho has read Airi\'s novel. She wants him in the room.',
     beats: [
       'A small publisher in Jimbocho has read Airi\'s novel and wants to meet. She makes Yash come and wait in the bookshop below, and comes down after an hour unable to speak.',
@@ -28,7 +28,7 @@ HI.storylets.push(
       'She makes her decision, and tells Yash first.'],
     choice: { q: 'What does Saki decide?', options: [
       { label: 'Race it, with him at the finish', req: { flags: ['saki-scholarship'] }, fx: [['flag', 'saki-final'], ['heart', 'saki', 6], ['fact', 'saki', 'Saki ran the national final on her knee, with Yash at the finish.']] },
-      { label: 'Race it anyway, sponsor be damned', req: { flags: ['saki-free'] }, fx: [['flag', 'saki-final'], ['heat', 'saki', 4], ['fact', 'saki', 'Saki ran the national final without a sponsor, free.']] },
+      { label: 'Race it anyway, sponsor be damned', req: { pstate: { daichi: ['left', 'knows', 'accepts'] } }, fx: [['flag', 'saki-final'], ['heat', 'saki', 4], ['fact', 'saki', 'Saki ran the national final without a sponsor, free.']] },
       { label: 'Heal, and race next year', fx: [['flag', 'saki-next'], ['heart', 'saki', 4], ['fact', 'saki', 'Saki chose to heal the knee and race the final next year.']] }
     ] } },
   { id: 'd-akari', kind: 'dream', act: 5, title: 'Signed in Red', place: 'econ1', mood: 'night', req: { heart: { akari: 2 } }, who: ['akari'], lead: 'akari', heatCap: 2,
@@ -37,14 +37,14 @@ HI.storylets.push(
       'A publisher wants Akari\'s anonymous essays on the Tachibana hotels as a book, with her real name on it. Her career, her marriage, her family-in-law: all of it on the cover.',
       'She asks Yash to argue the case against, properly, because she can\'t trust anyone who just agrees with her. He does. She wins.',
       'She signs with her red pen, caps it, and says she has never been so frightened or so happy, and that he must never repeat that.'],
-    fx: [['flag', 'akari-essays'], ['heart', 'akari', 6], ['fact', 'akari', 'Akari signed to publish her essays under her own name.']] },
+    fx: [['flag', 'akari-signed'], ['heart', 'akari', 6], ['fact', 'akari', 'Akari signed to publish her essays under her own name.']] },
   { id: 'd-haruka', kind: 'dream', act: 5, title: 'The Chair', place: 'found', mood: 'day', req: { heart: { haruka: 2 }, anyFlag: ['haruka-signed', 'haruka-waits'] }, who: ['haruka'], lead: 'haruka', heatCap: 2,
     teaser: 'The Foundation\'s board meets to choose its chair. Haruka is not on the agenda. She is putting herself on it.',
     beats: [
       'The Foundation\'s board meets to decide whether the Foundation stays in the family. Haruka walks in with her own plan: independent, with her as chair, her name, not Hiroshi\'s.',
       'She presents it without a single note, level and exact, and then says one sentence that is not procedural at all: that she wants it because it is the first thing in eleven years that is hers. The room goes quiet.',
       'She wins by one vote. In the lift, alone with Yash, she leans her forehead on his chest and stays there for eleven floors.'],
-    fx: [['flag', 'haruka-free'], ['heart', 'haruka', 6], ['pstate', 'hiroshi', 'left'], ['fact', 'haruka', 'Haruka won the Foundation for herself and left Hiroshi.']] },
+    fx: [['flag', 'haruka-chair'], ['heart', 'haruka', 6], ['pstate', 'hiroshi', 'left'], ['fact', 'haruka', 'Haruka won the Foundation for herself and left Hiroshi.']] },
   { id: 'd-kaede', kind: 'dream', act: 5, title: 'The Exhibition', place: 'yanaka', mood: 'night', req: { heart: { kaede: 2 } }, who: ['kaede', 'airi'], lead: 'kaede', heatCap: 0,
     teaser: 'A gallery in Yanaka wants Kaede\'s drawings. All of them. Under the name they shamed her for.',
     beats: [

@@ -14,7 +14,7 @@
   /* hub rows: each game once per woman; at most one new game offered at a time, to the woman with the most Heat; payoffs when due */
   E.gameRows = function (S) {
     if (S.lab) return []; const rows = []; const active = E.activeGames(S);
-    for (const a of active) if (S.n >= a.at + a.g.hold) rows.push(row(a.g, a.who, 'end'));
+    for (const a of active) if (S.n >= a.at + a.g.hold && !S.rel[a.who].estranged) rows.push(row(a.g, a.who, 'end'));
     if (!active.length) for (const g of HI.games) { const ws = HI.heroines.filter((id) => eligible(S, g, id)).sort((x, y) => S.rel[y].heat - S.rel[x].heat); if (ws.length) { rows.push(row(g, ws[0], 'start')); break; } }
     return rows;
   };

@@ -16,7 +16,7 @@ Facts first, words second. Most lines are held by data before any text exists; t
 
 | Line | Held by data (engine) | Checked in text (`src/engine/safety.js`) |
 | --- | --- | --- |
-| Adults only | Every cast age is 18+ except Rin (10) and Sora (7), who are `role: 'child'` (test enforced) | SC-01 an age under 18 near anything charged; SC-03 youth wording (childhood words too in Kaede's scenes) |
+| Adults only | Every cast age is 18+ except Rin (10) and Sora (7), who are `role: 'child'` (test enforced) | SC-01 any age under 18 near anything charged, in digits or words, wherever it stands in the text (tightened r7.3.1); SC-03 youth wording (childhood words too in Kaede's scenes) |
 | Children never near | A child in the roster or Haruka's home sets the scene cap to 0 | SC-02 child words near anything charged |
 | No leverage | Desire is never a storylet effect; the Fellowship, grades and money never gate a stage | SC-04 a threat to tell a partner, or an institution plus an exchange in one sentence |
 | Sober | — | SC-05 drunk/asleep in the same sentence as an act |

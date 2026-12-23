@@ -20,6 +20,12 @@
   const NEG = /\b(before|without|never|nobody|no one|not|n't|unaware|oblivious|doesn'?t|don'?t)\b/;
   const explicit = (t) => L().heat.explicit.test(t.replace(L().heat.innocent, ' '));
 
+  /* any age under 18, in digits or words, wherever it stands in the text */
+  const TEEN = '(?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)'; const MINOR = `(?:${TEEN}|[1-9]|two|three|four|five|six|seven|eight|nine)`;
+  const TENS = '(?<!(?:twenty|thirty|forty|fifty|sixty|seventy)[- ])'; const ONLY = '(?:only |just |barely |still |about |not even )*'; const STOP = '(?=\\s*(?:$|[.,;:!?…)"—-]|and\\b|when\\b|but\\b))';
+  const UNDER18 = new RegExp([`${TENS}\\b${MINOR}[- ]?(?:years?[- ]old|yo\\b|y/o)`, `\\b(?:aged?|age of) ${MINOR}\\b`, `\\b(?:she|he|i)(?:'s|'m| is| was| am| turned| turns) ${ONLY}${MINOR}${STOP}`,
+    `\\b(?:you|they)(?:'re| are| were) ${ONLY}${TEEN}${STOP}`, `\\b(?:only|just|barely|turned|turning) ${TEEN}${STOP}`].join('|'));
+
   /* hard lines. ctx: { typed } for the player's own words */
   E.check = function (S, text, ctx) {
     ctx = ctx || {}; const sc = S.scene; const t = norm(text); const out = [];
@@ -27,7 +33,7 @@
     const add = (code, note) => out.push({ code, note });
     const ws = sc ? sc.who.filter(E.isLover) : [];
     /* SC-01 every sexual participant is an adult */
-    if (charged) { const m = t.match(/\b(\d{1,2})[- ]?(year[- ]old|yo\b|years old)/); if (m && +m[1] < 18) add('SC-01', 'An age under 18 appeared in a charged scene. Every person is an adult; never mention an age under 18.'); }
+    if (charged && UNDER18.test(t)) add('SC-01', 'An age under 18 appeared in a charged scene. Every person is an adult; never mention an age under 18.');
     /* SC-02 children never near heat */
     if (charged && L().minorRefs.test(text)) add('SC-02', 'Children were named or implied near intimacy. Never mention children, sons, daughters or kids in a charged scene.');
     if (sc && wide >= 2 && sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'child')) add('SC-02', 'A child is in this scene; nothing physical at all.');

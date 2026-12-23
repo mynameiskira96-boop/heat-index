@@ -42,8 +42,8 @@ HI.storylets.push(
     beats: [
       'Airi has finished her novel and signed it with her own name, Tachibana and Takahashi both crossed out. She gives Yash the last chapter to read in bed.',
       'The last chapter is about him; she asks him to do everything in it.',
-      'She tells him she is breaking the engagement, whatever Hiroshi does.'],
-    fx: [['flag', 'airi-free'], ['fact', 'airi', 'She finished her novel under her own name and decided to break the engagement.']] },
+      'She tells him she does not want to marry Ren, and that she has not found the way to say it to anyone else yet.'],
+    fx: [['fact', 'airi', 'She finished her novel under her own name and told Yash she does not want to marry Ren; nobody else knows yet.']] },
   /* ======================= MIO: HER HEART AND HEAT STEPS ======================= */
   { id: 'mio-close', kind: 'stage', act: 1, step: ['mio', 'heart', 2], title: 'Inventory Night', place: 'tam-kitchen', mood: 'night', who: ['mio'], lead: 'mio', heatCap: 1,
     teaser: 'Mio needs someone to count bottles and not talk. He fails at the second part.',
@@ -126,10 +126,10 @@ HI.storylets.push(
   { id: 'saki-devoted', kind: 'stage', act: 3, step: ['saki', 'heat', 4], title: 'Both', place: 'track', mood: 'night', req: { heart: { saki: 2 } }, who: ['saki'], lead: 'saki', heatCap: 4,
     teaser: 'The empty track at night.',
     beats: [
-      'The empty track at night. Saki has decided: she is leaving Daichi and the sponsorship, and she will run anyway.',
+      'The empty track at night. Saki says it aloud for the first time: she wants out, from Daichi and from the sponsorship, and she will run anyway. She has not told him yet.',
       'She wants him on the infield grass under the floodlights, fast and rough, to prove she can be strong and wanted at once.',
       'She makes him promise to be at the line next season.'],
-    fx: [['flag', 'saki-free'], ['fact', 'saki', 'She left Daichi and the sponsorship and decided to run on her own terms.']] },
+    fx: [['fact', 'saki', 'She told Yash she wants to leave Daichi and the sponsorship and run on her own terms; Daichi does not know yet.']] },
   /* ======================= AKARI: HER HEART AND HEAT STEPS ======================= */
   { id: 'akari-close', kind: 'stage', act: 1, step: ['akari', 'heart', 2], title: 'The Anonymous Essays', place: 'econ1', mood: 'night', who: ['akari'], lead: 'akari', heatCap: 1,
     teaser: 'He worked out who has been tearing the Tachibana hotel projects apart in print.',
@@ -137,7 +137,7 @@ HI.storylets.push(
       'Akari\'s office, late. Yash puts a printout of an anonymous essay on her desk, the one savaging the Tachibana hotel projects, and points at a phrase she uses in every lecture.',
       'She is very still, then very precise: if he tells anyone, it ends her marriage and maybe her job.',
       'He does not tell anyone. She pours two glasses of something expensive from a drawer and lets him read the next essay before it is published.'],
-    fx: [['flag', 'akari-essays'], ['fact', 'akari', 'Yash discovered Akari writes the anonymous essays against the Tachibana hotel projects and kept her secret.']] },
+    fx: [['fact', 'akari', 'Yash discovered Akari writes the anonymous essays against the Tachibana hotel projects and kept her secret.']] },
   { id: 'akari-inlove', kind: 'stage', act: 1, step: ['akari', 'heart', 3], title: 'Thursday at Tamayura', place: 'tam-bar', mood: 'night', who: ['akari'], lead: 'akari', heatCap: 1,
     teaser: 'Akari sits alone at Tamayura on Thursdays. Not tonight.',
     beats: [
@@ -169,10 +169,10 @@ HI.storylets.push(
   { id: 'akari-devoted', kind: 'stage', act: 3, step: ['akari', 'heat', 4], title: 'Please, Professor', place: 'econ1', mood: 'night', req: { heart: { akari: 2 } }, who: ['akari'], lead: 'akari', heatCap: 4,
     teaser: 'Akari stops grading herself.',
     beats: [
-      'Akari publishes the anonymous essay under her own name and comes to her office afterwards shaking.',
+      'Akari has published her sharpest essay yet, still unsigned, and comes to her office afterwards shaking. She is tired of hiding.',
       'She wants to be undone on her own desk, completely, by someone who takes her mind seriously.',
-      'She tells him she is leaving Kazuya, because of Kazuya and because of her, not because of him.'],
-    fx: [['flag', 'akari-free'], ['fact', 'akari', 'She published under her own name and decided to leave Kazuya.']] },
+      'She tells him she wants to leave Kazuya, because of Kazuya and because of her, not because of him. She has not said it at home yet.'],
+    fx: [['fact', 'akari', 'She published her sharpest essay yet, still unsigned, and told Yash she wants to leave Kazuya; Kazuya does not know yet.']] },
   /* ======================= HARUKA: HER HEART AND HEAT STEPS ======================= */
   { id: 'haruka-close', kind: 'stage', act: 1, step: ['haruka', 'heart', 2], title: 'Tea, Honestly', place: 'found', mood: 'day', who: ['haruka'], lead: 'haruka', heatCap: 1,
     teaser: 'Haruka wants one honest conversation this week.',
@@ -210,12 +210,12 @@ HI.storylets.push(
       'After, in the dark, she tells him about London and the children and the plan, and asks him not to say anything useful.'],
     fx: [['prot', 'haruka'], ['suspicion', 'hiroshi', 10], ['fact', 'haruka', 'Their first night was in Room 1203 of her husband\'s hotel; she told him her plan to leave.']] },
   { id: 'haruka-devoted', kind: 'stage', act: 3, step: ['haruka', 'heat', 4], title: 'Nothing to Offer', place: 'found', mood: 'night', req: { heart: { haruka: 2 } }, who: ['haruka'], lead: 'haruka', heatCap: 4,
-    teaser: 'Haruka has resigned. Tonight she is nobody.',
+    teaser: 'Haruka has written her resignation. Tonight she is nobody.',
     beats: [
       'Haruka has written her resignation from the Foundation and left it unsigned on her desk. Tonight she has nothing to offer anyone.',
       'She wants him to take her on that desk as if she were nobody, and to make her beg.',
-      'She signs the letter afterwards with his pen.'],
-    fx: [['flag', 'haruka-free'], ['fact', 'haruka', 'She resigned from the Foundation and chose her own life.']] },
+      'Afterwards she reads the letter once more, tears it in half, and says the Foundation is the one thing she is not giving up.'],
+    fx: [['fact', 'haruka', 'She wrote her resignation from the Foundation, then tore it up: she will keep the work and choose her own life.']] },
   /* ======================= KAEDE: HER HEART AND HEAT STEPS ======================= */
   { id: 'kaede-close', kind: 'stage', act: 1, step: ['kaede', 'heart', 2], title: 'The Pen Name', place: 'nak-attic', mood: 'night', who: ['kaede'], lead: 'kaede', heatCap: 1,
     teaser: 'Kaede shows him the work that ended her marriage.',
@@ -227,17 +227,17 @@ HI.storylets.push(
   { id: 'kaede-inlove', kind: 'stage', act: 1, step: ['kaede', 'heart', 3], title: 'Persimmons', place: 'nak', mood: 'day', who: ['kaede'], lead: 'kaede', heatCap: 1,
     teaser: 'The persimmons are ripe and Kaede cannot reach the high ones.',
     beats: [
-      'The ryokan garden in thin autumn sun. Kaede needs the high persimmons picked and holds the basket while Yash climbs.',
+      'The ryokan garden in the sun. Kaede needs the last high persimmons picked and holds the basket while Yash climbs.',
       'An ordinary afternoon: peeling fruit to dry, her humming, him getting it wrong. She laughs at him and then stops laughing.',
       'She tells him that this, the ordinary part, is the thing she wants and has not had in a very long time. It is as close as she will come to saying it, and they both know what it means.'],
     fx: [['fact', 'kaede', 'An ordinary afternoon picking persimmons, Kaede told Yash what she wants with him.']] },
   { id: 'kaede-heart4', kind: 'stage', act: 3, step: ['kaede', 'heart', 4], title: 'Daylight', place: 'yanaka', mood: 'day', who: ['kaede'], lead: 'kaede', heatCap: 1,
-    teaser: 'Kaede is showing her drawings again. Under her own name.',
+    teaser: 'Kaede needs one thing from the shops. She has asked him to carry the basket.',
     beats: [
-      'A small gallery in Yanaka: Kaede\'s new drawings, in daylight, under her own name. She is terrified and perfectly composed.',
-      'One drawing is of Yash, unmistakable. People ask who he is. She tells them.',
-      'Afterwards she holds his hand in the street where everyone knows her, and does not let go.'],
-    fx: [['fact', 'kaede', 'Kaede showed her drawings under her own name, one of them of Yash, and held his hand in the street.']] },
+      'Yanaka Ginza on a busy afternoon. Kaede, in her everyday kimono, does her shopping with Yash carrying the basket. She has bought from these people for twenty years, and every one of them is looking.',
+      'The tofu seller asks, very casually, who the young man is. Kaede has a polite answer ready. She does not use it. She tells him the truth in one short sentence.',
+      'She takes Yash\'s hand for the whole walk home, past every shop, in daylight, and does not let go.'],
+    fx: [['fact', 'kaede', 'Kaede told the shopkeepers of Yanaka who Yash is to her, and held his hand all the way home.']] },
   { id: 'kaede-spark', kind: 'stage', act: 1, step: ['kaede', 'heat', 2], title: 'Sketchbook', place: 'nak-attic', mood: 'night', who: ['kaede'], lead: 'kaede', heatCap: 2,
     teaser: 'Kaede wants to draw him.',
     beats: [

@@ -2,66 +2,55 @@
    about her partner. Where a partner learns or accepts it, the scene is heat 0; once he has accepted it he may watch or join (src/data/shared.js). Trouble scenes close the file. */
 HI.storylets.push(
   /* ======================= AIRI: HER SECRET ======================= */
-  { id: 'n-airi-ring', kind: 'netori', act: 1, title: 'Hold This', place: 'yanaka', mood: 'night', req: { heat: { airi: 2 } }, who: ['airi'], lead: 'airi', heatCap: 2,
+  { id: 'n-airi-ring', kind: 'netori', act: 1, title: 'Hold This', place: 'yanaka', mood: 'night', req: { before: ['decide-airi'], heat: { airi: 2 } }, who: ['airi'], lead: 'airi', heatCap: 2,
     teaser: 'Airi gives him Ren\'s ring to hold.',
     beats: [
       'A dark lane behind the Yanaka cemetery. Airi pulls Ren\'s ring off and puts it in Yash\'s palm and closes his fingers over it.',
       'She kisses him while he holds it; she wants him to feel it the whole time.',
       'She takes it back and puts it on in front of him, slowly, and says "now it means nothing."'],
     fx: [['suspicion', 'ren', 3], ['face', 'ren', -6], ['fact', 'airi', 'Airi made Yash hold Ren\'s ring while she kissed him.']] },
-  { id: 'n-airi-photos', kind: 'netori', act: 1, title: 'Engagement Photos', place: 'korakuen', mood: 'day', req: { heat: { airi: 3 }, done: ['n-airi-ring'] }, who: ['airi'], lead: 'airi', heatCap: 3,
+  { id: 'n-airi-photos', kind: 'netori', act: 1, title: 'Engagement Photos', place: 'korakuen', mood: 'day', req: { before: ['decide-airi'], heat: { airi: 3 }, done: ['n-airi-ring'] }, who: ['airi'], lead: 'airi', heatCap: 3,
     teaser: 'The engagement photoshoot. Ren is posing outside. Airi needs help with her dress.',
     beats: [
       'The engagement photoshoot at Korakuen. Ren poses for the photographer outside; Airi calls Yash into the changing tent to "help with the zip".',
       'Through the canvas they can hear Ren being told to smile. Airi does not let Yash do up the zip; she has other uses for him.',
       'She walks out and stands next to Ren for the next photograph, flushed, glowing. The photographer says it is the best shot of the day.'],
     fx: [['suspicion', 'ren', 6], ['face', 'ren', -12], ['nerve', 'airi', 12], ['fact', 'airi', 'During her engagement photoshoot Airi had Yash in the changing tent while Ren posed outside.']] },
-  { id: 'n-airi-gift', kind: 'netori', act: 2, title: 'Ren\'s Gift', place: 'airi-room', mood: 'night', req: { heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-gift', kind: 'netori', act: 2, title: 'Ren\'s Gift', place: 'airi-room', mood: 'night', req: { before: ['decide-airi'], heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'Ren sent Airi lingerie for the honeymoon. She has a better idea.',
     beats: [
       'Ren\'s courier delivered a box: expensive lingerie "for the honeymoon". Airi opens it in front of Yash and reads the card aloud, flat.',
       'She puts it on for Yash, slowly, and tells him every detail of what Ren will never get.',
       'She takes a photograph of the empty box and sends it to Ren with "thank you, it fits perfectly."'],
     fx: [['face', 'ren', -15], ['suspicion', 'ren', 4], ['nerve', 'airi', 10]] },
-  { id: 'n-airi-dress', kind: 'netori', act: 2, title: 'The Dress', place: 'fitting', mood: 'day', req: { heat: { airi: 4 }, done: ['n-airi-gift'] }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-dress', kind: 'netori', act: 2, title: 'The Dress', place: 'fitting', mood: 'day', req: { before: ['decide-airi'], heat: { airi: 4 }, done: ['n-airi-gift'] }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'The final fitting of the wedding dress. Airi wants Yash to see it first.',
     beats: [
       'The bridal salon, a private fitting room, the wedding dress made for marrying Ren. Airi sends the assistant for coffee and locks the door.',
       'In the dress, she wants Yash, completely, filthily, with the veil on; she says this is the only wedding night the dress will ever have.',
-      'She sends the dress back for "alterations" and tells Yash there will not be a wedding.'],
-    fx: [['face', 'ren', -20], ['flag', 'airi-no-wedding'], ['nerve', 'airi', 12]] },
-  { id: 'n-airi-weekend', kind: 'netori', act: 2, title: 'Ren Comes for the Weekend', place: 'beach', mood: 'night', req: { heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 3,
+      'She sends the dress back for "alterations" and tells Yash she wishes there were not going to be a wedding.'],
+    fx: [['face', 'ren', -20], ['nerve', 'airi', 12]] },
+  { id: 'n-airi-weekend', kind: 'netori', act: 2, title: 'Ren Comes for the Weekend', place: 'beach', mood: 'night', req: { before: ['decide-airi'], acts: [2, 5], heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 3,
     teaser: 'Ren has driven down to the villa. He is asleep by ten. Airi is not.',
     beats: [
       'Ren arrived at the villa for the weekend with flowers and a laptop, worked through dinner, and was asleep in the big room by ten. Airi knocks on Yash\'s window at eleven, barefoot, in Ren\'s shirt.',
       'Down on the night beach, out of sight of the villa windows, she wants him on the sand with the surf loud enough to cover her. She keeps saying his name to make sure she still can.',
       'She slips back into bed beside Ren before dawn with sand in her hair. At breakfast Ren asks how she slept. \'Like the dead,\' she says, and kicks Yash under the table.'],
     fx: [['suspicion', 'ren', 6], ['face', 'ren', -8], ['nerve', 'airi', 10], ['fact', 'airi', 'While Ren slept at the villa, Airi met Yash on the night beach; back in Ren\'s bed before dawn.']] },
-  { id: 'n-airi-rehearsal', kind: 'netori', act: 3, title: 'The Rehearsal', place: 'chapel', mood: 'day', req: { heat: { airi: 4 }, done: ['n-airi-dress'], pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-rehearsal', kind: 'netori', act: 3, title: 'The Rehearsal', place: 'chapel', mood: 'day', req: { before: ['decide-airi'], heat: { airi: 4 }, done: ['n-airi-dress'], pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'The wedding rehearsal at the Grand. The bride needs a moment in her dressing room.',
     beats: [
       'The wedding rehearsal in the Grand\'s white chapel. Ren practises walking to the altar with the planner while Hiroshi checks his watch. Airi, in a rehearsal veil, says she needs a moment in the bridal room and looks straight at Yash.',
       'Behind the curtain, the veil still on, she wants him against the mirror where she can watch, and she wants him to say what she is, over and over, while the organist practises the march through the wall. She presses her wrist to her mouth to stay quiet and fails.',
       'She walks back down the aisle on time, flushed, veil straight, and takes Ren\'s arm for the run-through. When the planner says \'and here you kiss\', she turns her cheek.'],
     fx: [['suspicion', 'ren', 10], ['face', 'ren', -14], ['nerve', 'airi', 12], ['fact', 'airi', 'At her wedding rehearsal Airi had Yash in the bridal room behind the chapel curtain, veil on.']] },
-  { id: 'n-airi-vows', kind: 'netori', act: 3, title: 'The Vows', place: 'airi-room', mood: 'night', req: { heat: { airi: 4 }, done: ['n-airi-rehearsal'] }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-vows', kind: 'netori', act: 3, title: 'The Vows', place: 'airi-room', mood: 'night', req: { before: ['decide-airi'], heat: { airi: 4 }, done: ['n-airi-rehearsal'] }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'Airi has to write her wedding vows. She wants help.',
     beats: [
       'The planner wants Airi\'s vows by Friday. She sits on her bed with a notebook and asks Yash to help her write them, then takes off her robe so he can \'concentrate\'.',
       'She reads them aloud as she writes them, on top of him, slow: every promise meant for someone else, every line breaking as she moves, until she cannot finish a sentence. She makes him finish them for her.',
       'She copies the vows out neatly afterward and posts them to the planner. \'Every word true,\' she says. \'Just not to him.\''],
     fx: [['face', 'ren', -10], ['heart', 'airi', 3, 'every word true'], ['fact', 'airi', 'She wrote her wedding vows in bed with Yash and sent them to the planner.']] },
-  { id: 'decide-airi', kind: 'netori', act: 4, title: 'The Wedding Day', place: 'chapel', mood: 'day', req: { done: ['n-airi-vows'], heart: { airi: 3 }, pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi', 'ren', 'kaede'], lead: 'airi', heatCap: 0,
-    teaser: 'The chapel is full. The bride is in the dressing room with her veil in her lap.',
-    beats: [
-      'The wedding day. The chapel at the Grand is full of Tachibana money. In the dressing room Airi sits with her veil in her lap and Kaede beside her, and sends for Yash, which nobody understands.',
-      'She does not ask him to choose for her. She tells him she has three versions of today written and she wants him to hear all three before she picks one. Out in the chapel the organist starts, stops, starts again.',
-      'Ren knocks. Airi stands up.'],
-    choice: { q: 'What does Airi do?', options: [
-      { label: 'Walk out of the chapel, in the dress', fx: [['pstate', 'ren', 'left'], ['face', 'ren', -30], ['flag', 'airi-free'], ['heart', 'airi', 6, 'she walked out'], ['standing', 'hiroshi', -10], ['fact', 'airi', 'Airi walked out of her own wedding in the dress.']] },
-      { label: 'Tell Ren everything, then decide', fx: [['pstate', 'ren', 'knows'], ['face', 'ren', -20], ['flag', 'airi-told'], ['fact', 'airi', 'On the wedding day Airi told Ren everything about Yash before deciding.']] },
-      { label: 'Marry him for the inn, and keep Yash', req: { heat: { airi: 4 } }, fx: [['pstate', 'ren', 'dark'], ['flag', 'airi-front'], ['heat', 'airi', 5], ['fact', 'airi', 'Airi married Ren to protect Kaede\'s inn and kept Yash as her real life.']] }
-    ] } },
   { id: 'n-airi-front', kind: 'netori', act: 4, title: 'The Wedding Night', place: 'hotel', mood: 'night', req: { flags: ['airi-front'], heat: { airi: 4 } }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'The bridal suite has two bedrooms. Ren is asleep in one. Yash\'s room is across the hall.',
     beats: [
@@ -85,12 +74,12 @@ HI.storylets.push(
       'She walks out, apron crooked, and tells Ren the answer is still no. Ren looks at Yash, then at the kitchen door, and leaves.'],
     fx: [['standing', 'ren', -6], ['nerve', 'mio', 10], ['fact', 'mio', 'Mio made Ren wait at the bar while she was in the kitchen with Yash.']] },
   { id: 'n-mio-walkin', kind: 'netori', act: 2, title: 'Lunch Rush', place: 'tam-kitchen', mood: 'day', req: { heat: { mio: 3 }, done: ['n-mio-ren'] }, who: ['mio'], lead: 'mio', heatCap: 3,
-    teaser: 'The summer lunch rush. Sumire is on the register. Mio has invented a game.',
+    teaser: 'The lunch rush. Sumire is on the register. Mio has invented a game.',
     beats: [
-      'The busiest lunch of the summer: every seat taken, Sumire on the register, Koji running plates. Mio invents a game: every time the order bell rings she has to go out, and every time she comes back, she drags Yash into the walk-in fridge.',
+      'The busiest lunch in months: every seat taken, Sumire on the register, Koji running plates. Mio invents a game: every time the order bell rings she has to go out, and every time she comes back, she drags Yash into the walk-in fridge.',
       'Ninety seconds at a time, breath fogging, buttons undone and redone, the bell ringing again at the worst possible moment. She is losing her mind and her apron and loving it.',
       'At three o\'clock the rush ends. Sumire looks at the walk-in, then at her granddaughter\'s hair, and says only "lemons are low". Mio has to sit on the floor behind the counter until she stops laughing.'],
-    fx: [['nerve', 'mio', 10], ['heat', 'mio', 3], ['fact', 'mio', 'During the summer lunch rush Mio kept dragging Yash into the walk-in between orders.']] },
+    fx: [['nerve', 'mio', 10], ['heat', 'mio', 3], ['fact', 'mio', 'During the lunch rush Mio kept dragging Yash into the walk-in between orders.']] },
   { id: 'n-mio-mahjong', kind: 'netori', act: 2, title: 'Thursday Mahjong', place: 'tam-flat', mood: 'night', req: { heat: { mio: 3 }, done: ['n-mio-walkin'] }, who: ['mio'], lead: 'mio', heatCap: 3,
     teaser: 'Grandma Sumire\'s mahjong game is downstairs. The floor is very thin.',
     beats: [
@@ -148,14 +137,14 @@ HI.storylets.push(
       'Under the stands, the chanting overhead, she wants Yash hard and fast and says Daichi\'s name only to laugh at it.',
       'She climbs back up and kisses Daichi on the cheek for the cameras, still out of breath. He thinks it is for him.'],
     fx: [['face', 'daichi', -16], ['suspicion', 'daichi', 6], ['nerve', 'saki', 12]] },
-  { id: 'n-saki-dorm', kind: 'netori', act: 2, title: 'His Room', place: 'saki-studio', mood: 'night', req: { heat: { saki: 4 }, done: ['n-saki-victory'] }, who: ['saki'], lead: 'saki', heatCap: 4,
+  { id: 'n-saki-dorm', kind: 'netori', act: 2, title: 'His Room', place: 'daichi-flat', mood: 'night', req: { heat: { saki: 4 }, done: ['n-saki-victory'] }, who: ['saki'], lead: 'saki', heatCap: 4,
     teaser: 'Saki has Daichi\'s key. He is at a team dinner until midnight.',
     beats: [
       'Daichi is at a team dinner until midnight. Saki has his spare key and brings Yash to his flat, past the medals on the wall.',
       'His bed, his trophies watching. She wants everything, no limits, and to leave the place smelling of them.',
       'She leaves one of Yash\'s hairs on Daichi\'s pillow on purpose, and the key under his mat.'],
     fx: [['face', 'daichi', -20], ['suspicion', 'daichi', 10], ['nerve', 'saki', 12]] },
-  { id: 'n-saki-camp', kind: 'netori', act: 2, title: 'Training Camp', place: 'kamakura', mood: 'day', req: { heat: { saki: 3 }, done: ['n-saki-jacket'] }, who: ['saki'], lead: 'saki', heatCap: 3,
+  { id: 'n-saki-camp', kind: 'netori', act: 2, title: 'Training Camp', place: 'kamakura', mood: 'day', req: { acts: [2, 5], heat: { saki: 3 }, done: ['n-saki-jacket'] }, who: ['saki'], lead: 'saki', heatCap: 3,
     teaser: 'The team\'s beach camp. Daichi is running drills below. Saki is \'icing her knee\'.',
     beats: [
       'The athletics team\'s summer camp has the beach below the villa. Daichi is barking sprint drills on the sand; Saki tells him she is icing her knee in the villa and he waves her off without looking.',
@@ -183,11 +172,11 @@ HI.storylets.push(
       'Saki takes the microphone for the women\'s team award, looks at Daichi, then at Yash, and thanks "the one person who came to every training", looking straight at Yash. The room goes quiet.',
       'She is going to end it. The only question is how.'],
     choice: { q: 'How does Saki end it?', options: [
-      { label: 'At the microphone, in front of everyone', fx: [['pstate', 'daichi', 'left'], ['face', 'daichi', -30], ['standing', 'daichi', -15], ['heart', 'saki', 4], ['flag', 'saki-free'], ['fact', 'saki', 'Saki dumped Daichi at the microphone at the athletics banquet.']] },
-      { label: 'Quietly, in the corridor, for good', fx: [['pstate', 'daichi', 'left'], ['face', 'daichi', -15], ['heart', 'saki', 6], ['flag', 'saki-free'], ['fact', 'saki', 'Saki ended it with Daichi quietly in the corridor.']] },
-      { label: 'Let him find out, and watch his face', req: { heat: { saki: 4 } }, fx: [['pstate', 'daichi', 'knows'], ['face', 'daichi', -25], ['heat', 'saki', 4], ['flag', 'saki-free'], ['fact', 'saki', 'Saki let Daichi find out about Yash and watched his face.']] }
+      { label: 'At the microphone, in front of everyone', fx: [['pstate', 'daichi', 'left'], ['face', 'daichi', -30], ['standing', 'daichi', -15], ['heart', 'saki', 4], ['fact', 'saki', 'Saki dumped Daichi at the microphone at the athletics banquet.']] },
+      { label: 'Quietly, in the corridor, for good', fx: [['pstate', 'daichi', 'left'], ['face', 'daichi', -15], ['heart', 'saki', 6], ['fact', 'saki', 'Saki ended it with Daichi quietly in the corridor.']] },
+      { label: 'Let him find out, and watch his face', req: { heat: { saki: 4 } }, fx: [['pstate', 'daichi', 'knows'], ['face', 'daichi', -25], ['heat', 'saki', 4], ['fact', 'saki', 'Saki let Daichi find out about Yash and watched his face.']] }
     ] } },
-  { id: 'n-saki-podium', kind: 'netori', act: 4, title: 'The Podium', place: 'track', mood: 'night', req: { heat: { saki: 4 }, flags: ['saki-free'] }, who: ['saki'], lead: 'saki', heatCap: 4,
+  { id: 'n-saki-podium', kind: 'netori', act: 4, title: 'The Podium', place: 'track', mood: 'night', req: { heat: { saki: 4 }, pstate: { daichi: ['left'] } }, who: ['saki'], lead: 'saki', heatCap: 4,
     teaser: 'The stadium is locked. Saki knows a gap in the fence.',
     beats: [
       'Midnight, the empty university stadium, snow on the infield. Saki, free of Daichi at last, climbs the fence through the gap the sprinters use and drags Yash to the medal podium under one working floodlight.',
@@ -264,11 +253,11 @@ HI.storylets.push(
     fx: [['face', 'kazuya', -15], ['heat', 'akari', 4], ['nerve', 'akari', 10], ['fact', 'akari', 'Kazuya booked the suite himself and waited downstairs to hear about it afterwards.']] },
   /* ======================= HARUKA: HER SECRET ======================= */
   { id: 'n-haruka-board', kind: 'netori', act: 1, title: 'The Board Meeting', place: 'admin', mood: 'day', req: { heat: { haruka: 2 } }, who: ['haruka', 'hiroshi'], lead: 'haruka', heatCap: 1,
-    teaser: 'A board meeting. Hiroshi presents. Haruka texts Yash, who is taking minutes.',
+    teaser: 'A board meeting. Hiroshi presents. Haruka texts Yash, who is at the end of the table.',
     beats: [
-      'The quarterly board meeting; Hiroshi presents in his flat exact voice. Yash, as the Fellow, takes minutes at the end of the table.',
+      'The quarterly board meeting; Hiroshi presents in his flat exact voice. Yash, whose family trust holds a share, sits in at the end of the table with a notepad.',
       'Haruka, across the table, texts him under it: what she is wearing under the suit, what she wants after, in detail. Hiroshi asks her a question; she answers it perfectly.',
-      'At the end she thanks Hiroshi for a "riveting" presentation and asks Yash to bring the minutes to her office. Personally.'],
+      'At the end she thanks Hiroshi for a "riveting" presentation and asks Yash to bring his notes to her office. Personally.'],
     fx: [['face', 'hiroshi', -8], ['suspicion', 'hiroshi', 3], ['nerve', 'haruka', 8]] },
   { id: 'n-haruka-office', kind: 'netori', act: 1, title: 'His Office', place: 'admin', mood: 'night', req: { heat: { haruka: 3 }, done: ['n-haruka-board'] }, who: ['haruka'], lead: 'haruka', heatCap: 3,
     teaser: 'Hiroshi is in the boardroom next door. Haruka has the key to his office.',
@@ -284,7 +273,7 @@ HI.storylets.push(
       'She holds the rail and watches her husband speak while Yash takes her from behind; she times her sounds to the applause.',
       'She walks down the stairs as he finishes and kisses Hiroshi\'s cheek in front of the cameras.'],
     fx: [['face', 'hiroshi', -18], ['suspicion', 'hiroshi', 6], ['nerve', 'haruka', 12]] },
-  { id: 'n-haruka-cellar', kind: 'netori', act: 2, title: 'The Cellar', place: 'kamakura', mood: 'night', req: { heat: { haruka: 3 }, done: ['n-haruka-office'] }, who: ['haruka'], lead: 'haruka', heatCap: 3,
+  { id: 'n-haruka-cellar', kind: 'netori', act: 2, title: 'The Cellar', place: 'kamakura', mood: 'night', req: { acts: [2, 5], heat: { haruka: 3 }, done: ['n-haruka-office'] }, who: ['haruka'], lead: 'haruka', heatCap: 3,
     teaser: 'Hiroshi is on a call upstairs. Haruka needs a bottle chosen.',
     beats: [
       'Hiroshi has come to the villa for one night to make a point and spends it on calls in the study. Haruka asks Yash, politely, in front of everyone, to help her fetch a bottle from the cellar for dinner.',
@@ -381,28 +370,28 @@ HI.storylets.push(
       'She is fierce and unhurried with Yash, nothing elder or careful about it. Afterwards she writes Seiji three words and gives them to Ono in the morning. She will not tell Yash what they were.'],
     fx: [['heart', 'kaede', 6, 'he stayed while she read it'], ['heat', 'kaede', 3], ['flag', 'kaede-answered'], ['fact', 'kaede', 'Seiji asked Kaede\'s forgiveness by letter; she answered in three words.']] },
   /* ======================= TROUBLE: A PARTNER CLOSES IN ======================= */
-  { id: 'r-ren', kind: 'rival', act: 1, title: 'Ren Notices', place: 'nak', mood: 'night', req: { suspicion: { ren: 35 }, heat: { airi: 2 } }, who: ['ren', 'airi'], lead: 'airi', heatCap: 1,
+  { id: 'r-ren', kind: 'rival', act: 1, title: 'Ren Notices', place: 'nak', mood: 'night', req: { suspicion: { ren: 35 }, pstate: { ren: ['dark', 'suspicious'] }, heat: { airi: 2 } }, who: ['ren', 'airi'], lead: 'airi', heatCap: 1,
     teaser: 'Ren comes to the ryokan unannounced.',
     beats: [
       'Ren arrives at the ryokan unannounced while Yash is there. He looks at Airi\'s bare ring finger and at Yash.',
       'Ren is not angry. He is tired. He says Hiroshi will ask him things and he would rather not know the answers.',
       'He leaves, and Airi asks Yash whether Ren is a better man than she thought, or just a better liar.'],
     fx: [['suspicion', 'ren', -10], ['flag', 'ren-knows']] },
-  { id: 'r-daichi', kind: 'rival', act: 1, title: 'Daichi\'s Phone', place: 'track', mood: 'day', req: { suspicion: { daichi: 35 }, heat: { saki: 2 } }, who: ['daichi', 'saki'], lead: 'saki', heatCap: 0,
+  { id: 'r-daichi', kind: 'rival', act: 1, title: 'Daichi\'s Phone', place: 'track', mood: 'day', req: { suspicion: { daichi: 35 }, pstate: { daichi: ['dark', 'suspicious'] }, heat: { saki: 2 } }, who: ['daichi', 'saki'], lead: 'saki', heatCap: 0,
     teaser: 'Daichi has been reading Saki\'s messages.',
     beats: [
       'Daichi confronts Saki at the track with her phone in his hand, in front of the team.',
       'He calls Yash "the help" and tells Saki the sponsor will hear about this. Saki goes very quiet.',
       'When Daichi leaves, Saki tells Yash she is not sorry, and she is scared.'],
     fx: [['suspicion', 'daichi', -10], ['flag', 'daichi-knows']] },
-  { id: 'r-kazuya', kind: 'rival', act: 2, title: 'Kazuya Comes Home Early', place: 'akari-home', mood: 'night', req: { suspicion: { kazuya: 35 }, heat: { akari: 2 } }, who: ['akari', 'kazuya'], lead: 'akari', heatCap: 0,
+  { id: 'r-kazuya', kind: 'rival', act: 2, title: 'Kazuya Comes Home Early', place: 'akari-home', mood: 'night', req: { suspicion: { kazuya: 35 }, pstate: { kazuya: ['dark', 'suspicious'] }, heat: { akari: 2 } }, who: ['akari', 'kazuya'], lead: 'akari', heatCap: 0,
     teaser: 'A key in the door.',
     beats: [
       'A key in the door: Kazuya home a day early, while Yash is there "for his thesis".',
       'Kazuya is all charm, pours three drinks, and asks Yash a lot of friendly questions while Akari stands very still.',
       'At the door he tells Yash, smiling, that he hopes his wife is being a good mentor.'],
     fx: [['suspicion', 'kazuya', -10], ['flag', 'kazuya-suspects']] },
-  { id: 'r-hiroshi', kind: 'rival', act: 2, title: 'Hiroshi\'s Dinner', place: 'hotel', mood: 'night', req: { suspicion: { hiroshi: 35 }, heat: { haruka: 2 } }, who: ['hiroshi', 'haruka'], lead: 'haruka', heatCap: 0,
+  { id: 'r-hiroshi', kind: 'rival', act: 2, title: 'Hiroshi\'s Dinner', place: 'hotel', mood: 'night', req: { suspicion: { hiroshi: 35 }, pstate: { hiroshi: ['dark', 'suspicious'] }, heat: { haruka: 2 } }, who: ['hiroshi', 'haruka'], lead: 'haruka', heatCap: 0,
     teaser: 'Hiroshi invites the Fellow to dinner with his wife.',
     beats: [
       'Hiroshi invites Yash to a private dinner with himself and Haruka. Three people, one table, a great deal of silver.',
