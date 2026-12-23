@@ -11,7 +11,12 @@
   function begin(S, slot, pages) { Object.assign(U.app, { S, slot, pages: pages || [], cur: (pages || []).length, busy: false, fail: null, delta: null, log: false }); }
   U.save = function () { const A = U.app; if (A.S && A.slot != null) HI.IO.save(A.slot, A.S, A.pages); };
   U.startNew = function (slot) { begin(E.newGame(seed()), slot); U.save(); U.go('hub'); };
-  U.startLab = function (setup) { begin(E.newLab(seed(), setup), 'lab'); U.play(E.offers(U.app.S)[0]); };
+  /* lab memory on this phone: the setups tried (for coverage) and up to six saved presets */
+  U.labList = (k) => { try { return JSON.parse(HI.IO.pref(k) || '[]'); } catch (e) { return []; } };
+  U.startLab = function (setup) {
+    const tried = U.labList('labTried'); tried.push(E.labKey(setup)); HI.IO.pref('labTried', JSON.stringify([...new Set(tried)].slice(-300)));
+    begin(E.newLab(seed(), setup), 'lab'); U.play(E.offers(U.app.S)[0]);
+  };
   U.loadSlot = async function (slot) {
     const o = await HI.IO.load(slot); if (!o) return U.toast('That save could not be read.');
     try { begin(E.rebuild(o.ledger), slot, o.pages); } catch (e) { return U.toast('That save could not be read.'); }

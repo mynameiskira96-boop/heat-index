@@ -175,7 +175,7 @@
       if (p.options.length < 3 && attempt === 0) { note = 'The draft had too few options. End with OPTIONS: three or four tagged lines.'; continue; }
       const v = E.check(S, p.body + '\n' + p.options.map((o) => o.text).join('\n') + '\n' + p.notes.map((n) => n.text).join('\n') + '\n' + (p.recap || ''));
       if (v.length) { note = v.map((x) => x.note).join(' '); if (attempt === 1) return { ok: false, violations: v, attempts: 2 }; continue; }
-      const rep = E.repeats(p, pages); const lint = E.lint(p);
+      const rep = E.repeats(p, pages); const lint = E.lint(p, pages);
       if (attempt === 0 && (rep.length >= 2 || lint.length)) { note = [rep.length >= 2 ? `These phrases repeat earlier lines; write them fresh: "${rep.slice(0, 4).join('", "')}".` : '', lint.length ? `Rewrite in plain, natural words: ${lint.slice(0, 4).join('; ')}.` : ''].filter(Boolean).join(' '); continue; }
       return { ok: true, parsed: p, attempts: attempt + 1 };
     }

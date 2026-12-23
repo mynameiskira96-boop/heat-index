@@ -42,7 +42,7 @@ HI.storylets.push(
     teaser: 'The Foundation\'s board meets to choose its chair. Haruka is not on the agenda. She is putting herself on it.',
     beats: [
       'The Foundation\'s board meets to decide whether the Foundation stays in the family. Haruka walks in with her own plan: independent, with her as chair, her name, not Hiroshi\'s.',
-      'She presents it without a single note, level and exact, and then says one sentence that is not procedural at all, about why she wants it. The room goes quiet.',
+      'She presents it without a single note, level and exact, and then says one sentence that is not procedural at all: that she wants it because it is the first thing in eleven years that is hers. The room goes quiet.',
       'She wins by one vote. In the lift, alone with Yash, she leans her forehead on his chest and stays there for eleven floors.'],
     fx: [['flag', 'haruka-free'], ['heart', 'haruka', 6], ['pstate', 'hiroshi', 'left'], ['fact', 'haruka', 'Haruka won the Foundation for herself and left Hiroshi.']] },
   { id: 'd-kaede', kind: 'dream', act: 5, title: 'The Exhibition', place: 'yanaka', mood: 'night', req: { heart: { kaede: 2 } }, who: ['kaede', 'airi'], lead: 'kaede', heatCap: 0,

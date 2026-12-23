@@ -7,7 +7,7 @@ HI.storylets.push(
     beats: [
       'Airi walks into Tamayura for the first time since the engagement. The café goes silent. Mio puts down a tray very carefully.',
       'Yash is the only person in the room both of them will look at.',
-      'If Airi tells Mio why she said yes to Ren, it will change everything between them.'],
+      'Airi wants to tell Mio the truth: she said yes to Ren only because Hiroshi threatened Kaede\'s ryokan.'],
     choice: { q: 'Do you help Airi tell Mio the truth?', options: [
       { label: 'Yes, tell her everything', fx: [['stance', 'airi', 'mio', 2], ['heart', 'airi', 4, 'he stood by her'], ['heart', 'mio', 4, 'the truth at last']] },
       { label: 'No, it is Airi\'s secret', fx: [['stance', 'airi', 'mio', 1]] }
@@ -44,7 +44,7 @@ HI.storylets.push(
     teaser: 'Airi finds a drawing in the attic.',
     beats: [
       'Airi finds Kaede\'s drawing of Yash in the attic. She brings it down to the kitchen where they are both sitting.',
-      'The three of them, one kitchen table, every word costing something.',
+      'The three of them at one kitchen table. Airi says she is in love with him; Kaede says she is too; neither of them will look away.',
       'Kaede asks Airi, not Yash, what she wants.'],
     choice: { q: 'What do you say?', options: [
       { label: 'Tell them both the truth', fx: [['stance', 'airi', 'kaede', 1], ['flag', 'airi-kaede-open']] },
@@ -54,7 +54,7 @@ HI.storylets.push(
     teaser: 'Mio and Saki, a karaoke booth, and a contest about him.',
     beats: [
       'Mio and Saki end up in the same karaoke booth with Yash and turn it into a competition: songs, dares, then who can make him blush first.',
-      'The rivalry gets hot, then funny, then something else.',
+      'The rivalry gets hot, then funny, then Mio kisses Saki to win the argument and Saki kisses her back.',
       'They call it a draw and look at each other like it isn\'t.'],
     fx: [['stance', 'mio', 'saki', 1]] },
   { id: 'h-haruka-kaede', kind: 'harem', act: 2, title: 'The Tea Ceremony', place: 'nak', mood: 'day', req: { heart: { haruka: 2, kaede: 2 } }, who: ['haruka', 'kaede'], lead: 'kaede', heatCap: 1,
@@ -293,12 +293,12 @@ HI.storylets.push(
     beats: [
       'The inn closed to guests for one night. All six women, who have spent a year finding each other, have planned this together and told Yash nothing except the time.',
       'Kaede asks each of them by name what she wants, and waits for every answer; Mio keeps score; Akari keeps notes; Saki keeps going; Haruka keeps order; Airi keeps saying his name. It lasts all night and nobody is left out.',
-      'At dawn they lie in a heap of futons and limbs in the big room, and someone starts laughing, and then all of them are.'],
+      'At dawn they lie in a heap of futons and limbs in the big room, and Mio starts laughing, and then all of them are.'],
     fx: [['harem', 1], ['flag', 'all-six'], ['fact', 'yash', 'All six women, one night at the inn, planned together.']] },
   { id: 'y2-sunday', kind: 'harem', act: 5, repeat: true, title: 'Sunday at the House', place: 'nak', mood: 'night', req: { done: ['a5-epilogue'], flags: ['one-roof'], household: true }, who: ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'], lead: 'mio', heatCap: 4,
     teaser: 'Sunday night at the house in Yanaka. Whoever is home.',
     beats: [
-      'A Sunday night at the house in Yanaka. Whoever is home is in the big room: dinner was loud, someone burned something, and the calendar has been ignored.',
+      'A Sunday night at the house in Yanaka. Whoever is home is in the big room: dinner was loud, Saki burned the rice, and nobody cares who sleeps where.',
       'It starts as an argument about a film and ends somewhere else entirely, all of them, unhurried, the way people are with each other when there is no reason to hide anything any more.',
       'They fall asleep wherever they are. In the morning there are six cups of tea going cold and nobody is in a hurry.'],
     fx: [['harem', 1]] },
@@ -315,7 +315,7 @@ HI.storylets.push(
     beats: [
       'The villa has eight bedrooms and everyone wants the one next to Yash\'s for reasons they explain very loudly as being about the sea view.',
       'Mio makes a chart. Saki proposes a race. Airi quietly moves her suitcase in while they argue and is caught. All three turn on Yash and demand he decide.',
-      'Whatever he decides, someone sulks through dinner, someone gloats, and someone moves her futon onto the balcony \'for the stars\' within shouting distance of his window.'],
+      'Whatever he decides, the loser sulks through dinner, the winner gloats, and Saki moves her futon onto the balcony \'for the stars\' within shouting distance of his window.'],
     choice: { q: 'Who gets the room next to his?', options: [
       { label: 'Mio: she made a chart', fx: [['heart', 'mio', 4, 'he picked her'], ['stance', 'airi', 'saki', 1], ['flag', 'room-mio']] },
       { label: 'Saki: she won the race', fx: [['heat', 'saki', 4, 'she won'], ['stance', 'airi', 'mio', 1], ['flag', 'room-saki']] },
@@ -327,7 +327,7 @@ HI.storylets.push(
     beats: [
       'At Saki\'s meet, three women who each thought they were being discreet sit down in the same row: Haruka in sunglasses, Akari with a book, Kaede with a flask of tea. All three brought Yash a coffee.',
       'They work it out in under a minute. Akari footnotes it. Haruka asks procedural questions. Kaede says \'Ara\' and pours everyone tea. Yash wants to die and cannot leave because Saki is in lane four.',
-      'When Saki wins, all three are on their feet screaming, and they look at each other and laugh helplessly, and something in the row changes.'],
+      'When Saki wins, all three are on their feet screaming, and they look at each other and laugh helplessly, and for the first time they sit like friends.'],
     fx: [['stance', 'akari', 'haruka', 1], ['stance', 'haruka', 'kaede', 1], ['stance', 'akari', 'kaede', 1], ['heart', 'saki', 2], ['flag', 'harem-known'], ['fact', 'yash', 'Haruka, Akari and Kaede met in the stands at Saki\'s race and worked out they all love him.']] },
   { id: 'j-kitchen', kind: 'harem', act: 4, title: 'The Kitchen Table', place: 'nak', mood: 'night', req: { flags: ['newyear'], harem: 3 }, who: ['kaede', 'airi', 'mio'], lead: 'kaede', heatCap: 0,
     teaser: 'The women have called a meeting. At Kaede\'s kitchen table. About him.',

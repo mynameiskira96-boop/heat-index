@@ -169,6 +169,16 @@
 
   /* risqué plays: which are open for whom, how they read on the hub (with the odds), and their beats */
   const playById = {}; for (const pl of HI.plays) playById[pl.id] = pl;
+  /* the Scene Lab's memory: a setup's key and name, and what has been tried so far (pairs of heroines, places) */
+  E.labKey = (p) => p.who.slice().sort().join('+') + '@' + p.place;
+  E.labName = (p) => `${p.who.map(E.name).join(' & ')} · ${(HI.places[p.place] || {}).name || p.place} · ${p.mood}${p.premise ? ' · ' + p.premise.slice(0, 40) : ''}`;
+  E.labCoverage = function (tried) {
+    const sets = tried.map((k) => k.split('@')); const pairs = Object.keys(HI.pairs); const places = new Set(sets.map((s) => s[1]));
+    const done = pairs.filter((k) => sets.some(([w]) => k.split('|').every((id) => w.split('+').includes(id))));
+    const left = pairs.filter((k) => !done.includes(k)).slice(0, 3).map((k) => k.split('|').map(E.name).join(' & '));
+    const all = Object.keys(HI.places).filter((k) => !HI.places[k].noHeat).length;
+    return `Tried so far: ${done.length} of ${pairs.length} pairs, ${places.size} of ${all} places.${left.length ? ' Not yet: ' + left.join(', ') + '.' : ''}`;
+  };
   E.play = (id) => playById[id];
   E.playPlace = (pl, id) => E.spot(pl.place, id);
   E.playOK = function (S, pl, id) {

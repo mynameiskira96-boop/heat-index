@@ -22,7 +22,7 @@ HI.storylets.push(
     beats: [
       'Night. Mr. Genda shows Yash his room in the Tachibana scholar house: the rules (no guests after ten, no scandal, Sunday dinner is not optional) and a key on a red tassel. Genda says the Chairman chose this year\'s Fellow himself, then looks as if he wishes he had not said it.',
       'A knock: Kaede, the ryokan owner from next door, in an indigo kimono with a lacquered tray of dinner. She looks him over slowly, as if deciding something. She says she feeds the Fellows; last year\'s, Raghav next door, stopped eating near the end of his year, and she would rather this one did not.',
-      'Kaede lingers in the doorway, asks one question about his grandfather, and leaves before he can ask why she knows he had one.'],
+      'Kaede lingers in the doorway and asks whether his grandfather was Dev Verma of Jaipur. When he says yes, she nods, says Seiji asked her to feed this Fellow well, and goes before he can ask why.'],
     fx: [['meet', 'kaede'], ['heart', 'kaede', 6, 'dinner on a tray'], ['fact', 'kaede', 'She feeds the Fellows most nights; she asked Yash about his grandfather on his first night.']] },
   { id: 'a1-dinner', kind: 'main', act: 1, title: 'Sunday Dinner', place: 'hotel', mood: 'night', req: { done: ['a1-arrival'] }, who: ['seiji', 'hiroshi', 'haruka', 'kazuya', 'akari', 'airi', 'ren'], lead: 'airi', heatCap: 1,
     teaser: 'The whole family at one long table, and every one of them watching the new boy.',
@@ -107,13 +107,13 @@ HI.storylets.push(
     beats: [
       'The fortieth floor of Tachibana tower. Hiroshi receives Yash at a glass desk with nothing on it, and does not stand.',
       'Perfectly polite, he explains that Fellows come and go, that his father has sentimental whims, and that the Fellowship\'s one rule is enforced by people like him.',
-      'He asks one question about Yash\'s family hotel in Jaipur that he should not know to ask, then thanks him for his time.'],
+      'He asks how the Verma Haveli in Jaipur is managing its loan payments, which nobody told him about, then thanks Yash for his time.'],
     fx: [['standing', 'hiroshi', -10], ['fact', 'yash', 'Hiroshi knows about the Verma Haveli in Jaipur and made sure Yash knew he knew.']] },
   { id: 'a1-raghav', kind: 'main', act: 1, title: 'The File', place: 'res-305', mood: 'night', req: { done: ['a1-tamayura'] }, who: ['raghav'], lead: 'raghav', heatCap: 0,
     teaser: 'Raghav was thrown out of the Fellowship. He wants Yash to know why.',
     beats: [
       'Raghav\'s room, chess mid-game, chai from the pressure cooker. He tells Yash he lost the Fellowship last year for opening a file he was not meant to see.',
-      'He will not say what was in it, only that it was old and from India, and that Genda and Ono both watched him leave.',
+      'He says it was a 1979 partnership paper from Jaipur with Seiji\'s name on it, and the day after he opened it Genda and Ono both watched him leave. He will not say whose other name was on it.',
       'He tells Yash to keep his eyes open and his door locked, and checkmates him in two moves.'],
     fx: [['standing', 'raghav', 8], ['flag', 'raghav-file'], ['fact', 'yash', 'Raghav lost the Fellowship for opening an old file from India; he will not say what was in it.']] },
   { id: 'a1-ren', kind: 'main', act: 1, title: 'Ren\'s Offer', place: 'maru', mood: 'day', req: { done: ['a1-holdouts'] }, who: ['ren'], lead: 'ren', heatCap: 0,
@@ -131,7 +131,7 @@ HI.storylets.push(
     teaser: 'Kazuya invites the Fellow to his "little game".',
     beats: [
       'A private room at the Tachibana Grand: cigars, cards, men who own things. Kazuya, charming and too loud, pulls Yash into the game.',
-      'Kazuya loses, laughs, signs something, loses again. Nobody at the table looks surprised.',
+      'Kazuya loses, laughs, signs an IOU on a napkin, loses again. Nobody at the table looks surprised; they have seen him sign before.',
       'At the door, slightly drunk, he asks Yash not to mention the game to Akari. "She worries. She is very clever."'],
     fx: [['standing', 'kazuya', 5], ['flag', 'kazuya-cards'], ['fact', 'yash', 'Kazuya gambles heavily at private games and asked Yash not to tell Akari.']] },
   { id: 'a1-rainy', kind: 'main', act: 1, title: 'Rainy Season', place: 'res-lobby', mood: 'night', req: { done: ['a1-dinner'], any: ['airi-close', 'mio-close', 'saki-close', 'akari-close', 'haruka-close', 'kaede-close'] }, who: ['genda'], lead: 'genda', heatCap: 0,
@@ -146,7 +146,7 @@ HI.storylets.push(
     beats: [
       'Eleven voice notes from Mummy: is he eating, is it cold, who are these Tachibana people, is he eating.',
       'Then Papa calls, which he never does. The Verma Haveli is behind on its loans again; he says it like a joke and it is not one.',
-      'Dadi takes the phone last. She asks only whether the old man, Seiji, has spoken to him yet, and hangs up before he can ask what she means.'],
+      'Dadi takes the phone last. She asks only whether the old man, Seiji, has spoken to him about his grandfather yet. When he says no, she says "then he is still a coward" and hangs up.'],
     fx: [['flag', 'haveli-debt'], ['fact', 'yash', 'The family hotel in Jaipur is behind on its loans; Dadi asked if Seiji had spoken to him yet.']] },
   /* ======================= ACT 2: HEAT WAVE ======================= */
   { id: 'a2-villa', kind: 'main', act: 2, auto: true, title: 'The Villa', place: 'kamakura', mood: 'summer', who: ['seiji', 'haruka', 'akari', 'airi', 'kaede', 'mio', 'saki', 'daichi', 'hiroshi'], lead: 'haruka', heatCap: 1,

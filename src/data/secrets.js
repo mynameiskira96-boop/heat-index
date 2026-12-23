@@ -180,7 +180,7 @@ HI.storylets.push(
     teaser: 'The athletics banquet. Daichi is still her boyfriend. For about four more minutes.',
     beats: [
       'The athletics banquet at the Grand. Daichi, stripped of the captaincy or not, still expects Saki on his arm and makes a show of fixing her hair in front of the sponsors.',
-      'Saki takes the microphone for the women\'s team award and looks at Daichi, then at Yash, and the room goes quiet because her face has done something new.',
+      'Saki takes the microphone for the women\'s team award, looks at Daichi, then at Yash, and thanks "the one person who came to every training", looking straight at Yash. The room goes quiet.',
       'She is going to end it. The only question is how.'],
     choice: { q: 'How does Saki end it?', options: [
       { label: 'At the microphone, in front of everyone', fx: [['pstate', 'daichi', 'left'], ['face', 'daichi', -30], ['standing', 'daichi', -15], ['heart', 'saki', 4], ['flag', 'saki-free'], ['fact', 'saki', 'Saki dumped Daichi at the microphone at the athletics banquet.']] },
@@ -199,7 +199,7 @@ HI.storylets.push(
     teaser: 'Office hours. Akari leaves the door open. Kazuya is due to pick her up.',
     beats: [
       'Office hours with the door open, as the rules require. Kazuya texts that he is downstairs to pick her up.',
-      'She keeps marking Yash\'s essay aloud while her foot, then her hand, does something else entirely under the desk.',
+      'She keeps marking Yash\'s essay aloud while her foot, then her hand, strokes him under the desk.',
       'Kazuya knocks on the open door. Akari introduces "my most promising student" with a perfectly straight face.'],
     fx: [['suspicion', 'kazuya', 4], ['face', 'kazuya', -8], ['nerve', 'akari', 8]] },
   { id: 'n-akari-party', kind: 'netori', act: 1, title: 'Faculty Party', place: 'hotel', mood: 'night', req: { heat: { akari: 3 }, done: ['n-akari-door'] }, who: ['akari'], lead: 'akari', heatCap: 3,

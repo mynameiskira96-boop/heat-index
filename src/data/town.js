@@ -127,7 +127,7 @@ HI.storylets.push(
     beats: [
       'After the fireworks the beach is empty and smells of gunpowder. Yash sits alone where the sand is still warm, thinking about how many women he is lying to and how few of them he is lying to about the same thing.',
       'He thinks about each of them, one at a time, and what she would say if she saw the whole of it. He realises he does not know, and that he wants to.',
-      'The tide comes in. Someone\'s footsteps come down from the villa and stop, and then go back up. In the morning nobody mentions it, but there is a second set of prints in the sand.'],
+      'The tide comes in. Footsteps come down from the villa, stop, and go back up. In the morning nobody mentions it, but there is a second set of prints in the sand, small and bare.'],
     fx: [['flag', 'seen-alone'], ['fact', 'yash', 'After the fireworks Yash sat alone thinking about the women; someone came down and went back.']] },
   /* ======================= ACT 3: EXPOSURE ======================= */
   { id: 's-hiro-tail', kind: 'side', act: 3, title: 'Hiro Is Being Followed', place: 'street', mood: 'night', req: { done: ['a3-shadow'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
@@ -159,7 +159,7 @@ HI.storylets.push(
     teaser: 'Ono asks Yash to come to the Grand. Quietly.',
     beats: [
       'Ono asks Yash to come to Seiji\'s suite, quietly. The old man is sitting up in bed with a hospital bracelet he refuses to discuss and a shogi board he refuses to put away.',
-      'Ono, in the corridor, says only: months, not years. He tells no one else. He doesn\'t know why he is telling Yash.',
+      'Ono, in the corridor, says only: months, not years. He tells no one else. He says he is telling Yash because Seiji asks for him every evening.',
       'Seiji calls through the door that if they are going to whisper about him they could at least bring tea.'],
     fx: [['flag', 'seiji-months'], ['standing', 'ono', 6], ['fact', 'yash', 'Ono told Yash privately that Seiji has months, not years.']] },
   { id: 's-diya-visit', kind: 'side', act: 3, title: 'Diya Comes to Tokyo', place: 'nishi', mood: 'night', req: { done: ['s-mummy-video'] }, who: ['diya', 'anand', 'meena'], lead: 'diya', heatCap: 0,
@@ -183,9 +183,9 @@ HI.storylets.push(
   { id: 's-daichi-falls', kind: 'side', act: 3, title: 'The Captain Falls', place: 'track', mood: 'day', req: { done: ['a3-race'], flags: ['saki-scholarship'] }, who: ['daichi', 'hamada'], lead: 'hamada', heatCap: 0,
     teaser: 'Coach Hamada has been reading the captain\'s emails.',
     beats: [
-      'Coach Hamada calls a team meeting. Someone forwarded him Daichi\'s messages to the sponsor about a teammate\'s injury. Daichi is no longer captain, effective now.',
+      'Coach Hamada calls a team meeting. An anonymous email forwarded him Daichi\'s messages to the sponsor about Saki\'s injury. Daichi is no longer captain, effective now.',
       'Daichi turns on Yash in the car park, shouting, close to swinging. Hamada steps between them without a word and stares Daichi down until he leaves.',
-      'Hamada tells Yash, gruffly, that he has coached a lot of fast kids and very few good ones. He does not say which Yash is.'],
+      'Hamada tells Yash, gruffly, that he has coached a lot of fast kids and very few good ones. He says Yash might be one of the good ones, if he keeps turning up.'],
     fx: [['standing', 'daichi', -15], ['standing', 'hamada', 8], ['face', 'daichi', -15], ['flag', 'daichi-fallen'], ['fact', 'saki', 'Daichi lost the captaincy over his messages about her knee.']] },
   /* ======================= ACT 4: SUCCESSION ======================= */
   { id: 's-kazuya-confess', kind: 'side', act: 4, title: 'Kazuya\'s Debt', place: 'izakaya', mood: 'night', req: { done: ['a4-newyear'] }, who: ['kazuya'], lead: 'kazuya', heatCap: 0,
@@ -204,7 +204,7 @@ HI.storylets.push(
     beats: [
       'Ren, alone in the corner booth at Tamayura where he used to wait for Mio\'s shifts to end, has been nursing the same drink since four in the afternoon. Mio lets him stay and pretends not to watch.',
       'He talks to Yash without anger. He was never really engaged to Airi, he says; he was engaged to Hiroshi\'s approval. He wonders, out loud, whether he ever loved anyone, or just wanted to be chosen.',
-      'Mio puts a bowl of her grandmother\'s soup in front of him without a word. He eats it like a man remembering something.'],
+      'Mio puts a bowl of her grandmother\'s soup in front of him without a word. He eats it like a man remembering four years of eating at that counter.'],
     fx: [['standing', 'ren', 8], ['heart', 'mio', 2], ['flag', 'ren-peace'], ['fact', 'yash', 'Ren talked to Yash in the booth at Tamayura; Mio gave him Sumire\'s soup.']] },
   { id: 's-genda', kind: 'side', act: 4, title: 'Genda Retires', place: 'res-lobby', mood: 'day', req: { done: ['a4-newyear'] }, who: ['genda'], lead: 'genda', heatCap: 0,
     teaser: 'Mr Genda has handed in his notice. He saw every door. He has one thing to say.',
@@ -224,13 +224,13 @@ HI.storylets.push(
     teaser: 'Papa calls. He is not joking this time.',
     beats: [
       'Papa calls at midnight Tokyo time, which is late evening in Jaipur. The bank has set a date. The Verma Haveli, the last thing Grandpa Dev built, will be sold in the spring.',
-      'He says it plainly. He apologises to his son for something that is not his fault. Yash hears his father cry for the first time.',
+      'He says it plainly. He apologises to his son for losing the Haveli\'s money, which is not his fault. Yash hears his father cry for the first time.',
       'Dadi takes the phone and says only: \'The old man owes us. Ask him before the blossoms.\''],
     fx: [['flag', 'haveli-deadline'], ['fact', 'yash', 'The bank will sell the Verma Haveli in spring; Dadi said Seiji owes them.']] },
   { id: 's-raghav-cleared', kind: 'side', act: 4, title: 'Raghav\'s Name', place: 'res-305', mood: 'night', req: { any: ['raghav-route-a', 'raghav-route-b'] }, who: ['raghav', 'priya'], lead: 'raghav', heatCap: 0,
     teaser: 'A letter has come for Raghav from the Fellowship board.',
     beats: [
-      'A letter from the Fellowship board: Raghav\'s dismissal is withdrawn, with a formal apology, his Fellowship restored. Someone put a folder in front of the right person.',
+      'A letter from the Fellowship board: Raghav\'s dismissal is withdrawn, with a formal apology, his Fellowship restored. Someone put Raghav\'s 1979 file in front of the right person.',
       'Raghav reads it three times and says nothing at all, which from Raghav is a speech. Priya reads it aloud in English, Malayalam and Hindi.',
       'He sets up the chessboard and, for the first time all year, lets Yash win. Or says he did.'],
     fx: [['flag', 'raghav-cleared'], ['standing', 'raghav', 15], ['fact', 'yash', 'Raghav\'s Fellowship was restored with an apology.']] },

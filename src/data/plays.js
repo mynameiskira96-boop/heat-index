@@ -157,7 +157,7 @@ HI.caught = {
   witness: {
     title: '{her} Saw Something', place: 'turf', mood: 'day',
     teaser: '{her} saw Yash with {other}. She wants to talk.',
-    beats: ['{her} catches Yash alone. She saw him with {other}; she is not sure what she saw, and she wants to hear it from him.', 'Whatever he says, she watches his face more than his words.', 'She decides what she thinks of it, and of him.'],
+    beats: ['{her} catches Yash alone. She saw him with {other}, closer than friends stand; she thinks it was more, and she wants to hear it from him.', 'Whatever he says, she watches his face more than his words.', 'She decides what she thinks of it, and of him.'],
     options: [
       { label: 'Tell her the truth', fx: [['heart', 3], ['standing', 2], ['stance', -1]] },
       { label: 'Ask her to keep it quiet', fx: [['standing', -3]] },

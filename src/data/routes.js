@@ -12,7 +12,7 @@ HI.storylets.push(
   { id: 'airi-inlove', kind: 'stage', act: 1, step: ['airi', 'heart', 3], title: 'Not the Easy Choice', place: 'korakuen', mood: 'day', who: ['airi'], lead: 'airi', heatCap: 2,
     teaser: 'Airi has something to say, and she has rehearsed it.',
     beats: [
-      'Korakuen garden, the full moon bridge. Airi has rehearsed something and forgets all of it the moment she sees him.',
+      'Korakuen garden, the full moon bridge. Airi has rehearsed telling him she loves him and forgets all of it the moment she sees him, so she just says it, badly, and laughs at herself.',
       'She says it badly, in pieces, with a nervous laugh in the middle: she is in love with him, and she is terrified it is because he is the first easy thing she has ever wanted.',
       'He has to show her it is not easy, and not a mistake. She cries a little, angrily, and holds his sleeve the whole way home.'],
     fx: [['fact', 'airi', 'Airi told Yash she loves him, on the moon bridge at Korakuen.']] },
@@ -142,7 +142,7 @@ HI.storylets.push(
     teaser: 'Akari sits alone at Tamayura on Thursdays. Not tonight.',
     beats: [
       'Thursday at the Tamayura bar. Akari, who always sits alone at the end with one untouched glass, lets Yash take the stool next to her.',
-      'An hour in she laughs, really laughs, at something stupid he says, and looks shocked at the sound.',
+      'An hour in she laughs, really laughs, at his joke about the department chair\'s toupee, and looks shocked at the sound.',
       'Walking to the station she stops and says, as if correcting an exam, that she appears to be in love with him and that it is very poor methodology.'],
     fx: [['fact', 'akari', 'Akari told Yash she loves him, on the walk from Tamayura to the station.']] },
   { id: 'akari-heart4', kind: 'stage', act: 3, step: ['akari', 'heart', 4], title: 'Footnotes', place: 'akari-home', mood: 'day', who: ['akari'], lead: 'akari', heatCap: 2,
@@ -179,7 +179,7 @@ HI.storylets.push(
     beats: [
       'Haruka\'s office at the Foundation, the door shut, real tea instead of the good china. She asks him for one honest conversation.',
       'She tells him her marriage was a merger: her father\'s London hotels for a Tachibana name. She says it lightly; her hands are not light.',
-      'He answers with something honest of his own. She laughs, surprised, and tells him he is the only person in this building who does not want anything from her.'],
+      'He answers with something honest of his own: that he is scared he is only here because of his grandfather. She laughs, surprised, and tells him he is the only person in this building who does not want anything from her.'],
     fx: [['fact', 'haruka', 'Haruka told Yash her marriage to Hiroshi was a business merger.']] },
   { id: 'haruka-inlove', kind: 'stage', act: 1, step: ['haruka', 'heart', 3], title: 'London', place: 'hotel', mood: 'night', who: ['haruka'], lead: 'haruka', heatCap: 2,
     teaser: 'Haruka shows him a folder she keeps in the hotel safe.',

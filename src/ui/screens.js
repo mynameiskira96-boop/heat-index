@@ -119,8 +119,14 @@
       draw();
       const sel = h('select', { onchange: (e) => { place = e.target.value; } }, Object.keys(HI.places).filter((k) => !HI.places[k].noHeat).map((k) => h('option', { value: k }, HI.places[k].name)));
       const ms = h('select', { onchange: (e) => { mood = e.target.value; } }, ['night', 'day', 'summer'].map((m) => h('option', { value: m }, m)));
-      return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story: pick up to three women, a place and a mood. Everything is open; nothing here touches your story.'), box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), prem,
-        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); U.startLab({ who: [...pick], place, mood, premise: prem.value }); } }, 'Begin'), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
+      const setup = () => ({ who: [...pick], place, mood, premise: prem.value.trim() });
+      const presets = U.labList('labPresets'); const cov = E.labCoverage(U.labList('labTried'));
+      const keep = () => { if (!pick.size) return U.toast('Pick at least one.'); const p = setup(); HI.IO.pref('labPresets', JSON.stringify([p].concat(presets.filter((x) => E.labKey(x) !== E.labKey(p) || x.premise !== p.premise)).slice(0, 6))); U.toast('Saved as a preset'); U.go('labsetup'); };
+      return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story: pick up to three women, a place and a mood. Everything is open; nothing here touches your story.'),
+        presets.length ? h('section', {}, h('h3', {}, 'Your presets'), presets.map((p) => h('button.row', { onclick: () => U.startLab(p) }, E.labName(p)))) : null,
+        box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), prem,
+        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); U.startLab(setup()); } }, 'Begin'), h('button', { onclick: keep }, 'Save as a preset'),
+        h('p.fine', {}, cov), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
     }
   };
 })(HI.UI);

@@ -22,7 +22,7 @@ HI.flings = {
   },
   priya: {
     act: 1, place: 'res-305', req: { done: ['s-priya'] }, title: 'Homesick', teaser: 'Priya is homesick, and Raghav is out.',
-    beats: ['Raghav is out. Priya is in his room with a jar of her mother\'s mango pickle and a terrible homesick mood, and she asks Yash to stay and talk in Malayalam swear words.', 'Talking about home turns into something else, fast and a little sad and very good.', 'She tells him it was a one-time thing, firmly, and steals his hoodie on the way out.'],
+    beats: ['Raghav is out. Priya is in his room with a jar of her mother\'s mango pickle and a terrible homesick mood, and she asks Yash to stay and talk in Malayalam swear words.', 'Talking about Kerala turns into kissing, then into sex, fast and a little sad and very good.', 'She tells him it was a one-time thing, firmly, and steals his hoodie on the way out.'],
     again: { act: 4, place: 'res-305', title: 'Onam, Late', teaser: 'Priya cooked a whole feast on a banana leaf. Raghav is out again.',
       beats: ['Priya has cooked a full Onam feast months late, on banana leaves she found at a wholesale market, because she missed it. Raghav is at a conference.', 'She feeds him with her hands, course by course, and then decides the one-time rule has an exception for festivals.', 'She keeps the hoodie. She says it is hers now by Kerala law.'] },
     trouble: { with: 'kaede', place: 'nak', title: 'The Hoodie', teaser: 'Priya came to dinner at the inn in Yash\'s hoodie.',
@@ -30,7 +30,7 @@ HI.flings = {
   },
   rika: {
     act: 1, place: 'econ1', req: { done: ['a1-mentor'] }, title: 'Neutral Questions', teaser: 'Akari\'s assistant Rika asks very neutral questions. Tonight she has one more.',
-    beats: ['Late in the economics department, Rika, Akari\'s assistant, asks Yash neutral questions about his mentor, one after another.', 'Then a question that is not neutral at all, and a locked seminar room.', 'Afterwards she asks one more question about Akari, very casually. He notices.'],
+    beats: ['Late in the economics department, Rika, Akari\'s assistant, asks Yash neutral questions about his mentor, one after another.', 'Then she asks whether he finds her attractive, locks the seminar room door, and does not wait for the answer.', 'Afterwards she asks, very casually, whether Akari ever stays late with him. He notices she is collecting answers for someone.'],
     fx: [['flag', 'rika-asked'], ['fact', 'yash', 'Rika asked a lot of questions about Akari, even afterwards.']],
     again: { act: 3, req: { flags: ['rev3'] }, place: 'hotel', title: 'Off the Record', teaser: 'Rika has no one left to report to. She wants one thing that is not a job.',
       beats: ['Rika, exposed and finished at the company, asks Yash to meet her at the Grand, in a room booked under her own name for once. She has unbuttoned the top button before he sits down.', 'No questions this time; she is the one who wants to be told things, and to be asked, and to answer honestly for once, out loud.', 'She buttons the blouse to the throat again in the mirror and says that was the only thing she did this year that nobody paid her for.'] },

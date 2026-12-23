@@ -565,3 +565,17 @@ test('the women with each other: every pair has history, a running bit, friction
 test('each heroine has her own goal, her manner with others, and her own way of showing every heart stage', () => {
   for (const id of HI.heroines) { const c = HI.cast[id]; assert.ok(c.goal && c.others, id); assert.equal(c.stages.length, 5, id); }
 });
+
+test('a turn that opens and ends the same way as the last two earns a redraft note', () => {
+  const S = E.newGame('shape'); meet(S, 'mio'); open(S, ['mio'], 'tam-cafe');
+  const t = (x) => [{ k: 'n', text: 'Rain.' }, { k: 's', who: 'mio', text: x }];
+  const pages = [{ k: 'h' }, ...t('One.'), { k: 'p', text: 'a' }, ...t('Two.'), { k: 'p', text: 'b' }];
+  const hits = E.lint(E.parse(S, '> Rain again.\nMio: Three.'), pages);
+  assert.ok(hits.some((h) => /opens the same way/.test(h)) && hits.some((h) => /ends the same way/.test(h)), hits.join(' | '));
+  assert.equal(E.lint(E.parse(S, 'Mio: Three.\n> She leaves.'), pages).length, 0);
+});
+
+test('lab coverage counts the pairs and places tried', () => {
+  const k = E.labKey({ who: ['saki', 'mio'], place: 'beach' }); assert.equal(k, 'mio+saki@beach');
+  assert.match(E.labCoverage([k, E.labKey({ who: ['airi'], place: 'hotel' })]), /1 of 15 pairs, 2 of \d+ places/);
+});
