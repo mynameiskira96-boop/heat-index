@@ -1,24 +1,28 @@
 /* HEAT INDEX engine tests: run with `npm test` (builds first). The engine is pure: no page, no network. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const HI = createRequire(import.meta.url)('../dist/engine.cjs'); const E = HI.E;
 
 const open = (S, who, place = 'airi-room', kind = 'free') => E.openRow(S, { kind, who, lead: who[0], place, title: 't' });
 const meet = (S, ...ids) => { for (const id of ids) E.push(S, { t: 'meet', who: id }); };
 
-/* play the story with the stand-in writer, always taking the first Story row and the first option */
-async function walk(seed, maxScenes = 400) {
+/* play the story with the stand-in writer, always taking the first Story row and the first option;
+   worst: the last open option at every story choice, and he walks out of every scene on the first turn */
+async function walk(seed, maxScenes = 400, worst = false) {
   const S = E.newGame(seed); const pages = [];
   for (let k = 0; k < maxScenes && !S.done['a5-epilogue']; k++) {
-    if (S.choice) { E.choose(S, E.storylet(S.choice).choice.options.findIndex((o) => E.optionOK(S, o))); continue; }
+    if (S.choice) { const os = E.storylet(S.choice).choice.options.map((o, i) => (E.optionOK(S, o) ? i : -1)).filter((i) => i >= 0); E.choose(S, worst ? os[os.length - 1] : os[0]); continue; }
     const rows = E.offers(S); const row = rows.find((r) => r.section === 'Story') || rows[0];
     E.openRow(S, row);
     for (let t = 0; t < 3; t++) {
       const res = await E.runTurn(S, pages, async () => E.stubWriter(S));
       assert.ok(res.ok, 'stub turn refused: ' + JSON.stringify(res.violations));
       for (const l of res.parsed.lines) pages.push(l);
-      E.commitTurn(S, res.parsed); E.commitPick(S, S.scene.opts[0]);
+      E.commitTurn(S, res.parsed);
+      if (worst) { E.commitPick(S, S.scene.opts.find((o) => o.tag === 'leave')); break; }
+      E.commitPick(S, S.scene.opts[0]);
     }
     E.closeScene(S);
   }
@@ -31,6 +35,12 @@ test('a full story plays from arrival to the epilogue, and the save rebuilds exa
   const R = E.rebuild(S.ledger);
   for (const k of ['act', 'n', 'flags', 'done', 'rel', 'standing', 'partners', 'pairs', 'facts', 'notes', 'recaps', 'ending']) assert.deepEqual(R[k], S[k], k);
   assert.ok(S.recaps.length > 20, 'every scene leaves a recap');
+});
+
+test('the worst player still reaches an ending: last option at every choice, walking out of every scene', async () => {
+  const S = await walk('walk-worst', 600, true);
+  assert.ok(S.done['a5-epilogue'] != null, 'stuck in act ' + S.act); assert.ok(S.ending);
+  const R = E.rebuild(S.ledger); for (const k of ['flags', 'rel', 'standing', 'facts', 'promises']) assert.deepEqual(R[k], S[k], k);
 });
 
 test('every storylet is well formed and every reference exists', () => {
@@ -68,7 +78,7 @@ test('choices nudge, never lock: romance and lust grow with the same woman; enmi
   E.commitPick(S, { tag: 'honest', text: 'x' }); E.commitPick(S, { tag: 'bold', text: 'x' });
   assert.ok(S.rel.saki.heart > 0 && S.rel.saki.heat > 0);
   const st = S.standing.saki; E.commitPick(S, { tag: 'cold', text: 'x' }); assert.ok(S.standing.saki < st);
-  const fx = E.pickEffects(S, 'tease', { preview: true }); assert.ok(fx.some((e) => e.t === 'meter' && e.m === 'heat'));
+  const fx = E.pickEffects(S, 'tease'); assert.ok(fx.some((e) => e.t === 'meter' && e.m === 'heat'));
 });
 
 test('a stage moves by itself when no step scene exists, and waits for her scene when one does', () => {
@@ -508,4 +518,40 @@ test('heat data never uses the words the writer is told never to use in a charge
   const bad = /\b(child|kid|son|daughter|girl|boy|school|young)\b/i;
   for (const id of HI.heroines) { const c = HI.cast[id]; for (const t of [].concat(c.notice || [], Object.values(c.desire || {}))) assert.ok(!bad.test(t), `${id}: ${t}`); }
   for (const t of Object.values(HI.APPETITES).concat(HI.TALK.slice(1), HI.LADDER.slice(1), Object.values(HI.SFX), HI.LOOK_ANSWERS)) assert.ok(!bad.test(t), t);
+});
+
+test('story choices are remembered in words: everyone in that scene carries his answer into later briefs', () => {
+  const S = E.newGame('outcome'); const s = E.storylet('a1-holdouts'); meet(S, ...s.who.filter(E.isLover));
+  E.push(S, { t: 'ask', sid: s.id }); E.choose(S, 0);
+  for (const id of s.who) assert.ok(S.facts.some((f) => f.who === id && f.text.includes('Yash\'s answer: "Hold out together"')), id);
+  open(S, [s.who[0]], 'tam-cafe'); assert.match(E.brief(S, []), /Yash's answer: "Hold out together"/);
+});
+
+test('who knows what: a shared charged scene tells them, and the brief says what each woman does NOT know', async () => {
+  const S = E.newGame('knows'); meet(S, 'mio', 'saki', 'akari');
+  for (const id of ['mio', 'saki', 'akari']) E.push(S, { t: 'stage', who: id, m: 'heat', to: 3 });
+  open(S, ['mio', 'saki'], 'lovehotel', 'group'); E.commitTurn(S, E.parse(S, '> They kiss.\nMio: Come here.\nHEAT 2\nRECAP: Mio and Saki kissed him together.'));
+  E.commitPick(S, S.scene.opts[0]); E.closeScene(S);
+  assert.ok(E.knows(S, 'mio', 'saki') && E.knows(S, 'saki', 'mio')); assert.ok(!E.knows(S, 'mio', 'akari'));
+  open(S, ['mio']); const b = E.brief(S, []);
+  assert.match(b, /She knows about Yash and Saki\./); assert.match(b, /She does NOT know about Yash and Akari/);
+});
+
+test('promises stay open until kept; an open one breaks at the end of the act and she remembers it', () => {
+  const S = E.newGame('vows'); meet(S, 'mio'); open(S, ['mio']);
+  E.commitTurn(S, E.parse(S, 'Mio: Promise?\nYash: I promise.\nPROMISE: Mio | Yash will take her to the summer fireworks.\nRECAP: Yash promised Mio the fireworks.'));
+  assert.equal(S.promises.filter((v) => v.open).length, 1); assert.match(E.brief(S, []), /promised and has not done yet: Yash will take her to the summer fireworks/);
+  E.commitTurn(S, E.parse(S, 'Mio: Again?\nPROMISE: Mio | Yash will take her to the summer fireworks\nRECAP: He said it again.'));
+  assert.equal(S.promises.length, 1, 'the same promise is not kept twice');
+  const st = S.standing.mio; E.commitTurn(S, E.parse(S, 'Mio: You came!\nKEPT: Mio | the fireworks\nRECAP: They watched the fireworks.'));
+  assert.ok(S.promises[0].kept); assert.equal(S.standing.mio, st + 4);
+  E.commitTurn(S, E.parse(S, 'Mio: And Kyoto?\nPROMISE: Mio | Yash will take her to Kyoto.\nRECAP: He promised Kyoto.'));
+  E.closeScene(S); const s2 = S.standing.mio; E.push(S, { t: 'act', n: 2 }); E.settle(S);
+  assert.ok(!S.promises[1].open && !S.promises[1].kept); assert.equal(S.standing.mio, s2 - 5);
+  assert.ok(S.facts.some((f) => f.who === 'mio' && /A promise Yash broke: Yash will take her to Kyoto/.test(f.text)));
+});
+
+test('option chips show the risk and never what she will feel', () => {
+  const src = readFileSync(new URL('../src/ui/scene.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /deltaLine\(E\.pickEffects/);
 });

@@ -64,10 +64,10 @@
     const sc = S.scene;
     if (sc.end) return h('div.opts', {}, h('button.opt.primary', { onclick: U.endScene }, 'Let the scene end'));
     const list = (sc.opts || []).map((o) => {
-      const fx = E.deltaLine(E.pickEffects(S, o.tag, { preview: true })); const odds = E.exposureOdds(S, o.tag);
+      const odds = E.exposureOdds(S, o.tag); /* only the risk shows; how she takes it is found out after */
       const T = E.TAGS[o.tag] || {};
       return h('button.opt.t-' + o.tag + '.d-' + (T.dir || 'friend'), { onclick: () => U.pick(o) }, h('span', {}, o.text),
-        h('small.chips', {}, h('em', {}, `${DIRICON[T.dir] || ''} ${T.label || o.tag}`), fx ? ' ' + fx : '', odds ? h('strong', {}, ` · ${odds}% seen`) : ''));
+        h('small.chips', {}, h('em', {}, `${DIRICON[T.dir] || ''} ${T.label || o.tag}`), odds ? h('strong', {}, ` · ${odds}% seen`) : ''));
     });
     let dir = U.app.sayDir || 'care';
     const dirs = h('div.saydirs', {}); const drawDirs = () => dirs.replaceChildren(...SAYDIRS.map(([k, l]) => h('button' + (k === dir ? '.on' : ''), { onclick: () => { dir = U.app.sayDir = k; drawDirs(); } }, l)));

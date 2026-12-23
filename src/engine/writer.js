@@ -19,7 +19,7 @@
     '[care] [honest] sweet, toward her heart  ·  [tease] [bold] [dirty] [heat] toward lust ([heat] = he goes one step further)  ·  [warm] [joke] friendly  ·  [cold] [mock] hostile  ·  [risky] reckless, could be seen  ·  [cover] careful  ·  [leave] he ends the scene.',
     'Options point in DIFFERENT directions (one toward her heart, one toward lust when the cap allows more than talk, one other), plus one [leave]. Under 12 words each, in his voice, no numbers.',
     'Then always: RECAP: one plain, specific sentence of what happened this turn and where it left them, for a reader weeks later with no other context ("On the roof Airi took off the ring and asked him to stay", not "they bonded").',
-    'Then, only if true: HEAT n (0-4, the most physical thing that happened this turn), NOTE: Name | one new concrete detail this turn introduced that should be remembered (max 2), END (only when the scene has truly finished).'
+    'Then, only if true: HEAT n (0-4, the most physical thing that happened this turn), NOTE: Name | one new concrete detail this turn introduced that should be remembered (max 2), PROMISE: Name | what Yash promised that person on the page this turn, as a plain sentence ("Yash will take her to the fireworks"), KEPT: Name | the open promise he kept on the page this turn, END (only when the scene has truly finished).'
   ].join('\n');
 
   const RULES = [
@@ -27,8 +27,8 @@
     'Clear first. The test: after one quick read on a phone, the reader can say what happened, how each person feels about it, and what Yash has to decide now. People say what they mean in everyday words; name a feeling when it matters ("She is not angry. She is scared he will leave."). Subtext only when the reader can follow it. No riddles, ominous hints or vague "something". When the beat holds a secret, a person can dodge the question, and the reader sees the dodge.',
     'Real talk. Most lines are clear, complete and simple ("Sit down." "Are you hungry?"); a trailing line only means something when most lines finish. By moment: shocked = fragments, saying the obvious; scared = short and literal; nervous = too many words, a bad joke; hurt = dodging, then one plain sentence; angry = loud, or very calm and precise. Not everyone is witty: usually one person in a scene is the funny one, and nobody performs while someone hurts. Each person sounds like their Voice line, not like you and not like each other.',
     'Heard, not reported: when what someone says matters, it is on the page as their line. Never "he tells her what he sees" or "she says his name": write it.',
-    'Bad: "Kaede: The last one stopped eating. Near the end." Good: "Kaede: Raghav, last year\'s Fellow, barely touched his food by the end. *sets the tray down* I\'d rather you didn\'t do the same."',
-    'Facts: use only what this brief says. Do not invent names, history, places, money, injuries, outcomes or relationships. Unnamed background people say a few words at most. The cards tell you who people are; Yash knows only what he has seen, been told (WHAT YASH KNOWS) or lived (STORY SO FAR), so nobody hints at secrets he could not follow.',
+    'A line that carries news names who, what and why in full, with the action beside it; never a clipped fragment that leaves the reader guessing who "the last one" was.',
+    'Facts: use only what this brief says. Do not invent names, history, places, money, injuries, outcomes or relationships. Unnamed background people say a few words at most. The cards tell you who people are; Yash knows only what he has seen, been told (WHAT YASH KNOWS) or lived (STORY SO FAR), so nobody hints at secrets he could not follow. Each woman knows about Yash and the other women only what her "Who she knows about" line says.',
     'Story: first, the women react to what Yash just did, the way HOW HIS CHOICE LANDED says they feel. Then play THIS TURN\'S BEAT fully and plainly. Nothing from the later beats yet.',
     'Turn shape: 6 to 12 lines, mostly dialogue. Narration is one or two short plain sentences at a time.',
     'Noticing: Yash notices women\'s bodies frankly and erotically, in narration and thought, at every stage. Their clothes are what WEARING says.',
@@ -43,7 +43,8 @@
   function cardOf(S, id, first, pages) {
     const c = C(id); if (!c.name) return '';
     if (!E.isLover(id)) {
-      const st = S.standing[id]; return `- ${c.name} (${c.age}): ${c.card}${st != null && !S.lab ? ` Toward Yash: ${E.standingName(st).toLowerCase()}.` : ''}\n${E.voiceFor(S, id, pages)}`;
+      const st = S.standing[id]; const past = S.lab ? '' : pastOf(S, id);
+      return `- ${c.name} (${c.age}): ${c.card}${st != null && !S.lab ? ` Toward Yash: ${E.standingName(st).toLowerCase()}.` : ''}\n${E.voiceFor(S, id, pages)}${past ? '\n' + past : ''}`;
     }
     const r = S.rel[id]; const lines = [`- ${c.name}, ${c.age}.${S.lab || r.met ? '' : ' They are meeting for the first time.'}`];
     if (first && c.look) lines.push(`  Looks: ${c.look}`);
@@ -58,9 +59,14 @@
     if (cap >= 3) lines.push(...E.heatLines(S, id));
     const p = E.partnerOf(id); if (p && !S.lab) { const P = S.partners[p]; lines.push(`  Her ${PARTNER_WORD(id)}: ${C(p).name}, never here; he ${HI.PSTATES[P.state]}.`); }
     lines.push(`  Protection: ${r.prot ? 'agreed (she is covered)' : 'nothing agreed yet: condoms, or he finishes elsewhere'}.`);
-    const facts = S.facts.filter((f) => f.who === id).slice(-6).map((f) => f.text);
-    if (facts.length) lines.push(`  What has happened between them: ${facts.join(' ')}`);
+    const kn = E.knowLine(S, id); if (kn) lines.push(kn);
+    const past = pastOf(S, id); if (past) lines.push(past);
     return lines.join('\n');
+  }
+  /* the fixed points he lived through with this person, and the answers he gave at them */
+  function pastOf(S, id) {
+    const f = S.facts.filter((x) => x.who === id).slice(-6).map((x) => x.text); const v = S.promises.filter((x) => x.open && x.who === id).map((x) => x.text);
+    return [f.length ? `  What has happened between them: ${f.join(' ')}` : '', v.length ? `  Yash promised and has not done yet: ${v.join('; ')}.` : ''].filter(Boolean).join('\n');
   }
 
   /* the lines of the scene now playing (the pages after its scene marker): the writer never continues another scene */
@@ -108,13 +114,14 @@
   E.parse = function (S, text) {
     const sc = S.scene; const roster = new Set(sc.who.concat('yash'));
     const byName = {}; for (const id in HI.cast) { byName[HI.cast[id].short.toLowerCase()] = id; byName[HI.cast[id].name.split(' ')[0].toLowerCase()] = id; }
-    const lines = [], options = [], notes = []; let heat = null, end = false, inOpts = false, recap = null;
+    const lines = [], options = [], notes = [], vows = []; let heat = null, end = false, inOpts = false, recap = null;
     for (let raw of String(text || '').split(/\n+/)) {
       raw = raw.replace(/\*\*/g, '').trim(); if (!raw) continue;
       if (/^options:?$/i.test(raw)) { inOpts = true; continue; }
       const hm = raw.match(/^HEAT:?\s*(\d)/i); if (hm) { heat = +hm[1]; continue; }
       if (/^END\.?$/i.test(raw)) { end = true; continue; }
       const rm = raw.match(/^RECAP:?\s*(.+)$/i); if (rm) { recap = plain(rm[1]).slice(0, 300); continue; }
+      const vm = raw.match(/^(PROMISE|KEPT):?\s*([^|:]+?)\s*[|:]\s*(.+)$/i); if (vm) { const id = byName[vm[2].trim().toLowerCase().split(' ')[0]]; if (id) vows.push({ kind: vm[1].toLowerCase(), who: id, text: plain(vm[3]) }); continue; }
       const nm = raw.match(/^NOTE:?\s*([^|:]+?)\s*[|:]\s*(.+)$/i); if (nm) { const id = byName[nm[1].trim().toLowerCase().split(' ')[0]]; if (id) notes.push({ who: id, text: nm[2].trim() }); continue; }
       const om = raw.match(TAGRE); if (om || inOpts) { const tag = om ? om[1].toLowerCase() : 'warm'; const txt = (om ? om[2] : raw.replace(/^[-*\d.)\s]+/, '')).trim(); if (txt) options.push({ tag: E.TAGS[tag] ? tag : 'warm', text: txt.replace(/^["']|["']$/g, '') }); continue; }
       const fx = raw.match(/^(?:SFX|SOUND)\s*:\s*(.+)$/i); if (fx) { lines.push({ k: 'f', text: fx[1].replace(/^[*~\s]+|[*~\s]+$/g, '') }); continue; }
@@ -136,7 +143,7 @@
     if (!options.some((o) => o.tag === 'leave')) { if (options.length >= 4) options.pop(); options.push({ tag: 'leave', text: 'Say goodnight' }); }
     const body = lines.map((l) => l.text).join('\n');
     const acts = E.actHeat(body);
-    return { lines, options, notes, recap, heat: Math.max(acts, Math.min(heat == null ? acts : heat, sc.heatCap)), end, body };
+    return { lines, options, notes, vows, recap, heat: Math.max(acts, Math.min(heat == null ? acts : heat, sc.heatCap)), end, body };
   };
 
   /* a stand-in writer for offline play and the tests: always valid, always inside the rules, never the same twice */
@@ -163,7 +170,7 @@
     }
     return { ok: false, violations: [{ code: 'EMPTY', note: 'The writer returned nothing usable.' }], attempts: 2 };
   };
-  E.commitTurn = function (S, p) { E.pushAll(S, E.noteEvents(S, p.notes)); E.push(S, Object.assign({ t: 'turn', heat: p.heat, options: p.options, end: p.end }, p.recap ? { recap: p.recap } : {})); E.pushAll(S, E.firstEvents(S)); return S; };
+  E.commitTurn = function (S, p) { E.pushAll(S, E.noteEvents(S, p.notes).concat(E.vowEvents(S, p.vows))); E.push(S, Object.assign({ t: 'turn', heat: p.heat, options: p.options, end: p.end }, p.recap ? { recap: p.recap } : {})); E.pushAll(S, E.firstEvents(S)); return S; };
   /* the player's pick: an option (its tag decides), or their own words with the direction they chose for them */
   E.commitPick = function (S, opt, typedTag) {
     const typed = typeof opt === 'string'; const tag = typed ? (E.TAGS[typedTag] ? typedTag : 'warm') : opt.tag;

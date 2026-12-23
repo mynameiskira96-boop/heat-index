@@ -60,9 +60,9 @@
     return E.odds(S, E.exposedPartners(S), (HI.places[sc.place] || {}).exposure || 0, sc.near, tag === 'risky');
   };
 
-  /* what a choice nudges: a list of events, the same list the option chips preview */
-  E.pickEffects = function (S, tag, opts) {
-    opts = opts || {}; const sc = S.scene; const out = []; if (!sc) return out;
+  /* what a choice nudges: a list of events (the player sees only the risk beforehand) */
+  E.pickEffects = function (S, tag) {
+    const sc = S.scene; const out = []; if (!sc) return out;
     const T = E.TAGS[tag] ? tag : 'warm'; const D = E.TAGS[T]; if (T === 'leave') return out;
     const who = E.target(S); const ws = E.present(S);
     const room = (id, m) => E.SCENE_CAP - ((sc.gain || {})[id + ':' + m] || 0);
@@ -81,7 +81,7 @@
       const ps = E.exposedPartners(S);
       if (D.sus) for (const p of ps) out.push({ t: 'suspicion', who: p, n: D.sus });
       const odds = E.exposureOdds(S, T);
-      if (odds && !opts.preview) {
+      if (odds) {
         const r = E.roll(S.seed, 'seen:' + S.ledger.length); const hit = r * 100 < odds; out.push({ t: 'roll', p: odds, r: Math.round(r * 100), hit });
         if (hit) { for (const p of ps) out.push({ t: 'suspicion', who: p, n: 10 }); const w = E.witnessFor(S); if (w) out.push({ t: 'flag', k: `saw:${w}:${who}` }); }
       }
@@ -108,6 +108,7 @@
       for (const m of ['heart', 'heat']) { const cur = r[m + 'Stage']; const next = cur + 1; if (next > 4 || r[m] < HI.METER_AT[next]) continue; if (next === 1 || !E.stepScene(id, m, next)) out.push({ t: 'stage', who: id, m, to: next }); }
     }
     for (const p in S.partners) { const P = S.partners[p]; if (P.state === 'dark' && P.suspicion >= 35) out.push({ t: 'pstate', who: p, state: 'suspicious' }); }
+    S.promises.forEach((v, i) => { if (v.open && v.act < S.act) out.push({ t: 'broke', i }, { t: 'standing', who: v.who, n: -5 }, { t: 'fact', who: v.who, text: `A promise Yash broke: ${v.text.replace(/[.\s]+$/, '')}. He never did it.` }); });
     return out;
   };
   /* keep applying until nothing more moves (a meter can cross two stages in one deed) */

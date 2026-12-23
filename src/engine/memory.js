@@ -4,6 +4,7 @@
    - Scene recaps: when a scene closes, the page joins its turn recaps under a header built from the ledger (place, who, how far,
      how he played it). These are the story so far that every later brief carries.
    - Landing: how the player's last choice moved each woman (from the ledger), in words, so her reaction follows his choice.
+   - Who knows: which woman knows about Yash and which other woman (from who was there, who nearly caught them, what he told them).
    - Repeats: phrases the new turn copies from recent lines; the turn is redrafted once. */
 (function (E) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -21,6 +22,19 @@
     }
     return out;
   };
+
+  /* promises Yash makes on the page stay open until a later turn keeps them; at the end of the act an open one is broken (rules.js) */
+  E.vowEvents = function (S, vows) {
+    const sc = S.scene; if (!sc || S.lab) return []; const out = []; const here = new Set(sc.who);
+    for (const v of (vows || []).slice(0, 2)) {
+      if (!here.has(v.who) || !v.text || v.text.length > 160) continue;
+      if (v.kind === 'promise') { if (!S.promises.some((x) => x.open && x.who === v.who && overlap(x.text, v.text) > 0.6)) out.push({ t: 'promise', who: v.who, text: v.text }); continue; }
+      const open = S.promises.map((x, i) => ({ x, i })).filter(({ x }) => x.open && x.who === v.who).sort((a, b) => overlap(b.x.text, v.text) - overlap(a.x.text, v.text));
+      if (open.length && !out.some((e) => e.i === open[0].i)) out.push({ t: 'kept', i: open[0].i }, { t: 'standing', who: v.who, n: 4 });
+    }
+    return out;
+  };
+  const overlap = (a, b) => { const w = new Set(words(a).filter((x) => !STOP.has(x))); const v = words(b).filter((x) => !STOP.has(x)); return v.filter((x) => w.has(x)).length / Math.max(1, Math.min(v.length, w.size)); };
 
   /* the recap of the scene that is closing: a header from the ledger, then what the turns said happened */
   const DIRWORD = { heart: 'tender', heat: 'hungry', friend: 'easy and friendly', enemy: 'cold', risk: 'reckless' };
@@ -61,6 +75,26 @@
     const story = withHer.concat(latest);
     if (story.length) out.push('STORY SO FAR (already happened, oldest first; build on it, never replay it):', ...story.map((r) => '- ' + r.text));
     return out;
+  };
+
+  /* who knows what: a woman knows about Yash and another woman when she saw them, shared a charged or harem scene with them,
+     or he told the household the truth. Nothing else (no gossip from the writer), so the brief can say what she does NOT know. */
+  E.affairs = (S) => HI.lovers.filter((id) => { const r = S.rel[id]; return r.met && (r.heatStage >= 2 || r.heartStage >= 3 || r.nights > 0); });
+  E.knows = (S, y, x) => S.flags[`knows:${y}:${x}`] != null || S.flags[`saw:${y}:${x}`] != null || E.household(S)
+    || (S.flags['harem-truth'] != null && E.harem(S).includes(y) && E.harem(S).includes(x));
+  E.learnClose = function (S, sc) {
+    if (S.lab || !(sc.heat >= 2 || sc.kind === 'harem')) return [];
+    const ws = sc.who.filter(E.isLover); const out = [];
+    for (const y of ws) for (const x of ws) if (x !== y && !E.knows(S, y, x)) out.push({ t: 'flag', k: `knows:${y}:${x}` });
+    return out;
+  };
+  E.knowLine = function (S, id) {
+    if (S.lab) return ''; const others = E.affairs(S).filter((x) => x !== id);
+    const yes = others.filter((x) => E.knows(S, id, x)).map(E.name), no = others.filter((x) => !E.knows(S, id, x)).map(E.name);
+    const out = [];
+    if (yes.length) out.push(`She knows about Yash and ${yes.join(', ')}.`);
+    if (no.length) out.push(`She does NOT know about Yash and ${no.join(', ')}: she never mentions, hints at or reacts to it.`);
+    return out.length ? '  Who she knows about: ' + out.join(' ') : '';
   };
 
   /* phrases of 4+ words this turn copies from the recent lines (only phrases with real words in them) */

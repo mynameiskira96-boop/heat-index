@@ -119,7 +119,7 @@
     }
     if (sc.pid) { const pl = E.play(sc.pid); for (const f of E.absFx(pl.fx, sc.lead, E.partnerOf(sc.lead))) out.push(fxEvent(f, S)); out.push({ t: 'flag', k: `play:${sc.pid}:${sc.lead}` }); }
     if (sc.kind === 'want' && sc.wantOf) out.push({ t: 'meter', who: sc.wantOf, m: 'heart', n: 6, why: 'what she wanted' }, { t: 'want', who: sc.wantOf });
-    out.push(...E.worldClose(S, sc), ...E.gameClose(S, sc), ...E.groupClose(S, sc));
+    out.push(...E.worldClose(S, sc), ...E.gameClose(S, sc), ...E.groupClose(S, sc), ...E.learnClose(S, sc));
     if (!S.lab && sc.heat >= 3) for (const id of E.present(S)) out.push({ t: 'night', who: id, appetite: E.appetite(S, id) }); /* a night together: the next one differs */
     const recap = E.recapOf(S); if (recap) out.push(recap);
     out.push({ t: 'close' });
@@ -149,9 +149,13 @@
     }
   }
   E.fxEvent = fxEvent;
+  /* what a story choice decided, in words, for everyone in that scene: later briefs carry it, so the cast remembers his answer */
+  E.outcomeLine = (s, o) => `${s.title}: ${s.choice.q.replace(/[:?]\s*$/, '')}? Yash's answer: "${o.label}".`;
   E.choose = function (S, i) {
     const s = byId[S.choice]; const o = s && s.choice.options[i]; if (!o || !E.optionOK(S, o)) throw new Error('no such option');
-    E.pushAll(S, [].concat(...o.fx.map((f) => fxEvent(f, S)))); E.push(S, { t: 'chose', i }); E.settle(S); return S;
+    const ev = [].concat(...o.fx.map((f) => fxEvent(f, S)));
+    if (!o.fx.some((f) => f[0] === 'fact')) for (const id of (s.who || []).filter((w) => w !== 'yash' && HI.cast[w])) ev.push({ t: 'fact', who: id, text: E.outcomeLine(s, o) });
+    E.pushAll(S, ev); E.push(S, { t: 'chose', i }); E.settle(S); return S;
   };
 
   /* a story choice can need something (her Heart, his broken face); options that are not open now are not shown */
