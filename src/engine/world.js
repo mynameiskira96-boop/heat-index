@@ -39,7 +39,7 @@
     for (const id of E.present(S)) { const has = (k) => S.firsts.some((f) => f.who === id && f.k === k);
       if ((sc.heatNow || 0) >= 2 && !has('kiss')) out.push({ t: 'first', who: id, k: 'kiss' });
       if ((sc.heatNow || 0) >= 3 && !has('night')) out.push({ t: 'first', who: id, k: 'night' });
-      if (sc.caught && !has('caught')) out.push({ t: 'first', who: id, k: 'caught' }); }
+      if (sc.caught && S.rel[id].heatStage >= 1 && !has('caught')) out.push({ t: 'first', who: id, k: 'caught' }); }
     return out;
   };
   E.annivRows = function (S) {

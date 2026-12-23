@@ -83,6 +83,8 @@
   E.knows = (S, y, x) => S.flags[`knows:${y}:${x}`] != null || S.flags[`saw:${y}:${x}`] != null || E.household(S)
     || (S.flags['harem-truth'] != null && E.harem(S).includes(y) && E.harem(S).includes(x));
   const learns = (sc) => !!(sc && sc.sid && E.storylet(sc.sid).learns);
+  /* the trouble after a fling: she has already found out when the scene opens (storylet `about`; its fx keeps it) */
+  const about = (sc, x) => !!(sc && sc.sid && E.storylet(sc.sid).about === x);
   E.learnClose = function (S, sc) {
     if (S.lab || !(sc.heat >= 2 || sc.kind === 'harem' || learns(sc))) return [];
     const ws = sc.who.filter(E.isLover); const out = [];
@@ -91,8 +93,8 @@
   };
   E.knowLine = function (S, id) {
     if (S.lab) return ''; const others = E.affairs(S).filter((x) => x !== id);
-    const yes = others.filter((x) => E.knows(S, id, x)).map(E.name), finds = learns(S.scene) ? S.scene.who.filter((x) => others.includes(x) && !E.knows(S, id, x)) : [];
-    const no = others.filter((x) => !finds.includes(x) && !E.knows(S, id, x)).map(E.name);
+    const has = (x) => E.knows(S, id, x) || about(S.scene, x); const yes = others.filter(has).map(E.name), finds = learns(S.scene) ? S.scene.who.filter((x) => others.includes(x) && !has(x)) : [];
+    const no = others.filter((x) => !finds.includes(x) && !has(x)).map(E.name);
     const out = [];
     if (yes.length) out.push(`She knows about Yash and ${yes.join(', ')}.`);
     if (finds.length) out.push(`By the end of this scene she knows about Yash and ${finds.map(E.name).join(', ')}.`);

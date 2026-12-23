@@ -55,7 +55,7 @@
     if (c.fear) lines.push(`  Her fear: ${c.fear.text}. When it is touched: ${c.fear.tell}.`);
     if (c.goal) lines.push(`  Her own goal (nothing to do with Yash): ${c.goal} With other people: ${c.others}`);
     lines.push(E.voiceFor(S, id, pages));
-    if (!S.lab) lines.push(`  To Yash: ${HI.HEART_MEANS[r.heartStage]}${c.stages ? ` (so she ${c.stages[r.heartStage]})` : ''}; ${HI.HEAT_MEANS[r.heatStage]}. She feels ${E.standingName(S.standing[id]).toLowerCase()} toward him.`);
+    if (!S.lab) lines.push(`  To Yash: ${HI.HEART_MEANS[r.heartStage]}${c.stages ? ` (so she ${c.stages[r.heartStage]})` : ''}; ${HI.HEAT_MEANS[r.heatStage]}.${E.standingName(S.standing[id]) === 'Neutral' ? '' : ` Day to day: ${E.standingName(S.standing[id]).toLowerCase()} with him.`}`);
     if (S.scene) lines.push(`  Wearing: ${HI.WARDROBE[E.outfit(S, id)]}.`);
     const nt = S.scene ? E.noticeFor(S, id) : null; if (nt) lines.push(`  This scene he notices: ${nt.what.join('; ')}. When she catches him looking, she ${nt.answer}.`);
     const cap = S.scene ? S.scene.heatCap : 1; if (c.desire) lines.push(`  Her desire at this heat: ${c.desire[Math.min(4, Math.max(1, cap))]}`);
@@ -124,6 +124,8 @@
   /* the parser: one format; small slips are repaired silently */
   const plain = (t) => t.replace(/(^|\s)[*_]+|[*_]+(?=\s|$|[.,!?…])/g, '$1').trim(); /* narration, actions and thoughts carry no inline marks */
   const TAGRE = /^\s*(?:\d+[.)]\s*)?\[(\w+)\]\s*(.+)$/;
+  /* with no lover in the scene (his sister, a friend, a rival alone) nothing is flirting: a tease is a joke, and an option to go further is dropped */
+  E.fitTag = (S, tag) => (!E.TAGS[tag] ? 'warm' : E.TAGS[tag].dir !== 'heat' || S.scene.who.some(E.isLover) ? tag : tag === 'tease' ? 'joke' : tag === 'bold' ? 'warm' : null);
   E.parse = function (S, text) {
     const sc = S.scene; const roster = new Set(sc.who.concat('yash'));
     const byName = {}; for (const id in HI.cast) { byName[HI.cast[id].short.toLowerCase()] = id; byName[HI.cast[id].name.split(' ')[0].toLowerCase()] = id; }
@@ -152,6 +154,7 @@
       }
       lines.push({ k: 'n', text: raw });
     }
+    for (let i = options.length; i--;) { const t = E.fitTag(S, options[i].tag); if (t) options[i].tag = t; else options.splice(i, 1); }
     while (options.length > 4) options.splice(options.findIndex((o) => o.tag !== 'leave'), 1);
     if (!options.some((o) => o.tag === 'leave')) { if (options.length >= 4) options.pop(); options.push({ tag: 'leave', text: 'Say goodnight' }); }
     const body = lines.map((l) => l.text).join('\n');
@@ -186,7 +189,7 @@
   E.commitTurn = function (S, p) { E.pushAll(S, E.noteEvents(S, p.notes).concat(E.vowEvents(S, p.vows))); E.push(S, Object.assign({ t: 'turn', heat: p.heat, options: p.options, end: p.end }, p.recap ? { recap: p.recap } : {})); E.pushAll(S, E.firstEvents(S)); return S; };
   /* the player's pick: an option (its tag decides), or their own words with the direction they chose for them */
   E.commitPick = function (S, opt, typedTag) {
-    const typed = typeof opt === 'string'; const tag = typed ? (E.TAGS[typedTag] ? typedTag : 'warm') : opt.tag;
+    const typed = typeof opt === 'string'; const tag = (typed ? E.fitTag(S, typedTag) : opt.tag) || 'warm';
     const events = [{ t: 'pick', tag, text: typed ? opt : opt.text, typed }].concat(tag === 'leave' ? [] : E.pickEffects(S, tag));
     E.pushAll(S, events); const firsts = E.firstEvents(S); E.pushAll(S, firsts); return events.concat(firsts, E.settle(S));
   };

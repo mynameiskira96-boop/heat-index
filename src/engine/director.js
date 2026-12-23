@@ -91,7 +91,7 @@
   /* the storylet's roster, plus the women who are his now when the scene brings them */
   function whoOf(S, s) { return s.bring === 'harem' ? [...new Set(s.who.concat(E.harem(S)))] : s.who.slice(); }
   function leadOf(S, s) { if (s.id === 'a3-photos') return E.riskiest(S) || s.lead; return s.lead; }
-  E.riskiest = (S) => { const sus = (id) => { const p = E.partnerOf(id); return p && S.partners[p] ? S.partners[p].suspicion : 0; }; const ws = HI.heroines.filter((id) => S.rel[id].heatStage >= 2 || S.rel[id].heartStage >= 3); if (!ws.length) return null; return ws.sort((a, b) => (sus(b) - sus(a)) || (S.rel[b].heat + S.rel[b].heart - S.rel[a].heat - S.rel[a].heart))[0]; };
+  E.riskiest = (S) => { const sus = (id) => { const p = E.partnerOf(id); return p && S.partners[p] ? S.partners[p].suspicion : 0; }; const ws = HI.heroines.filter((id) => S.rel[id].heatStage >= 2 || S.rel[id].heartStage >= 3); const pool = ws.length ? ws : HI.heroines.filter((id) => S.rel[id].met); if (!pool.length) return null; return pool.sort((a, b) => (sus(b) - sus(a)) || (S.rel[b].heat + S.rel[b].heart - S.rel[a].heat - S.rel[a].heart))[0]; };
 
   /* open a row: one event, every fact of the scene fixed here (roster rule: nothing in the scene changes who is in it) */
   E.openRow = function (S, row) {
@@ -122,7 +122,7 @@
     const h = E.harem(S);
     const haremLine = HI.haremEndings[E.haremTier(S)].replace('{names}', h.map(E.name).join(', ') || 'nobody');
     const done = E.successes(S); const succ = done.map((k) => HI.successes[k]).join(' ') + (done.length === Object.keys(HI.successes).length && E.household(S) ? ' ' + HI.totalSuccess : '');
-    return (s.beats || []).map((b) => b.replace('{harem}', haremLine).replace('{success}', succ || 'Nothing else he set out to save was saved.').replace('{ending}', S.ending ? HI.endings[S.ending] : 'the vote was never cast.').replace('{women}', HI.heroines.filter((id) => S.rel[id].met).map((id) => `${E.name(id)} (${E.heartName(S.rel[id].heartStage)}, ${E.heatName(S.rel[id].heatStage)})`).join(', ')));
+    return (s.beats || []).map((b) => b.replace('{harem}', haremLine).replace('{success}', succ || 'Nothing else he set out to save was saved.').replace('{ending}', S.ending ? HI.endings[S.ending] : 'the vote was never cast.').replace('{lead}', E.name(leadOf(S, s) || 'yash')).replace('{women}', HI.heroines.filter((id) => S.rel[id].met).map((id) => `${E.name(id)} (${HI.HEART_MEANS[S.rel[id].heartStage]})`).join(', ')));
   };
 
   /* close the scene: storylet effects, her stage, her want, then the hub moves on one step */
@@ -168,7 +168,7 @@
   }
   E.fxEvent = fxEvent;
   /* what a story choice decided, in words, for everyone in that scene: later briefs carry it, so the cast remembers his answer */
-  E.outcomeLine = (s, o) => `${s.title}: ${s.choice.q.replace(/[:?]\s*$/, '')}? Yash's answer: "${o.label}".`;
+  E.outcomeLine = (s, o) => `In "${s.title}" the question was "${s.choice.q.replace(/[:?]\s*$/, '')}?" and Yash chose "${o.label}".`;
   E.choose = function (S, i) {
     const s = byId[S.choice]; const o = s && s.choice.options[i]; if (!o || !E.optionOK(S, o)) throw new Error('no such option');
     const opened = S.ledger.filter((e) => e.t === 'open').pop(); const lead = opened && E.isLover(opened.lead) ? opened.lead : null;

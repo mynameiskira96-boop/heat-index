@@ -222,7 +222,7 @@ HI.storylets.push(
   { id: 'a3-photos', kind: 'finale', act: 3, title: 'The Photographs', place: 'hotel', mood: 'night', req: { done: ['a3-spy', 'a3-courted'], mainDone: 4 }, who: ['seiji', 'hiroshi'], lead: 'seiji', heatCap: 0,
     teaser: 'Hayase delivered. The photographs are on Seiji\'s desk.',
     beats: [
-      'Winter. Seiji summons Yash. On his desk: photographs. Yash with the woman he risked most for, unmistakable.',
+      'Winter. Seiji summons Yash. On his desk: photographs. Yash with {lead}, unmistakable.',
       'Hiroshi stands at the window. The rule is the rule: a scandal ends the Fellowship and the trust with it. Unless Yash says it was nothing, and lets her take the blame alone.',
       'Seiji, very tired, asks Yash only one question: "What is she to you?"'],
     fx: [['act', 4]],

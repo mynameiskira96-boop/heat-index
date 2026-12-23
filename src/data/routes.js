@@ -227,7 +227,7 @@ HI.storylets.push(
   { id: 'kaede-inlove', kind: 'stage', act: 1, step: ['kaede', 'heart', 3], title: 'Persimmons', place: 'nak', mood: 'day', who: ['kaede'], lead: 'kaede', heatCap: 1,
     teaser: 'The persimmons are ripe and Kaede cannot reach the high ones.',
     beats: [
-      'The ryokan garden in thin autumn sun. Kaede needs the high persimmons picked and holds the basket while Yash climbs.',
+      'The ryokan garden in the sun. Kaede needs the last high persimmons picked and holds the basket while Yash climbs.',
       'An ordinary afternoon: peeling fruit to dry, her humming, him getting it wrong. She laughs at him and then stops laughing.',
       'She tells him that this, the ordinary part, is the thing she wants and has not had in a very long time. It is as close as she will come to saying it, and they both know what it means.'],
     fx: [['fact', 'kaede', 'An ordinary afternoon picking persimmons, Kaede told Yash what she wants with him.']] },

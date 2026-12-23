@@ -103,7 +103,7 @@
       return h('div.screen.journal', {}, h('h2', {}, 'Journal'), h('p.fine', {}, HI.ACTS[S.act].title),
         E.threads(S).length ? h('ul.threads', {}, E.threads(S).map((t) => h('li', {}, t))) : null,
         S.promises.some((v) => v.open) ? h('section', {}, h('h3', {}, 'Promises he has not kept yet'), h('ul.threads', {}, S.promises.filter((v) => v.open).map((v) => h('li', {}, h('b', { style: { color: U.color(v.who) } }, E.name(v.who)), ' ', v.text)))) : null,
-        facts.map((f) => h('p.fact', {}, h('b', { style: { color: U.color(f.who) } }, E.name(f.who)), ' ', f.text)), tabs('journal'));
+        facts.map((f) => h('p.fact', {}, h('b', { style: { color: U.color(f.who) } }, E.name(f.who)), ' ', f.text.startsWith(E.name(f.who) + ' ') ? f.text.slice(E.name(f.who).length + 1) : f.text)), tabs('journal'));
     },
     menu() {
       const tier = U.app.tier;

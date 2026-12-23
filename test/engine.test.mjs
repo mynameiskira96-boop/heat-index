@@ -523,8 +523,8 @@ test('heat data never uses the words the writer is told never to use in a charge
 test('story choices are remembered in words: everyone in that scene carries his answer into later briefs', () => {
   const S = E.newGame('outcome'); const s = E.storylet('a1-holdouts'); meet(S, ...s.who.filter(E.isLover));
   E.push(S, { t: 'ask', sid: s.id }); E.choose(S, 0);
-  for (const id of s.who) assert.ok(S.facts.some((f) => f.who === id && f.text.includes('Yash\'s answer: "Hold out together"')), id);
-  open(S, [s.who[0]], 'tam-cafe'); assert.match(E.brief(S, []), /Yash's answer: "Hold out together"/);
+  for (const id of s.who) assert.ok(S.facts.some((f) => f.who === id && f.text.includes('Yash chose "Hold out together"')), id);
+  open(S, [s.who[0]], 'tam-cafe'); assert.match(E.brief(S, []), /Yash chose "Hold out together"/);
 });
 
 test('who knows what: a shared charged scene tells them, and the brief says what each woman does NOT know', async () => {
@@ -694,4 +694,18 @@ test('the photographs: she remembers whether he stood by her or denied her', () 
 
 test('each success is earned only by its own scene, after the vote (Raghav\'s name aside)', () => {
   for (const k in HI.successes) for (const s of HI.storylets) if (JSON.stringify([s.fx, s.choice && s.choice.options]).includes(`["flag","${k}"]`)) assert.ok(s.act === 5 || k === 'raghav-cleared', `${k} from ${s.id}`);
+});
+
+test('r7.3.2: she knows in the scene about it, and still knows afterwards', () => {
+  const S = E.newGame('about'); E.pushAll(S, [{ t: 'meet', who: 'saki' }, { t: 'meet', who: 'natsu' }, { t: 'meter', who: 'natsu', m: 'heat', n: 60 }]); S.rel.natsu.nights = 1;
+  const s = E.storylet('ft-natsu'); E.openRow(S, { kind: 'story', sid: s.id });
+  assert.match(E.brief(S, []), /She knows about Yash and Natsu/); assert.doesNotMatch(E.brief(S, []), /does NOT know about Yash and Natsu/);
+  E.closeScene(S); assert.ok(E.knows(S, 'saki', 'natsu'));
+});
+test('r7.3.2: no flirting options where no lover is present; the photographs always name a woman', () => {
+  const S = E.newGame('fit'); E.openRow(S, { kind: 'story', sid: 's-koji' });
+  const p = E.parse(S, '> They sit down.\nOPTIONS\n[care] Ask\n[tease] Tease him\n[heat] Step closer\n[leave] Go');
+  assert.deepEqual(p.options.map((o) => o.tag), ['care', 'joke', 'leave']); E.commitTurn(S, p); E.commitPick(S, 'come here', 'dirty'); assert.equal(S.scene.last.tag, 'warm');
+  const T = E.newGame('photo'); E.push(T, { t: 'meet', who: 'akari' }); E.openRow(T, { kind: 'story', sid: 'a3-photos' });
+  assert.equal(T.scene.lead, 'akari'); assert.match(T.scene.beats[0], /Yash with Akari/);
 });

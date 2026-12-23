@@ -18,7 +18,7 @@ HI.storylets.push(
   { id: 's-hiro', kind: 'side', act: 1, title: 'The Tournament', place: 'street', mood: 'night', req: { done: ['a1-arrival'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
     teaser: 'Hiro needs a partner for a fighting-game tournament. Yash has never played.',
     beats: [
-      'An Akihabara game centre, a two-player tournament. Hiro, very formally, needs a partner and Yash is the only one he trusts.',
+      'An Akihabara game centre, a two-player tournament. Hiro, very formally, needs a partner; his usual one has the flu, and he asks the new Fellow from the scholar house.',
       'Yash is terrible. Hiro carries them through three rounds with grim devotion.',
       'They lose the final to two schoolteachers. Hiro bows to them and buys Yash ramen and says it was an honour.'],
     fx: [['standing', 'hiro', 8]] },

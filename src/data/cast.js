@@ -29,7 +29,7 @@ HI.cast = {
     background: 'Seiji Tachibana\'s daughter by his second wife, who died when Airi was two. Raised by Kaede, Seiji\'s third wife; when they divorced she chose Kaede and took her surname at sixteen. Literature student, part-time model. Lives at Kaede\'s ryokan next door to the scholar house. Engaged to Ren Kimura in a match her brother Hiroshi arranged; Ren has never touched her and she has never wanted him to. Mio Suzuki was her best friend from age seven until she said yes to Mio\'s ex.',
     secret: 'She said yes to Ren because Hiroshi threatened to contest Kaede\'s ownership of the ryokan. She is writing a novel about her family under a false name.',
     core: 'Gentle on the surface, stubborn underneath; romantic, observant, quietly funny; lonely inside a family that treats her as a bargaining chip.',
-    goal: "Finish her literature degree and publish one translation under her own name, not the family's.",
+    goal: "Finish her literature degree and publish her novel under her own name, not the family's.",
     others: 'Kind to everyone, honest with almost no one; she smooths every room and pays for it later.',
     stages: ['polite and a little guarded, the perfect hostess', 'teases him softly and lingers after she should go', 'tells him what she really thinks of the family, then asks him not to repeat it', 'touches him without thinking and gets jealous quietly', 'would walk out of any room, or any wedding, for him'],
     talk: 'Soft, polite, a beat slower than everyone; dry little jokes that land late; goes very quiet when something matters. Says "mm" when she is thinking.',

@@ -70,7 +70,7 @@
     out.push(own({ id: `f-${id}`, act: f.act, title: f.title, teaser: f.teaser, place: f.place, req: f.req, heatCap: 3, beats: f.beats, fx: [['meet', id], ['heat', id, 30], ['standing', id, 6]].concat(f.fx || []) }));
     const a = f.again; out.push(own({ id: `f2-${id}`, act: a.act, title: a.title, teaser: a.teaser, place: a.place, req: Object.assign({ done: [`f-${id}`] }, a.req || {}), heatCap: 4, beats: a.beats, fx: [['heat', id, 10], ['standing', id, 4]] }));
     const t = f.trouble; const m = { her: t.with, fling: id }; const mm = { her: E.name(t.with), fling: E.name(id) };
-    out.push({ id: `ft-${id}`, kind: 'rival', act: f.act, title: t.title, teaser: t.teaser, place: t.place, mood: 'day', req: { done: [`f-${id}`], met: [t.with] }, who: [t.with], lead: t.with, heatCap: 0,
+    out.push({ id: `ft-${id}`, kind: 'rival', act: f.act, title: t.title, teaser: t.teaser, place: t.place, mood: 'day', req: { done: [`f-${id}`], met: [t.with] }, who: [t.with], lead: t.with, heatCap: 0, about: id, fx: [['flag', `knows:${t.with}:${id}`]],
       beats: t.beats.concat(`Whatever Yash says, ${mm.her} decides what ${mm.fling} means to her, and to him.`),
       choice: { q: `What does Yash tell ${mm.her}?`, options: HI.flingTrouble.map((o) => ({ label: fill(o.label, mm), req: o.req ? { heat: { [t.with]: o.req.heat['{her}'] } } : undefined, fx: o.fx.map((x) => x.map((v) => (typeof v === 'string' ? fill(v, m) : v))) })) } });
   }
