@@ -1,0 +1,51 @@
+/* HEAT INDEX Scene Lab presets: ready-made sandboxes, mild to hyper. Each is a setup the Lab understands (src/engine/director.js
+   E.newLab): who (up to six), place, mood, premise, talk (dirty-talk register 1-5, HI.TALK) and kinks (palette families, HI.KINKS).
+   canon: a moment from the story replayed with everything open; otherwise a what-if outside the story. Nothing here touches the save. */
+HI.LAB_TIERS = ['Mild', 'Hot', 'Filthy', 'Extreme', 'Hyper'];
+HI.LAB_PRESETS = [
+  /* Mild: flirting, kissing, the first time */
+  { tier: 0, canon: true, title: 'The roof, the ring on the railing', who: ['airi'], place: 'tam-roof', mood: 'night', talk: 1, kinks: ['A'], premise: 'The night of the engagement party. Airi has taken off Ren\'s ring and set it on the railing. What happens if he kisses her?' },
+  { tier: 0, canon: false, title: 'Rain at the arcade', who: ['mio'], place: 'tam-cafe', mood: 'night', talk: 1, kinks: ['A'], premise: 'A storm traps them in Tamayura after closing; the power goes out and Mio lights candles and dares him to tell her one true thing.' },
+  { tier: 0, canon: false, title: 'Cool-down stretch', who: ['saki'], place: 'saki-studio', mood: 'day', talk: 1, kinks: ['A'], premise: 'Saki helps him stretch after a run and takes far too long about it.' },
+  { tier: 0, canon: true, title: 'Office hours', who: ['akari'], place: 'econ1', mood: 'day', talk: 1, kinks: ['A'], premise: 'His first meeting with his mentor goes long; Akari forgets to be formal.' },
+  { tier: 0, canon: false, title: 'Tea in the annex', who: ['kaede'], place: 'nak-annex', mood: 'night', talk: 1, kinks: ['A'], premise: 'Kaede makes tea the old way and asks him to stay until the pot is empty.' },
+  { tier: 0, canon: false, title: 'After the gala', who: ['haruka'], place: 'hotel', mood: 'night', talk: 1, kinks: ['A'], premise: 'Haruka escapes her own gala and finds him in the lift. Forty floors.' },
+  /* Hot: making out to first nights */
+  { tier: 1, canon: true, title: 'Fireworks on the beach', who: ['saki'], place: 'beach', mood: 'summer', talk: 2, kinks: ['A', 'B', 'D'], premise: 'Kamakura, the summer fireworks, a dark stretch of beach away from the others.' },
+  { tier: 1, canon: false, title: 'Yukata at the festival', who: ['airi'], place: 'fest', mood: 'summer', talk: 2, kinks: ['A', 'C'], premise: 'The summer festival back lane; Airi in a yukata, his hand under it, drums covering every sound.' },
+  { tier: 1, canon: false, title: 'Lockdown at the library', who: ['akari'], place: 'lib', mood: 'night', talk: 2, kinks: ['A', 'B', 'D'], premise: 'The stacks lock at ten; they missed it on purpose.' },
+  { tier: 1, canon: false, title: 'Karaoke duet', who: ['mio', 'saki'], place: 'karaoke', mood: 'night', talk: 2, kinks: ['A', 'J'], premise: 'Mio and Saki turn a karaoke night into a competition over who can make him blush first.' },
+  { tier: 1, canon: true, title: 'The first night at the inn', who: ['kaede'], place: 'nak-attic', mood: 'night', talk: 2, kinks: ['A', 'B', 'D', 'H'], premise: 'Kaede finally stops arguing with herself.' },
+  { tier: 1, canon: false, title: 'The last train', who: ['haruka'], place: 'train', mood: 'night', talk: 2, kinks: ['A', 'C'], premise: 'The last train out of Tokyo, an empty carriage, Haruka in a coat she bought for this.' },
+  { tier: 1, canon: false, title: 'Priya\'s lab', who: ['priya'], place: 'lib', mood: 'night', talk: 2, kinks: ['A', 'B', 'D'], premise: 'A failed experiment and Priya swearing in Malayalam.' },
+  /* Filthy: full heat, toys, risk, groups */
+  { tier: 2, canon: false, title: 'Remote at the family dinner', who: ['airi'], place: 'hotel', mood: 'night', talk: 3, kinks: ['A', 'C', 'D'], premise: 'Tachibana family dinner. Airi has a toy in and he has the remote; after dessert, the suite upstairs.' },
+  { tier: 2, canon: false, title: 'Boardroom after hours', who: ['haruka'], place: 'boardroom', mood: 'night', talk: 3, kinks: ['A', 'B', 'D', 'F'], premise: 'Haruka on the boardroom table where Hiroshi sat an hour ago.' },
+  { tier: 2, canon: false, title: 'Locker room', who: ['saki', 'natsu'], place: 'track', mood: 'night', talk: 3, kinks: ['A', 'B', 'D', 'J'], premise: 'After a meet, Saki and Natsu in the empty locker room decide to share him.' },
+  { tier: 2, canon: true, title: 'Mahjong downstairs', who: ['mio'], place: 'tam-flat', mood: 'night', talk: 3, kinks: ['A', 'B', 'D', 'G'], premise: 'Sumire\'s mahjong game downstairs; every "ron" lets Mio be loud.' },
+  { tier: 2, canon: false, title: 'The wedding night (Airi keeps him)', who: ['airi'], place: 'hotel', mood: 'night', talk: 3, kinks: ['A', 'B', 'D', 'H'], premise: 'Airi married Ren for the inn. Ren sleeps in another wing; the wedding dress comes off in Yash\'s room.' },
+  { tier: 2, canon: false, title: 'Sisters-in-law', who: ['akari', 'haruka'], place: 'penthouse', mood: 'night', talk: 3, kinks: ['A', 'B', 'D', 'J'], premise: 'Too much honesty and the two Tachibana wives decide their husbands can find out the hard way.' },
+  { tier: 2, canon: false, title: 'Kamakura villa, three in one room', who: ['airi', 'mio', 'saki'], place: 'kamakura', mood: 'summer', talk: 3, kinks: ['A', 'B', 'D', 'J'], premise: 'The villa room fight ends with all three in his futon.' },
+  { tier: 2, canon: false, title: 'Rika\'s locked seminar room', who: ['rika'], place: 'econ1', mood: 'day', talk: 3, kinks: ['A', 'B', 'D', 'F'], premise: 'Rika stops asking neutral questions.' },
+  /* Extreme: rough, control, mess */
+  { tier: 3, canon: false, title: 'Tied in silk', who: ['airi'], place: 'airi-room', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'I'], premise: 'Airi tied to her bed with silk scarves, blindfolded, denied until she begs.' },
+  { tier: 3, canon: false, title: 'Shibari and ink', who: ['kaede'], place: 'nak-attic', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'I', 'H'], premise: 'Kaede\'s old hemp rope, a patterned harness, and a brush.' },
+  { tier: 3, canon: false, title: 'Put in her place', who: ['mio'], place: 'tam-flat', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'F'], premise: 'Mio brats all evening; tonight he wins. Hair-pulling, spanking, made to say it.' },
+  { tier: 3, canon: false, title: 'Protocol', who: ['haruka'], place: 'penthouse', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'F', 'I'], premise: 'Haruka\'s rules: kneel, speak when spoken to, thank her. Then she swaps the collar.' },
+  { tier: 3, canon: false, title: 'Night track, first anal', who: ['saki'], place: 'track', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'E'], premise: 'The infield in the dark; Saki wants to try it here.' },
+  { tier: 3, canon: false, title: 'Red pen', who: ['akari'], place: 'akari-home', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'F', 'H'], premise: 'Akari hands him a red marker and asks him to write what she is.' },
+  { tier: 3, canon: false, title: 'Edged through the gala', who: ['haruka'], place: 'hotel', mood: 'night', talk: 4, kinks: ['A', 'C', 'I'], premise: 'Haruka gives a speech to three hundred guests with a toy in and his texts deciding when she may come.' },
+  { tier: 3, canon: false, title: 'The squirt bet', who: ['mio'], place: 'tam-flat', mood: 'night', talk: 4, kinks: ['A', 'B', 'C', 'D', 'G'], premise: 'Mio bets he cannot make her squirt. Towels down anyway.' },
+  { tier: 3, canon: false, title: 'Two professors', who: ['akari', 'kaede'], place: 'nak-annex', mood: 'night', talk: 4, kinks: ['A', 'B', 'D', 'I', 'J'], premise: 'Akari and Kaede, two women who were wives of this family, decide what he is for tonight.' },
+  /* Hyper: everything */
+  { tier: 4, canon: false, title: 'Golden hour', who: ['mio'], place: 'sento-family', mood: 'night', talk: 5, kinks: ['A', 'B', 'D', 'G'], premise: 'The family bath at the sento. Mio dares him to piss on her, and she drinks it.' },
+  { tier: 4, canon: false, title: 'The marble bath', who: ['haruka'], place: 'penthouse', mood: 'night', talk: 5, kinks: ['A', 'B', 'D', 'F', 'G'], premise: 'Haruka kneels in her empty marble tub and asks to be used completely: his piss, drinking it, his cum on her face.' },
+  { tier: 4, canon: false, title: 'The inn bath, after the last guest', who: ['kaede'], place: 'nak', mood: 'night', talk: 5, kinks: ['A', 'B', 'D', 'G', 'I'], premise: 'Kaede on the cedar stone: piss, drinking, rope, the whole night.' },
+  { tier: 4, canon: false, title: 'Field research', who: ['akari'], place: 'lovehotel', mood: 'night', talk: 5, kinks: Object.keys(HI.KINK_FAMILIES).filter((f) => f !== 'J'), premise: 'Akari\'s typed list of everything she has never tried, worked through item by item, filthiest first.' },
+  { tier: 4, canon: false, title: 'Private onsen, marked all over', who: ['airi'], place: 'onsen', mood: 'night', talk: 5, kinks: ['A', 'B', 'D', 'E', 'G'], premise: 'Airi wants to be marked with everything: cum, piss, drinking it, then her ass in the hot water.' },
+  { tier: 4, canon: false, title: 'After the final, filthy', who: ['saki'], place: 'sento-family', mood: 'day', talk: 5, kinks: ['A', 'B', 'D', 'E', 'F', 'G'], premise: 'Saki straight off the track: sweat, piss, rough, rounds until her legs give.' },
+  { tier: 4, canon: false, title: 'The wives\' tournament', who: ['akari', 'haruka', 'kaede'], place: 'penthouse', mood: 'night', talk: 5, kinks: Object.keys(HI.KINK_FAMILIES), premise: 'Three wives of the Tachibana, a scorecard, and a rule that nobody says no to anything tonight.' },
+  { tier: 4, canon: false, title: 'Rivals settle it', who: ['mio', 'saki', 'airi'], place: 'lovehotel', mood: 'night', talk: 5, kinks: Object.keys(HI.KINK_FAMILIES), premise: 'Mio, Saki and Airi settle who he likes best the only way that makes sense: competing to wreck him, then wrecking each other.' },
+  { tier: 4, canon: false, title: 'All six, one house', who: ['airi', 'mio', 'saki', 'akari', 'haruka', 'kaede'], place: 'nak', mood: 'night', talk: 5, kinks: Object.keys(HI.KINK_FAMILIES), premise: 'Under one roof in Yanaka, a Sunday night with everyone home and nothing off the list.' },
+  { tier: 4, canon: false, title: 'The flings\' night', who: ['priya', 'rika', 'natsu', 'hayase'], place: 'lovehotel', mood: 'night', talk: 5, kinks: Object.keys(HI.KINK_FAMILIES), premise: 'Every woman he had one night with, in one room, comparing notes.' }
+];

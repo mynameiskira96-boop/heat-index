@@ -579,3 +579,33 @@ test('lab coverage counts the pairs and places tried', () => {
   const k = E.labKey({ who: ['saki', 'mio'], place: 'beach' }); assert.equal(k, 'mio+saki@beach');
   assert.match(E.labCoverage([k, E.labKey({ who: ['airi'], place: 'hotel' })]), /1 of 15 pairs, 2 of \d+ places/);
 });
+
+test('kinks: her own families from the first night, a kink night opens the next, her menu stays in what she has opened', () => {
+  for (const id of HI.heroines) { assert.equal(HI.kinkNights[id].length, 4, id); for (const k of HI.kinkNights[id]) { assert.ok(HI.KINKS[k.fam] && HI.places[k.place] && k.beats.length === 3, id + k.title); assert.ok(!HI.places[k.place].noHeat, k.place); } }
+  const S = E.newGame('kink'); meet(S, 'mio'); E.push(S, { t: 'stage', who: 'mio', m: 'heat', to: 4 });
+  assert.deepEqual(E.kinksOpen(S, 'mio'), HI.KINK_PROFILE.mio.open);
+  const k1 = E.storylet('k-mio-1'); assert.equal(E.reqOK(S, k1), false, 'needs nights together first');
+  for (let i = 0; i < 2; i++) E.push(S, { t: 'night', who: 'mio', appetite: 'playful' });
+  E.push(S, { t: 'act', n: 2 }); assert.ok(E.reqOK(S, k1));
+  E.openRow(S, { kind: 'story', sid: k1.id, who: k1.who, lead: 'mio', place: k1.place, title: k1.title }); E.closeScene(S);
+  assert.ok(E.kinksOpen(S, 'mio').includes('G')); assert.equal(E.talkTop(S, 'mio'), Math.min(5, HI.voices.mio.talk[1] + 1));
+  open(S, ['mio'], 'tam-flat'); const menu = E.menuFor(S, 'mio'); assert.equal(menu.length, 2);
+  const allowed = E.kinksOpen(S, 'mio').flatMap((f) => HI.KINKS[f]); for (const m of menu) assert.ok(allowed.includes(m));
+  assert.match(E.brief(S, []), /Her list \(loud, bratty/);
+});
+
+test('kink data and presets pass the hard lines and never use the words banned in a charged moment', () => {
+  const words = /\b(child|kid|son|daughter|girl|boy|school|young|teen|drunk|asleep|choke|choking|blood)\b/i;
+  const text = [].concat(...Object.values(HI.KINKS), ...Object.values(HI.kinkNights).flatMap((l) => l.flatMap((k) => [k.teaser, ...k.beats])), ...HI.LAB_PRESETS.map((p) => p.premise), ...Object.values(HI.KINK_PROFILE).map((p) => p.flavour));
+  for (const t of text) assert.doesNotMatch(t, words, t);
+  for (const id of HI.heroines) { const S = E.newGame('kc' + id); meet(S, id); E.push(S, { t: 'stage', who: id, m: 'heat', to: 4 });
+    for (const k of HI.kinkNights[id]) { open(S, [id], k.place); for (const b of k.beats) assert.deepEqual(E.check(S, b).map((v) => v.code), [], b); E.closeScene(S); } }
+});
+
+test('lab presets: every one is a valid setup, tiers run mild to hyper, and the brief takes its talk and list', () => {
+  assert.equal(HI.LAB_TIERS.length, 5); for (let t = 0; t < 5; t++) assert.ok(HI.LAB_PRESETS.filter((p) => p.tier === t).length >= 5, 'tier ' + t);
+  for (const p of HI.LAB_PRESETS) { const S = E.newLab('p', p); assert.ok(S.lab, p.title); }
+  const p = HI.LAB_PRESETS.find((x) => x.title === 'Golden hour'); const S = E.newLab('gh', p); E.openRow(S, E.offers(S)[0]);
+  const b = E.brief(S, []); assert.match(b, /total: nothing held back/); assert.match(b, /mess and fluids/); assert.match(b, /LAB PREMISE/);
+  const six = E.newLab('six', HI.LAB_PRESETS.find((x) => x.who.length === 6)); assert.equal(six.labSetup.who.length, 6);
+});

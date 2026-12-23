@@ -27,6 +27,13 @@
     const pickOf = (list, kind) => { if (!(list || []).length) return null; let m = mood || 'neutral'; for (let k = 0; k < 4 && m; k++) { if (list.includes(CLOSE[m])) return `${DIR}${key}-${kind}${CLOSE[m]}.webp`; m = NEAR[m]; } return `${DIR}${key}-${kind}${list.includes(1) ? 1 : list[0]}.webp`; };
     return pickOf(A.face, 'f') || pickOf(A.close, 'e');
   };
+  /* her intimate picture while a scene is at full heat with her alone: it holds for two turns, then moves on, seeded by the scene */
+  U.cgSrc = function (S) {
+    const sc = S && S.scene; if (!sc || (sc.heatNow || 0) < 3 || sc.stopped) return null;
+    const ws = sc.who.filter(HI.E.isLover); if (ws.length !== 1) return null;
+    const c = HI.cast[ws[0]]; const list = (GAME.ics || {})[(c && c.sprite) || ws[0]]; if (!list || !list.length) return null;
+    return `${DIR}${(c && c.sprite) || ws[0]}-ic${list[(S.n * 7 + Math.floor(sc.turn / 2)) % list.length]}.webp`;
+  };
   /* the stage keeps one layer per slot across redraws: the same picture stays put, a new one fades in over the old */
   const layers = {};
   U.layer = function (slot, src, fbId, cls) {

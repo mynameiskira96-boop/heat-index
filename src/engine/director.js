@@ -33,6 +33,7 @@
     if (q.any && !q.any.some((id) => S.done[id] != null)) return false;
     if (q.met && !q.met.every((id) => S.rel[id] && S.rel[id].met)) return false;
     for (const m of ['heart', 'heat']) for (const id in q[m] || {}) if (!S.rel[id] || S.rel[id][m + 'Stage'] < q[m][id]) return false;
+    for (const id in q.nights || {}) if (E.nights(S, id) < q.nights[id]) return false;
     for (const id in q.standing || {}) if (S.standing[id] == null || (q.standing[id] >= 0 ? S.standing[id] < q.standing[id] : S.standing[id] > q.standing[id])) return false;
     for (const p in q.suspicion || {}) if (!S.partners[p] || S.partners[p].suspicion < q.suspicion[p]) return false;
     for (const p in q.faceBelow || {}) if (!S.partners[p] || S.partners[p].face >= q.faceBelow[p]) return false;
@@ -60,6 +61,7 @@
     for (const s of avail.filter((s) => s.kind === 'harem')) rows.push(rowOf(S, s, s.who.filter(E.isLover).length > 2 ? 'All of them' : 'Two of them'));
     for (const s of avail.filter((s) => s.kind === 'dream')) rows.push(rowOf(S, s, 'Her dream'));
     for (const s of avail.filter((s) => s.kind === 'fantasy')) rows.push(rowOf(S, s, 'Her fantasy'));
+    for (const s of avail.filter((s) => s.kind === 'kink')) rows.push(rowOf(S, s, 'Her kinks'));
     rows.push(...E.eventRows(S), ...E.playRows(S), ...E.gameRows(S), ...E.annivRows(S));
     const away = (id) => !!S.rel[id].estranged;
     for (const id of H()) { const inv = S.invites[id]; if (inv && !away(id)) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }

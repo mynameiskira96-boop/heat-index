@@ -101,7 +101,7 @@
     if (needTurn) setTimeout(() => U.turn(), 0);
     const at = waiting ? A.cur : A.pages.length - 1; const last = A.pages[A.pages.length - 1];
     const sp = speakerOf(A.pages, at, sc);
-    const bg = U.bgSrc(sc.place, sc.mood); const place = HI.places[sc.place];
+    const cg = U.cgSrc(S); const bg = cg || U.bgSrc(sc.place, sc.mood); const place = HI.places[sc.place];
     /* step through the lines already written: back one, or on to the next (tapping the stage works too) */
     const canBack = !A.busy && at - 1 >= sceneStart(A.pages, at);
     const back = (e) => { e.stopPropagation(); if (!canBack) return; A.cur = at - 1; A.delta = null; U.go('scene'); };
@@ -113,8 +113,8 @@
         : A.fail ? failView(A.fail)
           : (sc.opts || []).length || sc.end ? h('div', {}, h('div.box.line.still', {}, U.line(last && last.k !== 'h' ? last : null), nav('choose ↓')), options(S)) : null;
     return h('div.screen.scene' + (S.lab ? '.lab' : ''), { onclick: onStage },
-      U.layer('bg', bg, null, 'bgimg'),
-      U.layer('fig', sp ? U.spriteSrc(sp.who, sp.mood) : null, sp ? sp.who : null, 'spr'),
+      U.layer('bg', bg, null, cg ? 'bgimg.cg' : 'bgimg'),
+      U.layer('fig', sp && !cg ? U.spriteSrc(sp.who, sp.mood) : null, sp && !cg ? sp.who : null, 'spr'),
       h('header.top', {}, h('div', {}, h('b', {}, sc.title), h('small', {}, place ? place.name : '', sc.heatCap ? ` · ${'♥'.repeat(sc.heatCap)}` : '', sc.stopped ? ' · stopped' : '')),
         h('div.tools', {}, h('button', { onclick: () => { A.log = true; U.go('scene'); }, title: 'Story so far' }, 'Log'),
           h('button', { onclick: U.rewind, title: 'Undo your last choice' }, '↺ Undo'),

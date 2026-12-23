@@ -113,19 +113,26 @@
         h('button.ghost', { onclick: () => U.go('menu') }, 'Back'));
     },
     labsetup() {
-      const pick = new Set(); let place = 'res-304', mood = 'night';
+      const pick = new Set(); let place = 'res-304', mood = 'night', talk = 3; const fams = new Set(Object.keys(HI.KINKS));
       const prem = h('textarea', { rows: 3, placeholder: 'Optional: the situation, in a sentence or two.' });
-      const box = h('div.grid'); const draw = () => box.replaceChildren(...HI.lovers.map((id) => h('button.pick' + (pick.has(id) ? '.on' : ''), { onclick: () => { if (pick.has(id)) pick.delete(id); else if (pick.size < 3) pick.add(id); draw(); } }, portrait(id), h('small', {}, E.name(id)))));
+      const box = h('div.grid'); const draw = () => box.replaceChildren(...HI.lovers.map((id) => h('button.pick' + (pick.has(id) ? '.on' : ''), { onclick: () => { if (pick.has(id)) pick.delete(id); else if (pick.size < 6) pick.add(id); draw(); } }, portrait(id), h('small', {}, E.name(id)))));
       draw();
       const sel = h('select', { onchange: (e) => { place = e.target.value; } }, Object.keys(HI.places).filter((k) => !HI.places[k].noHeat).map((k) => h('option', { value: k }, HI.places[k].name)));
       const ms = h('select', { onchange: (e) => { mood = e.target.value; } }, ['night', 'day', 'summer'].map((m) => h('option', { value: m }, m)));
-      const setup = () => ({ who: [...pick], place, mood, premise: prem.value.trim() });
-      const presets = U.labList('labPresets'); const cov = E.labCoverage(U.labList('labTried'));
-      const keep = () => { if (!pick.size) return U.toast('Pick at least one.'); const p = setup(); HI.IO.pref('labPresets', JSON.stringify([p].concat(presets.filter((x) => E.labKey(x) !== E.labKey(p) || x.premise !== p.premise)).slice(0, 6))); U.toast('Saved as a preset'); U.go('labsetup'); };
-      return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story: pick up to three women, a place and a mood. Everything is open; nothing here touches your story.'),
-        presets.length ? h('section', {}, h('h3', {}, 'Your presets'), presets.map((p) => h('button.row', { onclick: () => U.startLab(p) }, E.labName(p)))) : null,
-        box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), prem,
-        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); U.startLab(setup()); } }, 'Begin'), h('button', { onclick: keep }, 'Save as a preset'),
+      const ts = h('select', { onchange: (e) => { talk = +e.target.value; } }, HI.TALK.map((t, i) => (t ? h('option', i === talk ? { value: i, selected: true } : { value: i }, `${i}: ${t.split(':')[0]}`) : null)));
+      const chips = h('div.kinks'); const drawChips = () => chips.replaceChildren(...Object.keys(HI.KINK_FAMILIES).map((f) => h('button' + (fams.has(f) ? '.on' : ''), { onclick: () => { if (fams.has(f)) fams.delete(f); else fams.add(f); drawChips(); } }, HI.KINK_FAMILIES[f])));
+      drawChips();
+      const setup = () => ({ who: [...pick], place, mood, premise: prem.value.trim(), talk, kinks: [...fams] });
+      const mine = U.labList('labPresets'); const cov = E.labCoverage(U.labList('labTried'));
+      const keep = () => { if (!pick.size) return U.toast('Pick at least one.'); const p = setup(); HI.IO.pref('labPresets', JSON.stringify([p].concat(mine.filter((x) => E.labKey(x) !== E.labKey(p) || x.premise !== p.premise)).slice(0, 12))); U.toast('Saved as a preset'); U.go('labsetup'); };
+      const go = (p) => U.startLab({ who: p.who, place: p.place, mood: p.mood, premise: p.premise || '', talk: p.talk || 3, kinks: p.kinks || Object.keys(HI.KINKS) });
+      const tiers = HI.LAB_TIERS.map((t, i) => h('details.tier', {}, h('summary', {}, `${t} (${HI.LAB_PRESETS.filter((p) => p.tier === i).length})`),
+        HI.LAB_PRESETS.filter((p) => p.tier === i).map((p) => h('button.row', { onclick: () => go(p) }, h('b', {}, p.title), h('small', {}, ` ${p.canon ? 'story moment' : 'what if'} · ${p.who.map(E.name).join(', ')}`), h('small.fine', {}, p.premise)))));
+      return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story. Everything is open; nothing here touches your story.'),
+        h('h3', {}, 'Ready-made, mild to hyper'), ...tiers,
+        mine.length ? h('section', {}, h('h3', {}, 'Your presets'), mine.map((p) => h('button.row', { onclick: () => go(p) }, E.labName(p)))) : null,
+        h('h3', {}, 'Build your own (up to six)'), box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), h('label', {}, 'Dirty talk', ts), h('p.fine', {}, 'On the list tonight:'), chips, prem,
+        h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); go(setup()); } }, 'Begin'), h('button', { onclick: keep }, 'Save as a preset'),
         h('p.fine', {}, cov), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
     }
   };

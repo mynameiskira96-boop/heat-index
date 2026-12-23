@@ -80,6 +80,11 @@
     req: Object.assign({ heat: { [id]: i ? 4 : 3 } }, i ? { done: [`r-${id}-${i}`] } : {}), who: [id], lead: id, heatCap: 4, beats: st.beats,
     fx: [['heat', id, 5, HI.fantasies[id].title], ['nerve', id, 6], ['fact', id, `${HI.fantasies[id].title}, part ${i + 1}: ${st.title}.`]] }));
 
+  /* kink nights: each woman's fixed points beyond her first nights (src/data/kinks.js); each opens its family for her menu */
+  for (const id in HI.kinkNights) HI.kinkNights[id].forEach((k, i) => out.push({ id: `k-${id}-${i + 1}`, kind: 'kink', act: 2, title: k.title, teaser: k.teaser, place: k.place, mood: 'night',
+    req: Object.assign({ heat: { [id]: 4 }, nights: { [id]: k.nights } }, i ? { done: [`k-${id}-${i}`] } : {}), who: [id], lead: id, heatCap: 4, beats: k.beats,
+    fx: [['flag', `kink:${k.fam}:${id}`], ['heat', id, 5, k.title], ['fact', id, `${k.title}: a night of ${HI.KINK_FAMILIES[k.fam]} she asked for; she wants it again.`]] }));
+
   HI.storylets.push(...out);
   E.fill = fill; E.spot = where;
 })(HI.E);
