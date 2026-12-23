@@ -5,7 +5,7 @@
    partnered: only women with a partner she has not left. near: her partner is close by, unaware (never in the room, never sees).
    fx: ['nerve', n] her boldness · ['heat', n] her Heat · ['face', n] her partner's face · ['suspicion', n] his suspicion. */
 HI.SPOTS = {
-  turf: { airi: 'lib', mio: 'tam-bar', saki: 'saki-studio', akari: 'econ1', haruka: 'found', kaede: 'nak' },
+  turf: { airi: 'lib', mio: 'tam-bar', saki: 'saki-studio', akari: 'econ1', haruka: 'found', kaede: 'nak', meena: 'nishi' },
   home: { airi: 'airi-room', mio: 'tam-flat', saki: 'saki-studio', akari: 'akari-home', haruka: 'hotel', kaede: 'nak-attic' },
   bed: { airi: 'ren-flat', saki: 'daichi-flat', akari: 'akari-home', haruka: 'penthouse' }
 };

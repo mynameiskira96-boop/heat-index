@@ -636,3 +636,15 @@ test('with him there: her partner only once he has accepted it, he is part of th
   const T = E.newGame('w2'); meet(T, 'airi'); E.push(T, { t: 'stage', who: 'airi', m: 'heat', to: 4 }); E.openRow(T, { kind: 'free', who: ['airi', 'ren'], lead: 'airi', place: 'ren-flat', title: 't' });
   assert.equal(T.scene.heatCap, 1, 'a partner who has not accepted it caps the scene');
 });
+
+test('supporting women (owner decision 2026-12-23): Meena, Mrs. Ihara and Ume are lovers; family never; Anand only once he accepts', () => {
+  for (const id of ['meena', 'ihara', 'ume']) { assert.ok(E.isLover(id), id); assert.ok(HI.storylets.some((s) => s.id === 'f-' + id), id); }
+  assert.ok(HI.lovers.every((id) => HI.cast[id].age >= 18 && !['family', 'child'].includes(HI.cast[id].role)));
+  assert.ok(!E.isLover('sumire'), 'Sumire stays out: Mio\'s grandmother, and she is losing her memory');
+  assert.ok(HI.storylets.some((s) => s.id === 'confront-meena'), 'Meena has the netori ladder');
+  const S = E.newGame('mn'); meet(S, 'meena'); E.push(S, { t: 'stage', who: 'meena', m: 'heat', to: 4 });
+  open(S, ['meena', 'anand'], 'nishi'); assert.equal(E.sceneCap(S), 1, 'Anand in the room before he accepts'); E.closeScene(S);
+  const L = E.newLab('mn', { who: ['meena'], men: ['anand'], place: 'nishi' }); E.openRow(L, E.offers(L)[0]); assert.equal(E.sceneCap(L), 4);
+  assert.deepEqual(E.check(L, 'Aunty Meena moans as he fucks her.').map((v) => v.code), ['SC-03']);
+  assert.deepEqual(E.check(L, 'Meena moans as he fucks her, and Anand watches from the door.').map((v) => v.code), []);
+});

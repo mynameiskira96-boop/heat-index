@@ -61,6 +61,31 @@ HI.flings = {
       beats: ['Noa has quit and comes back to the sky lounge one last time as a guest, in a dress instead of the waistcoat, and orders a glass of water at the bar she used to run.', 'The new bartender closes up and leaves them the keys, which Noa arranged a week ago. Number six on her list.', 'She leaves the keys on the bar with a tip for the new bartender, and a note for Yash: "List complete."'] },
     trouble: { with: 'airi', place: 'hotel', title: 'The Bartender Remembers', teaser: 'The bartender at Airi\'s rehearsal dinner knows Yash. Airi noticed.',
       beats: ['At a Tachibana dinner in the Grand, the bartender sets a glass of water in front of Yash without being asked and says "the usual". Airi notices; she notices everything.', 'Later, in the corridor, Airi asks him who else in this hotel knows his usual.'] }
+  },
+  /* supporting women opened by the owner decision of 2026-12-23: they keep their place in the story and add a night of their own */
+  meena: {
+    act: 1, place: 'nishi', req: { done: ['s-darbar'] }, title: 'The Books', teaser: 'Meena does the accounts after closing. Anand has driven to the cash-and-carry.',
+    beats: ['Delhi Darbar after closing, chairs up on the tables. Anand has driven to the cash-and-carry and will be an hour. Meena, at the corner table with the ledger, asks Yash to read her the numbers because her glasses are upstairs.', 'Halfway down the page she asks her one quiet question: whether he has ever wanted something he should not. She answers it herself, and locks the front door.', 'Anand\'s van turns into the lane. Meena fixes her dupatta, puts the ledger back in the drawer and tells Yash to come next Sunday, same as always.'],
+    again: { act: 3, place: 'nishi', title: 'Sunday, Same as Always', teaser: 'Biryani Sunday. Anand is at the stove. Meena needs help in the storeroom.',
+      beats: ['Sunday lunch at Delhi Darbar, every table full, Anand singing at the stove. Meena asks Yash to help bring rice sacks up from the storeroom.', 'The storeroom door does not lock and she does not care. Each time Anand shouts for more naan she laughs into Yash\'s shoulder and does not stop.', 'She goes up first with a sack on her hip and a pencil behind her ear, and asks Anand if he needs anything.'] },
+    trouble: { with: 'kaede', place: 'nak', title: 'Who Else Feeds Him', teaser: 'Kaede has heard where Yash eats on Sundays, and who walks him to the station.',
+      beats: ['Kaede, who feeds the Fellows most nights, has heard from Raghav that Yash eats at Delhi Darbar every Sunday, and that the owner\'s wife walks him to the station.', 'She sets his tray down and asks, very politely, whether the biryani is better than her cooking.'] }
+  },
+  ihara: {
+    act: 2, place: 'hotel', req: { done: ['a1-dinner'] }, title: 'The Private Floors', teaser: 'Mrs. Ihara keeps the family\'s floors at the Grand. She has noticed him.',
+    beats: ['The Tachibana family\'s private floors at the Grand, after a Sunday dinner. Mrs. Ihara, who has kept them for thirty years and watched every family secret walk past, finds Yash lost in the corridor.', 'She shows him the linen room instead of the lift and tells him, briskly, that she has watched the men of this family behave badly for thirty years and would like, once, to behave badly herself.', 'She straightens his collar, hands him a fresh towel for no reason and says she never saw him, which is what she says about everyone.'],
+    again: { act: 4, place: 'hotel', title: 'Turn-Down Service', teaser: 'Mrs. Ihara is doing the turn-down on the family floor. She has left one room for last.',
+      beats: ['The family floor at night. Mrs. Ihara is doing the turn-down, room by room, and has left the empty guest suite for last and sent Yash the number.', 'She tells him exactly how she wants it, the way she tells the maids how to fold a corner, and then loses the thread entirely.', 'She leaves a chocolate on his pillow and the bed made better than she found it.'] },
+    trouble: { with: 'haruka', place: 'found', title: 'What the Housekeeper Saw', teaser: 'Haruka finds a towel in Yash\'s bag folded the way only one woman folds them.',
+      beats: ['Haruka, who has always trusted Mrs. Ihara to see nothing, finds a towel in Yash\'s bag folded the way only Mrs. Ihara folds them.', 'She asks Yash, more amused than angry, whether there is anyone in her husband\'s household he has not met.'] }
+  },
+  ume: {
+    act: 2, place: 'fitting', req: { done: ['s-feud'] }, title: 'Taking In the Seams', teaser: 'Ume-san is altering his suit for the gala. She wants it to fit properly.',
+    beats: ['Ume-san\'s alterations booth in the Pearl Center, the shutter half down. She is taking in Yash\'s gala suit and has made him stand very still for twenty minutes.', 'She takes the pins out one by one and says she was the prettiest woman in this arcade for forty years and nobody has looked at her properly in ten. She would like to be looked at.', 'She hangs the suit in the window, tells him it fits now, and says that if Tora-san asks, he came for a hem.'],
+    again: { act: 4, place: 'fitting', title: 'A Second Fitting', teaser: 'The suit needs another fitting. It does not.',
+      beats: ['Ume-san calls the scholar house: the suit needs a second fitting. It does not, and they both know it.', 'This time she keeps the lights on and her eyes open, and tells him what she remembers liking and what she wants to find out.', 'She sends him home with the suit and a list of other things that might need taking in.'] },
+    trouble: { with: 'mio', place: 'tam-bar', title: 'Arcade Gossip', teaser: 'The arcade has noticed how often Yash needs a hem.',
+      beats: ['Koji, breathless, tells Mio the whole arcade knows Yash has been to Ume-san\'s booth six times this month for one suit.', 'Mio, scandalised and delighted, demands every detail, and says Ume-san once threw a bucket of water over Ren.'] }
   }
 };
 

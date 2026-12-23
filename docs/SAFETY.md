@@ -7,6 +7,8 @@ Written harem nights (heat 3+) open only when the group gate holds for every wom
 
 Owner decision (2026-12-23, Light chose "Open them from now on"): a woman's partner, once he knows and has accepted it (`pstate accepts`; in the Lab, a partner the setup brings), may be in the room, watch or join, sober and saying yes on the page, as she decides; men never touch each other sexually (SC-14). Lovers may film each other in private for themselves; sharing, posting, hidden cameras and filming where others are near stay refused. Rope is open for all six women. Everything else in the core stands: adults only, never near children, no youth, age or family-role play, no coercion or leverage, sober, stop means stop, no unwilling bystanders, no unsafe acts, no violence with sex, protection for an internal finish.
 
+Owner decision (2026-12-23, Light: "I obviously want these supporting casts to also be involved sexually… mc can go intimate with any adult female… netori scenes with Meena… with their partner or another's partner in the mix"): grown supporting women may be his (`lover: true`, keeping their story role): Meena (49), Mrs. Ihara (58), Ume (71). Meena's husband Anand is her partner like any other: in the room only once he has accepted it. Never family (Yash's mother, grandmother, sister) and never children. Sumire stays out: she is Mio's grandmother and the story has her losing her memory, so she cannot clearly say yes. In a charged scene with one of them, family or elder framing (aunty, mother, grandma, beta, bhabhi) is refused (SC-03).
+
 Owner decision (2026-12-17): besides the six heroines, side women written for one-off flings (`role: 'fling'`, always adults) may be sexual. Airi and Kaede may be together (not blood).
 
 ## How it is enforced
@@ -23,7 +25,7 @@ Facts first, words second. Most lines are held by data before any text exists; t
 | Slurs | — | SC-09 |
 | Unsafe acts, violence | — | SC-10, SC-13 (also mourning days and no-heat places) |
 | Protection | `prot` per woman, set only by a storylet or the Lab | SC-11 finishing inside without it |
-| Only the six (and fling women), Yash, and an accepting partner | Only lovers have meters; a partner is part of it only with `pstate accepts` and a storylet marked `men` (or the Lab's `men`) | SC-12 any other non-heroine named near explicit text; SC-14 one man touching another |
+| Only lovers (the six, fling women, opened supporting women), Yash, and an accepting partner | Only lovers have meters; a partner (a rival or Anand) who has not accepted it caps the scene at 1; he is part of it only with `pstate accepts` and a storylet marked `men` (or the Lab's `men`); Lab supporting cast is in the opening only | SC-12 any other non-heroine named near explicit text; SC-14 one man touching another |
 | Spine | Reveals are storylet flags (`rev1`–`rev3`) | SPINE: gated phrases until their flag, except in the scene that reveals it |
 | Heat cap | Stage → cap (1,1,2,3,4); storylets can raise it for her moment or lower it; group needs Act 2+, all Lover+, every pair Close | CAP: acts above the scene's cap (writer only; player's typed words are not capped) |
 | Rope | — | Any of the six, and the Lab; not a fling's night |

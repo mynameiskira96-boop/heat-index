@@ -38,7 +38,7 @@
     if (!S.lab && ws.some((id) => S.rel[id].estranged)) cap = Math.min(cap, 1); /* she is keeping her distance */
     if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' || sl.kind === 'fling' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
     if (ws.length > 1 && !E.groupOK(S, ws)) cap = Math.min(cap, 1);
-    { const men = E.menIn(S, sc); if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival' && !men.includes(id))) cap = Math.min(cap, 1); } /* a man who has not accepted it is never in the room for it */
+    { const men = E.menIn(S, sc); if (sc.who.some((id) => HI.cast[id] && (HI.cast[id].role === 'rival' || S.partners[id]) && !men.includes(id))) cap = Math.min(cap, 1); } /* a rival, or a partner who has not accepted it, is never in the room for it */
     if (!S.lab && !(sc.game || '').endsWith(':end') && E.denied(S, ws)) cap = Math.min(cap, 2); /* she is making him wait (a denial game) */
     if (sc.stopped) cap = Math.min(cap, 1); /* stop means stop: words and closeness only, for the rest of the scene */
     return cap;
