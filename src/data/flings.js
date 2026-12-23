@@ -38,7 +38,7 @@ HI.flings = {
       beats: ['Akari finds a notebook in Rika\'s desk drawer: her own schedule, her husband\'s, and one page about a late night in the seminar room with her Fellow.', 'She puts it on her desk in front of Yash and uncaps her red pen.'] }
   },
   rumi: {
-    act: 2, place: 'surf-shed', req: { done: ['a2-beach'] }, title: 'Surf Lesson', teaser: 'The surf instructor has seen him fall off a board eleven times. She is impressed by his persistence.',
+    act: 2, place: 'surf-shed', req: { acts: [2, 5], done: ['a2-beach'] }, title: 'Surf Lesson', teaser: 'The surf instructor has seen him fall off a board eleven times. She is impressed by his persistence.',
     beats: ['Rumi, the surf instructor below the villa, has watched Yash fall off a board eleven times in one morning and calls it the best entertainment of her summer. She offers a free private lesson at sunset.', 'He falls off twelve more times. In the board shed afterward, rinsing off, salt and sand everywhere, she decides persistence deserves a reward and is loud and unembarrassed about it, laughing with the door open to the sea.', 'She waxes a board while he dresses and says she does not do second lessons; it ruins the memory.'],
     again: { act: 5, place: 'surf-shed', title: 'Second Lesson', teaser: 'Rumi does not do second lessons. Rumi has made an exception.',
       beats: ['Back in Kamakura, Rumi spots him from the water and paddles in laughing. She does not do second lessons, she says; this is a review.', 'The shed, the sea, the door open, and she is just as loud and twice as bossy, correcting his "form" throughout.', 'She says the memory is ruined now and she does not mind at all.'] },

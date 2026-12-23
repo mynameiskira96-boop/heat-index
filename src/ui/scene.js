@@ -5,25 +5,27 @@
   const DIRICON = { heart: '♥', heat: '🔥', friend: '☺', enemy: '✖', risk: '⚠', leave: '' };
   const SAYDIRS = [['care', '♥ Sweet'], ['tease', '🔥 Flirt'], ['dirty', '🔥 Dirty'], ['warm', '☺ Friendly'], ['cold', '✖ Cold']];
   let ctrl = null; /* the writer call in flight, so it can be cancelled */
+  let job = 0; /* its number: a call that was undone or left behind may still answer late, and must not touch the page */
+  const drop = () => { if (ctrl) ctrl.abort(); ctrl = null; job++; };
 
   /* a page records the ledger length when it was written, so a rewind can drop exactly the lines after it */
   const page = (o) => { o.L = U.app.S.ledger.length; U.app.pages.push(o); };
 
   U.turn = async function (note) {
     const A = U.app; const S = A.S; if (!S.scene || A.busy) return;
-    A.busy = true; A.fail = null; U.go('scene');
+    const mine = ++job; A.busy = true; A.fail = null; U.go('scene');
     ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const call = (prompt) => (A.writer ? HI.IO.write(prompt, A.tier, ctrl && ctrl.signal) : Promise.resolve(E.stubWriter(S)));
+    const call = (prompt) => (mine !== job ? Promise.reject({ code: 'cancelled' }) : A.writer ? HI.IO.write(prompt, A.tier, ctrl && ctrl.signal) : Promise.resolve(E.stubWriter(S)));
     try {
       const res = await E.runTurn(S, A.pages, call);
-      if (A.S !== S || !S.scene) return; /* the player left while the writer worked */
+      if (mine !== job || A.S !== S || !S.scene) return; /* the player left while the writer worked */
       if (!res.ok) { A.fail = { kind: 'refused', notes: res.violations.map((v) => v.note) }; return; }
       A.cur = A.pages.length;
       for (const l of res.parsed.lines) page(Object.assign({}, l));
       E.commitTurn(S, res.parsed); U.save();
     } catch (e) {
-      A.fail = e && (e.code === 'cancelled' || e.name === 'AbortError') ? { kind: 'cancelled' } : { kind: 'error', notes: [(e && e.message) || 'The writer did not answer.'] };
-    } finally { A.busy = false; ctrl = null; if (U.app.screen === 'scene') U.go('scene'); }
+      if (mine === job) A.fail = e && (e.code === 'cancelled' || e.name === 'AbortError') ? { kind: 'cancelled' } : { kind: 'error', notes: [(e && e.message) || 'The writer did not answer.'] };
+    } finally { if (mine === job) { A.busy = false; ctrl = null; if (U.app.screen === 'scene') U.go('scene'); } }
   };
 
   U.pick = function (opt, typedTag) {
@@ -40,14 +42,15 @@
   };
 
   U.endScene = function () {
-    const A = U.app; const S = A.S; if (ctrl) ctrl.abort(); A.busy = false; A.fail = null;
+    const A = U.app; const S = A.S; drop(); A.busy = false; A.fail = null;
     const from = S.ledger.length; E.closeScene(S); const line = E.deltaLine(S.ledger.slice(from).filter((e) => e.t === 'stage' || e.t === 'stance' || e.t === 'pstate' || (e.t === 'meter' && Math.abs(e.n) >= 3)));
     page({ k: 'h', text: '— end of scene —' }); A.cur = A.pages.length; A.delta = null; U.save(); U.go('hub'); if (line) U.toast(line, 4200);
   };
 
   U.rewind = function () {
-    const A = U.app; if (A.busy) { if (ctrl) ctrl.abort(); }
+    const A = U.app;
     const S2 = E.rewind(A.S); if (!S2) return U.toast('Nothing to rewind in this scene.');
+    drop();
     A.S = S2; A.pages = A.pages.filter((p) => p.L < S2.ledger.length); A.cur = A.pages.length; A.fail = null; A.delta = null; A.busy = false;
     U.save(); U.go(S2.scene ? 'scene' : 'hub');
   };

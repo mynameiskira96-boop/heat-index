@@ -5,6 +5,10 @@
   const pips = (n) => h('span.pips', {}, [1, 2, 3, 4].map((i) => h('i' + (i <= n ? '.on' : ''))));
   const portrait = (id, cls) => U.img(U.faceSrc(id), id, cls || 'face');
 
+  /* the hub opens what matters now; the rest is one line per section until tapped (the choice holds until the page closes) */
+  const FIRST = ['Story', 'Trouble', 'Her moment', 'Invitations', 'Remember', 'Scene Lab']; const SHORT = 12;
+  const isOpen = (s, all) => { const o = U.app.openSec || (U.app.openSec = {}); return s.name in o ? o[s.name] : all || FIRST.includes(s.name); };
+
   U.screens = {
     gate() {
       return h('div.screen.title', {}, h('h1', {}, 'HEAT INDEX'), h('p.tag', {}, 'An adult romance drama. Every character is 18 or older. Explicit sexual content.'),
@@ -33,9 +37,11 @@
       return h('div.screen.hub', {},
         h('header.act', {}, h('small', {}, S.lab ? 'Scene Lab' : act.title), h('h2', {}, S.lab ? 'Everything is open' : act.question)),
         threads.length ? h('ul.threads', {}, threads.map((t) => h('li', {}, t))) : null,
-        sections.map((s) => h('section', {}, h('h3', {}, s.name), s.rows.map((r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : r.section === 'Risqué' ? '.risque' : ''), { onclick: () => U.play(r) },
+        sections.map((s) => { const open = isOpen(s, rows.length <= SHORT || !sections.some((x) => FIRST.includes(x.name))); return h('section', {},
+          h('button.sec' + (open ? '.on' : ''), { 'aria-expanded': String(open), onclick: () => { U.app.openSec[s.name] = !open; U.go('hub'); } }, h('h3', {}, s.name), h('span', {}, `${s.rows.length} ${open ? '▾' : '▸'}`)),
+          open ? s.rows.map((r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : r.section === 'Risqué' ? '.risque' : ''), { onclick: () => U.play(r) },
           h('span.faces', {}, r.who.filter((id) => HI.cast[id] && HI.cast[id].role !== 'child').slice(0, 3).map((id) => portrait(id))),
-          h('span.txt', {}, h('b', {}, r.title), r.odds ? h('em.odds', {}, `${r.odds}% risk of being seen`) : null, h('small', {}, r.teaser || (HI.places[r.place] || {}).name)))))),
+          h('span.txt', {}, h('b', {}, r.title), r.odds ? h('em.odds', {}, `${r.odds}% risk of being seen`) : null, h('small', {}, r.teaser || (HI.places[r.place] || {}).name)))) : null); }),
         tabs('hub'));
     },
     choice() {

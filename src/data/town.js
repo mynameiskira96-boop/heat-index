@@ -27,7 +27,7 @@ HI.storylets.push(
     beats: [
       'Koji has a first date and has brought Yash as moral support, which the date was not told about.',
       'Koji narrates his own date to Yash in panicked whispers; everything goes wrong in new ways.',
-      'The date, somehow, laughs, and gives Koji her number. Koji tells the whole of Tamayura that Yash is a genius.'],
+      'The date, Tetsu, somehow laughs, and gives Koji his number. Koji tells the whole of Tamayura that Yash is a genius.'],
     fx: [['standing', 'koji', 8]] },
   { id: 's-mahjong', kind: 'side', act: 1, title: 'Mahjong Night', place: 'tam-bar', mood: 'night', req: { done: ['a1-holdouts'] }, who: ['sumire', 'tora', 'ume'], lead: 'sumire', heatCap: 0,
     teaser: 'The arcade holdouts play mahjong every Tuesday. Yash is invited to lose.',
@@ -65,14 +65,14 @@ HI.storylets.push(
       'They stare at it, then at each other, and for the first time in forty years have tea together. The arcade holdouts are stronger for it.'],
     fx: [['standing', 'tora', 8], ['standing', 'ume', 8], ['flag', 'holdouts-stronger']] },
   /* ======================= ACT 2: HEAT WAVE ======================= */
-  { id: 's-bbq', kind: 'side', act: 2, title: 'The Barbecue', place: 'beach', mood: 'day', req: { done: ['a2-villa'] }, who: ['raghav', 'hiro', 'koji'], lead: 'koji', heatCap: 0,
+  { id: 's-bbq', kind: 'side', act: 2, title: 'The Barbecue', place: 'beach', mood: 'day', req: { acts: [2], done: ['a2-villa'] }, who: ['raghav', 'hiro', 'koji'], lead: 'koji', heatCap: 0,
     teaser: 'Koji has never lit a barbecue. He is very confident.',
     beats: [
       'Koji has volunteered to run the villa barbecue on the grounds that he has seen it done. Raghav brought a fire extinguisher \'as a proverb\'. Hiro is filming for his three followers.',
       'The grill catches, then the tongs, then Koji\'s eyebrow. Raghav puts it out with great dignity. A seagull takes an entire skewer from Hiro\'s hand on camera.',
       'They end up eating convenience-store onigiri on the sand at sunset, laughing too hard to talk. Raghav says this is the best Fellowship year he never had.'],
     fx: [['standing', 'raghav', 5], ['standing', 'hiro', 5], ['standing', 'koji', 5], ['fact', 'yash', 'The villa barbecue burned Koji\'s eyebrow and a seagull stole Hiro\'s skewer on camera.']] },
-  { id: 's-daichi-dinner', kind: 'side', act: 2, title: 'The Team Dinner', place: 'izakaya', mood: 'night', req: { met: ['saki'] }, who: ['daichi', 'saki'], lead: 'daichi', heatCap: 0,
+  { id: 's-daichi-dinner', kind: 'side', act: 2, title: 'The Team Dinner', place: 'izakaya', mood: 'night', req: { pstate: { daichi: ['dark', 'suspicious', 'knows'] }, acts: [2], met: ['saki'] }, who: ['daichi', 'saki'], lead: 'daichi', heatCap: 0,
     teaser: 'Daichi is making a speech about Saki. She is not enjoying it.',
     beats: [
       'The athletics team\'s summer dinner. Daichi, as captain, makes a toast that is really about how he made Saki: her times, his coaching, his girlfriend. The team laughs on cue. Saki stares at her plate.',
@@ -90,7 +90,7 @@ HI.storylets.push(
       'She spots a hair tie on his desk. Then a second hair tie, different colour. Then a third. Diya, dialled in from Delhi, has to mute herself because she is crying with laughter.',
       'Mummy says nothing about the hair ties for one full minute, which is worse than anything, then asks if any of them can cook, and whether they are eating.'],
     fx: [['flag', 'mummy-hairties'], ['fact', 'yash', 'Mummy saw three different hair ties on his desk over video call.']] },
-  { id: 's-seiji-shogi', kind: 'side', act: 2, title: 'Shogi at the Villa', place: 'kamakura', mood: 'night', req: { done: ['a2-villa'] }, who: ['seiji'], lead: 'seiji', heatCap: 0,
+  { id: 's-seiji-shogi', kind: 'side', act: 2, title: 'Shogi at the Villa', place: 'kamakura', mood: 'night', req: { acts: [2], done: ['a2-villa'] }, who: ['seiji'], lead: 'seiji', heatCap: 0,
     teaser: 'Seiji has come to the villa. He looks smaller than in Tokyo.',
     beats: [
       'Seiji arrives at the villa unannounced and asks for a game. On the veranda, with the sea loud below, he plays more slowly than in spring and holds his piece too long before he puts it down.',
@@ -104,7 +104,7 @@ HI.storylets.push(
       'Mio laughs too loud and calls it a gift to the poor. Later, in the kitchen, she grips the sink and says the doctor used a word last month she has not looked up.',
       'She asks Yash to look it up for her and tell her it is nothing. Whatever he tells her, she does not let go of his hand while the kettle boils.'],
     fx: [['heart', 'mio', 5, 'he stayed'], ['flag', 'sumire-ill'], ['fact', 'mio', 'Sumire is starting to forget; Mio asked Yash to look up the doctor\'s word.']] },
-  { id: 's-jellyfish', kind: 'side', act: 2, title: 'Jellyfish', place: 'beach', mood: 'day', req: { done: ['a2-beach'] }, who: ['hiro', 'saki'], lead: 'hiro', heatCap: 0,
+  { id: 's-jellyfish', kind: 'side', act: 2, title: 'Jellyfish', place: 'beach', mood: 'day', req: { acts: [2, 5], done: ['a2-beach'] }, who: ['hiro', 'saki'], lead: 'hiro', heatCap: 0,
     teaser: 'Hiro has been stung. Hiro is being very brave about it, loudly.',
     beats: [
       'Hiro walks into a bloom of jellyfish while trying to impress a lifeguard and comes out of the sea making a noise like a kettle.',
@@ -122,7 +122,7 @@ HI.storylets.push(
       { label: 'Respect what he asked', fx: [['standing', 'raghav', 4], ['fact', 'yash', 'Yash let Raghav fight his own battle over the grant.']] },
       { label: 'Help Priya write the appeal', fx: [['standing', 'priya', 6], ['standing', 'raghav', 6], ['flag', 'raghav-appeal']] }
     ] } },
-  { id: 's-fireworks-after', dress: 'o3', kind: 'side', act: 2, title: 'After the Fireworks', place: 'beach', mood: 'night', req: { done: ['a2-fireworks'], harem: 2 }, who: [], lead: null, heatCap: 0,
+  { id: 's-fireworks-after', dress: 'o3', kind: 'side', act: 2, title: 'After the Fireworks', place: 'beach', mood: 'night', req: { acts: [2], done: ['a2-fireworks'], harem: 2 }, who: [], lead: null, heatCap: 0,
     teaser: 'Everyone has gone to bed. Almost everyone.',
     beats: [
       'After the fireworks the beach is empty and smells of gunpowder. Yash sits alone where the sand is still warm, thinking about how many women he is lying to and how few of them he is lying to about the same thing.',
@@ -155,7 +155,7 @@ HI.storylets.push(
       { label: 'That it is none of his business', fx: [['standing', 'raghav', -10]] },
       { label: 'That he is afraid Raghav is right', fx: [['standing', 'raghav', 10], ['fact', 'yash', 'Yash admitted to Raghav he is afraid of becoming Seiji.']] }
     ] } },
-  { id: 's-seiji-scan', kind: 'side', act: 3, title: 'The Scan', place: 'hotel', mood: 'day', req: { done: ['s-seiji-shogi'] }, who: ['seiji', 'ono'], lead: 'ono', heatCap: 0,
+  { id: 's-seiji-scan', kind: 'side', act: 3, title: 'The Scan', place: 'hotel', mood: 'day', req: { done: ['a3-shadow'] }, who: ['seiji', 'ono'], lead: 'ono', heatCap: 0,
     teaser: 'Ono asks Yash to come to the Grand. Quietly.',
     beats: [
       'Ono asks Yash to come to Seiji\'s suite, quietly. The old man is sitting up in bed with a hospital bracelet he refuses to discuss and a shogi board he refuses to put away.',
@@ -188,7 +188,7 @@ HI.storylets.push(
       'Hamada tells Yash, gruffly, that he has coached a lot of fast kids and very few good ones. He says Yash might be one of the good ones, if he keeps turning up.'],
     fx: [['standing', 'daichi', -15], ['standing', 'hamada', 8], ['face', 'daichi', -15], ['flag', 'daichi-fallen'], ['fact', 'saki', 'Daichi lost the captaincy over his messages about her knee.']] },
   /* ======================= ACT 4: SUCCESSION ======================= */
-  { id: 's-kazuya-confess', kind: 'side', act: 4, title: 'Kazuya\'s Debt', place: 'izakaya', mood: 'night', req: { done: ['a4-newyear'] }, who: ['kazuya'], lead: 'kazuya', heatCap: 0,
+  { id: 's-kazuya-confess', kind: 'side', act: 4, title: 'Kazuya\'s Debt', place: 'izakaya', mood: 'night', req: { not: ['seiji-died'], done: ['a4-newyear'] }, who: ['kazuya'], lead: 'kazuya', heatCap: 0,
     teaser: 'Kazuya asks Yash for a drink. He orders two and drinks neither.',
     beats: [
       'Kazuya asks Yash to meet him at a cheap izakaya far from the Grand. He orders two beers and drinks neither. He took money from the company to pay gambling debts, a lot of it, and Hiroshi knows.',
@@ -199,7 +199,7 @@ HI.storylets.push(
       { label: 'Pay it back first; Akari can help', fx: [['flag', 'kazuya-repays'], ['standing', 'kazuya', 8], ['heart', 'akari', 2], ['fact', 'yash', 'Kazuya is paying the money back, with Akari\'s help.']] },
       { label: 'You did this. Live with it', fx: [['standing', 'kazuya', -10], ['face', 'kazuya', -10]] }
     ] } },
-  { id: 's-ren-booth', kind: 'side', act: 4, title: 'Ren in the Booth', place: 'tam-bar', mood: 'night', req: { pstate: { ren: ['left', 'knows'] } }, who: ['ren', 'mio'], lead: 'ren', heatCap: 0,
+  { id: 's-ren-booth', kind: 'side', act: 4, title: 'Ren in the Booth', place: 'tam-bar', mood: 'night', req: { pstate: { ren: ['left'] } }, who: ['ren', 'mio'], lead: 'ren', heatCap: 0,
     teaser: 'Ren is in the corner booth at Tamayura. He has been there since four.',
     beats: [
       'Ren, alone in the corner booth at Tamayura where he used to wait for Mio\'s shifts to end, has been nursing the same drink since four in the afternoon. Mio lets him stay and pretends not to watch.',
@@ -220,7 +220,7 @@ HI.storylets.push(
       'Everyone behaves terribly. Koji tells the jellyfish story with sound effects. Mio adds a second jellyfish. Yui laughs harder than anyone.',
       'Hiro walks her to the station holding her hand like it might break. He texts Yash one word: \'Victory.\''],
     fx: [['standing', 'hiro', 8], ['fact', 'yash', 'Hiro is dating Yui, the Kamakura lifeguard.']] },
-  { id: 's-papa-deadline', kind: 'side', act: 4, title: 'The Bank\'s Letter', place: 'res-304', mood: 'night', req: { flags: ['haveli-debt'] }, who: ['papa', 'dadi'], lead: 'papa', heatCap: 0,
+  { id: 's-papa-deadline', kind: 'side', act: 4, title: 'The Bank\'s Letter', place: 'res-304', mood: 'night', req: { not: ['seiji-died'], flags: ['haveli-debt'] }, who: ['papa', 'dadi'], lead: 'papa', heatCap: 0,
     teaser: 'Papa calls. He is not joking this time.',
     beats: [
       'Papa calls at midnight Tokyo time, which is late evening in Jaipur. The bank has set a date. The Verma Haveli, the last thing Grandpa Dev built, will be sold in the spring.',

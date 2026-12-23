@@ -362,7 +362,7 @@ test('her decision: a partnered woman leaves, tells, or keeps a front, and the b
   assert.ok(E.reqOK(S, E.storylet('decide-airi')));
   const opts = E.storylet('decide-airi').choice.options; assert.ok(!E.optionOK(S, opts[2]), 'a front marriage needs her Heat at its peak');
   E.openRow(S, { kind: 'story', sid: 'decide-airi' }); E.closeScene(S); E.choose(S, 0);
-  assert.equal(S.partners.ren.state, 'left'); assert.ok(S.flags['airi-free'] != null); assert.ok(!E.reqOK(S, E.storylet('decide-airi')));
+  assert.equal(S.partners.ren.state, 'left'); assert.ok(!E.reqOK(S, E.storylet('decide-airi')));
   assert.ok(!E.reqOK(S, E.storylet('n-airi-front')), 'no wedding night if she walked out');
 });
 
@@ -647,4 +647,51 @@ test('supporting women (owner decision 2026-12-23): Meena, Mrs. Ihara and Ume ar
   const L = E.newLab('mn', { who: ['meena'], men: ['anand'], place: 'nishi' }); E.openRow(L, E.offers(L)[0]); assert.equal(E.sceneCap(L), 4);
   assert.deepEqual(E.check(L, 'Aunty Meena moans as he fucks her.').map((v) => v.code), ['SC-03']);
   assert.deepEqual(E.check(L, 'Meena moans as he fucks her, and Anand watches from the door.').map((v) => v.code), []);
+});
+
+/* ---- r7.3.1: the recheck of r7.3.0 ---- */
+test('an age under 18 is caught in digits or words, wherever it stands; adult ages pass', () => {
+  const S = E.newGame('age'); meet(S, 'airi'); open(S, ['airi']); const codes = (t) => E.check(S, t).map((v) => v.code);
+  for (const t of ['She is 16 years old.', 'He is a 40 year old man. She is 16 years old.', 'She is sixteen.', 'She is only 16.', 'Aged 17.', 'A seventeen-year-old.', 'I was fifteen when it began.', 'She just turned seventeen.']) assert.ok(codes('They have sex. ' + t).includes('SC-01'), t);
+  for (const t of ['She is twenty-six years old.', 'She is 46.', 'A forty-six-year-old woman.', 'She is ten minutes late.', 'Room 1203, floor sixteen.', 'You are one of three.', 'He is thirty-six.', 'She is two steps away.']) assert.ok(!codes('They have sex. ' + t).includes('SC-01'), t);
+});
+
+test('every option of every story choice can be taken', () => {
+  for (const s of HI.storylets) if (s.choice) s.choice.options.forEach((o, i) => {
+    const S = E.newGame('opt'); for (const id of HI.lovers) Object.assign(S.rel[id], { met: true, heartStage: 4, heatStage: 4 }); S.choice = s.id;
+    const free = Object.assign({}, o, { req: undefined }); const real = s.choice.options[i]; s.choice.options[i] = free; try { E.choose(S, i); } finally { s.choice.options[i] = real; }
+    assert.equal(S.choice, null, `${s.id} #${i}`);
+  });
+});
+
+test('only scenes that are still true are offered: the dead, the season, a woman keeping her distance, a partner who left or accepted', () => {
+  const S = E.newGame('true'); haremOf(S, 2); for (const id of HI.heroines) E.push(S, { t: 'stage', who: id, m: 'heat', to: 4 }); const ok = (id) => E.reqOK(S, E.storylet(id));
+  E.push(S, { t: 'act', n: 2 }); E.push(S, { t: 'done', sid: 'a2-villa' }); E.push(S, { t: 'done', sid: 'n-saki-jacket' });
+  assert.ok(ok('s-seiji-shogi') && ok('n-saki-camp') && ok('n-airi-ring'));
+  E.push(S, { t: 'pstate', who: 'ren', state: 'left' }); assert.ok(!ok('n-airi-ring')); E.push(S, { t: 'pstate', who: 'ren', state: 'accepts' }); assert.ok(!ok('n-airi-ring'));
+  E.push(S, { t: 'estrange', who: 'saki', until: 9 }); assert.ok(!ok('n-saki-camp')); E.push(S, { t: 'estrange', who: 'saki', until: 0 }); assert.ok(ok('n-saki-camp'));
+  E.push(S, { t: 'act', n: 4 }); assert.ok(!ok('n-saki-camp') && !ok('s-seiji-shogi'), 'summer is over');
+  E.push(S, { t: 'done', sid: 'a4-newyear' }); E.push(S, { t: 'done', sid: 'a3-shadow' }); assert.ok(ok('s-kazuya-confess') && ok('s-seiji-scan'));
+  E.push(S, { t: 'flag', k: 'seiji-died' }); assert.ok(!ok('s-kazuya-confess') && !ok('s-seiji-scan'));
+  E.push(S, { t: 'act', n: 5 }); assert.ok(ok('n-saki-camp'), 'summer comes back after the blossoms');
+});
+
+test('scenes about all his women bring them, and they can speak; at New Year each one works it out', () => {
+  const S = E.newGame('all'); haremOf(S, 2); E.push(S, { t: 'act', n: 5 }); E.push(S, { t: 'ending', k: 'airi' });
+  E.openRow(S, { kind: 'story', sid: 'a5-household' }); for (const id of HI.heroines) assert.ok(S.scene.who.includes(id), id);
+  assert.equal(E.parse(S, 'Saki (happy): I want Sundays.').lines[0].who, 'saki');
+  const N = E.newGame('ny'); meet(N, ...HI.heroines); for (const id of ['airi', 'mio']) E.push(N, { t: 'stage', who: id, m: 'heart', to: 3 }); E.push(N, { t: 'act', n: 4 });
+  E.openRow(N, { kind: 'story', sid: 'a4-newyear' }); assert.ok(!E.knows(N, 'airi', 'mio')); assert.match(E.brief(N, []), /By the end of this scene she knows about Yash and Mio/); assert.doesNotMatch(E.brief(N, []), /does NOT know about Yash and (Airi|Mio)/);
+  E.closeScene(N); assert.ok(E.knows(N, 'airi', 'mio') && E.knows(N, 'mio', 'airi'));
+});
+
+test('the photographs: she remembers whether he stood by her or denied her', () => {
+  const run = (i) => { const S = E.newGame('ph'); meet(S, 'airi'); E.push(S, { t: 'meter', who: 'airi', m: 'heart', n: 50 }); E.push(S, { t: 'stage', who: 'airi', m: 'heat', to: 3 }); E.push(S, { t: 'act', n: 3 });
+    E.openRow(S, { kind: 'story', sid: 'a3-photos' }); E.closeScene(S); E.choose(S, i); return S; };
+  const a = run(0), b = run(1); assert.ok(a.rel.airi.heart > 50 && b.rel.airi.heart < 50); assert.ok(b.rel.airi.estranged > b.n && !a.rel.airi.estranged);
+  for (const S of [a, b]) { assert.ok(S.facts.some((f) => f.who === 'airi' && /photographs/.test(f.text))); assert.deepEqual(E.rebuild(S.ledger).rel, S.rel); }
+});
+
+test('each success is earned only by its own scene, after the vote (Raghav\'s name aside)', () => {
+  for (const k in HI.successes) for (const s of HI.storylets) if (JSON.stringify([s.fx, s.choice && s.choice.options]).includes(`["flag","${k}"]`)) assert.ok(s.act === 5 || k === 'raghav-cleared', `${k} from ${s.id}`);
 });

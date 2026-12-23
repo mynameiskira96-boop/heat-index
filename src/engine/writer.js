@@ -60,7 +60,7 @@
     const nt = S.scene ? E.noticeFor(S, id) : null; if (nt) lines.push(`  This scene he notices: ${nt.what.join('; ')}. When she catches him looking, she ${nt.answer}.`);
     const cap = S.scene ? S.scene.heatCap : 1; if (c.desire) lines.push(`  Her desire at this heat: ${c.desire[Math.min(4, Math.max(1, cap))]}`);
     if (cap >= 3) lines.push(...E.heatLines(S, id));
-    const p = E.partnerOf(id); if (p && !S.lab) { const P = S.partners[p]; lines.push(`  Her ${PARTNER_WORD(id)}: ${C(p).name}, never here; he ${HI.PSTATES[P.state]}.`); }
+    const p = E.partnerOf(id); if (p && !S.lab) { const P = S.partners[p]; lines.push(`  Her ${PARTNER_WORD(id)}: ${C(p).name}, ${S.scene && S.scene.who.includes(p) ? 'here in this scene' : 'not here'}; he ${HI.PSTATES[P.state]}.`); }
     lines.push(`  Protection: ${r.prot ? 'agreed (she is covered)' : 'nothing agreed yet: condoms, or he finishes elsewhere'}.`);
     const kn = E.knowLine(S, id); if (kn) lines.push(kn);
     const past = pastOf(S, id); if (past) lines.push(past);

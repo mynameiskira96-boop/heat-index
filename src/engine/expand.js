@@ -11,7 +11,7 @@
       if (k === 'face' || k === 'suspicion') return p ? [k, p, a] : null;
       if (k === 'standing') return [k, id, a];
       if (k === 'pstate') return p ? [k, p, a] : null;
-      if (k === 'stance') return other ? ['stance', id, other, a] : null;
+      if (k === 'stance') return other && HI.pairs[HI.pairKey(id, other)] ? ['stance', id, other, a] : null; /* only the six have a standing with each other */
       if (k === 'flag') return ['flag', `${a}:${id}:${other || ''}`];
       return null;
     }).filter(Boolean);
@@ -59,7 +59,7 @@
   /* her phone is found during a photo game: one Trouble scene, for each woman with a partner */
   for (const id of HI.heroines) {
     const p = HI.cast[id].partner; if (!p) continue; const ph = C.phone; const m = { her: E.name(id), partner: E.name(p) }; const pl = where(ph.place, id);
-    out.push({ id: `phone-${id}`, kind: 'rival', act: 1, title: fill(ph.title, m), teaser: fill(ph.teaser, m), place: pl, mood: ph.mood, req: { flags: [`phone:${id}`] }, who: [id], lead: id, heatCap: 0,
+    out.push({ id: `phone-${id}`, kind: 'rival', act: 1, title: fill(ph.title, m), teaser: fill(ph.teaser, m), place: pl, mood: ph.mood, req: { flags: [`phone:${id}`], pstate: { [p]: ['dark', 'suspicious'] } }, who: [id], lead: id, heatCap: 0,
       beats: ph.beats.map((b) => fill(b, m)),
       choice: { q: ph.q, options: ph.options.map((o) => ({ label: fill(o.label, m), req: absReq(o.req, id, p), fx: E.absFx(o.fx, id, p) })) } });
   }

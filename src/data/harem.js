@@ -78,7 +78,7 @@ HI.storylets.push(
       'Haruka drinks all of it without blinking, then asks a precise question about the lease that no one at the company has ever asked. Mio, thrown, answers honestly. Yash watches two very different women decide not to hate each other.',
       'Haruka leaves a card: \'If he tries the planning committee, call me first.\' Mio pins it behind the bar next to the health certificate and says, \'She\'s scary. I like her. Don\'t tell her.\''],
     fx: [['stance', 'haruka', 'mio', 1], ['flag', 'haruka-lease'], ['fact', 'mio', 'Haruka quietly offered to help Mio fight the arcade buyout.']] },
-  { id: 'h-wives', kind: 'harem', act: 3, title: 'Sisters-in-Law', place: 'izakaya', mood: 'night', req: { heat: { akari: 3, haruka: 3 } }, who: ['akari', 'haruka'], lead: 'haruka', heatCap: 1,
+  { id: 'h-wives', learns: true, kind: 'harem', act: 3, title: 'Sisters-in-Law', place: 'izakaya', mood: 'night', req: { heat: { akari: 3, haruka: 3 } }, who: ['akari', 'haruka'], lead: 'haruka', heatCap: 1,
     teaser: 'Haruka and Akari both know. They want supper with him. Together.',
     beats: [
       'Haruka and Akari, both Tachibana wives, both sleeping with the same young man, sit across from him in an izakaya booth.',
@@ -106,7 +106,7 @@ HI.storylets.push(
       'Haruka has instead had her own physician look at the scans. She restructures the sponsorship as a scholarship no captain and no CEO can touch. Saki, who has never been rescued by anyone, does not know what to do with her hands.',
       'On the way out Saki says, \'He talks about you, you know. Like you\'re the smartest person he knows.\' Haruka has to sit down after she leaves.'],
     fx: [['stance', 'haruka', 'saki', 1], ['flag', 'saki-scholarship'], ['standing', 'daichi', -4], ['fact', 'saki', 'Haruka turned Saki\'s sponsorship into a scholarship no Tachibana man can touch.']] },
-  { id: 'j-earring', kind: 'harem', act: 3, title: 'The Earring', place: 'res-304', mood: 'night', req: { harem: 2, heart: { mio: 2, airi: 2 } }, who: ['mio', 'airi'], lead: 'mio', heatCap: 0,
+  { id: 'j-earring', learns: true, kind: 'harem', act: 3, title: 'The Earring', place: 'res-304', mood: 'night', req: { harem: 2, heart: { mio: 2, airi: 2 } }, who: ['mio', 'airi'], lead: 'mio', heatCap: 0,
     teaser: 'Mio has found an earring in his bed. She knows whose. She bought it for her.',
     beats: [
       'Mio finds a pearl earring in Yash\'s futon. She knows it: she gave it to Airi for her eighteenth birthday. She calls Airi over and puts it on the desk between the three of them like evidence.',
@@ -147,7 +147,7 @@ HI.storylets.push(
       'Morning light through the attic window. Nobody is ashamed. Kaede makes breakfast for three.'],
     fx: [['heat', 'airi', 6], ['heat', 'kaede', 6], ['fact', 'kaede', 'Airi and Kaede shared a night with Yash in the attic.']] },
   { id: 'g-airi-mio', kind: 'harem', act: 2, title: 'Like Before', place: 'tam-flat', mood: 'night', req: { heat: { airi: 3, mio: 3 }, done: ['h-airi-mio'], stance: { 'airi|mio': 2 } }, who: ['airi', 'mio'], lead: 'mio', heatCap: 4,
-    teaser: 'Best friends since seven. They made up. Now they want to make up properly.',
+    teaser: 'A year of silence, and they made up. Now they want to make up properly.',
     beats: [
       'Mio\'s flat over the bar. Airi and Mio, friends again after a year of silence, have been talking all evening about everything except the obvious thing in the room, which is Yash.',
       'Mio says it first, loud and red-faced: they always shared everything, so. Airi says yes before Mio finishes. They are clumsy with each other at first, then giggling, then not giggling at all.',
@@ -239,9 +239,9 @@ HI.storylets.push(
     fx: [['stance', 'akari', 'kaede', 1], ['fact', 'kaede', 'A second course in the annex with Akari and Yash.']] },
   /* ======================= THREE ======================= */
   { id: 't-yanaka', kind: 'harem', act: 3, title: 'Three in Yanaka', place: 'nak-attic', mood: 'night', req: { heat: { airi: 3, kaede: 3, mio: 3 }, stance: { 'airi|kaede': 2, 'airi|mio': 2, 'kaede|mio': 2 } }, who: ['kaede', 'airi', 'mio'], lead: 'kaede', heatCap: 4,
-    teaser: 'Kaede\'s attic. Three women who have known each other for fifteen years.',
+    teaser: 'Kaede\'s attic. Three women who know each other far too well.',
     beats: [
-      'The attic in the first cold of autumn. Kaede, Airi and Mio, who have shared meals and secrets for fifteen years, have been talking for an hour about what they are now, to him and to each other.',
+      'The attic in the first cold of autumn. Kaede, Airi and Mio have been talking for an hour about what they are now, to him and to each other.',
       'Kaede asks each of them by name what she wants. The answers are different and all of them are yes. It is slow, then raucous, then tender; Mio laughs at the worst moments and nobody minds.',
       'At dawn they eat cold rice from the inn kitchen in their robes, and Airi says this is the chapter she can never publish.'],
     fx: [['stance', 'airi', 'kaede', 1], ['stance', 'airi', 'mio', 1], ['stance', 'kaede', 'mio', 1], ['flag', 'first-three'], ['fact', 'kaede', 'The first night of three, in her attic, with Airi and Mio.']] },
@@ -310,7 +310,7 @@ HI.storylets.push(
       'On the last morning they leave a note on the fridge for Kaede: "Next time, six."'],
     fx: [['harem', 1], ['flag', 'five'], ['fact', 'yash', 'A weekend at the villa with five of them; a note on the fridge for Kaede: next time, six.']] },
   /* ======================= ALL OF THEM AT ONCE: TALKS AND FIGHTS ======================= */
-  { id: 'j-villa-rooms', kind: 'harem', act: 2, title: 'Who Sleeps Where', place: 'kamakura', mood: 'day', req: { done: ['a2-villa'], harem: 2 }, who: ['mio', 'saki', 'airi'], lead: 'mio', heatCap: 0,
+  { id: 'j-villa-rooms', kind: 'harem', act: 2, title: 'Who Sleeps Where', place: 'kamakura', mood: 'day', req: { acts: [2], done: ['a2-villa'], harem: 2 }, who: ['mio', 'saki', 'airi'], lead: 'mio', heatCap: 0,
     teaser: 'Eight rooms, too many guests, one room next to his.',
     beats: [
       'The villa has eight bedrooms and everyone wants the one next to Yash\'s for reasons they explain very loudly as being about the sea view.',
@@ -322,14 +322,14 @@ HI.storylets.push(
       { label: 'Airi: she was there first', fx: [['heart', 'airi', 4, 'he picked her'], ['stance', 'mio', 'saki', 1], ['flag', 'room-airi']] },
       { label: 'Nobody. He sleeps on the beach', fx: [['harem', 1], ['standing', 'raghav', 3]] }
     ] } },
-  { id: 'j-stands', kind: 'harem', act: 3, title: 'In the Stands', place: 'track', mood: 'day', req: { done: ['a3-race'], harem: 3 }, who: ['haruka', 'akari', 'kaede'], lead: 'kaede', heatCap: 0,
+  { id: 'j-stands', learns: true, kind: 'harem', act: 3, title: 'In the Stands', place: 'track', mood: 'day', req: { done: ['a3-race'], harem: 3 }, who: ['haruka', 'akari', 'kaede'], lead: 'kaede', heatCap: 0,
     teaser: 'Three women came to watch Saki race. All three brought him a coffee.',
     beats: [
       'At Saki\'s meet, three women who each thought they were being discreet sit down in the same row: Haruka in sunglasses, Akari with a book, Kaede with a flask of tea. All three brought Yash a coffee.',
       'They work it out in under a minute. Akari footnotes it. Haruka asks procedural questions. Kaede says \'Ara\' and pours everyone tea. Yash wants to die and cannot leave because Saki is in lane four.',
       'When Saki wins, all three are on their feet screaming, and they look at each other and laugh helplessly, and for the first time they sit like friends.'],
     fx: [['stance', 'akari', 'haruka', 1], ['stance', 'haruka', 'kaede', 1], ['stance', 'akari', 'kaede', 1], ['heart', 'saki', 2], ['flag', 'harem-known'], ['fact', 'yash', 'Haruka, Akari and Kaede met in the stands at Saki\'s race and worked out they all love him.']] },
-  { id: 'j-kitchen', kind: 'harem', act: 4, title: 'The Kitchen Table', place: 'nak', mood: 'night', req: { flags: ['newyear'], harem: 3 }, who: ['kaede', 'airi', 'mio'], lead: 'kaede', heatCap: 0,
+  { id: 'j-kitchen', bring: 'harem', learns: true, kind: 'harem', act: 4, title: 'The Kitchen Table', place: 'nak', mood: 'night', req: { flags: ['newyear'], harem: 3 }, who: ['kaede', 'airi', 'mio'], lead: 'kaede', heatCap: 0,
     teaser: 'The women have called a meeting. At Kaede\'s kitchen table. About him.',
     beats: [
       'After New Year, Kaede\'s kitchen table. Every woman who is his has come, and some of them have only met tonight. Kaede serves tea. Mio has brought a chart. Nobody has brought Yash a chair.',

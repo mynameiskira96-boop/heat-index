@@ -3,7 +3,9 @@
    id, kind, act, title, place, mood, req, who, lead, heatCap, dress (what the women wear, a key of HI.WARDROBE; optional), teaser, beats (one fixed beat per turn), fx, choice.
    fx: ['heart'|'heat'|'standing', who, n, why] ['flag'|'unflag', key] ['stance', a, b, d] ['fact', who, text] ['suspicion'|'face', partner, n]
        ['pstate', partner, state] ['nerve', who, n] ['estrange', who, scenes] ['prot', who] ['meet', who] ['act', n] ['ending', key] ['harem', d]
-   req: done, any (storylets) · flags, anyFlag, not (flags) · heart, heat ({who: stage}) · standing · met · suspicion, faceBelow, pstate (partners)
+   bring: 'harem' (the women who are his join the roster) · learns: true (the women here find out about each other)
+   '{lead}' as an fx person = the woman the scene was about when it opened (a3-photos)
+   req: acts ([acts it can be offered in]; without it, its act and every later one) · done, any (storylets) · flags, anyFlag, not (flags) · heart, heat ({who: stage}) · standing · met · suspicion, faceBelow, pstate (partners)
         · stance ({'a|b': n}) · harem (n women his) · household · ending ([keys]) · mainDone. Choice options take the same req keys. */
 HI.ACTS = [
   null,
@@ -225,16 +227,16 @@ HI.storylets.push(
       'Seiji, very tired, asks Yash only one question: "What is she to you?"'],
     fx: [['act', 4]],
     choice: { q: 'What is she to you?', options: [
-      { label: 'Everything. Protect her, whatever it costs', fx: [['flag', 'stood-by-her'], ['flag', 'trust-at-risk']] },
-      { label: 'Say it was nothing', fx: [['flag', 'denied-her']] }
+      { label: 'Everything. Protect her, whatever it costs', fx: [['flag', 'stood-by-her'], ['heart', '{lead}', 8, 'he stood by her'], ['fact', '{lead}', 'When Hiroshi put the photographs on the desk, Yash said she was everything to him and protected her.'], ['fact', 'yash', 'Yash stood by the woman in the photographs, in front of Seiji and Hiroshi.']] },
+      { label: 'Say it was nothing', fx: [['flag', 'denied-her'], ['heart', '{lead}', -10, 'he denied her'], ['standing', '{lead}', -15], ['estrange', '{lead}', 4], ['fact', '{lead}', 'When Hiroshi put the photographs on the desk, Yash said she was nothing and let her take the blame alone.'], ['fact', 'yash', 'Yash denied the woman in the photographs, in front of Seiji and Hiroshi.']] }
     ] } },
   /* ======================= ACT 4: SUCCESSION ======================= */
-  { id: 'a4-newyear', kind: 'main', act: 4, auto: true, title: 'New Year at the Main House', place: 'hotel', mood: 'night', who: ['seiji', 'airi', 'haruka', 'akari', 'kaede'], lead: 'seiji', heatCap: 1,
+  { id: 'a4-newyear', bring: 'harem', learns: true, kind: 'main', act: 4, auto: true, title: 'New Year at the Main House', place: 'hotel', mood: 'night', who: ['seiji', 'airi', 'haruka', 'akari', 'kaede'], lead: 'seiji', heatCap: 1,
     teaser: 'The family\'s last New Year with its patriarch.',
     beats: [
       'New Year at the main house. Seiji insisted everyone come, Kaede and Mio\'s grandmother included. The family eats in a silence everybody fills with manners.',
       'Seiji asks for a toast from his Fellow. Whatever Yash says is the first honest thing said at that table in years.',
-      'At midnight the women Yash loves are all in one room, and each of them knows about the others by now.'],
+      'At midnight the women Yash loves are in one room. They look at him, then at each other, and by the last bell each of them has worked it out.'],
     fx: [['flag', 'newyear']] },
   { id: 'a4-confession', kind: 'main', act: 4, title: '1979', place: 'hotel', mood: 'night', req: { done: ['a4-newyear'] }, who: ['seiji', 'ono'], lead: 'seiji', heatCap: 0,
     teaser: 'Seiji is ready to tell it.',
@@ -250,7 +252,7 @@ HI.storylets.push(
       'They play one hand of mahjong. She wins, of course. He tells her the arcade will not be sold while he lives. She says "Then live." He laughs until he coughs.',
       'Mio watches her grandmother cry for the first time in her life, and takes Yash\'s hand under the counter.'],
     fx: [['heart', 'mio', 6, 'he brought Seiji home'], ['fact', 'mio', 'Yash brought Seiji to Tamayura to keep a promise to Sumire.']] },
-  { id: 'a4-farewell', kind: 'main', act: 4, mourning: true, title: 'Snow', place: 'hotel', mood: 'night', req: { done: ['a4-sumire'] }, who: ['ono'], lead: 'ono', heatCap: 0,
+  { id: 'a4-farewell', bring: 'harem', kind: 'main', act: 4, mourning: true, title: 'Snow', place: 'hotel', mood: 'night', req: { done: ['a4-sumire'] }, who: ['ono'], lead: 'ono', heatCap: 0,
     teaser: 'Ono calls before dawn.',
     beats: [
       'Ono calls before dawn: the Chairman died in his sleep. It is snowing.',
@@ -271,7 +273,7 @@ HI.storylets.push(
       { label: 'Break the company up and free the arcade', fx: [['ending', 'break']] }
     ] } },
   /* ======================= AFTER THE BLOSSOMS ======================= */
-  { id: 'a5-epilogue', kind: 'main', act: 5, auto: true, title: 'After the Blossoms', place: 'park', mood: 'day', req: { done: ['a5-finale'] }, who: [], heatCap: 1,
+  { id: 'a5-epilogue', bring: 'harem', learns: true, kind: 'main', act: 5, auto: true, title: 'After the Blossoms', place: 'park', mood: 'day', req: { done: ['a5-finale'] }, who: [], heatCap: 1,
     teaser: 'What the year made.',
     beats: [
       'What the vote did: {ending} What he saved: {success}',
@@ -297,7 +299,7 @@ HI.storylets.push(
       { label: 'It is already done: the stepwell is back', req: { ending: ['break'] }, fx: [['flag', 'haveli-saved'], ['standing', 'dadi', 15]] },
       { label: 'Let Papa sell it, and build something new', fx: [['flag', 'haveli-sold'], ['fact', 'yash', 'The Haveli was sold; the family will build something new.']] }
     ] } },
-  { id: 'a5-household', kind: 'main', act: 5, title: 'Everyone at Once', place: 'tam-bar', mood: 'night', req: { done: ['a5-morning'] }, who: [], heatCap: 0,
+  { id: 'a5-household', bring: 'harem', learns: true, kind: 'main', act: 5, title: 'Everyone at Once', place: 'tam-bar', mood: 'night', req: { done: ['a5-morning'] }, who: ['mio', 'sumire'], lead: 'mio', heatCap: 0,
     teaser: 'Tamayura is closed for a private party. Every woman who is his is there.',
     beats: [
       'Mio has closed Tamayura for a private party and not told Yash who is invited. Where things stand: {harem}',
@@ -323,10 +325,10 @@ HI.storylets.push(
 
 /* the endings: what the vote did, told from the save (the writer narrates; these are the facts) */
 HI.endings = {
-  hiroshi: 'Hiroshi became Chairman with the Verma vote. He kept his word to Yash in public and nothing else. The arcade fell within a year.',
+  hiroshi: 'Hiroshi became Chairman with the Verma vote. He kept his word to Yash in public and nothing else, and the plans for the arcade stayed on his desk.',
   kazuya: 'Kazuya became Chairman, and with Akari\'s help paid back what he took. The arcade was spared, for now.',
   airi: 'Airi Takahashi, who wanted none of it, became the Tachibana heir and the first person in the family to ask the arcade what it wanted.',
-  break: 'Yash used the vote to break the company up. The hotels were sold, the arcade was freed, and the Verma Haveli in Jaipur got its stepwell back.'
+  break: 'Yash used the vote to break the company up. The hotels were sold one by one, and nobody in the family will ever own the city again.'
 };
 /* the harem, as the epilogue tells it ({names}: the women who are his) */
 HI.haremEndings = {
@@ -343,8 +345,8 @@ HI.successes = {
   'raghav-cleared': 'Raghav has his Fellowship and his name back.',
   'airi-book': 'Airi\'s novel is in the shops under her own name.',
   'saki-final': 'Saki ran the national final on a knee everyone wrote off.',
-  'akari-essays': 'Akari\'s essays carry her own name now, and the Tachibana board reads them.',
-  'haruka-free': 'Haruka is nobody\'s wife and runs a Foundation nobody can take from her.',
+  'akari-signed': 'Akari\'s essays carry her own name now, and the Tachibana board reads them.',
+  'haruka-chair': 'Haruka is nobody\'s wife and runs a Foundation nobody can take from her.',
   'kaede-show': 'Kaede\'s drawings hang in a gallery under the name she was shamed for.'
 };
 HI.totalSuccess = 'Everything he set out to save is saved, and everyone he loves is home. Dev would have laughed.';
