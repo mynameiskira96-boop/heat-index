@@ -1,6 +1,8 @@
 # Dev notes
 
-**Current:** r7.1.0: kinks and the Lab catalogue, from Light's "Intimacy palette" upload, and the owner decision of 2026-12-23 (docs/SAFETY.md).
+**Current:** r7.1.1: ready-to-play check. Four beats that named the big secret before its reveal were reworded (a1-raghav, a1-family, s-raghav-cleared, haruka-close); short lead-ins filled; kink nights now need 1/2/4/6 nights together and partner scenes 2, because random play showed the old thresholds were almost never met; toasts sit above the tab bar (below the header in a scene); People shows her goal and which affairs she knows about; Journal lists open promises; `E.clone` deleted. Checks: 64 tests, smoke to act 5 (50 scenes, 0 errors), 8-seed random playthroughs all end, 0 throws, 0 refusals, saves 150–180 KB and rebuild exactly.
+
+Before that r7.1.0: kinks and the Lab catalogue, from Light's "Intimacy palette" upload, and the owner decision of 2026-12-23 (docs/SAFETY.md).
 - Palette (`src/data/kinks.js`): ten families A–J, `HI.KINK_PROFILE` (what each heroine opens from her first full-heat night, and her flavour), `HI.KINKS_MEN` (with an accepting partner there). At heat cap 4 her card carries her list and two menu items for tonight (`E.menuFor`, seeded; a menu, never a checklist).
 - Kink nights: 4 per heroine (24), kind `kink`, section "Her kinks", need full heat and enough nights together (`req.nights`); each opens its family (`kink:<fam>:<id>` flag) and raises her talk ceiling one step (`E.talkTop`). Watersports with drinking are in Airi's, Mio's, Saki's, Akari's, Haruka's and Kaede's later nights.
 - With him there (`src/data/shared.js`): her partner, once he has accepted it, watches and then joins (kind `shared`, storylet `men: true`, `E.menIn`). Men never touch each other (SC-14, any scene). Lovers may film in private. Rope for all six.
@@ -18,5 +20,5 @@ Pages: the beta (slug f6ee7d36-309b-4d31-b8f6-bdd3dbe36e6d) carries the newest b
 - Not taken from the guide: dates and the story-day cap (no clock, Light's rule), blind lab comparison (doubles writer calls), the writer proposing events, a separate knowledge store.
 - Briefs are about 3k tokens a turn; the writer is called without history, so a changes-only brief would lose facts. Measure before trimming.
 - Art still needed: `docs/ART-NEEDED.md`. Moan clips (`GAME.voices`, 14 mp4 assets on the live page) are not mapped or copied to the beta yet.
-- Unverified until play: how the writer handles the hyper tier and partner scenes; whether the menu items read naturally.
+- Unverified until play: how the writer handles the hyper tier and partner scenes; whether the menu items read naturally; whether the writer's HEAT line counts nights honestly (it drives when kink nights open).
 - Year Two expansion is pinned for later.
