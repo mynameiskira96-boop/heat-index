@@ -3,9 +3,9 @@
 HI.storylets.push(
   /* ======================= TWO OF THEM: MEETING, FIGHTING, FALLING ======================= */
   { id: 'h-airi-mio', kind: 'harem', act: 1, title: 'Old Friends', place: 'tam-cafe', mood: 'day', req: { heart: { airi: 1, mio: 1 }, flags: ['airi-why'] }, who: ['airi', 'mio'], lead: 'mio', heatCap: 1,
-    teaser: 'Airi walks into Tamayura for the first time in two years.',
+    teaser: 'Airi has not set foot in Tamayura since she got engaged. Until today.',
     beats: [
-      'Airi walks into Tamayura for the first time since the engagement. The café goes silent. Mio puts down a tray very carefully.',
+      'Airi walks into Tamayura for the first time since the engagement. They have been polite to each other everywhere else; this is Mio\'s own café, and Mio puts down a tray very carefully.',
       'Yash is the only person in the room both of them will look at.',
       'Airi wants to tell Mio the truth: she said yes to Ren only because Hiroshi threatened Kaede\'s ryokan.'],
     choice: { q: 'Do you help Airi tell Mio the truth?', options: [
@@ -106,7 +106,7 @@ HI.storylets.push(
       'Haruka has instead had her own physician look at the scans. She restructures the sponsorship as a scholarship no captain and no CEO can touch. Saki, who has never been rescued by anyone, does not know what to do with her hands.',
       'On the way out Saki says, \'He talks about you, you know. Like you\'re the smartest person he knows.\' Haruka has to sit down after she leaves.'],
     fx: [['stance', 'haruka', 'saki', 1], ['flag', 'saki-scholarship'], ['standing', 'daichi', -4], ['fact', 'saki', 'Haruka turned Saki\'s sponsorship into a scholarship no Tachibana man can touch.']] },
-  { id: 'j-earring', learns: true, kind: 'harem', act: 3, title: 'The Earring', place: 'res-304', mood: 'night', req: { harem: 2, heart: { mio: 2, airi: 2 } }, who: ['mio', 'airi'], lead: 'mio', heatCap: 0,
+  { id: 'j-earring', learns: true, kind: 'harem', act: 3, title: 'The Earring', place: 'res-304', mood: 'night', req: { acts: [3], harem: 2, heart: { mio: 2, airi: 2 } }, who: ['mio', 'airi'], lead: 'mio', heatCap: 0,
     teaser: 'Mio has found an earring in his bed. She knows whose. She bought it for her.',
     beats: [
       'Mio finds a pearl earring in Yash\'s futon. She knows it: she gave it to Airi for her eighteenth birthday. She calls Airi over and puts it on the desk between the three of them like evidence.',
@@ -322,7 +322,7 @@ HI.storylets.push(
       { label: 'Airi: she was there first', fx: [['heart', 'airi', 4, 'he picked her'], ['stance', 'mio', 'saki', 1], ['flag', 'room-airi']] },
       { label: 'Nobody. He sleeps on the beach', fx: [['harem', 1], ['standing', 'raghav', 3]] }
     ] } },
-  { id: 'j-stands', learns: true, kind: 'harem', act: 3, title: 'In the Stands', place: 'track', mood: 'day', req: { done: ['a3-race'], harem: 3 }, who: ['haruka', 'akari', 'kaede'], lead: 'kaede', heatCap: 0,
+  { id: 'j-stands', learns: true, kind: 'harem', act: 3, title: 'In the Stands', place: 'track', mood: 'day', req: { acts: [3], done: ['a3-race'], harem: 3 }, who: ['haruka', 'akari', 'kaede'], lead: 'kaede', heatCap: 0,
     teaser: 'Three women came to watch Saki race. All three brought him a coffee.',
     beats: [
       'At Saki\'s meet, three women who each thought they were being discreet sit down in the same row: Haruka in sunglasses, Akari with a book, Kaede with a flask of tea. All three brought Yash a coffee.',

@@ -8,14 +8,14 @@ HI.storylets.push(
       'Between moves he gives terrible advice about women, in proverbs, all of it wrong.',
       'Yash nearly wins. Raghav pretends the chai boiled over to end the game.'],
     fx: [['standing', 'raghav', 6]] },
-  { id: 's-priya', kind: 'side', act: 1, title: 'The Fine Print', place: 'lib', mood: 'day', req: { done: ['a1-raghav'] }, who: ['priya'], lead: 'priya', heatCap: 0,
+  { id: 's-priya', kind: 'side', act: 1, title: 'The Fine Print', place: 'lib', mood: 'day', req: { acts: [1, 2, 3], done: ['a1-raghav'] }, who: ['priya'], lead: 'priya', heatCap: 0,
     teaser: 'Priya reads contracts for fun. She has read the Fellowship\'s.',
     beats: [
       'Priya drops the Fellowship contract on Yash\'s library table, covered in her sticky notes.',
       'Clause fourteen: "conduct unbecoming" is defined by the Chairman alone. Clause nineteen mentions a family trust and is redacted.',
       'She tells him to stop looking like a puppy and start keeping copies of everything.'],
     fx: [['standing', 'priya', 6], ['flag', 'clause-19']] },
-  { id: 's-hiro', kind: 'side', act: 1, title: 'The Tournament', place: 'street', mood: 'night', req: { done: ['a1-arrival'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
+  { id: 's-hiro', kind: 'side', act: 1, title: 'The Tournament', place: 'street', mood: 'night', req: { acts: [1, 2], done: ['a1-arrival'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
     teaser: 'Hiro needs a partner for a fighting-game tournament. Yash has never played.',
     beats: [
       'An Akihabara game centre, a two-player tournament. Hiro, very formally, needs a partner; his usual one has the flu, and he asks the new Fellow from the scholar house.',
@@ -43,14 +43,14 @@ HI.storylets.push(
       'Anand feeds Yash until he cannot move and tells loud stories about his own first year in Japan.',
       'Meena asks Yash one quiet question at the door: whether the Tachibana are treating him fairly. She already knows the answer.'],
     fx: [['standing', 'anand', 6], ['standing', 'meena', 6]] },
-  { id: 's-diya', kind: 'side', act: 1, title: 'Diya Calls', place: 'res-304', mood: 'night', req: { done: ['a1-dinner'] }, who: ['diya'], lead: 'diya', heatCap: 0,
+  { id: 's-diya', kind: 'side', act: 1, title: 'Diya Calls', place: 'res-304', mood: 'night', req: { acts: [1, 2, 3], done: ['a1-dinner'] }, who: ['diya'], lead: 'diya', heatCap: 0,
     teaser: 'His sister has a lawyer\'s nose. She has smelled something.',
     beats: [
       'A video call with Diya from her office in Delhi, still in her lawyer\'s collar. She has looked up the Tachibana family.',
       'She cross-examines him about the women in his life, guesses one correctly, and laughs at his face.',
       'Serious for a moment, she says that if anything about this Fellowship smells wrong, he calls her first.'],
     fx: [['standing', 'diya', 6]] },
-  { id: 's-curfew', kind: 'side', act: 1, title: 'Curfew', place: 'res-lobby', mood: 'night', req: { done: ['a1-rainy'] }, who: ['genda', 'raghav'], lead: 'genda', heatCap: 0,
+  { id: 's-curfew', kind: 'side', act: 1, title: 'Curfew', place: 'res-lobby', mood: 'night', req: { acts: [1, 2], done: ['a1-rainy'] }, who: ['genda', 'raghav'], lead: 'genda', heatCap: 0,
     teaser: 'Yash is late. Genda is waiting. Raghav has a plan.',
     beats: [
       'Past curfew. Genda is waiting in the lobby in his dressing gown with a torch. Raghav texts that he has a plan.',
@@ -83,7 +83,7 @@ HI.storylets.push(
       { label: 'Make a joke that turns the room', fx: [['standing', 'daichi', -5], ['heart', 'saki', 3], ['heat', 'saki', 2], ['fact', 'saki', 'Yash turned the room with a joke at Daichi\'s expense.']] },
       { label: 'Say nothing, find her after', fx: [['heart', 'saki', 2, 'he found her after'], ['fact', 'saki', 'Yash said nothing at the dinner but found her afterwards.']] }
     ] } },
-  { id: 's-mummy-video', kind: 'side', act: 2, title: 'Mummy on Video', place: 'res-304', mood: 'day', req: { done: ['s-diya'] }, who: ['mummy', 'diya'], lead: 'mummy', heatCap: 0,
+  { id: 's-mummy-video', kind: 'side', act: 2, title: 'Mummy on Video', place: 'res-304', mood: 'day', req: { acts: [2, 3], done: ['s-diya'] }, who: ['mummy', 'diya'], lead: 'mummy', heatCap: 0,
     teaser: 'Mummy has discovered video calls. She has notes.',
     beats: [
       'Mummy has learned video calls and uses this power without mercy at seven in the morning. She inspects his room through the phone like a customs officer.',
@@ -130,7 +130,7 @@ HI.storylets.push(
       'The tide comes in. Footsteps come down from the villa, stop, and go back up. In the morning nobody mentions it, but there is a second set of prints in the sand, small and bare.'],
     fx: [['flag', 'seen-alone'], ['fact', 'yash', 'After the fireworks Yash sat alone thinking about the women; someone came down and went back.']] },
   /* ======================= ACT 3: EXPOSURE ======================= */
-  { id: 's-hiro-tail', kind: 'side', act: 3, title: 'Hiro Is Being Followed', place: 'street', mood: 'night', req: { done: ['a3-shadow'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
+  { id: 's-hiro-tail', kind: 'side', act: 3, title: 'Hiro Is Being Followed', place: 'street', mood: 'night', req: { acts: [3], done: ['a3-shadow'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
     teaser: 'Hiro is convinced the investigator is following him. She is not.',
     beats: [
       'Hiro is convinced the woman with the notebook is following him and has developed an elaborate counter-surveillance routine involving three hats.',
@@ -144,7 +144,7 @@ HI.storylets.push(
       'Steps one to thirty-nine go wrong in order. The pigeon is never found.',
       'Koji just asks him, in the middle of the café, crying, with a ring from Ume-san\'s stall. Tetsu says yes before he finishes. Mio gives everyone free coffee and pretends she isn\'t crying.'],
     fx: [['standing', 'koji', 8], ['heart', 'mio', 2], ['flag', 'koji-engaged'], ['fact', 'yash', 'Koji proposed to Tetsu in Tamayura; the pigeon was never found.']] },
-  { id: 's-raghav-fight', kind: 'side', act: 3, title: 'Raghav Is Angry', place: 'res-305', mood: 'night', req: { done: ['a3-courted'], harem: 2 }, who: ['raghav'], lead: 'raghav', heatCap: 0,
+  { id: 's-raghav-fight', kind: 'side', act: 3, title: 'Raghav Is Angry', place: 'res-305', mood: 'night', req: { acts: [3], done: ['a3-courted'], harem: 2 }, who: ['raghav'], lead: 'raghav', heatCap: 0,
     teaser: 'Raghav has heard what everyone is saying about Yash.',
     beats: [
       'Raghav has heard the rumours about Yash and the Tachibana women, and for once he does not use a proverb. He says Yash is becoming exactly what Seiji was at his age: a man who takes.',
@@ -155,7 +155,7 @@ HI.storylets.push(
       { label: 'That it is none of his business', fx: [['standing', 'raghav', -10]] },
       { label: 'That he is afraid Raghav is right', fx: [['standing', 'raghav', 10], ['fact', 'yash', 'Yash admitted to Raghav he is afraid of becoming Seiji.']] }
     ] } },
-  { id: 's-seiji-scan', kind: 'side', act: 3, title: 'The Scan', place: 'hotel', mood: 'day', req: { done: ['a3-shadow'] }, who: ['seiji', 'ono'], lead: 'ono', heatCap: 0,
+  { id: 's-seiji-scan', kind: 'side', act: 3, title: 'The Scan', place: 'hotel', mood: 'day', req: { acts: [3], done: ['a3-shadow'] }, who: ['seiji', 'ono'], lead: 'ono', heatCap: 0,
     teaser: 'Ono asks Yash to come to the Grand. Quietly.',
     beats: [
       'Ono asks Yash to come to Seiji\'s suite, quietly. The old man is sitting up in bed with a hospital bracelet he refuses to discuss and a shogi board he refuses to put away.',
@@ -188,17 +188,6 @@ HI.storylets.push(
       'Hamada tells Yash, gruffly, that he has coached a lot of fast kids and very few good ones. He says Yash might be one of the good ones, if he keeps turning up.'],
     fx: [['standing', 'daichi', -15], ['standing', 'hamada', 8], ['face', 'daichi', -15], ['flag', 'daichi-fallen'], ['fact', 'saki', 'Daichi lost the captaincy over his messages about her knee.']] },
   /* ======================= ACT 4: SUCCESSION ======================= */
-  { id: 's-kazuya-confess', kind: 'side', act: 4, title: 'Kazuya\'s Debt', place: 'izakaya', mood: 'night', req: { not: ['seiji-died'], done: ['a4-newyear'] }, who: ['kazuya'], lead: 'kazuya', heatCap: 0,
-    teaser: 'Kazuya asks Yash for a drink. He orders two and drinks neither.',
-    beats: [
-      'Kazuya asks Yash to meet him at a cheap izakaya far from the Grand. He orders two beers and drinks neither. He took money from the company to pay gambling debts, a lot of it, and Hiroshi knows.',
-      'He is not asking for the vote. He wants to know how to tell his father before his father dies. He looks very young.',
-      'What Yash advises him will change how the succession goes, and how Akari\'s husband lives with himself.'],
-    choice: { q: 'What does Yash tell Kazuya?', options: [
-      { label: 'Tell Seiji yourself, tonight', fx: [['flag', 'kazuya-told'], ['standing', 'kazuya', 10], ['standing', 'seiji', 3], ['fact', 'yash', 'Yash told Kazuya to confess the theft to Seiji himself, and he did.']] },
-      { label: 'Pay it back first; Akari can help', fx: [['flag', 'kazuya-repays'], ['standing', 'kazuya', 8], ['heart', 'akari', 2], ['fact', 'yash', 'Kazuya is paying the money back, with Akari\'s help.']] },
-      { label: 'You did this. Live with it', fx: [['standing', 'kazuya', -10], ['face', 'kazuya', -10]] }
-    ] } },
   { id: 's-ren-booth', kind: 'side', act: 4, title: 'Ren in the Booth', place: 'tam-bar', mood: 'night', req: { pstate: { ren: ['left'] } }, who: ['ren', 'mio'], lead: 'ren', heatCap: 0,
     teaser: 'Ren is in the corner booth at Tamayura. He has been there since four.',
     beats: [
@@ -206,7 +195,7 @@ HI.storylets.push(
       'He talks to Yash without anger. He was never really engaged to Airi, he says; he was engaged to Hiroshi\'s approval. He wonders, out loud, whether he ever loved anyone, or just wanted to be chosen.',
       'Mio puts a bowl of her grandmother\'s soup in front of him without a word. He eats it like a man remembering four years of eating at that counter.'],
     fx: [['standing', 'ren', 8], ['heart', 'mio', 2], ['flag', 'ren-peace'], ['fact', 'yash', 'Ren talked to Yash in the booth at Tamayura; Mio gave him Sumire\'s soup.']] },
-  { id: 's-genda', kind: 'side', act: 4, title: 'Genda Retires', place: 'res-lobby', mood: 'day', req: { done: ['a4-newyear'] }, who: ['genda'], lead: 'genda', heatCap: 0,
+  { id: 's-genda', kind: 'side', act: 4, title: 'Genda Retires', place: 'res-lobby', mood: 'day', req: { acts: [4], done: ['a4-newyear'] }, who: ['genda'], lead: 'genda', heatCap: 0,
     teaser: 'Mr Genda has handed in his notice. He saw every door. He has one thing to say.',
     beats: [
       'Mr Genda, steward of the scholar house for thirty-one years, is retiring. He shows Yash the guest book: every Fellow since 1993, and one page from 1979 with two names on it.',

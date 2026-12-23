@@ -358,7 +358,7 @@ test('the ending scales: the vote, the harem and every success are told from the
 });
 
 test('her decision: a partnered woman leaves, tells, or keeps a front, and the brazen scenes follow from it', () => {
-  const S = E.newGame('dc'); meet(S, 'airi', 'kaede'); E.push(S, { t: 'act', n: 4 }); E.push(S, { t: 'done', sid: 'n-airi-vows' }); E.push(S, { t: 'stage', who: 'airi', m: 'heart', to: 3 });
+  const S = E.newGame('dc'); meet(S, 'airi', 'kaede'); E.push(S, { t: 'act', n: 4 }); E.push(S, { t: 'done', sid: 'a4-confession' }); E.push(S, { t: 'stage', who: 'airi', m: 'heart', to: 3 });
   assert.ok(E.reqOK(S, E.storylet('decide-airi')));
   const opts = E.storylet('decide-airi').choice.options; assert.ok(!E.optionOK(S, opts[2]), 'a front marriage needs her Heat at its peak');
   E.openRow(S, { kind: 'story', sid: 'decide-airi' }); E.closeScene(S); E.choose(S, 0);
@@ -671,8 +671,8 @@ test('only scenes that are still true are offered: the dead, the season, a woman
   E.push(S, { t: 'pstate', who: 'ren', state: 'left' }); assert.ok(!ok('n-airi-ring')); E.push(S, { t: 'pstate', who: 'ren', state: 'accepts' }); assert.ok(!ok('n-airi-ring'));
   E.push(S, { t: 'estrange', who: 'saki', until: 9 }); assert.ok(!ok('n-saki-camp')); E.push(S, { t: 'estrange', who: 'saki', until: 0 }); assert.ok(ok('n-saki-camp'));
   E.push(S, { t: 'act', n: 4 }); assert.ok(!ok('n-saki-camp') && !ok('s-seiji-shogi'), 'summer is over');
-  E.push(S, { t: 'done', sid: 'a4-newyear' }); E.push(S, { t: 'done', sid: 'a3-shadow' }); assert.ok(ok('s-kazuya-confess') && ok('s-seiji-scan'));
-  E.push(S, { t: 'flag', k: 'seiji-died' }); assert.ok(!ok('s-kazuya-confess') && !ok('s-seiji-scan'));
+  E.push(S, { t: 'done', sid: 'a4-newyear' }); E.push(S, { t: 'done', sid: 'a3-shadow' }); assert.ok(!ok('s-seiji-scan'));
+  E.push(S, { t: 'flag', k: 'seiji-died' }); assert.ok(!ok('s-seiji-scan'));
   E.push(S, { t: 'act', n: 5 }); assert.ok(ok('n-saki-camp'), 'summer comes back after the blossoms');
 });
 
@@ -708,4 +708,44 @@ test('r7.3.2: no flirting options where no lover is present; the photographs alw
   assert.deepEqual(p.options.map((o) => o.tag), ['care', 'joke', 'leave']); E.commitTurn(S, p); E.commitPick(S, 'come here', 'dirty'); assert.equal(S.scene.last.tag, 'warm');
   const T = E.newGame('photo'); E.push(T, { t: 'meet', who: 'akari' }); E.openRow(T, { kind: 'story', sid: 'a3-photos' });
   assert.equal(T.scene.lead, 'akari'); assert.match(T.scene.beats[0], /Yash with Akari/);
+});
+
+const act4 = (seed, ...flags) => { const S = E.newGame(seed); meet(S, ...HI.heroines); E.push(S, { t: 'act', n: 4 }); E.push(S, { t: 'done', sid: 'a4-newyear' }); for (const k of flags) E.push(S, { t: 'flag', k }); return S; };
+const doIt = (S, sid, i) => { assert.ok(E.reqOK(S, E.storylet(sid)), sid); E.openRow(S, { kind: 'story', sid }); E.closeScene(S); if (S.choice) E.choose(S, i); };
+const closed = (S, sid, label) => !E.optionOK(S, E.storylet(sid).choice.options.find((o) => o.label.startsWith(label)));
+
+test('r7.4: standing by her costs the Fellowship, the room and a free vote; denying her closes the Airi ending', () => {
+  const S = act4('cost', 'stood-by-her'); assert.deepEqual(E.offers(S).map((r) => r.sid), ['a4-out'], 'the letter comes at once');
+  assert.ok(closed(S, 'a4-out', 'Haruka') && closed(S, 'a4-out', 'Akari')); doIt(S, 'a4-out', 2);
+  assert.ok(closed(S, 'a4-finale', 'Break')); assert.ok(!closed(S, 'a4-finale', 'Back Airi'));
+  E.openRow(S, { kind: 'free', who: ['mio'], lead: 'mio', place: 'res-304', title: 't' }); assert.equal(S.scene.place, 'inn-room');
+  const D = act4('deny', 'denied-her'); assert.ok(!E.reqOK(D, E.storylet('a4-out'))); assert.ok(closed(D, 'a4-finale', 'Back Airi')); assert.ok(!closed(D, 'a4-finale', 'Break'));
+});
+
+test('r7.4: Kazuya and the wedding are settled before the funeral, whatever he chose', () => {
+  const S = act4('kz', 'denied-her', 'kazuya-exposed'); doIt(S, 'a4-confession'); doIt(S, 'a4-sumire');
+  assert.equal(E.nextMain(S).id, 'a4-kazuya-out');
+  doIt(S, 'a4-kazuya-out', 0); doIt(S, 'decide-airi', 3); assert.ok(S.rel.airi.estranged); assert.equal(E.nextMain(S).id, 'a4-farewell');
+  assert.ok(closed(S, 'a4-finale', 'Back Kazuya')); assert.equal(E.storylet('a4-finale').choice.options.filter((o) => E.optionOK(S, o)).length, 2);
+  const T = act4('kz2', 'denied-her', 'kazuya-saved'); doIt(T, 'a4-confession'); doIt(T, 'a4-kazuya-debt', 0); assert.ok(closed(T, 'a5-dadi', 'Use the trust')); assert.ok(!closed(T, 'a4-finale', 'Back Kazuya'));
+});
+
+test('r7.4: two side women at most in Act 1, and no two confrontations ask the same thing', () => {
+  assert.ok(Object.values(HI.flings).filter((f) => f.act === 1).length <= 2);
+  const qs = Object.values(HI.flings).map((f) => f.trouble); const labels = qs.flatMap((q) => q.options.map((o) => o.label));
+  assert.equal(new Set(qs.map((q) => q.q)).size, qs.length); assert.equal(new Set(labels).size, labels.length);
+});
+
+test('r7.4: the hub shows the next main scene and at most six suggestions; nothing is lost', () => {
+  const S = act4('hub', 'denied-her'); const rows = E.offers(S); const now = E.suggest(S, rows);
+  assert.ok(rows.length > 7); assert.equal(now.length, 7); assert.equal(now[0].section, 'Story'); assert.ok(now.every((r) => rows.includes(r))); assert.equal(new Set(now).size, 7);
+  assert.equal(now.filter((r) => r.section === 'Story').length, 1);
+});
+
+test('r7.4: the main story is one line: every fixed scene has one place in it, and the hub never offers two', () => {
+  const line = HI.SPINE.flat().filter(Boolean); assert.equal(new Set(line).size, line.length);
+  assert.deepEqual(line.slice().sort(), HI.storylets.filter((s) => s.kind === 'main' || s.kind === 'finale').map((s) => s.id).sort());
+  HI.SPINE.forEach((ids, act) => (ids || []).forEach((id) => assert.equal(E.storylet(id).act, act, id)));
+  const S = E.newGame('line'); const seen = []; for (let i = 0; i < 80; i++) { const st = E.offers(S).filter((r) => r.section === 'Story'); assert.ok(st.length <= 1); if (!st.length) break; seen.push(st[0].sid); E.openRow(S, st[0]); E.closeScene(S); if (S.choice) E.choose(S, E.storylet(S.choice).choice.options.findIndex((o) => E.optionOK(S, o))); }
+  assert.deepEqual(seen, line.filter((id) => seen.includes(id)), 'in order'); assert.equal(seen[seen.length - 1], 'a5-epilogue'); assert.ok(seen.length >= line.length - 3, seen.length + ' of ' + line.length);
 });

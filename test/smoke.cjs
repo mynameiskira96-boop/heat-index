@@ -11,7 +11,7 @@ const path = require('path');
     try {
       if (await p.$(LINE)) { await p.click(LINE, { timeout: 2000 }); continue; }
       if (await p.$('.opt')) { await p.click(k % 5 === 4 ? '.opt >> nth=-1' : '.opt >> nth=0', { timeout: 2000 }); continue; }
-      if (await p.$('.choice .row')) { await p.click('.choice .row', { timeout: 2000 }); continue; }
+      if (await p.$('.choice .row')) { await p.click('.choice .row:not([disabled])', { timeout: 2000 }); continue; }
       if (await p.$('.offer.story')) { await p.click('.offer.story', { timeout: 2000 }); continue; }
       if (await p.$('.offer')) { await p.click('.offer', { timeout: 2000 }); continue; }
     } catch (e) { /* the screen redrew under the click; try again */ }

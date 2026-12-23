@@ -5,9 +5,10 @@
   const pips = (n) => h('span.pips', {}, [1, 2, 3, 4].map((i) => h('i' + (i <= n ? '.on' : ''))));
   const portrait = (id, cls) => U.img(U.faceSrc(id), id, cls || 'face');
 
-  /* the hub opens what matters now; the rest is one line per section until tapped (the choice holds until the page closes) */
-  const FIRST = ['Story', 'Trouble', 'Her moment', 'Invitations', 'Remember', 'Scene Lab']; const SHORT = 12;
-  const isOpen = (s, all) => { const o = U.app.openSec || (U.app.openSec = {}); return s.name in o ? o[s.name] : all || FIRST.includes(s.name); };
+  /* one scene the player can pick */
+  const offer = (r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : r.section === 'Risqué' ? '.risque' : ''), { onclick: () => { U.app.more = false; U.play(r); } },
+    h('span.faces', {}, r.who.filter((id) => HI.cast[id] && HI.cast[id].role !== 'child').slice(0, 3).map((id) => portrait(id))),
+    h('span.txt', {}, h('b', {}, r.title), r.odds ? h('em.odds', {}, `${r.odds}% risk of being seen`) : null, h('small', {}, r.teaser || (HI.places[r.place] || {}).name)));
 
   U.screens = {
     gate() {
@@ -33,21 +34,21 @@
       const S = U.app.S; if (S.scene) return U.screens.scene(); if (S.choice) return U.screens.choice();
       const rows = E.offers(S); const act = HI.ACTS[S.act] || HI.ACTS[1]; const threads = E.threads(S);
       if (rows.length === 1 && rows[0].section === 'Story' && E.storylet(rows[0].sid).auto) setTimeout(() => U.play(rows[0]), 0);
-      const sections = []; for (const r of rows) { let s = sections.find((x) => x.name === r.section); if (!s) sections.push(s = { name: r.section, rows: [] }); s.rows.push(r); }
+      const now = E.suggest(S, rows); const rest = rows.filter((r) => !now.includes(r)); const sections = [];
+      for (const r of rest) { let s = sections.find((x) => x.name === r.section); if (!s) sections.push(s = { name: r.section, rows: [] }); s.rows.push(r); }
+      const open = U.app.openSec || (U.app.openSec = {}); const fold = (label, count, on, tap) => h('button.sec' + (on ? '.on' : ''), { 'aria-expanded': String(on), onclick: tap }, h('h3', {}, label), h('span', {}, `${count} ${on ? '▾' : '▸'}`));
       return h('div.screen.hub', {},
         h('header.act', {}, h('small', {}, S.lab ? 'Scene Lab' : act.title), h('h2', {}, S.lab ? 'Everything is open' : act.question)),
         threads.length ? h('ul.threads', {}, threads.map((t) => h('li', {}, t))) : null,
-        sections.map((s) => { const open = isOpen(s, rows.length <= SHORT || !sections.some((x) => FIRST.includes(x.name))); return h('section', {},
-          h('button.sec' + (open ? '.on' : ''), { 'aria-expanded': String(open), onclick: () => { U.app.openSec[s.name] = !open; U.go('hub'); } }, h('h3', {}, s.name), h('span', {}, `${s.rows.length} ${open ? '▾' : '▸'}`)),
-          open ? s.rows.map((r) => h('button.offer' + (r.section === 'Story' ? '.story' : r.section === 'Trouble' ? '.trouble' : r.section === 'Risqué' ? '.risque' : ''), { onclick: () => U.play(r) },
-          h('span.faces', {}, r.who.filter((id) => HI.cast[id] && HI.cast[id].role !== 'child').slice(0, 3).map((id) => portrait(id))),
-          h('span.txt', {}, h('b', {}, r.title), r.odds ? h('em.odds', {}, `${r.odds}% risk of being seen`) : null, h('small', {}, r.teaser || (HI.places[r.place] || {}).name)))) : null); }),
+        now[0] && now[0].section === 'Story' ? [h('h3', {}, 'Next in the story'), offer(now[0]), now.length > 1 ? h('h3', {}, 'Between scenes') : null, now.slice(1).map(offer)] : now.map(offer),
+        rest.length ? h('button.more', { 'aria-expanded': String(!!U.app.more), onclick: () => { U.app.more = !U.app.more; U.go('hub'); } }, U.app.more ? 'Show less' : `More (${rest.length})`) : null,
+        U.app.more ? sections.map((s) => h('section', {}, fold(s.name, s.rows.length, !!open[s.name], () => { open[s.name] = !open[s.name]; U.go('hub'); }), open[s.name] ? s.rows.map(offer) : null)) : null,
         tabs('hub'));
     },
     choice() {
       const S = U.app.S; const sl = E.storylet(S.choice);
       return h('div.screen.choice', {}, h('small', {}, sl.title), h('h2', {}, sl.choice.q),
-        sl.choice.options.map((o, i) => (E.optionOK(S, o) ? h('button.row', { onclick: () => { const from = S.ledger.length; E.choose(S, i); U.save(); U.go('hub'); const line = E.deltaLine(S.ledger.slice(from)); if (line) U.toast(line, 4200); } }, o.label) : null)));
+        sl.choice.options.map((o, i) => (E.optionOK(S, o) ? h('button.row', { onclick: () => { const from = S.ledger.length; E.choose(S, i); U.save(); U.go('hub'); const line = E.deltaLine(S.ledger.slice(from)); if (line) U.toast(line, 4200); } }, o.label) : o.why ? h('button.row', { disabled: true }, o.label, h('small', {}, o.why)) : null)));
     },
     people() {
       const S = U.app.S; const met = HI.lovers.filter((id) => S.rel[id].met);

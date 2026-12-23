@@ -6,7 +6,9 @@
    bring: 'harem' (the women who are his join the roster) · learns: true (the women here find out about each other)
    '{lead}' as an fx person = the woman the scene was about when it opened (a3-photos)
    req: acts ([acts it can be offered in]; without it, its act and every later one) · done, any (storylets) · flags, anyFlag, not (flags) · heart, heat ({who: stage}) · standing · met · suspicion, faceBelow, pstate (partners)
-        · stance ({'a|b': n}) · harem (n women his) · household · ending ([keys]) · mainDone. Choice options take the same req keys. */
+        · stance ({'a|b': n}) · harem (n women his) · household · ending ([keys])
+        · before ([storylets]: gone once one of them is done).
+   Choice options take the same req keys; `why` is the line shown when an option is closed. */
 HI.ACTS = [
   null,
   { title: 'Act 1: The Fellow', question: 'Why did Seiji choose him, and who will he become to these women?' },
@@ -14,6 +16,17 @@ HI.ACTS = [
   { title: 'Act 3: Exposure', question: 'What will each affair cost, and who pays?' },
   { title: 'Act 4: Succession', question: 'What will he do with power he never asked for?' },
   { title: 'After the Blossoms', question: 'The life he built.' }
+];
+
+/* the main story, act by act, in the order it is told: the hub offers one next scene, the first here that is open and not done.
+   A scene that depends on an earlier choice (the red tassel, Kazuya's two scenes, the wedding) is passed over when it does not apply. */
+HI.SPINE = [
+  null,
+  ['a1-arrival', 'a1-tamayura', 'a1-family', 'a1-dinner', 'a1-mentor', 'a1-track', 'a1-raghav', 'a1-foundation', 'a1-kazuya', 'a1-holdouts', 'a1-ren', 'a1-study', 'a1-rainy', 'a1-hiroshi', 'a1-fitting', 'a1-photo', 'a1-finale'],
+  ['a2-villa', 'a2-beach', 'a2-letter', 'a2-fireworks', 'a2-war'],
+  ['a3-shadow', 'a3-race', 'a3-courted', 'a3-spy', 'a3-photos'],
+  ['a4-newyear', 'a4-out', 'a4-confession', 'a4-kazuya-out', 'a4-kazuya-debt', 'a4-sumire', 'decide-airi', 'a4-farewell', 'a4-finale'],
+  ['a5-morning', 'a5-dadi', 'a5-household', 'a5-finale', 'a5-epilogue']
 ];
 
 HI.storylets = [];
@@ -68,7 +81,7 @@ HI.storylets.push(
       'Seiji knows things he should not know about the Vermas. He asks whether Yash\'s grandfather ever talked about Japan. When Yash says no, Seiji smiles as if that hurt.',
       'He wins the game and tells Yash that a man shows who he is by what he does when nobody owes him anything. Ono shows Yash out; a framed photograph on the wall has been turned to face it.'],
     fx: [['flag', 'met-seiji'], ['fact', 'yash', 'Seiji asked about Grandpa Dev and the Verma Haveli as if he had seen it.']] },
-  { id: 'a1-holdouts', kind: 'main', act: 1, title: 'The Holdouts', place: 'tam-bar', mood: 'night', req: { done: ['a1-tamayura'], heart: { mio: 1 } }, who: ['mio', 'sumire', 'tora', 'ume', 'koji'], lead: 'mio', heatCap: 1,
+  { id: 'a1-holdouts', kind: 'main', act: 1, title: 'The Holdouts', place: 'tam-bar', mood: 'night', req: { done: ['a1-tamayura'] }, who: ['mio', 'sumire', 'tora', 'ume', 'koji'], lead: 'mio', heatCap: 1,
     teaser: 'Mio gathers the arcade to decide whether to sell.',
     beats: [
       'After closing, Tamayura is full of arcade shopkeepers: Tora-san from the tofu shop, Ume-san from the alterations stall, others. Mio runs the meeting like a bar fight. The offer is generous and everyone is tired.',
@@ -79,14 +92,14 @@ HI.storylets.push(
       { label: 'Hold out together', fx: [['flag', 'holdouts-united'], ['heart', 'mio', 6, 'he stood with the arcade']] },
       { label: 'Take the money while it is good', fx: [['flag', 'holdouts-split'], ['heart', 'mio', -4, 'he told them to sell']] }
     ] } },
-  { id: 'a1-fitting', kind: 'main', act: 1, title: 'The Dress', place: 'street', mood: 'day', req: { done: ['a1-dinner'], heart: { airi: 1 } }, who: ['airi'], lead: 'airi', heatCap: 1,
+  { id: 'a1-fitting', kind: 'main', act: 1, title: 'The Dress', place: 'street', mood: 'day', req: { done: ['a1-dinner'] }, who: ['airi'], lead: 'airi', heatCap: 1,
     teaser: 'Airi needs a neutral opinion on her engagement dress.',
     beats: [
       'Airi asks Yash to come to her engagement-party dress fitting because "you are the only person who does not want anything from me". A boutique, a curtain, Airi stepping out in ivory silk that clings everywhere.',
       'She asks him if she looks happy. Not beautiful: happy.',
       'Afterwards, on the street, she tells him why she said yes to Ren: Hiroshi will take Kaede\'s ryokan if she doesn\'t. She makes him promise not to tell Kaede.'],
     fx: [['heart', 'airi', 6, 'he told her the truth about the dress'], ['flag', 'airi-why'], ['fact', 'airi', 'She told Yash she agreed to marry Ren because Hiroshi threatened Kaede\'s ryokan. Kaede must not know.']] },
-  { id: 'a1-photo', kind: 'main', act: 1, reveals: 'rev1', title: 'The Photograph', place: 'hotel', mood: 'night', req: { done: ['a1-study'], mainDone: 7 }, who: ['ono'], lead: 'ono', heatCap: 0,
+  { id: 'a1-photo', kind: 'main', act: 1, reveals: 'rev1', title: 'The Photograph', place: 'hotel', mood: 'night', req: { done: ['a1-study'] }, who: ['ono'], lead: 'ono', heatCap: 0,
     teaser: 'The picture on Seiji\'s wall, turned to face it.',
     beats: [
       'Seiji is unwell; Ono asks Yash to wait in the study. Alone, Yash turns the framed photograph around.',
@@ -179,7 +192,7 @@ HI.storylets.push(
       'The fireworks begin and the group splits in the crowd. In the dark, with everyone looking up, one of them finds Yash\'s hand.',
       'Kaede watches Airi watching Yash, and Yash watching Kaede. She says "Ara." and nothing else.'],
     fx: [['stance', 'airi', 'kaede', -1]] },
-  { id: 'a2-war', kind: 'finale', act: 2, title: 'The War Starts', place: 'kamakura', mood: 'night', req: { done: ['a2-letter', 'a2-fireworks'], mainDone: 4 }, who: ['hiroshi', 'seiji', 'haruka'], lead: 'haruka', heatCap: 0,
+  { id: 'a2-war', kind: 'finale', act: 2, title: 'The War Starts', place: 'kamakura', mood: 'night', req: { done: ['a2-letter', 'a2-fireworks'] }, who: ['hiroshi', 'seiji', 'haruka'], lead: 'haruka', heatCap: 0,
     teaser: 'Hiroshi finds out about the twelve percent.',
     beats: [
       'The last night at the villa. Raised voices from Seiji\'s room: Hiroshi has learned about the Verma trust. "You gave a stranger the deciding vote in our family?"',
@@ -219,7 +232,7 @@ HI.storylets.push(
       'Whatever Yash has been to her, she looks for him in the crowd before the gun.',
       'After, in the tunnel under the stands, Daichi tells her the sponsor will drop her if she embarrasses the family again. Saki turns to Yash in front of him.'],
     fx: [['flag', 'saki-raced']] },
-  { id: 'a3-photos', kind: 'finale', act: 3, title: 'The Photographs', place: 'hotel', mood: 'night', req: { done: ['a3-spy', 'a3-courted'], mainDone: 4 }, who: ['seiji', 'hiroshi'], lead: 'seiji', heatCap: 0,
+  { id: 'a3-photos', kind: 'finale', act: 3, title: 'The Photographs', place: 'hotel', mood: 'night', req: { done: ['a3-spy', 'a3-courted'] }, who: ['seiji', 'hiroshi'], lead: 'seiji', heatCap: 0,
     teaser: 'Hayase delivered. The photographs are on Seiji\'s desk.',
     beats: [
       'Winter. Seiji summons Yash. On his desk: photographs. Yash with {lead}, unmistakable.',
@@ -227,8 +240,8 @@ HI.storylets.push(
       'Seiji, very tired, asks Yash only one question: "What is she to you?"'],
     fx: [['act', 4]],
     choice: { q: 'What is she to you?', options: [
-      { label: 'Everything. Protect her, whatever it costs', fx: [['flag', 'stood-by-her'], ['heart', '{lead}', 8, 'he stood by her'], ['fact', '{lead}', 'When Hiroshi put the photographs on the desk, Yash said she was everything to him and protected her.'], ['fact', 'yash', 'Yash stood by the woman in the photographs, in front of Seiji and Hiroshi.']] },
-      { label: 'Say it was nothing', fx: [['flag', 'denied-her'], ['heart', '{lead}', -10, 'he denied her'], ['standing', '{lead}', -15], ['estrange', '{lead}', 4], ['fact', '{lead}', 'When Hiroshi put the photographs on the desk, Yash said she was nothing and let her take the blame alone.'], ['fact', 'yash', 'Yash denied the woman in the photographs, in front of Seiji and Hiroshi.']] }
+      { label: 'Everything. Protect her, whatever it costs', fx: [['flag', 'stood-by-her'], ['heart', '{lead}', 8, 'he stood by her'], ['fact', '{lead}', 'When Hiroshi put the photographs on the desk, Yash said she was everything to him and protected her.'], ['fact', 'yash', 'Yash stood by the woman in the photographs, in front of Seiji and Hiroshi. By the rule, that ends his Fellowship.']] },
+      { label: 'Say it was nothing', fx: [['flag', 'denied-her'], ['heart', '{lead}', -10, 'he denied her'], ['standing', '{lead}', -15], ['estrange', '{lead}', 4], ['fact', '{lead}', 'When Hiroshi put the photographs on the desk, Yash said she was nothing and let her take the blame alone.'], ['fact', 'yash', 'Yash denied the woman in the photographs, in front of Seiji and Hiroshi, and kept his Fellowship.'], ['fact', 'airi', 'Airi knows Yash called the woman in the photographs nothing. She will never take the company from his hand.']] }
     ] } },
   /* ======================= ACT 4: SUCCESSION ======================= */
   { id: 'a4-newyear', bring: 'harem', learns: true, kind: 'main', act: 4, auto: true, title: 'New Year at the Main House', place: 'hotel', mood: 'night', who: ['seiji', 'airi', 'haruka', 'akari', 'kaede'], lead: 'seiji', heatCap: 1,
@@ -238,6 +251,53 @@ HI.storylets.push(
       'Seiji asks for a toast from his Fellow. Whatever Yash says is the first honest thing said at that table in years.',
       'At midnight the women Yash loves are in one room. They look at him, then at each other, and by the last bell each of them has worked it out.'],
     fx: [['flag', 'newyear']] },
+  { id: 'a4-out', kind: 'main', act: 4, auto: true, title: 'The Red Tassel', place: 'res-304', mood: 'day', req: { done: ['a4-newyear'], flags: ['stood-by-her'] }, who: ['genda', 'raghav', 'kaede', 'ono'], lead: 'kaede', heatCap: 0,
+    teaser: 'Mr. Genda has a letter from Hiroshi, and his hand out for the key.',
+    beats: [
+      'The second of January. Mr. Genda stands in the doorway with a letter from Hiroshi: Yash protected the woman in the photographs, so the Fellowship is over, the money stops, and the room must be empty by tonight. Genda holds out his hand for the key on the red tassel and cannot look at him.',
+      'Raghav carries the boxes down and, for once, has no proverb. Kaede is waiting at the ryokan gate next door: she has aired the small room over the garden. The rent is helping with breakfast. She will not discuss it.',
+      'Ono arrives before the last box. A Fellow who is dismissed loses the Verma vote as well, unless someone the trust names will answer for him: Haruka as head of the Foundation, Akari as his mentor, or Ono himself as its keeper. Whoever signs will be Hiroshi\'s enemy by the evening.'],
+    fx: [['flag', 'cast-out'], ['heart', 'kaede', 4, 'the room over the garden'], ['fact', 'yash', 'Yash lost the Fellowship and his room for standing by her. He lives in the small room over the garden at Kaede\'s inn now.']],
+    choice: { q: 'Who does Yash ask to answer for him?', options: [
+      { label: 'Haruka, against her own husband', req: { heart: { haruka: 2 } }, why: 'Haruka does not trust him enough to sign.', fx: [['flag', 'vote-haruka'], ['heart', 'haruka', 5, 'he asked her for the hard thing'], ['suspicion', 'hiroshi', 15], ['fact', 'haruka', 'Haruka signed for Yash so he kept the Verma vote, openly against Hiroshi.'], ['fact', 'yash', 'Yash kept the vote because Haruka signed for him against Hiroshi.']] },
+      { label: 'Akari, with her job on the line', req: { heart: { akari: 2 } }, why: 'Akari does not trust him enough to sign.', fx: [['flag', 'vote-akari'], ['heart', 'akari', 5, 'he trusted her name'], ['suspicion', 'kazuya', 15], ['fact', 'akari', 'Akari signed for Yash as his mentor so he kept the Verma vote, with her job on the line.'], ['fact', 'yash', 'Yash kept the vote because Akari signed for him.']] },
+      { label: 'Ono, on Ono\'s one condition', fx: [['flag', 'vote-ono'], ['standing', 'ono', 6], ['fact', 'yash', 'Ono answers for Yash, so he kept the vote, on one condition: it may never be used to break the company up.']] }
+    ] } },
+  { id: 'a4-kazuya-out', kind: 'main', act: 4, title: 'Kazuya\'s Box', place: 'admin', mood: 'day', req: { done: ['a4-confession'], flags: ['kazuya-exposed'], not: ['seiji-died'] }, who: ['akari', 'kazuya'], lead: 'akari', heatCap: 0,
+    teaser: 'The company knows about Kazuya. He is carrying his office out in one box.',
+    beats: [
+      'The Tachibana tower. Akari gave the board the folder, as Yash advised. Kazuya has resigned and is out of the running for Chairman. He carries his whole office out in one cardboard box while people pretend to read their screens.',
+      'Akari waits by the lift. She did the right thing and feels sick. Kazuya stops in front of her and says it is the first night in a year he has slept.',
+      'Downstairs there are reporters at the front door. Kazuya has to go out one way or the other, and so does she.'],
+    fx: [['fact', 'akari', 'Because Akari exposed him, Kazuya resigned and can never be Chairman.'], ['face', 'kazuya', -20]],
+    choice: { q: 'Who does Yash walk out with?', options: [
+      { label: 'Akari, through the front door', fx: [['heart', 'akari', 6, 'he walked out beside her'], ['suspicion', 'kazuya', 10], ['fact', 'akari', 'Yash walked Akari out past the reporters the day Kazuya resigned.']] },
+      { label: 'Kazuya, by the back stairs, with the box', fx: [['standing', 'kazuya', 15], ['heart', 'akari', 2, 'he was kind to Kazuya'], ['fact', 'yash', 'Yash carried Kazuya\'s box down the back stairs the day he resigned.']] }
+    ] } },
+  { id: 'a4-kazuya-debt', kind: 'main', act: 4, title: 'Kazuya\'s Debt', place: 'izakaya', mood: 'night', req: { done: ['a4-confession'], flags: ['kazuya-saved'], not: ['seiji-died'] }, who: ['akari', 'kazuya'], lead: 'akari', heatCap: 0,
+    teaser: 'Kazuya orders three beers and drinks none. Akari has brought the numbers.',
+    beats: [
+      'A cheap izakaya far from the Grand. Kazuya orders three beers and drinks none. Akari puts one sheet of paper on the table: everything he took, and the date it has to be back before the auditors look.',
+      'Kazuya wants to know how to tell his father before his father dies. He looks very young. Akari says that comes second; the hole in the accounts comes first.',
+      'There are two ways to fill it. The Verma trust\'s dividend would cover it in one payment, and leave Yash nothing. Or Kazuya sells the cars, the flat and the watch, and everyone finds out he needed to.'],
+    fx: [['fact', 'akari', 'Akari and Yash are covering for Kazuya: the money he took must go back before the audit.']],
+    choice: { q: 'How does the money go back?', options: [
+      { label: 'Yash pays it with the trust\'s dividend', fx: [['flag', 'dividend-spent'], ['heart', 'akari', 7, 'he paid for Kazuya'], ['standing', 'kazuya', 20], ['fact', 'yash', 'Yash spent the whole Verma trust dividend to put back what Kazuya stole. There is none left for the Haveli.'], ['fact', 'akari', 'Yash gave up his dividend to save Kazuya, for her.']] },
+      { label: 'Kazuya sells everything he owns', fx: [['standing', 'kazuya', -8], ['face', 'kazuya', -15], ['heart', 'akari', 3, 'he let Kazuya pay for it himself'], ['fact', 'yash', 'Kazuya sold his cars, his flat and his watch to put the money back, and told Seiji himself.']] }
+    ] } },
+  { id: 'decide-airi', kind: 'main', act: 4, title: 'The Wedding Day', place: 'chapel', mood: 'day', req: { done: ['a4-confession'], not: ['seiji-died'], pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi', 'ren', 'kaede'], lead: 'airi', heatCap: 0,
+    teaser: 'The chapel is full. The bride is in the dressing room with her veil in her lap.',
+    beats: [
+      'The wedding day. Hiroshi moved it forward so that his father could see it, and the chapel at the Grand is full of Tachibana money. In the dressing room Airi sits with her veil in her lap and Kaede beside her, and sends for Yash, which nobody understands.',
+      'She does not ask him to choose for her. She says yes to Ren only ever meant one thing: Hiroshi would leave Kaede\'s inn alone. Kaede tells her, for the first time out loud, that she would rather lose the inn.',
+      'Out in the chapel the organist starts, stops, starts again. Ren knocks. Airi stands up and asks Yash what he would say if nobody could hear.'],
+    fx: [['flag', 'wedding-day']],
+    choice: { q: 'What does Airi do?', options: [
+      { label: 'Walk out of the chapel, in the dress', req: { heart: { airi: 2 } }, why: 'She does not trust him enough to walk out on his word.', fx: [['pstate', 'ren', 'left'], ['face', 'ren', -30], ['heart', 'airi', 6, 'she walked out'], ['standing', 'hiroshi', -10], ['fact', 'airi', 'Airi walked out of her own wedding in the dress. She is not engaged to anyone.']] },
+      { label: 'Tell Ren everything, and call it off together', req: { heat: { airi: 3 } }, why: 'There is not enough to tell.', fx: [['pstate', 'ren', 'accepts'], ['face', 'ren', -20], ['flag', 'airi-told'], ['heart', 'airi', 4, 'the truth before the altar'], ['fact', 'airi', 'On the wedding day Airi told Ren everything about Yash. There was no wedding; Ren knows, accepts it, and has not gone.']] },
+      { label: 'Marry him for the inn, and keep Yash', req: { heat: { airi: 4 } }, why: 'She does not want Yash badly enough to live two lives.', fx: [['pstate', 'ren', 'dark'], ['flag', 'airi-front'], ['heat', 'airi', 5], ['fact', 'airi', 'Airi married Ren to protect Kaede\'s inn and kept Yash as her real life.']] },
+      { label: 'Marry Ren, and let Yash go', fx: [['flag', 'airi-married'], ['heart', 'airi', -8, 'he let her marry him'], ['estrange', 'airi', 6], ['fact', 'airi', 'Yash said nothing, and Airi married Ren.']] }
+    ] } },
   { id: 'a4-confession', kind: 'main', act: 4, title: '1979', place: 'hotel', mood: 'night', req: { done: ['a4-newyear'] }, who: ['seiji', 'ono'], lead: 'seiji', heatCap: 0,
     teaser: 'Seiji is ready to tell it.',
     beats: [
@@ -262,15 +322,15 @@ HI.storylets.push(
   { id: 'a4-finale', kind: 'finale', act: 4, title: 'The Blossoms', place: 'park', mood: 'day', req: { done: ['a4-farewell'] }, who: ['hiroshi', 'kazuya', 'airi', 'ono', 'haruka', 'akari'], lead: 'airi', heatCap: 0,
     teaser: 'Cherry blossoms. The will. Twelve percent.',
     beats: [
-      'Ueno park, cherry blossoms falling. The family meets under the trees as Seiji asked. Ono reads the will: the heir is chosen by the board, and the Verma trust holds the deciding vote, if Yash still holds it.',
+      'Ueno park, cherry blossoms falling. The family meets under the trees as Seiji asked. Ono reads the will: the heir is chosen by the board, and the Verma trust holds the deciding vote, which is Yash\'s.',
       'Yash opens Seiji\'s envelope. One line: "Do what Dev would have done."',
       'Everyone waits for Yash.'],
     fx: [['act', 5]],
     choice: { q: 'Where does the twelve percent go?', options: [
       { label: 'Back Hiroshi', fx: [['ending', 'hiroshi']] },
-      { label: 'Back Kazuya', fx: [['ending', 'kazuya']] },
-      { label: 'Back Airi', fx: [['ending', 'airi']] },
-      { label: 'Break the company up and free the arcade', fx: [['ending', 'break']] }
+      { label: 'Back Kazuya', req: { not: ['kazuya-exposed'] }, why: 'Kazuya resigned in disgrace. The board will not have him.', fx: [['ending', 'kazuya']] },
+      { label: 'Back Airi', req: { not: ['denied-her'] }, why: 'Airi heard what he said about the woman in the photographs. She will not take it from him.', fx: [['ending', 'airi']] },
+      { label: 'Break the company up and free the arcade', req: { not: ['vote-ono'] }, why: 'Ono answered for him on one condition: never this.', fx: [['ending', 'break']] }
     ] } },
   /* ======================= AFTER THE BLOSSOMS ======================= */
   { id: 'a5-epilogue', bring: 'harem', learns: true, kind: 'main', act: 5, auto: true, title: 'After the Blossoms', place: 'park', mood: 'day', req: { done: ['a5-finale'] }, who: [], heatCap: 1,
@@ -294,7 +354,7 @@ HI.storylets.push(
       'The two old women sit on a bench in Ueno park, the last petals falling. They share nothing but a few words of English and an opinion of Seiji Tachibana. They laugh until Dadi has to borrow Sumire\'s handkerchief.',
       'Then Dadi turns to Yash about the Haveli and the bank. "Your grandfather would have said: a house is the people who come back to it. What are you going to do?"'],
     choice: { q: 'What does Yash do about the Verma Haveli?', options: [
-      { label: 'Use the trust\'s dividend to pay the loans', fx: [['flag', 'haveli-saved'], ['standing', 'dadi', 10], ['fact', 'yash', 'Yash paid the Haveli\'s loans with the Verma trust dividend.']] },
+      { label: 'Use the trust\'s dividend to pay the loans', req: { not: ['dividend-spent'] }, why: 'The dividend went to put back what Kazuya took.', fx: [['flag', 'haveli-saved'], ['standing', 'dadi', 10], ['fact', 'yash', 'Yash paid the Haveli\'s loans with the Verma trust dividend.']] },
       { label: 'Ask the women to help him do it properly', req: { harem: 3 }, fx: [['flag', 'haveli-saved'], ['harem', 1], ['flag', 'haveli-household'], ['fact', 'yash', 'Akari restructured the Haveli\'s debt, Haruka\'s Foundation funded the stepwell, Mio planned the café.']] },
       { label: 'It is already done: the stepwell is back', req: { ending: ['break'] }, fx: [['flag', 'haveli-saved'], ['standing', 'dadi', 15]] },
       { label: 'Let Papa sell it, and build something new', fx: [['flag', 'haveli-sold'], ['fact', 'yash', 'The Haveli was sold; the family will build something new.']] }
@@ -310,7 +370,7 @@ HI.storylets.push(
       { label: 'That they be a family, all of them', req: { household: true }, fx: [['harem', 1], ['flag', 'asked-family'], ['fact', 'yash', 'At Tamayura Yash asked all six to be a family together. They said yes, loudly, over each other.']] },
       { label: 'That they let him earn it, one by one', fx: [['flag', 'one-by-one'], ['fact', 'yash', 'At Tamayura Yash asked each woman to let him earn her, one at a time.']] }
     ] } },
-  { id: 'a5-finale', kind: 'finale', act: 5, title: 'Under One Roof', place: 'nak', mood: 'night', req: { done: ['a5-dadi', 'a5-household'], mainDone: 3 }, who: ['kaede', 'dadi'], lead: 'kaede', heatCap: 0,
+  { id: 'a5-finale', kind: 'finale', act: 5, title: 'Under One Roof', place: 'nak', mood: 'night', req: { done: ['a5-dadi', 'a5-household'] }, who: ['kaede', 'dadi'], lead: 'kaede', heatCap: 0,
     teaser: 'The inn is for sale, or for keeps. Kaede has a question for him.',
     beats: [
       'The Nakamura ryokan, where the year began with Kaede feeding the Fellows. She has had an offer for the inn, a very good one, and a different idea, and she puts both on the table in front of Yash and Dadi.',

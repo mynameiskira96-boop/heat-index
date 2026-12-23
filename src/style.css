@@ -59,6 +59,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--hot); box-shado
 .threads li + li { margin-top: 5px; }
 .sec { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 4px; background: none; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; color: var(--dim); font-size: 13px; font-weight: 700; } .sec h3 { margin: 0; color: var(--ink2); } .sec.on { border-bottom-color: transparent; }
 .offer { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-top: 8px; background: linear-gradient(135deg, var(--panel2), var(--panel)); }
+.hub > .more { width: 100%; margin-top: 14px; color: var(--dim); } .choice .row[disabled] { opacity: .75; border-style: dashed; } .choice .row[disabled] small { display: block; margin-top: 4px; }
 .offer .txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; } .offer .txt b { font: 600 16px/1.25 var(--f-ui); }
 .offer .txt small { font: 14px/1.35 var(--f-ui); color: var(--dim); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .offer.story { border-color: #ff4f8799; background: linear-gradient(135deg, #34142a, var(--panel)); box-shadow: 0 0 0 1px #ff4f8722, 0 8px 24px #ff4f8718; }

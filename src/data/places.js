@@ -4,6 +4,7 @@
    noHeat: never a place for intimacy (a household with children). */
 HI.places = {
   'res-304':     { name: 'Your room, scholar house', bg: 'res-304', exposure: 0, desc: 'A narrow tatami-and-desk room in the Tachibana scholar house in Yanaka; thin walls, a window over Kaede\'s garden.' },
+  'inn-room':    { name: 'Your room, the inn', bg: 'nak-annex', exposure: 0, desc: 'The small room over the garden at Kaede\'s ryokan: one futon, his boxes, the scholar house window visible across the wall.' },
   'res-lobby':   { name: 'Scholar house lobby', bg: 'res-lobby', exposure: 1, desc: 'Polished wood, a guest book, Mr. Genda\'s office door always ajar.' },
   'res-kitch':   { name: 'Scholar house kitchen', bg: 'res-kitch', exposure: 1, desc: 'A shared kitchen with one good knife and Raghav\'s pressure cooker.' },
   'res-305':     { name: 'Raghav\'s room', bg: 'res-305', exposure: 0, desc: 'Books, a kettle, a chessboard mid-game.' },

@@ -232,12 +232,12 @@ HI.storylets.push(
       'She tells him that this, the ordinary part, is the thing she wants and has not had in a very long time. It is as close as she will come to saying it, and they both know what it means.'],
     fx: [['fact', 'kaede', 'An ordinary afternoon picking persimmons, Kaede told Yash what she wants with him.']] },
   { id: 'kaede-heart4', kind: 'stage', act: 3, step: ['kaede', 'heart', 4], title: 'Daylight', place: 'yanaka', mood: 'day', who: ['kaede'], lead: 'kaede', heatCap: 1,
-    teaser: 'Kaede is showing her drawings again. Under her own name.',
+    teaser: 'Kaede needs one thing from the shops. She has asked him to carry the basket.',
     beats: [
-      'A small gallery in Yanaka: Kaede\'s new drawings, in daylight, under her own name. She is terrified and perfectly composed.',
-      'One drawing is of Yash, unmistakable. People ask who he is. She tells them.',
-      'Afterwards she holds his hand in the street where everyone knows her, and does not let go.'],
-    fx: [['fact', 'kaede', 'Kaede showed her drawings under her own name, one of them of Yash, and held his hand in the street.']] },
+      'Yanaka Ginza on a busy afternoon. Kaede, in her everyday kimono, does her shopping with Yash carrying the basket. She has bought from these people for twenty years, and every one of them is looking.',
+      'The tofu seller asks, very casually, who the young man is. Kaede has a polite answer ready. She does not use it. She tells him the truth in one short sentence.',
+      'She takes Yash\'s hand for the whole walk home, past every shop, in daylight, and does not let go.'],
+    fx: [['fact', 'kaede', 'Kaede told the shopkeepers of Yanaka who Yash is to her, and held his hand all the way home.']] },
   { id: 'kaede-spark', kind: 'stage', act: 1, step: ['kaede', 'heat', 2], title: 'Sketchbook', place: 'nak-attic', mood: 'night', who: ['kaede'], lead: 'kaede', heatCap: 2,
     teaser: 'Kaede wants to draw him.',
     beats: [

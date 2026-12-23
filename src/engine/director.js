@@ -3,7 +3,8 @@
   const H = () => HI.lovers;
   const byId = {}; for (const s of HI.storylets) byId[s.id] = s;
   E.storylet = (id) => byId[id];
-  const mainDone = (S, act) => HI.storylets.filter((s) => s.act === act && s.kind === 'main' && S.done[s.id] != null).length;
+  /* the main story is one line: the next fixed scene of this act (HI.SPINE), or null while none is open */
+  E.nextMain = (S) => (HI.SPINE[S.act] || []).map((id) => byId[id]).find((s) => E.reqOK(S, s)) || null;
 
   /* the harem: the core six who are his now (In Love or Hooked and up, not keeping her distance) */
   E.harem = (S) => HI.heroines.filter((id) => { const r = S.rel[id]; return r.met && !r.estranged && (r.heartStage >= 3 || r.heatStage >= 3); });
@@ -18,6 +19,7 @@
     if (q.flags && !q.flags.every((k) => S.flags[k] != null)) return false;
     if (q.anyFlag && !q.anyFlag.some((k) => S.flags[k] != null)) return false;
     if (q.not && q.not.some((k) => S.flags[k] != null)) return false;
+    if (q.before && q.before.some((id) => S.done[id] != null)) return false;
     for (const p in q.pstate || {}) if (!S.partners[p] || !q.pstate[p].includes(S.partners[p].state)) return false;
     return true;
   };
@@ -50,7 +52,6 @@
     for (const id in q.standing || {}) if (S.standing[id] == null || (q.standing[id] >= 0 ? S.standing[id] < q.standing[id] : S.standing[id] > q.standing[id])) return false;
     for (const p in q.suspicion || {}) if (!S.partners[p] || S.partners[p].suspicion < q.suspicion[p]) return false;
     for (const p in q.faceBelow || {}) if (!S.partners[p] || S.partners[p].face >= q.faceBelow[p]) return false;
-    if (q.mainDone && mainDone(S, sl.act) < q.mainDone) return false;
     if (sl.kind === 'stage' && sl.step) { const [id, m, to] = sl.step; const r = S.rel[id]; if (r[m + 'Stage'] !== to - 1 || r[m] < HI.METER_AT[to]) return false; }
     for (const k in q.stance || {}) if (S.pairs[k] == null || S.pairs[k] < q.stance[k]) return false;
     /* a written night of two or more: only when every woman wants it and every pair is Close (the same gate as any group night) */
@@ -66,8 +67,7 @@
     if (S.scene || S.choice) return [];
     if (S.lab) return [{ kind: 'lab', section: 'Scene Lab', title: 'Begin', who: S.labSetup.who.concat(S.labSetup.men || [], S.labSetup.cast || []), place: S.labSetup.place }];
     const rows = []; const avail = HI.storylets.filter((s) => E.reqOK(S, s));
-    const auto = avail.find((s) => s.auto); if (auto) return [rowOf(S, auto, 'Story')];
-    for (const s of avail.filter((s) => s.kind === 'finale' || s.kind === 'main')) rows.push(rowOf(S, s, 'Story'));
+    const main = E.nextMain(S); if (main) rows.push(rowOf(S, main, 'Story')); if (main && main.auto) return rows;
     for (const s of avail.filter((s) => s.kind === 'rival')) rows.push(rowOf(S, s, 'Trouble'));
     for (const s of avail.filter((s) => s.kind === 'stage')) rows.push(rowOf(S, s, 'Her moment'));
     for (const s of avail.filter((s) => s.kind === 'netori')) rows.push(rowOf(S, s, 'Her secret'));
@@ -86,6 +86,20 @@
     rows.push(...E.dateRow(S));
     rows.push(...E.groupRows(S));
     return rows;
+  };
+  /* what the hub shows first: the main story's next scene and up to six suggestions, urgent ones first, then one from each kind and a new
+     face where it can, moving on as the story does. Everything else waits behind More. */
+  const URGENT = ['Trouble', 'Her moment', 'Invitations', 'Remember'], SUGGEST = 6;
+  E.suggest = function (S, rows) {
+    if (S.lab || rows.length <= SUGGEST + 1) return rows;
+    const main = rows.find((r) => r.section === 'Story'), rest = rows.filter((r) => r.section !== 'Story');
+    const kinds = [...new Set(rest.map((r) => r.section))]; const later = kinds.filter((k) => !URGENT.includes(k)); const turn = later.length ? S.n % later.length : 0;
+    const order = URGENT.filter((k) => kinds.includes(k)).concat(later.slice(turn), later.slice(0, turn)); const out = [];
+    for (const fresh of [true, false]) for (let i = 0; i < SUGGEST && out.length < SUGGEST; i++) for (const k of order) {
+      if (out.length >= SUGGEST) break;
+      const r = rest.find((x) => x.section === k && !out.includes(x) && !(fresh && out.some((o) => o.lead === x.lead))); if (r) out.push(r);
+    }
+    return (main ? [main] : []).concat(out);
   };
   function rowOf(S, s, section) { return { kind: 'story', section, sid: s.id, title: s.title, teaser: s.teaser || '', who: whoOf(S, s), lead: leadOf(S, s), place: s.place }; }
   /* the storylet's roster, plus the women who are his now when the scene brings them */
@@ -114,6 +128,7 @@
       const beats = row.kind === 'want' ? [row.teaser] : row.kind === 'invite' ? [`She invited him: ${row.teaser}`] : [];
       ev = { t: 'open', kind: row.kind, title: row.title, place: row.place, mood: moodFor(S, row), who: row.who.slice(), lead: row.lead, beats, wantOf: row.wantOf || null };
     }
+    if (ev.place === 'res-304' && S.flags['cast-out'] != null) ev.place = 'inn-room'; /* he lost his room for standing by her */
     const out = [ev]; if (row.kind === 'invite') out.push({ t: 'uninvite', who: row.lead });
     E.pushAll(S, out); return S;
   };
@@ -240,9 +255,9 @@
     const t = [];
     if (S.act === 1 && S.flags['buyout-known'] != null && S.flags['holdouts-united'] == null && S.flags['holdouts-split'] == null) t.push('Ren has put a final offer for the arcade on Mio\'s counter.');
     if (S.act <= 2 && S.flags['heir-announced'] != null && S.flags['rev1'] == null) t.push('Seiji chose you himself. Nobody will say why.');
-    if (S.flags['rev2'] != null && S.ending == null) t.push('Twelve percent of the company is yours at the blossoms, if you stay clean.');
+    if (S.flags['rev2'] != null && S.ending == null) t.push(S.flags['vote-ono'] != null ? 'Your vote stands because Ono answers for you. He will not let it break the company up.' : S.flags['cast-out'] != null ? `Your vote stands because ${S.flags['vote-haruka'] != null ? 'Haruka' : 'Akari'} signed for you.` : S.act >= 4 ? 'Twelve percent of the company is yours at the blossoms.' : 'Twelve percent of the company is yours at the blossoms, if you stay clean.');
     if (S.flags['war'] != null && S.flags['denied-her'] == null && S.flags['stood-by-her'] == null) t.push('Hiroshi wants a scandal. Someone is watching.');
-    if (S.flags['airi-why'] != null && S.partners.ren.state !== 'left' && S.flags['airi-front'] == null) t.push('Airi is engaged to Ren to protect Kaede\'s ryokan.');
+    if (S.flags['airi-why'] != null && S.partners.ren.state !== 'left' && S.flags['wedding-day'] == null) t.push('Airi is engaged to Ren to protect Kaede\'s ryokan.');
     if (S.flags['rev3'] != null && S.flags['kazuya-exposed'] == null && S.flags['kazuya-saved'] == null) t.push('Kazuya has been stealing from the company.');
     for (const id of H()) if (S.rel[id].estranged) t.push(`${E.name(id)} is keeping her distance${S.n >= S.rel[id].estranged ? '; it may be time to go to her' : ''}.`);
     for (const p in S.partners) { const P = S.partners[p]; if (P.suspicion >= 60 && P.state !== 'accepts' && P.state !== 'left') t.push(`${E.name(p)} is close to working it out.`); }

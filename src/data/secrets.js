@@ -2,66 +2,55 @@
    about her partner. Where a partner learns or accepts it, the scene is heat 0; once he has accepted it he may watch or join (src/data/shared.js). Trouble scenes close the file. */
 HI.storylets.push(
   /* ======================= AIRI: HER SECRET ======================= */
-  { id: 'n-airi-ring', kind: 'netori', act: 1, title: 'Hold This', place: 'yanaka', mood: 'night', req: { heat: { airi: 2 } }, who: ['airi'], lead: 'airi', heatCap: 2,
+  { id: 'n-airi-ring', kind: 'netori', act: 1, title: 'Hold This', place: 'yanaka', mood: 'night', req: { before: ['decide-airi'], heat: { airi: 2 } }, who: ['airi'], lead: 'airi', heatCap: 2,
     teaser: 'Airi gives him Ren\'s ring to hold.',
     beats: [
       'A dark lane behind the Yanaka cemetery. Airi pulls Ren\'s ring off and puts it in Yash\'s palm and closes his fingers over it.',
       'She kisses him while he holds it; she wants him to feel it the whole time.',
       'She takes it back and puts it on in front of him, slowly, and says "now it means nothing."'],
     fx: [['suspicion', 'ren', 3], ['face', 'ren', -6], ['fact', 'airi', 'Airi made Yash hold Ren\'s ring while she kissed him.']] },
-  { id: 'n-airi-photos', kind: 'netori', act: 1, title: 'Engagement Photos', place: 'korakuen', mood: 'day', req: { heat: { airi: 3 }, done: ['n-airi-ring'] }, who: ['airi'], lead: 'airi', heatCap: 3,
+  { id: 'n-airi-photos', kind: 'netori', act: 1, title: 'Engagement Photos', place: 'korakuen', mood: 'day', req: { before: ['decide-airi'], heat: { airi: 3 }, done: ['n-airi-ring'] }, who: ['airi'], lead: 'airi', heatCap: 3,
     teaser: 'The engagement photoshoot. Ren is posing outside. Airi needs help with her dress.',
     beats: [
       'The engagement photoshoot at Korakuen. Ren poses for the photographer outside; Airi calls Yash into the changing tent to "help with the zip".',
       'Through the canvas they can hear Ren being told to smile. Airi does not let Yash do up the zip; she has other uses for him.',
       'She walks out and stands next to Ren for the next photograph, flushed, glowing. The photographer says it is the best shot of the day.'],
     fx: [['suspicion', 'ren', 6], ['face', 'ren', -12], ['nerve', 'airi', 12], ['fact', 'airi', 'During her engagement photoshoot Airi had Yash in the changing tent while Ren posed outside.']] },
-  { id: 'n-airi-gift', kind: 'netori', act: 2, title: 'Ren\'s Gift', place: 'airi-room', mood: 'night', req: { heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-gift', kind: 'netori', act: 2, title: 'Ren\'s Gift', place: 'airi-room', mood: 'night', req: { before: ['decide-airi'], heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'Ren sent Airi lingerie for the honeymoon. She has a better idea.',
     beats: [
       'Ren\'s courier delivered a box: expensive lingerie "for the honeymoon". Airi opens it in front of Yash and reads the card aloud, flat.',
       'She puts it on for Yash, slowly, and tells him every detail of what Ren will never get.',
       'She takes a photograph of the empty box and sends it to Ren with "thank you, it fits perfectly."'],
     fx: [['face', 'ren', -15], ['suspicion', 'ren', 4], ['nerve', 'airi', 10]] },
-  { id: 'n-airi-dress', kind: 'netori', act: 2, title: 'The Dress', place: 'fitting', mood: 'day', req: { heat: { airi: 4 }, done: ['n-airi-gift'] }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-dress', kind: 'netori', act: 2, title: 'The Dress', place: 'fitting', mood: 'day', req: { before: ['decide-airi'], heat: { airi: 4 }, done: ['n-airi-gift'] }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'The final fitting of the wedding dress. Airi wants Yash to see it first.',
     beats: [
       'The bridal salon, a private fitting room, the wedding dress made for marrying Ren. Airi sends the assistant for coffee and locks the door.',
       'In the dress, she wants Yash, completely, filthily, with the veil on; she says this is the only wedding night the dress will ever have.',
       'She sends the dress back for "alterations" and tells Yash she wishes there were not going to be a wedding.'],
     fx: [['face', 'ren', -20], ['nerve', 'airi', 12]] },
-  { id: 'n-airi-weekend', kind: 'netori', act: 2, title: 'Ren Comes for the Weekend', place: 'beach', mood: 'night', req: { acts: [2, 5], heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 3,
+  { id: 'n-airi-weekend', kind: 'netori', act: 2, title: 'Ren Comes for the Weekend', place: 'beach', mood: 'night', req: { before: ['decide-airi'], acts: [2, 5], heat: { airi: 3 }, done: ['n-airi-photos'] }, who: ['airi'], lead: 'airi', heatCap: 3,
     teaser: 'Ren has driven down to the villa. He is asleep by ten. Airi is not.',
     beats: [
       'Ren arrived at the villa for the weekend with flowers and a laptop, worked through dinner, and was asleep in the big room by ten. Airi knocks on Yash\'s window at eleven, barefoot, in Ren\'s shirt.',
       'Down on the night beach, out of sight of the villa windows, she wants him on the sand with the surf loud enough to cover her. She keeps saying his name to make sure she still can.',
       'She slips back into bed beside Ren before dawn with sand in her hair. At breakfast Ren asks how she slept. \'Like the dead,\' she says, and kicks Yash under the table.'],
     fx: [['suspicion', 'ren', 6], ['face', 'ren', -8], ['nerve', 'airi', 10], ['fact', 'airi', 'While Ren slept at the villa, Airi met Yash on the night beach; back in Ren\'s bed before dawn.']] },
-  { id: 'n-airi-rehearsal', kind: 'netori', act: 3, title: 'The Rehearsal', place: 'chapel', mood: 'day', req: { heat: { airi: 4 }, done: ['n-airi-dress'], pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-rehearsal', kind: 'netori', act: 3, title: 'The Rehearsal', place: 'chapel', mood: 'day', req: { before: ['decide-airi'], heat: { airi: 4 }, done: ['n-airi-dress'], pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'The wedding rehearsal at the Grand. The bride needs a moment in her dressing room.',
     beats: [
       'The wedding rehearsal in the Grand\'s white chapel. Ren practises walking to the altar with the planner while Hiroshi checks his watch. Airi, in a rehearsal veil, says she needs a moment in the bridal room and looks straight at Yash.',
       'Behind the curtain, the veil still on, she wants him against the mirror where she can watch, and she wants him to say what she is, over and over, while the organist practises the march through the wall. She presses her wrist to her mouth to stay quiet and fails.',
       'She walks back down the aisle on time, flushed, veil straight, and takes Ren\'s arm for the run-through. When the planner says \'and here you kiss\', she turns her cheek.'],
     fx: [['suspicion', 'ren', 10], ['face', 'ren', -14], ['nerve', 'airi', 12], ['fact', 'airi', 'At her wedding rehearsal Airi had Yash in the bridal room behind the chapel curtain, veil on.']] },
-  { id: 'n-airi-vows', kind: 'netori', act: 3, title: 'The Vows', place: 'airi-room', mood: 'night', req: { heat: { airi: 4 }, done: ['n-airi-rehearsal'] }, who: ['airi'], lead: 'airi', heatCap: 4,
+  { id: 'n-airi-vows', kind: 'netori', act: 3, title: 'The Vows', place: 'airi-room', mood: 'night', req: { before: ['decide-airi'], heat: { airi: 4 }, done: ['n-airi-rehearsal'] }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'Airi has to write her wedding vows. She wants help.',
     beats: [
       'The planner wants Airi\'s vows by Friday. She sits on her bed with a notebook and asks Yash to help her write them, then takes off her robe so he can \'concentrate\'.',
       'She reads them aloud as she writes them, on top of him, slow: every promise meant for someone else, every line breaking as she moves, until she cannot finish a sentence. She makes him finish them for her.',
       'She copies the vows out neatly afterward and posts them to the planner. \'Every word true,\' she says. \'Just not to him.\''],
     fx: [['face', 'ren', -10], ['heart', 'airi', 3, 'every word true'], ['fact', 'airi', 'She wrote her wedding vows in bed with Yash and sent them to the planner.']] },
-  { id: 'decide-airi', kind: 'netori', act: 4, title: 'The Wedding Day', place: 'chapel', mood: 'day', req: { done: ['n-airi-vows'], heart: { airi: 3 }, pstate: { ren: ['dark', 'suspicious', 'knows'] } }, who: ['airi', 'ren', 'kaede'], lead: 'airi', heatCap: 0,
-    teaser: 'The chapel is full. The bride is in the dressing room with her veil in her lap.',
-    beats: [
-      'The wedding day. The chapel at the Grand is full of Tachibana money. In the dressing room Airi sits with her veil in her lap and Kaede beside her, and sends for Yash, which nobody understands.',
-      'She does not ask him to choose for her. She tells him she has three versions of today written and she wants him to hear all three before she picks one. Out in the chapel the organist starts, stops, starts again.',
-      'Ren knocks. Airi stands up.'],
-    choice: { q: 'What does Airi do?', options: [
-      { label: 'Walk out of the chapel, in the dress', fx: [['pstate', 'ren', 'left'], ['face', 'ren', -30], ['heart', 'airi', 6, 'she walked out'], ['standing', 'hiroshi', -10], ['fact', 'airi', 'Airi walked out of her own wedding in the dress.']] },
-      { label: 'Tell Ren everything, then decide', fx: [['pstate', 'ren', 'knows'], ['face', 'ren', -20], ['flag', 'airi-told'], ['fact', 'airi', 'On the wedding day Airi told Ren everything about Yash before deciding.']] },
-      { label: 'Marry him for the inn, and keep Yash', req: { heat: { airi: 4 } }, fx: [['pstate', 'ren', 'dark'], ['flag', 'airi-front'], ['heat', 'airi', 5], ['fact', 'airi', 'Airi married Ren to protect Kaede\'s inn and kept Yash as her real life.']] }
-    ] } },
   { id: 'n-airi-front', kind: 'netori', act: 4, title: 'The Wedding Night', place: 'hotel', mood: 'night', req: { flags: ['airi-front'], heat: { airi: 4 } }, who: ['airi'], lead: 'airi', heatCap: 4,
     teaser: 'The bridal suite has two bedrooms. Ren is asleep in one. Yash\'s room is across the hall.',
     beats: [
@@ -264,11 +253,11 @@ HI.storylets.push(
     fx: [['face', 'kazuya', -15], ['heat', 'akari', 4], ['nerve', 'akari', 10], ['fact', 'akari', 'Kazuya booked the suite himself and waited downstairs to hear about it afterwards.']] },
   /* ======================= HARUKA: HER SECRET ======================= */
   { id: 'n-haruka-board', kind: 'netori', act: 1, title: 'The Board Meeting', place: 'admin', mood: 'day', req: { heat: { haruka: 2 } }, who: ['haruka', 'hiroshi'], lead: 'haruka', heatCap: 1,
-    teaser: 'A board meeting. Hiroshi presents. Haruka texts Yash, who is taking minutes.',
+    teaser: 'A board meeting. Hiroshi presents. Haruka texts Yash, who is at the end of the table.',
     beats: [
-      'The quarterly board meeting; Hiroshi presents in his flat exact voice. Yash, as the Fellow, takes minutes at the end of the table.',
+      'The quarterly board meeting; Hiroshi presents in his flat exact voice. Yash, whose family trust holds a share, sits in at the end of the table with a notepad.',
       'Haruka, across the table, texts him under it: what she is wearing under the suit, what she wants after, in detail. Hiroshi asks her a question; she answers it perfectly.',
-      'At the end she thanks Hiroshi for a "riveting" presentation and asks Yash to bring the minutes to her office. Personally.'],
+      'At the end she thanks Hiroshi for a "riveting" presentation and asks Yash to bring his notes to her office. Personally.'],
     fx: [['face', 'hiroshi', -8], ['suspicion', 'hiroshi', 3], ['nerve', 'haruka', 8]] },
   { id: 'n-haruka-office', kind: 'netori', act: 1, title: 'His Office', place: 'admin', mood: 'night', req: { heat: { haruka: 3 }, done: ['n-haruka-board'] }, who: ['haruka'], lead: 'haruka', heatCap: 3,
     teaser: 'Hiroshi is in the boardroom next door. Haruka has the key to his office.',
