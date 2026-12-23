@@ -32,6 +32,10 @@ HI.KINKS = {
   J: ['shared oral, two mouths on him', 'one rides him while another sits on his face and they kiss', 'the women competing to make him finish', 'taking turns holding him on the edge',
     'f/f in front of him: tribbing, fingers, a toy between them', 'one eaten out while he fucks another', 'everyone in one bed, all night', 'a chain of mouths', 'a bath with everyone']
 };
+/* with her partner in the room (only once he has accepted it): he watches or joins; the men never touch each other */
+HI.KINKS_MEN = ['her partner watches from a chair, told exactly what he may and may not do', 'she makes her partner watch Yash take her, and tells him how much better it is',
+  'she sucks her partner while Yash fucks her from behind', 'both men inside her at once, her asking for it, guiding them', 'she rides Yash and gives her partner orders about her breasts',
+  'she kisses her partner with Yash\'s cum still in her mouth', 'her partner holds her hand while Yash makes her scream', 'she compares them out loud, filthily, and Yash wins'];
 /* which families each woman opens, and when. open: from her first night at full heat; then her kink nights open the others.
    flavour: how she does it, for the writer. */
 HI.KINK_PROFILE = {

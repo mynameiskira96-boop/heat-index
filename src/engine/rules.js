@@ -21,6 +21,12 @@
   };
 
   /* the scene's heat cap, from facts only: the women here, the place, who else is in the room, the storylet */
+  /* the men who may be part of it (owner decision 2026-12-23): her partner, once he knows and has accepted it, in a scene with her;
+     in the Lab, any partner the setup brings. Never with each other: no man touches another sexually. */
+  E.menIn = function (S, sc) {
+    sc = sc || S.scene; if (!sc) return [];
+    return sc.who.filter((id) => { const P = S.partners[id]; if (!P || !sc.who.includes(P.of)) return false; return S.lab ? (S.labSetup.men || []).includes(id) : P.state === 'accepts' && !!sc.men; });
+  };
   E.sceneCap = function (S, sc) {
     sc = sc || S.scene; if (!sc) return 0;
     const place = HI.places[sc.place] || {}; const ws = sc.who.filter(E.isLover);
@@ -32,7 +38,7 @@
     if (!S.lab && ws.some((id) => S.rel[id].estranged)) cap = Math.min(cap, 1); /* she is keeping her distance */
     if (sc.sid) { const sl = E.storylet(sc.sid); if (sl && sl.heatCap != null) cap = sl.kind === 'stage' || sl.kind === 'fling' ? Math.max(cap, sl.heatCap) : Math.min(cap, sl.heatCap); }
     if (ws.length > 1 && !E.groupOK(S, ws)) cap = Math.min(cap, 1);
-    if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival')) cap = Math.min(cap, 1); /* partners are never in the room for it */
+    { const men = E.menIn(S, sc); if (sc.who.some((id) => HI.cast[id] && HI.cast[id].role === 'rival' && !men.includes(id))) cap = Math.min(cap, 1); } /* a man who has not accepted it is never in the room for it */
     if (!S.lab && !(sc.game || '').endsWith(':end') && E.denied(S, ws)) cap = Math.min(cap, 2); /* she is making him wait (a denial game) */
     if (sc.stopped) cap = Math.min(cap, 1); /* stop means stop: words and closeness only, for the rest of the scene */
     return cap;

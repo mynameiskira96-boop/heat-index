@@ -15,15 +15,15 @@
 
   /* the palette families she has opened: her own from the start, the rest by her kink nights; the Lab opens what its setup asks */
   E.kinksOpen = function (S, id) {
-    if (S.lab) return (S.labSetup && S.labSetup.kinks && S.labSetup.kinks.length) ? S.labSetup.kinks : Object.keys(HI.KINKS).filter((f) => f !== 'J' || S.labSetup.who.length > 1);
+    if (S.lab) return (S.labSetup && S.labSetup.kinks && S.labSetup.kinks.length) ? S.labSetup.kinks : Object.keys(HI.KINKS).filter((f) => f !== 'J' || S.labSetup.who.length > 1 || (S.labSetup.men || []).length);
     const P = HI.KINK_PROFILE[id]; if (!P) return ['A', 'B', 'D'];
     return P.open.concat(Object.keys(HI.KINKS).filter((f) => S.flags[`kink:${f}:${id}`] != null && !P.open.includes(f)));
   };
   /* two items for tonight from her open families (seeded per scene, never two from the same family); a menu, never a checklist */
   E.menuFor = function (S, id) {
-    const fams = E.kinksOpen(S, id).filter((f) => f !== 'J' || (S.scene && S.scene.who.filter(E.isLover).length > 1)); if (!fams.length) return [];
-    const out = []; const order = fams.slice().sort((a, b) => E.roll(S.seed, `kf:${id}:${S.n}:${a}`) - E.roll(S.seed, `kf:${id}:${S.n}:${b}`));
-    for (const f of order.slice(0, 2)) out.push(pick(S, `ki:${id}:${S.n}:${f}`, HI.KINKS[f]));
+    const men = E.menIn(S); const fams = E.kinksOpen(S, id).filter((f) => f !== 'J' || (S.scene && S.scene.who.filter(E.isLover).length > 1)); if (!fams.length) return [];
+    const out = men.length ? [pick(S, `km:${id}:${S.n}`, HI.KINKS_MEN)] : []; const order = fams.slice().sort((a, b) => E.roll(S.seed, `kf:${id}:${S.n}:${a}`) - E.roll(S.seed, `kf:${id}:${S.n}:${b}`));
+    for (const f of order.slice(0, men.length ? 1 : 2)) out.push(pick(S, `ki:${id}:${S.n}:${f}`, HI.KINKS[f]));
     return out;
   };
 

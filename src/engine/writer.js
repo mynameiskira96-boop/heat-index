@@ -34,7 +34,7 @@
     'Noticing: Yash notices women\'s bodies frankly and erotically, in narration and thought, at every stage. Their clothes are what WEARING says.',
     'Sex: within the heat cap she wants it and shows it her own way. At high heat write raw, explicit and filthy, true to her: her sounds and words spoken aloud, varied (use her sound list; never the same sound twice in a row), the pitch rising and breaking. Each turn continues mid-act from the last at the same or higher intensity when he goes further. No chatting mid-act; short physical talk.',
     'In any charged moment never use the words child, kid, son, daughter, girl, boy, school or young for anyone; say woman, man, her name. Family ties stay out of intimate lines.',
-    'Hard lines (never): anyone under 18 or youth framing; children anywhere near intimacy; leverage, threats or favours traded for sex; anyone drunk or asleep in intimacy; continuing after a stop; anyone else seeing, noticing or recording; choking, injury, blood or violence with sex; finishing inside without agreed protection; anyone but Yash and the women in the scene being sexual. Partners are never present for it.',
+    'Hard lines (never): anyone under 18 or youth framing; children anywhere near intimacy; leverage, threats or favours traded for sex; anyone drunk or asleep in intimacy; continuing after a stop; strangers or anyone else seeing or noticing; sharing, posting or hiding a camera (lovers may film each other in private); choking, injury, blood or violence with sex; finishing inside without agreed protection; anyone but Yash, the women in the scene and a man whose card says "Part of it tonight" being sexual; any man touching another man sexually. A partner without that line is never present for it.',
     'Never repeat a line, phrase, image or sound from this scene or the established details. No catchphrases, no tics.'
   ].join('\n');
 
@@ -44,7 +44,8 @@
     const c = C(id); if (!c.name) return '';
     if (!E.isLover(id)) {
       const st = S.standing[id]; const past = S.lab ? '' : pastOf(S, id);
-      return `- ${c.name} (${c.age}): ${c.card}${st != null && !S.lab ? ` Toward Yash: ${E.standingName(st).toLowerCase()}.` : ''}\n${E.voiceFor(S, id, pages)}${past ? '\n' + past : ''}`;
+      const man = E.menIn(S).includes(id) ? `\n  Part of it tonight: he knows about ${E.name(S.partners[id].of)} and Yash, has accepted it, and wants to be here. He watches or joins with her, as she decides; never with Yash. He is sober and says yes on the page.` : '';
+      return `- ${c.name} (${c.age}): ${c.card}${st != null && !S.lab ? ` Toward Yash: ${E.standingName(st).toLowerCase()}.` : ''}\n${E.voiceFor(S, id, pages)}${man}${past ? '\n' + past : ''}`;
     }
     const r = S.rel[id]; const lines = [`- ${c.name}, ${c.age}.${S.lab || r.met ? '' : ' They are meeting for the first time.'}`];
     if (first && c.look) lines.push(`  Looks: ${c.look}`);

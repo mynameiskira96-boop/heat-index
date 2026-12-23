@@ -4,7 +4,7 @@
 HI.LAB_TIERS = ['Mild', 'Hot', 'Filthy', 'Extreme', 'Hyper'];
 HI.LAB_PRESETS = [
   /* Mild: flirting, kissing, the first time */
-  { tier: 0, canon: true, title: 'The roof, the ring on the railing', who: ['airi'], place: 'tam-roof', mood: 'night', talk: 1, kinks: ['A'], premise: 'The night of the engagement party. Airi has taken off Ren\'s ring and set it on the railing. What happens if he kisses her?' },
+  { tier: 0, canon: true, title: 'The roof, the ring on the railing', who: ['airi'], place: 'hotel', mood: 'night', talk: 1, kinks: ['A'], premise: 'The night of the engagement party. Airi has taken off Ren\'s ring and left it on the railing. What happens if he kisses her?' },
   { tier: 0, canon: false, title: 'Rain at the arcade', who: ['mio'], place: 'tam-cafe', mood: 'night', talk: 1, kinks: ['A'], premise: 'A storm traps them in Tamayura after closing; the power goes out and Mio lights candles and dares him to tell her one true thing.' },
   { tier: 0, canon: false, title: 'Cool-down stretch', who: ['saki'], place: 'saki-studio', mood: 'day', talk: 1, kinks: ['A'], premise: 'Saki helps him stretch after a run and takes far too long about it.' },
   { tier: 0, canon: true, title: 'Office hours', who: ['akari'], place: 'econ1', mood: 'day', talk: 1, kinks: ['A'], premise: 'His first meeting with his mentor goes long; Akari forgets to be formal.' },

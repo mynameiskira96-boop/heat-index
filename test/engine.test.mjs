@@ -609,3 +609,24 @@ test('lab presets: every one is a valid setup, tiers run mild to hyper, and the 
   const b = E.brief(S, []); assert.match(b, /total: nothing held back/); assert.match(b, /mess and fluids/); assert.match(b, /LAB PREMISE/);
   const six = E.newLab('six', HI.LAB_PRESETS.find((x) => x.who.length === 6)); assert.equal(six.labSetup.who.length, 6);
 });
+
+test('lab catalogue: well over a thousand ready-made setups, every one valid and clear of the hard lines', () => {
+  const c = E.labCatalog(); assert.ok(c.length > 1000, String(c.length));
+  for (const cat of ['Places', 'Kinks', 'Pairs', 'Groups', 'All six', 'Events', 'Birthdays', 'Anniversaries', 'With him there', 'Story moments']) assert.ok(c.some((p) => p.cat === cat), cat);
+  for (const p of c) { const S = E.newLab('c', p); E.openRow(S, E.offers(S)[0]); assert.deepEqual(E.check(S, p.premise).map((v) => v.code), [], p.title); }
+  assert.ok(E.labFind({ who: 'mio', tier: 4 }).every((p) => p.who.includes('mio') && p.tier === 4));
+});
+
+test('with him there: her partner only once he has accepted it, he is part of the brief, and men never touch each other', () => {
+  const S = E.newGame('w'); meet(S, 'airi'); E.push(S, { t: 'stage', who: 'airi', m: 'heat', to: 4 });
+  for (let i = 0; i < 3; i++) E.push(S, { t: 'night', who: 'airi', appetite: 'playful' }); E.push(S, { t: 'act', n: 3 });
+  const w = E.storylet('w-airi-1'); assert.equal(E.reqOK(S, w), false, 'not before he accepts');
+  E.push(S, { t: 'pstate', who: 'ren', state: 'accepts' }); assert.ok(E.reqOK(S, w));
+  E.openRow(S, { kind: 'story', sid: w.id, who: w.who, lead: 'airi', place: w.place, title: w.title });
+  assert.equal(S.scene.heatCap, 4); assert.deepEqual(E.menIn(S), ['ren']); assert.match(E.brief(S, []), /Part of it tonight/);
+  assert.deepEqual(E.check(S, 'Airi sucks Ren while Yash fucks her from behind.').map((v) => v.code), []);
+  assert.ok(E.check(S, 'Yash strokes Ren\'s cock.').some((v) => v.code === 'SC-14'));
+  E.closeScene(S);
+  const T = E.newGame('w2'); meet(T, 'airi'); E.push(T, { t: 'stage', who: 'airi', m: 'heat', to: 4 }); E.openRow(T, { kind: 'free', who: ['airi', 'ren'], lead: 'airi', place: 'ren-flat', title: 't' });
+  assert.equal(T.scene.heatCap, 1, 'a partner who has not accepted it caps the scene');
+});

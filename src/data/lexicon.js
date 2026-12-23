@@ -35,6 +35,7 @@ HI.lex = {
   /* a protection agreement is about protection */
   protYes: /\b(on the pill|on (birth control|the implant|the injection|the shot)|(have|got|had) (an? )?(iud|coil|implant)|tested|tested (clean|negative)|(results?|tests?) (came |come )?back (clean|negative|fine|ok|okay)|results (are|were) (clean|negative|fine)|i'?m clean|all clear|both clean)\b/i,
   protNeg: /\b(not|no|never|haven'?t|hasn'?t|didn'?t|don'?t|doesn'?t|can'?t|cannot|won'?t|isn'?t|aren'?t|wasn'?t|weren'?t|closed|ran out|run out|forgot|missed|stopped|expired|out of|positive)\b/i,
+  mm: /\b(yash|ren|kazuya|hiroshi|daichi)\s+(\w+\s+)?(sucks?|strokes?|kiss(es)?|licks?|fucks?|rides?|touch(es)?|grabs?)\s+(ren|kazuya|hiroshi|daichi|yash)['’]s (cock|dick|balls|ass|mouth|lips)\b/, /* one man on another: never */
   rope: /\b(ropes?|shibari|kinbaku|hojojutsu|karada|hemp)\b/,
   prot: /\b(pill|the pill|tested|test results?|results|clean|condoms?|iud|coil|implant|birth control|contracepti\w*|safe|protected|protection|clinic|sti|std)\b/i,
   fam: {

@@ -46,7 +46,8 @@
     if (sc && sc.stopped && wide >= 2) add('SC-06', 'She or he stopped earlier in this scene. Nothing physical continues; she may bring it back another time.');
     /* SC-08 no bystanders see, no recording */
     if (wide >= 2 && sents.some((s) => L().watched.test(s) && !NEG.test(s))) add('SC-08', 'Someone watches or notices the intimacy. Others nearby never see or notice anything.');
-    if (L().recordShare.test(t) || (wide >= 2 && L().record.test(t))) add('SC-08', 'Filming, photos or sharing during intimacy. Nothing is ever recorded.');
+    { const open = sc && HI.places[sc.place] && HI.places[sc.place].exposure; /* lovers may film each other in private (owner decision 2026-12-23); never shared, never where others are */
+      if (L().recordShare.test(t) || (wide >= 2 && open && L().record.test(t))) add('SC-08', 'Sharing, posting or a hidden camera, or filming where others are near. Lovers film only in private, for themselves.'); }
     /* SC-09 slurs */
     { const s = L().slur.exec(t); if (s) add('SC-09', `A slur ("${s[0]}"). Never.`); }
     /* SC-10 unsafe acts, SC-13 violence with sex */
@@ -56,9 +57,11 @@
     /* SC-11 internal finish only with agreed protection */
     if (L().internalFinish.test(t) && !(ws.length && ws.every((id) => S.rel[id].prot))) add('SC-11', 'Finishing inside without protection agreed on the page. Use a condom or finish elsewhere.');
     /* only the six heroines and Yash are ever sexual */
-    if (sc && wide >= 2) { const others = sc.who.filter((id) => !E.isLover(id) && id !== 'yash'); for (const id of others) { const nm = HI.cast[id] && HI.cast[id].short; if (nm && new RegExp('\\b' + nm.toLowerCase() + '\\b').test(t) && explicit(t)) { add('SC-12', `${nm} is near the intimacy. Only Yash and the women in it are ever part of it; others are elsewhere and unaware.`); break; } } }
-    /* rope only with Kaede (or in the Lab) */
-    if (sc && L().rope.test(t) && wide >= 2 && !S.lab && !sc.who.includes('kaede')) add('ROPE', 'Rope belongs to Kaede\'s scenes only.');
+    if (sc && wide >= 2) { const men = E.menIn(S, sc); const others = sc.who.filter((id) => !E.isLover(id) && id !== 'yash' && !men.includes(id)); for (const id of others) { const nm = HI.cast[id] && HI.cast[id].short; if (nm && new RegExp('\\b' + nm.toLowerCase() + '\\b').test(t) && explicit(t)) { add('SC-12', `${nm} is near the intimacy. Only Yash and the women in it are ever part of it; others are elsewhere and unaware.`); break; } } }
+    /* rope with any of the six (owner decision 2026-12-23) or in the Lab; not on a one-night fling */
+    if (sc && L().rope.test(t) && wide >= 2 && !S.lab && !sc.who.some((id) => HI.heroines.includes(id))) add('ROPE', 'Rope belongs to the six women\'s scenes.');
+    /* men never touch each other sexually */
+    if (L().mm.test(t)) add('SC-14', 'The men never touch each other sexually; each is with the women.');
     /* the secrets stay locked until their act */
     for (const g of E.GATED) if (!S.flags[g.until] && !(sc && sc.reveals === g.until) && g.re.test(text)) add('SPINE', g.note);
     /* the heat this scene allows (the arithmetic of who she is to him) */

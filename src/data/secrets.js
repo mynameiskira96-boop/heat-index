@@ -1,5 +1,5 @@
 /* HEAT INDEX secrets: each woman's cheating ladder, from the first lie to the most brazen, act by act, and her decision
-   about her partner. Partners are never in the room; where one learns or accepts it, the scene is heat 0. Trouble scenes close the file. */
+   about her partner. Where a partner learns or accepts it, the scene is heat 0; once he has accepted it he may watch or join (src/data/shared.js). Trouble scenes close the file. */
 HI.storylets.push(
   /* ======================= AIRI: HER SECRET ======================= */
   { id: 'n-airi-ring', kind: 'netori', act: 1, title: 'Hold This', place: 'yanaka', mood: 'night', req: { heat: { airi: 2 } }, who: ['airi'], lead: 'airi', heatCap: 2,

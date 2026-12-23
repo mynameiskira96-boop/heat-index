@@ -51,7 +51,7 @@
   /* the hub: rows the player can choose from, in sections */
   E.offers = function (S) {
     if (S.scene || S.choice) return [];
-    if (S.lab) return [{ kind: 'lab', section: 'Scene Lab', title: 'Begin', who: S.labSetup.who, place: S.labSetup.place }];
+    if (S.lab) return [{ kind: 'lab', section: 'Scene Lab', title: 'Begin', who: S.labSetup.who.concat(S.labSetup.men || []), place: S.labSetup.place }];
     const rows = []; const avail = HI.storylets.filter((s) => E.reqOK(S, s));
     const auto = avail.find((s) => s.auto); if (auto) return [rowOf(S, auto, 'Story')];
     for (const s of avail.filter((s) => s.kind === 'finale' || s.kind === 'main')) rows.push(rowOf(S, s, 'Story'));
@@ -62,6 +62,7 @@
     for (const s of avail.filter((s) => s.kind === 'dream')) rows.push(rowOf(S, s, 'Her dream'));
     for (const s of avail.filter((s) => s.kind === 'fantasy')) rows.push(rowOf(S, s, 'Her fantasy'));
     for (const s of avail.filter((s) => s.kind === 'kink')) rows.push(rowOf(S, s, 'Her kinks'));
+    for (const s of avail.filter((s) => s.kind === 'shared')) rows.push(rowOf(S, s, 'With him there'));
     rows.push(...E.eventRows(S), ...E.playRows(S), ...E.gameRows(S), ...E.annivRows(S));
     const away = (id) => !!S.rel[id].estranged;
     for (const id of H()) { const inv = S.invites[id]; if (inv && !away(id)) rows.push({ kind: 'invite', section: 'Invitations', who: [id], lead: id, place: inv.place, title: inv.missing ? `${E.name(id)} misses you` : `${E.name(id)} is asking`, teaser: inv.text }); }
@@ -82,7 +83,7 @@
     let ev;
     if (row.kind === 'story') {
       const s = byId[row.sid]; const lead = leadOf(S, s); const who = s.who.slice(); if (s.id === 'a3-photos' && lead && !who.includes(lead)) who.push(lead);
-      ev = { t: 'open', kind: s.kind, sid: s.id, title: s.title, place: s.place, mood: s.mood || 'day', who, lead, beats: E.fillBeats(S, s), mourning: !!s.mourning, reveals: s.reveals || null };
+      ev = { t: 'open', kind: s.kind, sid: s.id, title: s.title, place: s.place, mood: s.mood || 'day', who, lead, beats: E.fillBeats(S, s), mourning: !!s.mourning, reveals: s.reveals || null, men: !!s.men };
     } else if (row.kind === 'play') {
       const pl = E.play(row.pid); const id = row.lead; const p = E.partnerOf(id);
       const who = [id].concat(pl.withPartner && p ? [p] : []);
@@ -93,7 +94,7 @@
     } else if (row.kind === 'group') { ev = E.openGroup(S, row);
     } else if (row.kind === 'date') { ev = E.openDate(S, row);
     } else if (row.kind === 'lab') {
-      const L = S.labSetup; ev = { t: 'open', kind: 'lab', title: 'Scene Lab', place: L.place, mood: L.mood, who: L.who.slice(), lead: L.who[0], beats: L.premise ? [L.premise] : [] };
+      const L = S.labSetup; ev = { t: 'open', kind: 'lab', title: 'Scene Lab', place: L.place, mood: L.mood, who: L.who.concat(L.men || []), lead: L.who[0], beats: L.premise ? [L.premise] : [] };
     } else {
       const beats = row.kind === 'want' ? [row.teaser] : row.kind === 'invite' ? [`She invited him: ${row.teaser}`] : [];
       ev = { t: 'open', kind: row.kind, title: row.title, place: row.place, mood: moodFor(S, row), who: row.who.slice(), lead: row.lead, beats, wantOf: row.wantOf || null };
