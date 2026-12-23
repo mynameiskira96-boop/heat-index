@@ -60,7 +60,7 @@
               w && (r.heartStage >= 1 || r.heatStage >= 1) ? h('p.want', {}, 'Wants: ', w.title) : null,
               c.fear ? h('p.fine', {}, 'Her fear: ' + c.fear.text) : null)); }),
         others.length && !S.lab ? h('section.web', {}, h('h3', {}, 'Everyone else'), others.map((id) => h('p', {}, h('b', {}, E.name(id)), ' ', E.standingName(S.standing[id]), h('small', {}, ` (${S.standing[id]})`)))) : null,
-        met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id] && S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k][1])))) : null,
+        met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id] && S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k].heart)))) : null,
         tabs('people'));
     },
     /* who comes along to a festival: one woman, or several */

@@ -51,8 +51,9 @@
     if (c.background) lines.push(`  Who she is: ${c.background}`);
     if (c.core) lines.push(`  Core: ${c.core}`);
     if (c.fear) lines.push(`  Her fear: ${c.fear.text}. When it is touched: ${c.fear.tell}.`);
+    if (c.goal) lines.push(`  Her own goal (nothing to do with Yash): ${c.goal} With other people: ${c.others}`);
     lines.push(E.voiceFor(S, id, pages));
-    if (!S.lab) lines.push(`  To Yash: ${HI.HEART_MEANS[r.heartStage]}; ${HI.HEAT_MEANS[r.heatStage]}. She feels ${E.standingName(S.standing[id]).toLowerCase()} toward him.`);
+    if (!S.lab) lines.push(`  To Yash: ${HI.HEART_MEANS[r.heartStage]}${c.stages ? ` (so she ${c.stages[r.heartStage]})` : ''}; ${HI.HEAT_MEANS[r.heatStage]}. She feels ${E.standingName(S.standing[id]).toLowerCase()} toward him.`);
     if (S.scene) lines.push(`  Wearing: ${HI.WARDROBE[E.outfit(S, id)]}.`);
     const nt = S.scene ? E.noticeFor(S, id) : null; if (nt) lines.push(`  This scene he notices: ${nt.what.join('; ')}. When she catches him looking, she ${nt.answer}.`);
     const cap = S.scene ? S.scene.heatCap : 1; if (c.desire) lines.push(`  Her desire at this heat: ${c.desire[Math.min(4, Math.max(1, cap))]}`);
@@ -68,6 +69,16 @@
     const f = S.facts.filter((x) => x.who === id).slice(-6).map((x) => x.text); const v = S.promises.filter((x) => x.open && x.who === id).map((x) => x.text);
     return [f.length ? `  What has happened between them: ${f.join(' ')}` : '', v.length ? `  Yash promised and has not done yet: ${v.join('; ')}.` : ''].filter(Boolean).join('\n');
   }
+
+  /* each pair of women here: where they stand now, what is under it, their running bit; friction while they are not close;
+     the first time they share a scene, one thing they might do with each other, whatever Yash does */
+  E.pairLines = function (S, ws) {
+    const out = []; for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) {
+      const k = HI.pairKey(ws[i], ws[j]); const P = HI.pairs[k]; if (!P) continue; const at = S.pairs[k]; const before = S.recaps.some((r) => r.who.includes(ws[i]) && r.who.includes(ws[j]));
+      out.push(`- ${E.name(ws[i])} and ${E.name(ws[j])}: ${HI.STANCES[at + 1]}. ${P.heart} Their running bit: ${P.bit}${at < 2 ? ` What sets them off: ${P.friction}` : ''}${before ? '' : ` Between them this scene, if it fits: ${P.seed}`}`);
+    }
+    return out;
+  };
 
   /* the lines of the scene now playing (the pages after its scene marker): the writer never continues another scene */
   E.sceneLines = function (pages) { const P = pages || []; let i = P.length - 1; while (i >= 0 && P[i].k !== 'h') i--; return P.slice(i + 1); };
@@ -85,7 +96,7 @@
     out.push('', 'WHO IS HERE (nobody else speaks):');
     for (const id of sc.who) out.push(cardOf(S, id, first, pages));
     const ws = sc.who.filter(E.isLover);
-    if (!S.lab && ws.length > 1) for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) { const k = HI.pairKey(ws[i], ws[j]); if (HI.pairs[k]) out.push(`- ${E.name(ws[i])} and ${E.name(ws[j])}: ${HI.STANCES[S.pairs[k] + 1]}. ${HI.pairs[k][1]}`); }
+    const pairs = S.lab ? [] : E.pairLines(S, ws); if (pairs.length) out.push('', 'THE WOMEN WITH EACH OTHER (they talk to each other too, not only to Yash):', ...pairs);
     if (S.lab && S.labSetup && S.labSetup.premise) out.push('', `LAB PREMISE (a sandbox outside the story; everything is open): ${S.labSetup.premise}`);
     if (!S.lab) { const known = S.facts.filter((f) => f.who === 'yash').map((f) => f.text); if (known.length) out.push('', 'WHAT YASH KNOWS: ' + known.join(' ')); }
     /* the scene's plan: what is done, what to play now, what waits (so the turn leads somewhere, and never runs ahead) */

@@ -5,7 +5,7 @@
     const rel = {}; for (const id of HI.lovers) rel[id] = { met: false, heart: 0, heat: 0, heartStage: 0, heatStage: 0, nerve: 0, estranged: 0, lastSeen: 0, want: 0, prot: false };
     const standing = {}; for (const id in HI.cast) if (id !== 'yash' && HI.cast[id].role !== 'child') standing[id] = HI.cast[id].standing || 0;
     const partners = {}; for (const id of HI.lovers) { const p = E.partnerOf(id); if (p) partners[p] = { of: id, suspicion: 0, state: 'dark', face: 100 }; }
-    const pairs = {}; for (const k in HI.pairs) pairs[k] = HI.pairs[k][0];
+    const pairs = {}; for (const k in HI.pairs) pairs[k] = HI.pairs[k].at;
     return { v: E.SCHEMA, seed, lab: !!lab, act: 1, n: 0, flags: {}, done: {}, rel, standing, partners, pairs, facts: [], notes: [], promises: [], recaps: [], firsts: [], inbox: [], actAt: 0, invites: {}, choice: null, scene: null, ending: null, labSetup: null };
   }
   const METER = { heart: 1, heat: 1 };

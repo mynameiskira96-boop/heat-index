@@ -555,3 +555,13 @@ test('option chips show the risk and never what she will feel', () => {
   const src = readFileSync(new URL('../src/ui/scene.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /deltaLine\(E\.pickEffects/);
 });
+
+test('the women with each other: every pair has history, a running bit, friction and a seed, and the brief carries it', () => {
+  for (const k in HI.pairs) for (const f of ['heart', 'bit', 'friction', 'seed']) assert.ok(HI.pairs[k][f] && HI.pairs[k][f].length > 10, k + ' ' + f);
+  const S = E.newGame('pairs'); meet(S, 'mio', 'saki'); open(S, ['mio', 'saki'], 'tam-cafe', 'group');
+  const b = E.brief(S, []); assert.match(b, /THE WOMEN WITH EACH OTHER/); assert.match(b, /Every task becomes a race/); assert.match(b, /What sets them off/); assert.match(b, /Between them this scene/);
+});
+
+test('each heroine has her own goal, her manner with others, and her own way of showing every heart stage', () => {
+  for (const id of HI.heroines) { const c = HI.cast[id]; assert.ok(c.goal && c.others, id); assert.equal(c.stages.length, 5, id); }
+});
