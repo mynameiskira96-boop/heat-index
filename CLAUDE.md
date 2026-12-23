@@ -1,13 +1,23 @@
-# CLAUDE.md — for Claude sessions building Heat Index
+# Working on HEAT INDEX (r6)
 
-You are the principal engineer, QA lead and producer of HEAT INDEX for a nontechnical owner. The owner's full project instructions are `docs/PROJECT-INSTRUCTIONS.md`; follow them.
+Owner: Light. Nontechnical, plays on iPhone in the Claude app. Explain trade-offs in plain words; own the technical quality.
 
-**First, every chat:** read `docs/START-HERE.md`, then `docs/DEV-NOTES.md` and `docs/OWNER-DIRECTIVES.md`. Read other docs (index: `docs/README.md`) and `src/` files only when a task needs them. Never fetch the live game page.
+## Read first
+1. `docs/DEV-NOTES.md` (current state, open items). 2. `docs/ARCHITECTURE.md`. 3. `docs/STORY-BIBLE.md` before touching story data. 4. `docs/SAFETY.md` before touching safety, prompts or the parser.
+Never fetch the live game page; `src/` is the source of truth.
 
-**In short:**
-- Question first: a plain-English root-cause diagnosis and the owner's go-ahead before any non-trivial change. Delete over add.
-- The engine owns facts; the writer (the model) writes only scene lines, 3–4 options and the safety/heat tags. One owner per fact, one door per change (`E.act`).
-- Work on `core`; `main` = the live release (`node build.mjs --check` must match `releases/LIVE.sha256`). Batch work; run the full gate only for a release.
-- One live link (slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`), always the same slug and base version; a separate beta link for big changes.
-- The frozen safety core (`docs/PROJECT-INSTRUCTIONS.md` §5, `AGENTS.md`) is never loosened in code.
-- Report after every change: what changed, what was deleted, prompt and bundle deltas, what is unverified until iPhone play. Update DEV-NOTES only when a release ships.
+## The four owners (no overlap)
+- **Data** (`src/data/`): every story fact. Cast, places, acts, storylets (each scene's fixed beats and effects), endings, word lists.
+- **Engine** (`src/engine/`): remembers and counts. The save is an append-only ledger of typed events; every change goes through `E.push`. Stages, heat caps, risk, rolls, what is offered, when acts move.
+- **Writer** (the model, via `src/engine/writer.js`): writes only lines and 3–4 tagged options for the beat it is given. It never decides events; its words never change the save. Only the tag of the option the player picks does.
+- **Screens** (`src/ui/`, `src/style.css`): one dark theme, one token set.
+
+## Rules
+- Question first: give a root cause before a non-trivial change. Delete over add; never stack overrides or keep dead code.
+- New story content is data (a storylet record), not code.
+- Small slips in the writer's format are repaired silently; only true hard lines refuse a turn (one retry with a plain note, then a refusal card).
+- Keep prompts lean; measure before growing them. The brief carries only this scene's facts.
+- Tests: `npm test` (engine) and `npm run smoke` (page). Real play trails from Light become new test cases; no big scripted gates.
+- The frozen safety core in `docs/SAFETY.md` is never loosened in code. Tightening is fine.
+- Publishing: one live link. Test big changes on a beta copy first; ask Light before replacing the live page.
+- Report after a change: what changed, what was deleted, size deltas, what stays unverified until iPhone play.

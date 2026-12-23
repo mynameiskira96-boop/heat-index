@@ -1,34 +1,28 @@
-# HEAT INDEX: DEV NOTES (v114)
+# Dev notes
 
-Read this first (a new project: `docs/START-HERE.md`). Then OWNER-DIRECTIVES (binding), `docs/ARCHITECTURE-OVERVIEW.md` §5–6.2.1 (save shape, the contract, beats), ARCHITECTURE-WORLD, and the owner-marked keep list (`docs/KEEP-LIST.md`). History lives in git (v113 at `f1e204d`).
+**Current:** r7.3.0: supporting women opened (owner decision 2026-12-23, docs/SAFETY.md). Meena, Mrs. Ihara and Ume are lovers (`lover: true`, still `role: 'ally'`), each with a night, a second night and trouble in `flings.js`; Meena has Anand as her partner, so she gets the generated netori ladder (confront, expose) and he can join in the Lab once he accepts. Any partner who has not accepted it caps a scene at 1 (was rivals only). New SC-03 family/elder framing guard for them. Nine Lab scenes in "Supporting cast". Sumire stays out (Mio's grandmother; memory loss in the story).
 
-## 0. Status
-- **Live: r5.2.0** (2026-12-17): https://claude.ai/artifact/Rko4vXmM5V6PQEv8tisA5Z
-  - slug `c878b33c-5a90-46f7-b69f-a8182b5f54cc`, version `1797510793-d26f`; index.html sha256 `9815da549b890de17e0f019ec404a71c53f854ad5380d21885e4677a04e979bf` (956,510 bytes; read back: match). Schema 36 (r5.1 saves load).
-- **Rollback: r5.1.0**, sha256 `e18bfa243e3dbd14e54522a19e34aa58b10f4ccf3aa3a621ecbdb98e8b0b5291` (schema 36).
-- **Beta link:** none (deleted 2026-12-17 after r5.2 went live). Make a fresh one for the next big change (`docs/START-HERE.md`).
-- **GitHub:** `main` = r5.2.0 (merged from `core`). Every project doc now lives in `docs/` (index: `docs/README.md`); the canon files stay in the owner's canon project. The 12 old branches still exist on GitHub; the proxy refuses deletes, so the owner deletes them on the web.
+Before that r7.2.0: the Scene Lab rebuilt from Light's note that presets were "a woman and a location, multiplied". The 1,397 generated setups are gone. Now 212: 71 hand-written scenes (`HI.LAB_SCENES`: led, why, here, do; every scene the story already had was cut rather than written twice) and 141 of the story's own intimate scenes, kink and partner nights from their teaser and beats. Supporting cast (allies only, never family or rivals) may be in a scene's opening (`labSetup.cast`; the writer's card says they are gone before anything intimate and never notice; SC-12 still guards). The people filter takes several people at once, men and cast included (`E.labFind({ people })`).
 
-## 1. What the core is
-- **r5.0 (owner, 2026-12-09):** a small core with a strong story. Phone chats, interludes, montage prose, money and trains deleted; the writer writes only scene lines, 3–4 options, `@HEAT` and the safety tags; 59 events are beats (one a turn) with decisions recorded as facts; free scenes end by Say goodbye or her day; a real-writer check in the page (More).
-- **r5.1 keep-list pass (owner, 2026-12-10):** one number (Bond) and friction; `metToday` (nothing physical the day they meet); one closeness rule (`closeWhy`); clues are flags; monthly/montage, shifts, study, energy, the social week, Pulse and Read the room cut.
-- **r5.2 (owner, 2026-12-10): free time is the What now card.**
-  - `whatNow(S)` (08-world-map.js) lists typed rows from facts the page owns: due story scenes (`storyNow`: window, door, place hours, the women nearby by their own routines), his class (`classNow`, data `G.cal.classes`: Mon/Thu seminar with Akari, Fri 10:30 elective with Akari and Airi, Tue/Wed lectures pass with no call), the plan, each woman he has met (`herTrip`: where her own day puts her when he arrives), favours (`favourTrip`).
-  - One tap = one `E.act` (`story`, `meet`, `class`, `keep`, `favour`, `skip`, `endDay`): travel, wait there if needed, open the scene with the engine's first note (`G.txt.open`).
-  - Deleted: idle activities (`G.world.acts` → `favours`), the HERE screen, place/who sheets, spotted-on-the-way, world beats, route arc, map marks, leaving a scene from the Map tab. The map is a read-only picture (`mapView`).
-  - Kept: post-epilogue weeks, because group nights live only there (Volume 1 story stays locked); they run on the same card (an invite becomes a plan row).
-- **Prompt sizes (turn 1), unchanged from r5.1:** story solo 11,167 · event 10,821 · duo 14,070 · heat 16,754 · group4 23,100 · Lab group 26,913 · Day-1 prologue 6,381. A class scene's first turn adds about 190 chars.
+Before that r7.1.1: ready-to-play check. Four beats that named the big secret before its reveal were reworded (a1-raghav, a1-family, s-raghav-cleared, haruka-close); short lead-ins filled; kink nights now need 1/2/4/6 nights together and partner scenes 2, because random play showed the old thresholds were almost never met; toasts sit above the tab bar (below the header in a scene); People shows her goal and which affairs she knows about; Journal lists open promises; `E.clone` deleted. Checks: 64 tests, smoke to act 5 (50 scenes, 0 errors), 8-seed random playthroughs all end, 0 throws, 0 refusals, saves 150–180 KB and rebuild exactly.
 
-## 2. How to work
-1. `add_repo mynameiskira96-boop/heat-index`, clone, checkout `core`.
-2. Gate: `npm run check && node tools/strip-verify.mjs && npm test && npm run measure && npm run audit` (`npm test` includes `tools/dead-code.mjs --css`; audit needs `dist/base` from `node qa/extract.mjs releases/heat-index-r5.2.0.html dist/base`; it takes several minutes). Page tests: `qa/ui-core|ui-smoke|ui-lines|ui-invite|ui-audit.js <abs dist path>`; `qa/ui-stage|ui-cinema.js file://<abs dist path>`.
-3. Dead CSS: `node tools/css-lean.mjs --write <class…>` with the classes dead-code reports.
-4. Batch on `core` and a beta link; full release gate only for a real release. A beta copy needs its art ids remapped to the beta's own blobs.
-5. Live publish: `dist/index.html` only, same slug + base version, read back the sha, releases/, archive, merge to `main`, update this file.
-6. Owner trails and writer-check results are files the owner sends in chat; a trail that shows a bug becomes a fixture (`qa/fixtures/trail-*.json`, prompts removed) and a replay test.
+Before that r7.1.0: kinks and the Lab catalogue, from Light's "Intimacy palette" upload, and the owner decision of 2026-12-23 (docs/SAFETY.md).
+- Palette (`src/data/kinks.js`): ten families A–J, `HI.KINK_PROFILE` (what each heroine opens from her first full-heat night, and her flavour), `HI.KINKS_MEN` (with an accepting partner there). At heat cap 4 her card carries her list and two menu items for tonight (`E.menuFor`, seeded; a menu, never a checklist).
+- Kink nights: 4 per heroine (24), kind `kink`, section "Her kinks", need full heat and enough nights together (`req.nights`); each opens its family (`kink:<fam>:<id>` flag) and raises her talk ceiling one step (`E.talkTop`). Watersports with drinking are in Airi's, Mio's, Saki's, Akari's, Haruka's and Kaede's later nights.
+- With him there (`src/data/shared.js`): her partner, once he has accepted it, watches and then joins (kind `shared`, storylet `men: true`, `E.menIn`). Men never touch each other (SC-14, any scene). Lovers may film in private. Rope for all six.
+- Lab catalogue (`src/engine/labs.js`): 1,397 setups built from the data: 40 signature, every woman in every place, every woman's every kink, every pair at two heats, every group of the six, flings together, events and birthdays, anniversaries where she chooses Yash, her partner there, and every intimate story moment. Filter by woman, kind and heat. The builder takes up to six women, her partner, dirty-talk level 1–5 and the families on the list; up to 12 saved presets.
+- Intimate pictures (`GAME.ics`, 66 on the beta) show at full heat when one woman is alone with him (`U.cgSrc`).
 
-## 3. Open
-- **Not yet proven in play (iPhone):** the What now card with real art; class scenes staying fresh twice a week; the real writer on one beat a turn; meeting-day restraint in prose.
-- **Data:** Airi's schedule puts her "in the economics elective" on Fri 3 Apr, before term (day 6); the card shows that line.
-- **Owner calls flagged:** the Bond thresholds for his number (airi 10, mio 10, saki 10, kaede 40, haruka 70, akari 70 or her quest step 2); event pings from people without his number (Koji, Ono) still arrive; whether to cut the post-epilogue weeks after all (group nights would then live only in the Lab).
-- **Next:** the owner's playtest of r5.2 (debug trail on); then story and content.
+Before that r7.0.0: continuity from the "AI-run visual novel" guide: choice outcomes as facts, who knows what, PROMISE/KEPT, pair entries, heroine goals and stage behaviour, turn-shape lint, worst-choices walk, 30 withholding beats rewritten.
+
+Earlier: r6.9 voices and heat memory; r6.8 clarity rules and style lint; r6.7 writer continuity (scene plan, landing, recaps, engine-owned outfits); r6.6 scene presentation; r6.5 typography; r6.4 content by kind; r6.3 all acts; r6.2 foundation. Plans: https://claude.ai/artifact/6uAuv4vdqhqcc9H8RhYunj (locked plan), https://claude.ai/artifact/GR7ceymovTHjhXfBstMZbf (big pass).
+
+Pages: the beta (slug f6ee7d36-309b-4d31-b8f6-bdd3dbe36e6d) carries the newest build; `src/data/art-urls.js` maps art to its asset store. r5.2.0 stays the live page until Light says to replace it.
+
+## Open items
+- Unverified until iPhone play: how often the writer uses PROMISE/KEPT, whether "does NOT know" lines hold, pacing of Heart and Heat, how often safety checks refuse real drafts.
+- Not taken from the guide: dates and the story-day cap (no clock, Light's rule), blind lab comparison (doubles writer calls), the writer proposing events, a separate knowledge store.
+- Briefs are about 3k tokens a turn; the writer is called without history, so a changes-only brief would lose facts. Measure before trimming.
+- Art still needed: `docs/ART-NEEDED.md`. Moan clips (`GAME.voices`, 14 mp4 assets on the live page) are not mapped or copied to the beta yet.
+- Unverified until play: how the writer handles the hyper tier and partner scenes; whether the menu items read naturally; whether the writer's HEAT line counts nights honestly (it drives when kink nights open).
+- Year Two expansion is pinned for later.

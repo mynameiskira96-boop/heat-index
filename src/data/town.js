@@ -1,0 +1,280 @@
+/* HEAT INDEX town: the world around them. Friends, family, rivals, the arcade, the old men; funny, warm, sad, serious. Mostly heat 0. */
+HI.storylets.push(
+  /* ======================= ACT 1: THE FELLOW ======================= */
+  { id: 's-chess', kind: 'side', act: 1, title: 'Bhai\'s Chess', place: 'res-305', mood: 'night', req: { done: ['a1-tamayura'] }, who: ['raghav'], lead: 'raghav', heatCap: 0,
+    teaser: 'Raghav has never lost a game of chess in Japan. He would like to keep it that way.',
+    beats: [
+      'Raghav sets up the board and the pressure cooker. He has never lost a chess game in Japan and says so.',
+      'Between moves he gives terrible advice about women, in proverbs, all of it wrong.',
+      'Yash nearly wins. Raghav pretends the chai boiled over to end the game.'],
+    fx: [['standing', 'raghav', 6]] },
+  { id: 's-priya', kind: 'side', act: 1, title: 'The Fine Print', place: 'lib', mood: 'day', req: { done: ['a1-raghav'] }, who: ['priya'], lead: 'priya', heatCap: 0,
+    teaser: 'Priya reads contracts for fun. She has read the Fellowship\'s.',
+    beats: [
+      'Priya drops the Fellowship contract on Yash\'s library table, covered in her sticky notes.',
+      'Clause fourteen: "conduct unbecoming" is defined by the Chairman alone. Clause nineteen mentions a family trust and is redacted.',
+      'She tells him to stop looking like a puppy and start keeping copies of everything.'],
+    fx: [['standing', 'priya', 6], ['flag', 'clause-19']] },
+  { id: 's-hiro', kind: 'side', act: 1, title: 'The Tournament', place: 'street', mood: 'night', req: { done: ['a1-arrival'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
+    teaser: 'Hiro needs a partner for a fighting-game tournament. Yash has never played.',
+    beats: [
+      'An Akihabara game centre, a two-player tournament. Hiro, very formally, needs a partner and Yash is the only one he trusts.',
+      'Yash is terrible. Hiro carries them through three rounds with grim devotion.',
+      'They lose the final to two schoolteachers. Hiro bows to them and buys Yash ramen and says it was an honour.'],
+    fx: [['standing', 'hiro', 8]] },
+  { id: 's-koji', kind: 'side', act: 1, title: 'Koji\'s Date', place: 'izakaya', mood: 'night', req: { done: ['a1-tamayura'] }, who: ['koji'], lead: 'koji', heatCap: 0,
+    teaser: 'Koji has a date. He needs a wingman. He needs a miracle.',
+    beats: [
+      'Koji has a first date and has brought Yash as moral support, which the date was not told about.',
+      'Koji narrates his own date to Yash in panicked whispers; everything goes wrong in new ways.',
+      'The date, somehow, laughs, and gives Koji her number. Koji tells the whole of Tamayura that Yash is a genius.'],
+    fx: [['standing', 'koji', 8]] },
+  { id: 's-mahjong', kind: 'side', act: 1, title: 'Mahjong Night', place: 'tam-bar', mood: 'night', req: { done: ['a1-holdouts'] }, who: ['sumire', 'tora', 'ume'], lead: 'sumire', heatCap: 0,
+    teaser: 'The arcade holdouts play mahjong every Tuesday. Yash is invited to lose.',
+    beats: [
+      'Tuesday mahjong at Tamayura: Sumire, Tora and Ume, playing for small coins and large grudges. Yash is invited to lose.',
+      'Tora and Ume\'s forty-year feud about a bicycle comes out over the tiles, in full, with new details.',
+      'Sumire takes everyone\'s money, including Yash\'s, and gives it to the arcade fund.'],
+    fx: [['standing', 'sumire', 5], ['standing', 'tora', 5], ['standing', 'ume', 5]] },
+  { id: 's-darbar', kind: 'side', act: 1, title: 'Biryani Sunday', place: 'nishi', mood: 'day', req: { done: ['a1-arrival'] }, who: ['anand', 'meena'], lead: 'anand', heatCap: 0,
+    teaser: 'Anand makes biryani on Sundays for every Indian in Tokyo. Yash is late.',
+    beats: [
+      'Delhi Darbar on Sunday: Anand\'s biryani, cricket on the television, half of Tokyo\'s Indian students arguing.',
+      'Anand feeds Yash until he cannot move and tells loud stories about his own first year in Japan.',
+      'Meena asks Yash one quiet question at the door: whether the Tachibana are treating him fairly. She already knows the answer.'],
+    fx: [['standing', 'anand', 6], ['standing', 'meena', 6]] },
+  { id: 's-diya', kind: 'side', act: 1, title: 'Diya Calls', place: 'res-304', mood: 'night', req: { done: ['a1-dinner'] }, who: ['diya'], lead: 'diya', heatCap: 0,
+    teaser: 'His sister has a lawyer\'s nose. She has smelled something.',
+    beats: [
+      'A video call with Diya from her office in Delhi, still in her lawyer\'s collar. She has looked up the Tachibana family.',
+      'She cross-examines him about the women in his life, guesses one correctly, and laughs at his face.',
+      'Serious for a moment, she says that if anything about this Fellowship smells wrong, he calls her first.'],
+    fx: [['standing', 'diya', 6]] },
+  { id: 's-curfew', kind: 'side', act: 1, title: 'Curfew', place: 'res-lobby', mood: 'night', req: { done: ['a1-rainy'] }, who: ['genda', 'raghav'], lead: 'genda', heatCap: 0,
+    teaser: 'Yash is late. Genda is waiting. Raghav has a plan.',
+    beats: [
+      'Past curfew. Genda is waiting in the lobby in his dressing gown with a torch. Raghav texts that he has a plan.',
+      'The plan is a ladder, a laundry basket and a lie about a stray cat; every part of it fails.',
+      'Genda catches them both and, to everyone\'s surprise, laughs. He says the last Fellow who laughed this much was Raghav, and goes to bed.'],
+    fx: [['standing', 'genda', 8], ['standing', 'raghav', 4]] },
+  { id: 's-feud', kind: 'side', act: 1, title: 'The Bicycle', place: 'pearl', mood: 'day', req: { done: ['s-mahjong'] }, who: ['tora', 'ume'], lead: 'ume', heatCap: 0,
+    teaser: 'Tora and Ume have not spoken properly in forty years. Yash has an idea.',
+    beats: [
+      'The Pearl Center arcade. Tora and Ume shout across the walkway about a bicycle from 1985.',
+      'Yash finds the bicycle, rusted, in the arcade storeroom, with both their names scratched into it.',
+      'They stare at it, then at each other, and for the first time in forty years have tea together. The arcade holdouts are stronger for it.'],
+    fx: [['standing', 'tora', 8], ['standing', 'ume', 8], ['flag', 'holdouts-stronger']] },
+  /* ======================= ACT 2: HEAT WAVE ======================= */
+  { id: 's-bbq', kind: 'side', act: 2, title: 'The Barbecue', place: 'beach', mood: 'day', req: { done: ['a2-villa'] }, who: ['raghav', 'hiro', 'koji'], lead: 'koji', heatCap: 0,
+    teaser: 'Koji has never lit a barbecue. He is very confident.',
+    beats: [
+      'Koji has volunteered to run the villa barbecue on the grounds that he has seen it done. Raghav brought a fire extinguisher \'as a proverb\'. Hiro is filming for his three followers.',
+      'The grill catches, then the tongs, then Koji\'s eyebrow. Raghav puts it out with great dignity. A seagull takes an entire skewer from Hiro\'s hand on camera.',
+      'They end up eating convenience-store onigiri on the sand at sunset, laughing too hard to talk. Raghav says this is the best Fellowship year he never had.'],
+    fx: [['standing', 'raghav', 5], ['standing', 'hiro', 5], ['standing', 'koji', 5], ['fact', 'yash', 'The villa barbecue burned Koji\'s eyebrow and a seagull stole Hiro\'s skewer on camera.']] },
+  { id: 's-daichi-dinner', kind: 'side', act: 2, title: 'The Team Dinner', place: 'izakaya', mood: 'night', req: { met: ['saki'] }, who: ['daichi', 'saki'], lead: 'daichi', heatCap: 0,
+    teaser: 'Daichi is making a speech about Saki. She is not enjoying it.',
+    beats: [
+      'The athletics team\'s summer dinner. Daichi, as captain, makes a toast that is really about how he made Saki: her times, his coaching, his girlfriend. The team laughs on cue. Saki stares at her plate.',
+      'Then he jokes about her knee, in public, in front of the sponsor\'s man. Saki goes white. Everyone looks at Yash, the outsider at the end of the table.',
+      'What Yash does here is remembered by everyone in the room.'],
+    choice: { q: 'What does Yash do?', options: [
+      { label: 'Stand up and call it what it is', fx: [['standing', 'daichi', -15], ['heart', 'saki', 6, 'he stood up for her'], ['suspicion', 'daichi', 8], ['fact', 'saki', 'Yash called Daichi out at the team dinner.']] },
+      { label: 'Make a joke that turns the room', fx: [['standing', 'daichi', -5], ['heart', 'saki', 3], ['heat', 'saki', 2], ['fact', 'saki', 'Yash turned the room with a joke at Daichi\'s expense.']] },
+      { label: 'Say nothing, find her after', fx: [['heart', 'saki', 2, 'he found her after'], ['fact', 'saki', 'Yash said nothing at the dinner but found her afterwards.']] }
+    ] } },
+  { id: 's-mummy-video', kind: 'side', act: 2, title: 'Mummy on Video', place: 'res-304', mood: 'day', req: { done: ['s-diya'] }, who: ['mummy', 'diya'], lead: 'mummy', heatCap: 0,
+    teaser: 'Mummy has discovered video calls. She has notes.',
+    beats: [
+      'Mummy has learned video calls and uses this power without mercy at seven in the morning. She inspects his room through the phone like a customs officer.',
+      'She spots a hair tie on his desk. Then a second hair tie, different colour. Then a third. Diya, dialled in from Delhi, has to mute herself because she is crying with laughter.',
+      'Mummy says nothing about the hair ties for one full minute, which is worse than anything, then asks if any of them can cook, and whether they are eating.'],
+    fx: [['flag', 'mummy-hairties'], ['fact', 'yash', 'Mummy saw three different hair ties on his desk over video call.']] },
+  { id: 's-seiji-shogi', kind: 'side', act: 2, title: 'Shogi at the Villa', place: 'kamakura', mood: 'night', req: { done: ['a2-villa'] }, who: ['seiji'], lead: 'seiji', heatCap: 0,
+    teaser: 'Seiji has come to the villa. He looks smaller than in Tokyo.',
+    beats: [
+      'Seiji arrives at the villa unannounced and asks for a game. On the veranda, with the sea loud below, he plays more slowly than in spring and holds his piece too long before he puts it down.',
+      'Between moves he asks Yash, out of nowhere, whether his grandfather ever laughed. Not what he did; whether he laughed. He listens to the answer the way a man listens to a weather report from home.',
+      'Seiji wins, but only just, and says \'next time\', and both of them hear the question in it.'],
+    fx: [['standing', 'seiji', 6], ['fact', 'yash', 'At the villa Seiji asked whether Grandpa Dev ever laughed; he is visibly weaker.']] },
+  { id: 's-sumire-tile', kind: 'side', act: 2, title: 'The Wrong Tile', place: 'tam-bar', mood: 'night', req: { done: ['s-mahjong'] }, who: ['sumire', 'mio'], lead: 'sumire', heatCap: 0,
+    teaser: 'Grandma Sumire has never lost at mahjong. Tonight she forgets a tile.',
+    beats: [
+      'Thursday mahjong at Tamayura. Sumire, undefeated since 1981, discards a tile she needed and does not notice. The table goes very quiet.',
+      'Mio laughs too loud and calls it a gift to the poor. Later, in the kitchen, she grips the sink and says the doctor used a word last month she has not looked up.',
+      'She asks Yash to look it up for her and tell her it is nothing. Whatever he tells her, she does not let go of his hand while the kettle boils.'],
+    fx: [['heart', 'mio', 5, 'he stayed'], ['flag', 'sumire-ill'], ['fact', 'mio', 'Sumire is starting to forget; Mio asked Yash to look up the doctor\'s word.']] },
+  { id: 's-jellyfish', kind: 'side', act: 2, title: 'Jellyfish', place: 'beach', mood: 'day', req: { done: ['a2-beach'] }, who: ['hiro', 'saki'], lead: 'hiro', heatCap: 0,
+    teaser: 'Hiro has been stung. Hiro is being very brave about it, loudly.',
+    beats: [
+      'Hiro walks into a bloom of jellyfish while trying to impress a lifeguard and comes out of the sea making a noise like a kettle.',
+      'Saki throws him over her shoulder and sprints him up the beach while he apologises formally to everyone they pass. Koji arrives with vinegar and three wrong theories.',
+      'Hiro, bandaged and dignified, announces that the lifeguard gave him her number \'out of pity, which is a start\'.'],
+    fx: [['standing', 'hiro', 4], ['heart', 'saki', 1], ['fact', 'yash', 'Saki carried a jellyfish-stung Hiro up Kamakura beach.']] },
+  { id: 's-raghav-lab', kind: 'side', act: 2, title: 'Raghav\'s Lab', place: 'res-305', mood: 'night', req: { done: ['s-chess'] }, who: ['raghav', 'priya'], lead: 'raghav', heatCap: 0,
+    teaser: 'Raghav\'s lab is losing its funding. He says it like a proverb.',
+    beats: [
+      'Raghav sets the chessboard up and doesn\'t play. His lab\'s grant was cut this morning by a committee chaired by a Tachibana Foundation trustee. Priya is furious on his behalf in two languages.',
+      'He tells Yash that a man who finds a file he was not meant to find should expect the floor to move. He is not bitter, just very tired.',
+      'He asks Yash not to fight his battles. He means it, and he also means: thank you for wanting to.'],
+    choice: { q: 'What does Yash do about the grant?', options: [
+      { label: 'Ask Haruka to look into it', req: { heart: { haruka: 2 } }, fx: [['flag', 'raghav-grant'], ['standing', 'raghav', 10], ['heart', 'haruka', 2], ['fact', 'yash', 'Haruka quietly restored Raghav\'s lab funding at Yash\'s request.']] },
+      { label: 'Respect what he asked', fx: [['standing', 'raghav', 4], ['fact', 'yash', 'Yash let Raghav fight his own battle over the grant.']] },
+      { label: 'Help Priya write the appeal', fx: [['standing', 'priya', 6], ['standing', 'raghav', 6], ['flag', 'raghav-appeal']] }
+    ] } },
+  { id: 's-fireworks-after', dress: 'o3', kind: 'side', act: 2, title: 'After the Fireworks', place: 'beach', mood: 'night', req: { done: ['a2-fireworks'], harem: 2 }, who: [], lead: null, heatCap: 0,
+    teaser: 'Everyone has gone to bed. Almost everyone.',
+    beats: [
+      'After the fireworks the beach is empty and smells of gunpowder. Yash sits alone where the sand is still warm, thinking about how many women he is lying to and how few of them he is lying to about the same thing.',
+      'He thinks about each of them, one at a time, and what she would say if she saw the whole of it. He realises he does not know, and that he wants to.',
+      'The tide comes in. Footsteps come down from the villa, stop, and go back up. In the morning nobody mentions it, but there is a second set of prints in the sand, small and bare.'],
+    fx: [['flag', 'seen-alone'], ['fact', 'yash', 'After the fireworks Yash sat alone thinking about the women; someone came down and went back.']] },
+  /* ======================= ACT 3: EXPOSURE ======================= */
+  { id: 's-hiro-tail', kind: 'side', act: 3, title: 'Hiro Is Being Followed', place: 'street', mood: 'night', req: { done: ['a3-shadow'] }, who: ['hiro'], lead: 'hiro', heatCap: 0,
+    teaser: 'Hiro is convinced the investigator is following him. She is not.',
+    beats: [
+      'Hiro is convinced the woman with the notebook is following him and has developed an elaborate counter-surveillance routine involving three hats.',
+      'He takes Yash on a tour of his evasive manoeuvres: the convenience store with two doors, the bookshop with the back stair. He loses Yash twice.',
+      'At the end he admits, red-faced, that he wanted to be important enough to follow. Yash buys him a hat that actually fits.'],
+    fx: [['standing', 'hiro', 6], ['fact', 'yash', 'Hiro thought the investigator was following him and owns three hats for it.']] },
+  { id: 's-koji-ring', kind: 'side', act: 3, title: 'Koji\'s Ring', place: 'tam-cafe', mood: 'day', req: { done: ['s-koji'] }, who: ['koji', 'mio'], lead: 'koji', heatCap: 0,
+    teaser: 'Koji wants to propose to his boyfriend. He has a plan. It has forty steps.',
+    beats: [
+      'Koji wants to propose to his boyfriend, Tetsu, and has a forty-step plan involving the arcade, a flash mob and a pigeon. Mio wants to kill him; Yash is drafted to help.',
+      'Steps one to thirty-nine go wrong in order. The pigeon is never found.',
+      'Koji just asks him, in the middle of the café, crying, with a ring from Ume-san\'s stall. Tetsu says yes before he finishes. Mio gives everyone free coffee and pretends she isn\'t crying.'],
+    fx: [['standing', 'koji', 8], ['heart', 'mio', 2], ['flag', 'koji-engaged'], ['fact', 'yash', 'Koji proposed to Tetsu in Tamayura; the pigeon was never found.']] },
+  { id: 's-raghav-fight', kind: 'side', act: 3, title: 'Raghav Is Angry', place: 'res-305', mood: 'night', req: { done: ['a3-courted'], harem: 2 }, who: ['raghav'], lead: 'raghav', heatCap: 0,
+    teaser: 'Raghav has heard what everyone is saying about Yash.',
+    beats: [
+      'Raghav has heard the rumours about Yash and the Tachibana women, and for once he does not use a proverb. He says Yash is becoming exactly what Seiji was at his age: a man who takes.',
+      'It hurts because it lands. They argue properly for the first time: about Dev, about Seiji, about whether wanting more than one person is greed or just honesty.',
+      'It ends unresolved. At two in the morning Raghav knocks on Yash\'s door with tea and says \'I was harsh. Not wrong. Harsh.\''],
+    choice: { q: 'What does Yash tell him?', options: [
+      { label: 'That every one of them knows, or will', fx: [['standing', 'raghav', 6], ['flag', 'yash-honest'], ['fact', 'yash', 'Yash promised Raghav that every woman would know the truth.']] },
+      { label: 'That it is none of his business', fx: [['standing', 'raghav', -10]] },
+      { label: 'That he is afraid Raghav is right', fx: [['standing', 'raghav', 10], ['fact', 'yash', 'Yash admitted to Raghav he is afraid of becoming Seiji.']] }
+    ] } },
+  { id: 's-seiji-scan', kind: 'side', act: 3, title: 'The Scan', place: 'hotel', mood: 'day', req: { done: ['s-seiji-shogi'] }, who: ['seiji', 'ono'], lead: 'ono', heatCap: 0,
+    teaser: 'Ono asks Yash to come to the Grand. Quietly.',
+    beats: [
+      'Ono asks Yash to come to Seiji\'s suite, quietly. The old man is sitting up in bed with a hospital bracelet he refuses to discuss and a shogi board he refuses to put away.',
+      'Ono, in the corridor, says only: months, not years. He tells no one else. He says he is telling Yash because Seiji asks for him every evening.',
+      'Seiji calls through the door that if they are going to whisper about him they could at least bring tea.'],
+    fx: [['flag', 'seiji-months'], ['standing', 'ono', 6], ['fact', 'yash', 'Ono told Yash privately that Seiji has months, not years.']] },
+  { id: 's-diya-visit', kind: 'side', act: 3, title: 'Diya Comes to Tokyo', place: 'nishi', mood: 'night', req: { done: ['s-mummy-video'] }, who: ['diya', 'anand', 'meena'], lead: 'diya', heatCap: 0,
+    teaser: 'Diya has a conference in Tokyo. She has questions about the hair ties.',
+    beats: [
+      'Diya lands in Tokyo for a law conference and demands dinner at Delhi Darbar. Anand feeds her like a lost daughter. Meena watches Yash\'s phone light up eleven times in an hour.',
+      'Diya cross-examines him over dal like a hostile witness. He tells her more than he meant to. She is quiet for a long time, then laughs so hard Anand brings more naan.',
+      'On the way to her hotel she says: \'Mummy will die. Papa will pretend he didn\'t hear. Dadi will want to meet them all. Be good to them, idiot.\''],
+    fx: [['flag', 'diya-knows'], ['fact', 'yash', 'Diya knows about the women and told him to be good to them.']] },
+  { id: 's-rika-turns', kind: 'side', act: 3, title: 'Rika Chooses', place: 'maru', mood: 'day', req: { flags: ['rev3'] }, who: ['rika'], lead: 'rika', heatCap: 0,
+    teaser: 'Hiroshi\'s spy asks to meet Yash. She brought the folder.',
+    beats: [
+      'Rika, exposed as Hiroshi\'s spy in Akari\'s department, asks to meet Yash at a Marunouchi café. She has the folder she was building on him, and the one she was building on Hiroshi.',
+      'Hiroshi has stopped returning her calls; she knows what happens to people he stops needing. She wants protection, and she wants to stop being afraid.',
+      'She slides both folders across the table. What Yash does with them is up to him.'],
+    choice: { q: 'What does Yash do with Rika\'s folders?', options: [
+      { label: 'Take them, and protect her', fx: [['flag', 'rika-ally'], ['standing', 'rika', 15], ['standing', 'hiroshi', -8], ['fact', 'yash', 'Rika turned and gave Yash Hiroshi\'s folder; he promised to protect her.']] },
+      { label: 'Give them to Akari', fx: [['flag', 'rika-ally'], ['heart', 'akari', 4], ['standing', 'rika', 5], ['fact', 'akari', 'Yash gave Akari the folders Rika had kept on Hiroshi.']] },
+      { label: 'Burn them in front of her', fx: [['standing', 'rika', 10], ['flag', 'rika-free'], ['fact', 'yash', 'Yash burned Rika\'s folders in front of her and let her go.']] }
+    ] } },
+  { id: 's-daichi-falls', kind: 'side', act: 3, title: 'The Captain Falls', place: 'track', mood: 'day', req: { done: ['a3-race'], flags: ['saki-scholarship'] }, who: ['daichi', 'hamada'], lead: 'hamada', heatCap: 0,
+    teaser: 'Coach Hamada has been reading the captain\'s emails.',
+    beats: [
+      'Coach Hamada calls a team meeting. An anonymous email forwarded him Daichi\'s messages to the sponsor about Saki\'s injury. Daichi is no longer captain, effective now.',
+      'Daichi turns on Yash in the car park, shouting, close to swinging. Hamada steps between them without a word and stares Daichi down until he leaves.',
+      'Hamada tells Yash, gruffly, that he has coached a lot of fast kids and very few good ones. He says Yash might be one of the good ones, if he keeps turning up.'],
+    fx: [['standing', 'daichi', -15], ['standing', 'hamada', 8], ['face', 'daichi', -15], ['flag', 'daichi-fallen'], ['fact', 'saki', 'Daichi lost the captaincy over his messages about her knee.']] },
+  /* ======================= ACT 4: SUCCESSION ======================= */
+  { id: 's-kazuya-confess', kind: 'side', act: 4, title: 'Kazuya\'s Debt', place: 'izakaya', mood: 'night', req: { done: ['a4-newyear'] }, who: ['kazuya'], lead: 'kazuya', heatCap: 0,
+    teaser: 'Kazuya asks Yash for a drink. He orders two and drinks neither.',
+    beats: [
+      'Kazuya asks Yash to meet him at a cheap izakaya far from the Grand. He orders two beers and drinks neither. He took money from the company to pay gambling debts, a lot of it, and Hiroshi knows.',
+      'He is not asking for the vote. He wants to know how to tell his father before his father dies. He looks very young.',
+      'What Yash advises him will change how the succession goes, and how Akari\'s husband lives with himself.'],
+    choice: { q: 'What does Yash tell Kazuya?', options: [
+      { label: 'Tell Seiji yourself, tonight', fx: [['flag', 'kazuya-told'], ['standing', 'kazuya', 10], ['standing', 'seiji', 3], ['fact', 'yash', 'Yash told Kazuya to confess the theft to Seiji himself, and he did.']] },
+      { label: 'Pay it back first; Akari can help', fx: [['flag', 'kazuya-repays'], ['standing', 'kazuya', 8], ['heart', 'akari', 2], ['fact', 'yash', 'Kazuya is paying the money back, with Akari\'s help.']] },
+      { label: 'You did this. Live with it', fx: [['standing', 'kazuya', -10], ['face', 'kazuya', -10]] }
+    ] } },
+  { id: 's-ren-booth', kind: 'side', act: 4, title: 'Ren in the Booth', place: 'tam-bar', mood: 'night', req: { pstate: { ren: ['left', 'knows'] } }, who: ['ren', 'mio'], lead: 'ren', heatCap: 0,
+    teaser: 'Ren is in the corner booth at Tamayura. He has been there since four.',
+    beats: [
+      'Ren, alone in the corner booth at Tamayura where he used to wait for Mio\'s shifts to end, has been nursing the same drink since four in the afternoon. Mio lets him stay and pretends not to watch.',
+      'He talks to Yash without anger. He was never really engaged to Airi, he says; he was engaged to Hiroshi\'s approval. He wonders, out loud, whether he ever loved anyone, or just wanted to be chosen.',
+      'Mio puts a bowl of her grandmother\'s soup in front of him without a word. He eats it like a man remembering four years of eating at that counter.'],
+    fx: [['standing', 'ren', 8], ['heart', 'mio', 2], ['flag', 'ren-peace'], ['fact', 'yash', 'Ren talked to Yash in the booth at Tamayura; Mio gave him Sumire\'s soup.']] },
+  { id: 's-genda', kind: 'side', act: 4, title: 'Genda Retires', place: 'res-lobby', mood: 'day', req: { done: ['a4-newyear'] }, who: ['genda'], lead: 'genda', heatCap: 0,
+    teaser: 'Mr Genda has handed in his notice. He saw every door. He has one thing to say.',
+    beats: [
+      'Mr Genda, steward of the scholar house for thirty-one years, is retiring. He shows Yash the guest book: every Fellow since 1993, and one page from 1979 with two names on it.',
+      'He admits, badly, that he has seen every door in this house open and close this year and told no one. He lies badly about not having enjoyed it.',
+      'He gives Yash the key to his office \'for the next one\', and bows longer than necessary.'],
+    fx: [['standing', 'genda', 10], ['fact', 'yash', 'Genda retired and showed Yash the 1979 page of the guest book.']] },
+  { id: 's-hiro-lifeguard', kind: 'side', act: 4, title: 'Hiro\'s Girlfriend', place: 'tam-cafe', mood: 'day', req: { done: ['s-jellyfish'] }, who: ['hiro', 'koji'], lead: 'hiro', heatCap: 0,
+    teaser: 'The Kamakura lifeguard has come to Tokyo. Hiro wants everyone to behave.',
+    beats: [
+      'The lifeguard from Kamakura, Yui, has come up to Tokyo to see Hiro, who has prepared a briefing document for his friends on how to behave.',
+      'Everyone behaves terribly. Koji tells the jellyfish story with sound effects. Mio adds a second jellyfish. Yui laughs harder than anyone.',
+      'Hiro walks her to the station holding her hand like it might break. He texts Yash one word: \'Victory.\''],
+    fx: [['standing', 'hiro', 8], ['fact', 'yash', 'Hiro is dating Yui, the Kamakura lifeguard.']] },
+  { id: 's-papa-deadline', kind: 'side', act: 4, title: 'The Bank\'s Letter', place: 'res-304', mood: 'night', req: { flags: ['haveli-debt'] }, who: ['papa', 'dadi'], lead: 'papa', heatCap: 0,
+    teaser: 'Papa calls. He is not joking this time.',
+    beats: [
+      'Papa calls at midnight Tokyo time, which is late evening in Jaipur. The bank has set a date. The Verma Haveli, the last thing Grandpa Dev built, will be sold in the spring.',
+      'He says it plainly. He apologises to his son for losing the Haveli\'s money, which is not his fault. Yash hears his father cry for the first time.',
+      'Dadi takes the phone and says only: \'The old man owes us. Ask him before the blossoms.\''],
+    fx: [['flag', 'haveli-deadline'], ['fact', 'yash', 'The bank will sell the Verma Haveli in spring; Dadi said Seiji owes them.']] },
+  { id: 's-raghav-cleared', kind: 'side', act: 4, title: 'Raghav\'s Name', place: 'res-305', mood: 'night', req: { any: ['raghav-route-a', 'raghav-route-b'] }, who: ['raghav', 'priya'], lead: 'raghav', heatCap: 0,
+    teaser: 'A letter has come for Raghav from the Fellowship board.',
+    beats: [
+      'A letter from the Fellowship board: Raghav\'s dismissal is withdrawn, with a formal apology, his Fellowship restored. Someone put Raghav\'s old file in front of the right person.',
+      'Raghav reads it three times and says nothing at all, which from Raghav is a speech. Priya reads it aloud in English, Malayalam and Hindi.',
+      'He sets up the chessboard and, for the first time all year, lets Yash win. Or says he did.'],
+    fx: [['flag', 'raghav-cleared'], ['standing', 'raghav', 15], ['fact', 'yash', 'Raghav\'s Fellowship was restored with an apology.']] },
+  { id: 'raghav-route-a', kind: 'side', act: 4, title: 'Rika\'s Folder Goes to the Board', place: 'maru', mood: 'day', req: { flags: ['rika-ally'] }, who: ['rika'], lead: 'rika', heatCap: 0,
+    teaser: 'Rika\'s folder had a page about Raghav. She wants to fix it.',
+    beats: [
+      'Rika asks Yash to meet her again. In Hiroshi\'s folder there was a page on Raghav: the 1979 file, and the instruction that got him thrown out.',
+      'She will give it to the Fellowship board under her own name. It will cost her the last of her career at the company. She says she would like to be someone who did one brave thing.',
+      'She does it that afternoon. She texts Yash a photo of the receipt stamp, then a second text: \'Terrified. Good.\''],
+    fx: [['standing', 'rika', 10], ['fact', 'yash', 'Rika gave the Fellowship board the page on Raghav under her own name.']] },
+  { id: 'raghav-route-b', kind: 'side', act: 4, title: 'The Appeal Hearing', place: 'gate', mood: 'day', req: { anyFlag: ['raghav-appeal', 'raghav-grant'] }, who: ['priya', 'raghav'], lead: 'priya', heatCap: 0,
+    teaser: 'Priya has written the appeal. She wants Yash to read it to the board.',
+    beats: [
+      'The Fellowship appeal hearing. Priya has written the appeal, forty pages, footnoted to death. Raghav refused to attend. Yash is asked to speak.',
+      'He tells the board what Raghav found and why it mattered, in his own words. Priya mouths every sentence with him from the back row.',
+      'The board says it will consider. Outside, Priya punches his arm hard and says that was the most annoying good thing she has ever seen.'],
+    fx: [['standing', 'priya', 8], ['fact', 'yash', 'Yash spoke for Raghav at the Fellowship appeal; Priya wrote it.']] },
+  /* ======================= AFTER THE BLOSSOMS ======================= */
+  { id: 'y2-fellow', kind: 'side', act: 5, title: 'The New Fellow', place: 'res-lobby', mood: 'day', req: { done: ['a5-epilogue'] }, who: ['raghav', 'genda'], lead: 'raghav', heatCap: 0,
+    teaser: 'A new Fellow arrives at the scholar house. He looks terrified.',
+    beats: [
+      'A new Fellow arrives at the scholar house with two suitcases and an expression Yash recognises from a mirror a year ago. Genda, retired, has come back "to see the door".',
+      'Yash shows him round. Raghav tells him a proverb about floors moving. Kaede feeds him until he cannot stand.',
+      'At the end of the tour the new Fellow asks, quietly, whether it is true what they say about Yash. Yash says it depends who is saying it.'],
+    fx: [['flag', 'y2-fellow']] },
+  { id: 'y2-holi', kind: 'side', act: 5, title: 'Holi at the Haveli', place: 'haveli', mood: 'day', req: { done: ['a5-epilogue'], flags: ['haveli-saved'], harem: 2 }, who: ['mummy', 'papa', 'dadi', 'diya'], lead: 'mummy', heatCap: 0,
+    teaser: 'Holi in Jaipur. The women are coming. Mummy has been cooking for nine days.',
+    beats: [
+      'Holi at the Verma Haveli in Jaipur, the stepwell full. Every woman who is his has flown in, and Mummy has been cooking for nine days and still thinks it is not enough.',
+      'Colour everywhere. Papa is drenched by Saki in the first minute. Dadi and Kaede sit in the shade judging everyone. Diya teaches Mio to swear in Hindi; Mio is a natural.',
+      'Mummy takes Yash aside, pink powder in her hair, and asks only: are they eating. Then she hugs him for a long time.'],
+    fx: [['harem', 1], ['flag', 'y2-holi'], ['fact', 'yash', 'Holi at the Haveli with his family and the women; Mummy cooked for nine days.']] },
+  { id: 'y2-wedding', kind: 'side', act: 5, title: 'Koji\'s Wedding', place: 'tam-cafe', mood: 'day', req: { done: ['a5-epilogue'], flags: ['koji-engaged'] }, who: ['koji', 'hiro', 'mio'], lead: 'koji', heatCap: 0,
+    teaser: 'Koji and Tetsu are getting married at Tamayura. The pigeon has been found.',
+    beats: [
+      'Koji and Tetsu\'s wedding at Tamayura. Hiro is best man and has a speech on index cards he drops twice. Yui the lifeguard picks them up.',
+      'In the middle of the vows a pigeon lands on the counter. Koji declares it the same pigeon. Nobody can prove otherwise.',
+      'Mio, crying into a dishcloth, says it is the best day the café has ever had, and then corrects herself: second best.'],
+    fx: [['standing', 'koji', 6], ['standing', 'hiro', 4], ['flag', 'y2-wedding']] },
+  { id: 'y2-ren', kind: 'side', act: 5, title: 'Ren Moves On', place: 'station', mood: 'day', req: { done: ['a5-epilogue'], flags: ['ren-peace'] }, who: ['ren'], lead: 'ren', heatCap: 0,
+    teaser: 'Ren is leaving Tokyo. He asked Yash to see him off.',
+    beats: [
+      'Ren has quit the Tachibana and taken a job in Fukuoka nobody chose for him. He asks Yash, of all people, to see him off at the station.',
+      'They talk about nothing for ten minutes, then about Mio and Airi for one, honestly. Ren says he is glad they have someone who looks at them properly.',
+      'The train comes. Ren bows, then, awkwardly, offers his hand. It is the first thing he has done all year that nobody told him to.'],
+    fx: [['standing', 'ren', 10], ['flag', 'y2-ren']] }
+);

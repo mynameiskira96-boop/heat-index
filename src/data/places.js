@@ -1,0 +1,67 @@
+/* HEAT INDEX places. bg = the background art key (art/bg-<key>[-night|-summer|-beach].webp).
+   exposure: 0 private, 1 semi-public (staff or neighbours could walk in), 2 public (strangers around).
+   dress: what the women wear here (a key of HI.WARDROBE); home: whose home it is (she wears her at-home clothes there).
+   noHeat: never a place for intimacy (a household with children). */
+HI.places = {
+  'res-304':     { name: 'Your room, scholar house', bg: 'res-304', exposure: 0, desc: 'A narrow tatami-and-desk room in the Tachibana scholar house in Yanaka; thin walls, a window over Kaede\'s garden.' },
+  'res-lobby':   { name: 'Scholar house lobby', bg: 'res-lobby', exposure: 1, desc: 'Polished wood, a guest book, Mr. Genda\'s office door always ajar.' },
+  'res-kitch':   { name: 'Scholar house kitchen', bg: 'res-kitch', exposure: 1, desc: 'A shared kitchen with one good knife and Raghav\'s pressure cooker.' },
+  'res-305':     { name: 'Raghav\'s room', bg: 'res-305', exposure: 0, desc: 'Books, a kettle, a chessboard mid-game.' },
+  nak:           { name: 'Nakamura ryokan', bg: 'nak', exposure: 1, desc: 'Kaede\'s old wooden inn next door: sliding doors, a garden, guests in yukata, the smell of dashi.' },
+  'nak-attic':   { name: 'Kaede\'s attic', home: 'kaede', bg: 'nak-attic', exposure: 0, desc: 'Under the ryokan roof: tatami, lamplight, drawings pinned and hidden.' },
+  'nak-annex':   { name: 'Ryokan annex', bg: 'nak-annex', exposure: 0, desc: 'The empty old wing of the inn; dust, rain on the roof.' },
+  'airi-room':   { name: 'Airi\'s room', home: 'airi', bg: 'airi-1k', exposure: 0, desc: 'Airi\'s small room at the ryokan: books in towers, a dress form, the ring box on the sill.' },
+  yanaka:        { name: 'Yanaka streets', bg: 'yanaka', exposure: 2, desc: 'Old Tokyo: cat-filled lanes, temple walls, the Yanaka Ginza shopping street.' },
+  shrine:        { name: 'Yanaka shrine', bg: 'shrine', exposure: 1, desc: 'A quiet shrine under old trees; lanterns at dusk.' },
+  hotel:         { name: 'The Tachibana Grand', bg: 'hotel', exposure: 2, desc: 'The family\'s flagship hotel: marble, chandeliers, a rooftop bar, the private dining room where Sunday dinners happen.' },
+  found:         { name: 'Tachibana Foundation', bg: 'found', exposure: 1, desc: 'Haruka\'s glass office on the top floor; assistants outside, a private lift.' },
+  admin:         { name: 'Tachibana tower', bg: 'admin', exposure: 2, desc: 'The company headquarters; Hiroshi\'s floor, boardrooms, security.' },
+  'haruka-home': { name: 'Haruka\'s house, Seijo', home: 'haruka', bg: 'haruka-home', exposure: 1, noHeat: true, desc: 'A beautiful cold house in Seijo; her children live here. Never a place for intimacy.' },
+  econ1:         { name: 'Akari\'s office', bg: 'econ1', exposure: 1, desc: 'A book-lined faculty office with a red door; her assistant Rika works next door.' },
+  lib:           { name: 'University library', bg: 'lib', exposure: 2, desc: 'High shelves, silent reading rooms, a basement of old records.' },
+  gate:          { name: 'Todai campus', bg: 'gate', exposure: 2, desc: 'The red gate, ginkgo avenues, students everywhere.' },
+  track:         { name: 'University track', bg: 'track', exposure: 2, desc: 'A red running track under floodlights; the team at dawn, empty at night.' },
+  'saki-studio': { name: 'Saki\'s studio', bg: 'saki-studio', exposure: 1, desc: 'The small fitness studio where Saki coaches: mirrors, mats, a bench, a key she keeps.' },
+  'akari-home':  { name: 'Akari\'s apartment', home: 'akari', bg: 'akari-home', exposure: 0, desc: 'A tasteful, too-quiet apartment; Kazuya\'s shoes by the door when he is home.' },
+  'tam-cafe':    { name: 'Tamayura (café)', bg: 'tam-cafe', exposure: 2, desc: 'Mio\'s café by day: mismatched chairs, regulars, coffee and curry.' },
+  'tam-bar':     { name: 'Tamayura (bar)', bg: 'tam-bar', exposure: 2, desc: 'The same room at night: low light, a long counter, Grandma Sumire\'s mahjong table.' },
+  'tam-kitchen': { name: 'Tamayura kitchen', bg: 'tam-kitchen', exposure: 1, desc: 'A hot cramped kitchen with a walk-in fridge.' },
+  'tam-roof':    { name: 'Tamayura roof', bg: 'tam-roof', exposure: 1, desc: 'A rooftop over the arcade: plastic chairs, fairy lights, the trains going by.' },
+  'tam-flat':    { name: 'Mio\'s flat', home: 'mio', bg: 'tam-flat', exposure: 0, desc: 'The small flat above the café: futon, plants, Ren\'s ring in a drawer.' },
+  pearl:         { name: 'Pearl Center arcade', bg: 'pearl', exposure: 2, desc: 'The covered shopping arcade in Asagaya: tofu shop, alterations stall, shutters going down one by one.' },
+  kappabashi:    { name: 'Kappabashi', bg: 'kappabashi', exposure: 2, desc: 'Kitchen-tool street: knives, plastic food, haggling.' },
+  izakaya:       { name: 'Izakaya', bg: 'izakaya', exposure: 2, desc: 'A smoky little bar of booths and paper lanterns.' },
+  karaoke:       { name: 'Karaoke box', bg: 'karaoke', exposure: 1, desc: 'A private booth, a tambourine, a door with a window.' },
+  sento:         { name: 'Bathhouse', dress: 'o3', bg: 'sento', exposure: 1, desc: 'An old public bath; a mixed late-night hour at the private family bath.' },
+  park:          { name: 'Ueno park', bg: 'park', exposure: 2, desc: 'Ponds, paths, cherry trees.' },
+  korakuen:      { name: 'Korakuen garden', bg: 'korakuen', exposure: 2, desc: 'A formal garden of bridges and ponds.' },
+  jimbocho:      { name: 'Jimbocho', bg: 'jimbocho', exposure: 2, desc: 'Streets of secondhand bookshops and old cafés.' },
+  maru:          { name: 'Marunouchi café', bg: 'maru', exposure: 2, desc: 'A quiet expensive café among office towers.' },
+  train:         { name: 'Rush-hour train', bg: 'train', exposure: 2, desc: 'A packed commuter carriage, bodies pressed close, everyone staring at their phones.' },
+  fitting:       { name: 'Fitting room', bg: 'street', exposure: 1, desc: 'A curtained fitting room in a department store, a clerk humming outside.' },
+  lift:          { name: 'Hotel lift', bg: 'hotel', exposure: 1, desc: 'A mirrored private lift in the Tachibana Grand, forty floors of slow ascent.' },
+  haveli:        { name: 'The Verma Haveli, Jaipur', bg: 'haveli', exposure: 1, desc: 'The family hotel Grandpa Dev built: sandstone courtyards, jharokha windows, a stepwell, Mummy\'s kitchen.' },
+  lovehotel:     { name: 'A love hotel in Uguisudani', bg: 'lovehotel', exposure: 0, desc: 'A themed room by the hour: a touch screen of themes, mirrored ceiling, a bath big enough for two, the front desk a hand behind frosted glass.' },
+  sleeper:       { name: 'The night sleeper train', bg: 'sleeper', exposure: 1, desc: 'A private two-berth compartment on the overnight train west: narrow bunks, a sliding door with a latch, the conductor\'s knock at midnight.' },
+  capsule:       { name: 'A capsule hotel', bg: 'capsule', exposure: 1, desc: 'A wall of stacked sleeping capsules, a blind for a door, strangers asleep a hand\'s width away on every side.' },
+  onsen:         { name: 'A mountain onsen inn', dress: 'o3', bg: 'onsen', exposure: 1, desc: 'An old inn in the snow-hung mountains: a private open-air bath behind a bamboo fence, steam and stars.' },
+  'ren-flat':    { name: 'Ren\'s apartment', bg: 'ren-flat', exposure: 0, desc: 'A spotless corporate apartment in Shinagawa: a framed photo of the engagement, everything grey, the bed made with hospital corners.' },
+  'daichi-flat': { name: 'Daichi\'s apartment', bg: 'daichi-flat', exposure: 0, desc: 'A captain\'s flat near campus: trophies, protein tubs, a huge television, his jersey framed over the bed.' },
+  penthouse:     { name: 'Hiroshi\'s penthouse', bg: 'hotel', exposure: 0, desc: 'The top-floor apartment at the Grand where Hiroshi sleeps on weeknights: black marble, a bed nobody else has ever slept in.' },
+  'surf-shed':   { name: 'The board shed', dress: 'o2', bg: 'kamakura', exposure: 1, desc: 'A salt-bleached shed of surfboards and wetsuits at the end of Kamakura beach; the door faces the sea.' },
+  sky:           { name: 'The sky lounge', bg: 'hotel', exposure: 1, desc: 'The Tachibana Grand\'s top-floor bar: dark glass, low lamps, the whole city lit below.' },
+  boardroom:     { name: 'The boardroom', bg: 'admin', exposure: 1, desc: 'Forty-second floor of the Tachibana tower: a long black table, Seiji\'s portrait, Hiroshi\'s chair at the head.' },
+  chapel:        { name: 'The Grand\'s chapel', bg: 'hotel', exposure: 1, desc: 'The hotel\'s white wedding chapel and its bridal dressing room behind a curtain.' },
+  'sento-family': { name: 'Private bath', dress: 'o3', bg: 'sento', exposure: 1, desc: 'A rented family bath at the old sento, steam, a thin door and the attendant\'s footsteps.' },
+  street:        { name: 'City streets', bg: 'street', exposure: 2, desc: 'Neon, crowds, a convenience store glowing.' },
+  station:       { name: 'Station', bg: 'station', exposure: 2, desc: 'A platform, the last train, wind from the tunnel.' },
+  nishi:         { name: 'Delhi Darbar', bg: 'nishi', exposure: 2, desc: 'The Kapoors\' Indian restaurant in Nishi-Kasai; home away from home.' },
+  kamakura:      { name: 'The Kamakura villa', bg: 'kamakura', exposure: 1, desc: 'The Tachibana summer villa above Kamakura: a long veranda, many bedrooms, thin paper doors, the whole family under one roof.' },
+  beach:         { name: 'Kamakura beach', dress: 'o2', bg: 'kamakura', variant: 'beach', exposure: 2, desc: 'A summer beach below the villa; a hidden cove past the rocks.' },
+  fest:          { name: 'Summer festival', dress: 'o3', bg: 'fest', exposure: 2, desc: 'Lanterns, food stalls, yukata, fireworks overhead.' }
+};
+
+/* what the women wear: the engine picks one per woman per scene (E.outfit) and the writer is told it, so the words and the
+   picture agree. A scene can set its own (storylet or town event field dress); the place's dress comes next, then home clothes at
+   her own home; once a private scene reaches undressing (heat 3) she is in lingerie or less. Keys match the art outfits o1–o5. */
+HI.WARDROBE = { o1: 'her everyday clothes', o2: 'swimwear', o3: 'a light summer yukata', o4: 'soft clothes she wears at home', o5: 'lingerie' };
