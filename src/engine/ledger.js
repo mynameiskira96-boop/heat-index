@@ -16,8 +16,8 @@
   /* each event type: check(S, ev) returns an error string or '' ; apply(S, ev) changes the state */
   const T = {
     start: { check: (S, e) => (typeof e.seed === 'string' ? '' : 'no seed'), apply: () => {} },
-    lab: { check: (S, e) => (Array.isArray(e.who) && e.who.length && e.who.length <= 6 && e.who.every(heroine) && HI.places[e.place] && (e.talk == null || (e.talk >= 1 && e.talk <= 5)) && (e.kinks == null || (Array.isArray(e.kinks) && e.kinks.every((f) => HI.KINKS[f]))) && (e.men == null || (Array.isArray(e.men) && e.men.every((m) => S.partners[m] && e.who.includes(S.partners[m].of)))) ? '' : 'bad lab setup'),
-      apply: (S, e) => { S.lab = true; S.labSetup = { who: e.who, place: e.place, mood: e.mood || 'night', premise: String(e.premise || '').slice(0, 400), talk: e.talk || null, kinks: e.kinks || null, men: e.men || [] };
+    lab: { check: (S, e) => (Array.isArray(e.who) && e.who.length && e.who.length <= 6 && e.who.every(heroine) && HI.places[e.place] && (e.talk == null || (e.talk >= 1 && e.talk <= 5)) && (e.kinks == null || (Array.isArray(e.kinks) && e.kinks.every((f) => HI.KINKS[f]))) && (e.men == null || (Array.isArray(e.men) && e.men.every((m) => S.partners[m] && e.who.includes(S.partners[m].of)))) && (e.cast == null || (Array.isArray(e.cast) && e.cast.length <= 3 && e.cast.every((id) => HI.cast[id] && HI.cast[id].role === 'ally'))) ? '' : 'bad lab setup'),
+      apply: (S, e) => { S.lab = true; S.labSetup = { who: e.who, place: e.place, mood: e.mood || 'night', premise: String(e.premise || '').slice(0, 700), talk: e.talk || null, kinks: e.kinks || null, men: e.men || [], cast: e.cast || [] };
         for (const id of e.who) Object.assign(S.rel[id], { met: true, heart: 90, heat: 90, heartStage: 4, heatStage: 4, prot: true }); for (const a of e.who) for (const b of e.who) if (a < b) S.pairs[HI.pairKey(a, b)] = 2; } },
     meet: { check: (S, e) => (heroine(e.who) ? '' : 'meet: not a heroine'), apply: (S, e) => { S.rel[e.who].met = true; S.rel[e.who].lastSeen = S.n; } },
     meter: { check: (S, e) => (heroine(e.who) && METER[e.m] && num(e.n) ? '' : 'meter: bad'),

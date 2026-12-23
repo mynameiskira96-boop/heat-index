@@ -58,7 +58,7 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 | `data/games.js` | Tease games (start, texts, payoff) and the group-night modes |
 | `engine/games.js` | Which tease game is offered and running, its texts and phone risk, a denial game's hold on her heat; group nights for every pair and trio in a mode they have not played |
 | `data/kinks.js` | The intimacy palette (families A–J), what each heroine opens, her kink nights, items for when her partner is there |
-| `data/labs.js`, `engine/labs.js` | Signature Lab presets; the catalogue of every ready-made Lab setup built from the data, and its filters |
+| `data/labs.js`, `engine/labs.js` | Hand-written Lab scenes (what led here, why these people, why this place; partners who join, supporting cast at the start only) plus the story's own intimate scenes from their beats; the people filter |
 | `engine/rules.js` | All arithmetic: meters, caps, nudges, suspicion, odds, stage moves, which men may be part of a scene (`E.menIn`) |
 | `engine/director.js` | What is offered, opening and closing scenes, story choices, invitations |
 | `engine/safety.js` | Hard lines only |

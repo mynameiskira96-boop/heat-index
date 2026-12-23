@@ -129,24 +129,31 @@
       const drawMen = () => { for (const m of [...men]) if (!pick.has(HI.lovers.find((id) => E.partnerOf(id) === m))) men.delete(m);
         menBox.replaceChildren(...[...pick].map((id) => E.partnerOf(id)).filter(Boolean).map((m) => h('button' + (men.has(m) ? '.on' : ''), { onclick: () => { if (men.has(m)) men.delete(m); else men.add(m); drawMen(); } }, `${E.name(m)} joins`))); };
       drawMen();
-      const setup = () => ({ who: [...pick], men: [...men], place, mood, premise: prem.value.trim(), talk, kinks: [...fams] });
+      const cast = new Set(); const castBox = h('div.kinks');
+      const drawCast = () => castBox.replaceChildren(...Object.keys(HI.cast).filter((id) => HI.cast[id].role === 'ally').map((id) => h('button' + (cast.has(id) ? '.on' : ''), { onclick: () => { if (cast.has(id)) cast.delete(id); else if (cast.size < 3) cast.add(id); drawCast(); } }, E.name(id))));
+      drawCast();
+      const setup = () => ({ who: [...pick], men: [...men], cast: [...cast], place, mood, premise: prem.value.trim(), talk, kinks: [...fams] });
       const mine = U.labList('labPresets'); const cov = E.labCoverage(U.labList('labTried'));
       const keep = () => { if (!pick.size) return U.toast('Pick at least one.'); const p = setup(); HI.IO.pref('labPresets', JSON.stringify([p].concat(mine.filter((x) => E.labKey(x) !== E.labKey(p) || x.premise !== p.premise)).slice(0, 12))); U.toast('Saved as a preset'); U.go('labsetup'); };
-      const go = (p) => U.startLab({ who: p.who, men: p.men || [], place: p.place, mood: p.mood, premise: p.premise || '', talk: p.talk || 3, kinks: p.kinks || Object.keys(HI.KINKS) });
-      /* the catalogue: filter by woman, kind and heat; thirty at a time */
-      const F = U.app.labFilter || (U.app.labFilter = { who: null, cat: '', tier: null, n: 30 });
+      const go = (p) => U.startLab({ who: p.who, men: p.men || [], cast: p.cast || [], place: p.place, mood: p.mood, premise: p.premise || '', talk: p.talk || 3, kinks: p.kinks || Object.keys(HI.KINKS) });
+      /* the catalogue: filter by people (every one chosen is in it), kind and heat; thirty at a time */
+      const F = U.app.labFilter || (U.app.labFilter = { people: [], cat: '', tier: null, n: 30 });
       const found = E.labFind(F); const redraw = () => U.go('labsetup');
       const fsel = (opts, val, set) => h('select', { onchange: (e) => { set(e.target.value); F.n = 30; redraw(); } }, opts.map(([v, l]) => h('option', String(v) === String(val) ? { value: v, selected: true } : { value: v }, l)));
+      const people = h('div.kinks.people', {}, E.labPeople().map((id) => h('button' + (F.people.includes(id) ? '.on' : ''), { onclick: () => { F.people = F.people.includes(id) ? F.people.filter((x) => x !== id) : F.people.concat(id); F.n = 30; redraw(); } }, E.name(id))),
+        F.people.length ? h('button.ghost', { onclick: () => { F.people = []; F.n = 30; redraw(); } }, 'Clear') : null);
       const filters = h('div.filters', {},
-        fsel([['', 'Everyone']].concat(HI.lovers.map((id) => [id, E.name(id)])), F.who || '', (v) => { F.who = v || null; }),
         fsel([['', 'Every kind']].concat(E.labCats().map((c) => [c, c])), F.cat, (v) => { F.cat = v; }),
         fsel([['', 'Every heat']].concat(HI.LAB_TIERS.map((t, i) => [i, t])), F.tier == null ? '' : F.tier, (v) => { F.tier = v === '' ? null : +v; }));
-      const rows = found.slice(0, F.n).map((p) => h('button.row.preset', { onclick: () => go(p) }, h('b', {}, p.title), h('small', {}, ` ${HI.LAB_TIERS[p.tier]} · ${p.canon ? 'story moment' : 'what if'} · ${p.who.concat(p.men || []).map(E.name).join(', ')}`), h('small.fine', {}, p.premise.length > 160 ? p.premise.slice(0, 157) + '…' : p.premise)));
+      const line = (label, text) => (text ? h('small.fine', {}, h('b', {}, label + ' '), text) : null);
+      const rows = found.slice(0, F.n).map((p) => h('button.row.preset', { onclick: () => go(p) }, h('b', {}, p.title),
+        h('small', {}, `${HI.LAB_TIERS[p.tier]} · ${p.canon ? 'from the story' : p.cat} · ${p.who.concat(p.men).map(E.name).join(', ')}${p.cast.length ? ' · at the start: ' + p.cast.map(E.name).join(', ') : ''}`),
+        line(p.canon ? 'The scene:' : 'What led here:', p.led), line('Why them:', p.why), line(p.canon ? 'It opens:' : 'Why here:', p.here), line('Tonight:', p.do)));
       return h('div.screen.lab', {}, h('h2', {}, 'Scene Lab'), h('p.fine', {}, 'A sandbox outside the story. Everything is open; nothing here touches your story.'),
-        h('h3', {}, `Ready-made: ${E.labCatalog().length}, mild to hyper`), filters, h('p.fine', {}, `${found.length} match`), ...rows,
+        h('h3', {}, `Ready-made: ${E.labCatalog().length}, mild to hyper`), h('p.fine', {}, 'Pick people to see the scenes they are all in:'), people, filters, h('p.fine', {}, `${found.length} match`), ...rows,
         found.length > F.n ? h('button.ghost', { onclick: () => { F.n += 30; redraw(); } }, 'Show 30 more') : null,
         mine.length ? h('section', {}, h('h3', {}, 'Your presets'), mine.map((p) => h('button.row', { onclick: () => go(p) }, E.labName(p)))) : null,
-        h('h3', {}, 'Build your own (up to six)'), box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), h('label', {}, 'Dirty talk', ts), h('p.fine', {}, 'On the list tonight:'), chips, h('p.fine', {}, 'Her partner, if she wants him there (he has accepted it; men never touch each other):'), menBox, prem,
+        h('h3', {}, 'Build your own (up to six)'), box, h('label', {}, 'Place', sel), h('label', {}, 'Mood', ms), h('label', {}, 'Dirty talk', ts), h('p.fine', {}, 'On the list tonight:'), chips, h('p.fine', {}, 'Her partner, if she wants him there (he has accepted it; men never touch each other):'), menBox, h('p.fine', {}, 'Also there at the start (gone before anything happens), up to three:'), castBox, prem,
         h('button.primary', { onclick: () => { if (!pick.size) return U.toast('Pick at least one.'); go(setup()); } }, 'Begin'), h('button', { onclick: keep }, 'Save as a preset'),
         h('p.fine', {}, cov), h('button.ghost', { onclick: () => U.go('title') }, 'Back'));
     }

@@ -596,25 +596,31 @@ test('kinks: her own families from the first night, a kink night opens the next,
 
 test('kink data and presets pass the hard lines and never use the words banned in a charged moment', () => {
   const words = /\b(child|kid|son|daughter|girl|boy|school|young|teen|drunk|asleep|choke|choking|blood)\b/i;
-  const text = [].concat(...Object.values(HI.KINKS), ...Object.values(HI.kinkNights).flatMap((l) => l.flatMap((k) => [k.teaser, ...k.beats])), ...HI.LAB_PRESETS.map((p) => p.premise), ...Object.values(HI.KINK_PROFILE).map((p) => p.flavour));
+  const text = [].concat(...Object.values(HI.KINKS), ...Object.values(HI.kinkNights).flatMap((l) => l.flatMap((k) => [k.teaser, ...k.beats])), ...HI.LAB_SCENES.map((p) => [p.led, p.why, p.here, p.do || ''].join(' ')), ...Object.values(HI.KINK_PROFILE).map((p) => p.flavour));
   for (const t of text) assert.doesNotMatch(t, words, t);
   for (const id of HI.heroines) { const S = E.newGame('kc' + id); meet(S, id); E.push(S, { t: 'stage', who: id, m: 'heat', to: 4 });
     for (const k of HI.kinkNights[id]) { open(S, [id], k.place); for (const b of k.beats) assert.deepEqual(E.check(S, b).map((v) => v.code), [], b); E.closeScene(S); } }
 });
 
-test('lab presets: every one is a valid setup, tiers run mild to hyper, and the brief takes its talk and list', () => {
-  assert.equal(HI.LAB_TIERS.length, 5); for (let t = 0; t < 5; t++) assert.ok(HI.LAB_PRESETS.filter((p) => p.tier === t).length >= 5, 'tier ' + t);
-  for (const p of HI.LAB_PRESETS) { const S = E.newLab('p', p); assert.ok(S.lab, p.title); }
-  const p = HI.LAB_PRESETS.find((x) => x.title === 'Golden hour'); const S = E.newLab('gh', p); E.openRow(S, E.offers(S)[0]);
+test('lab scenes: every one is written (what led here, why them, why here), valid, and the brief takes its talk, list and cast', () => {
+  assert.equal(HI.LAB_TIERS.length, 5); for (let t = 0; t < 5; t++) assert.ok(HI.LAB_SCENES.some((p) => p.t === t), 'tier ' + t);
+  for (const p of HI.LAB_SCENES) { assert.ok(p.led && p.why && p.here && p.title, p.title); const S = E.newLab('p', E.labCatalog().find((x) => x.title === p.title)); assert.ok(S.lab, p.title); }
+  const p = E.labCatalog().find((x) => x.title === 'The brothers watch'); const S = E.newLab('gh', p); E.openRow(S, E.offers(S)[0]);
   const b = E.brief(S, []); assert.match(b, /total: nothing held back/); assert.match(b, /mess and fluids/); assert.match(b, /LAB PREMISE/);
-  const six = E.newLab('six', HI.LAB_PRESETS.find((x) => x.who.length === 6)); assert.equal(six.labSetup.who.length, 6);
+  const c = E.newLab('cast', E.labCatalog().find((x) => x.title === 'Raghav\'s key')); E.openRow(c, E.offers(c)[0]);
+  assert.match(E.brief(c, []), /Raghav[^\n]*\n[\s\S]*Opening only/); assert.ok(E.sceneCap(c) >= 3, 'an ally at the start does not cap the scene');
+  assert.throws(() => E.newLab('x', { who: ['airi'], place: 'nak', cast: ['diya'] }), /bad lab setup/, 'family is never cast');
+  assert.throws(() => E.newLab('x', { who: ['airi'], place: 'nak', cast: ['ren'] }), /bad lab setup/, 'a rival is never cast');
 });
 
-test('lab catalogue: well over a thousand ready-made setups, every one valid and clear of the hard lines', () => {
-  const c = E.labCatalog(); assert.ok(c.length > 1000, String(c.length));
-  for (const cat of ['Places', 'Kinks', 'Pairs', 'Groups', 'All six', 'Events', 'Birthdays', 'Anniversaries', 'With him there', 'Story moments']) assert.ok(c.some((p) => p.cat === cat), cat);
-  for (const p of c) { const S = E.newLab('c', p); E.openRow(S, E.offers(S)[0]); assert.deepEqual(E.check(S, p.premise).map((v) => v.code), [], p.title); }
-  assert.ok(E.labFind({ who: 'mio', tier: 4 }).every((p) => p.who.includes('mio') && p.tier === 4));
+test('lab catalogue: written scenes plus the story\'s own, every one valid and clear of the hard lines, filtered by several people', () => {
+  const c = E.labCatalog(); assert.ok(c.length > 200, String(c.length));
+  for (const cat of ['One on one', 'Flings', 'Two of them', 'Three or more', 'Events', 'Birthdays', 'Anniversaries', 'With him there', 'Her kinks', 'Story moments']) assert.ok(c.some((p) => p.cat === cat), cat);
+  const keys = new Set(); for (const p of c) { const k = p.title + '|' + p.who.join('+'); assert.ok(!keys.has(k), 'twice: ' + k); keys.add(k);
+    assert.ok(p.led && p.here, 'no context: ' + p.title); const S = E.newLab('c', p); E.openRow(S, E.offers(S)[0]); assert.deepEqual(E.check(S, p.premise).map((v) => v.code), [], p.title); }
+  assert.ok(E.labFind({ people: ['mio', 'saki'], tier: 3 }).every((p) => p.who.includes('mio') && p.who.includes('saki') && p.tier === 3));
+  assert.deepEqual(E.labFind({ people: ['priya', 'raghav'] }).map((p) => p.title), ['Raghav\'s key']);
+  for (const m of ['ren', 'daichi', 'kazuya', 'hiroshi', 'anand', 'meena', 'sumire']) assert.ok(E.labPeople().includes(m), m);
 });
 
 test('with him there: her partner only once he has accepted it, he is part of the brief, and men never touch each other', () => {

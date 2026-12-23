@@ -214,4 +214,4 @@ img.big { width: 78px; height: 78px; border-radius: 20px; object-fit: cover; obj
 .log .logbox { animation: rise .28s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; } .filters select { flex: 1 1 30%; min-width: 0; }
-.row.preset { display: block; text-align: left; } .row.preset small { display: block; } .row.preset .fine { opacity: .75; }
+.row.preset { display: block; text-align: left; } .row.preset small { display: block; } .row.preset .fine { opacity: .8; margin-top: 3px; line-height: 1.35; } .row.preset .fine b { font-weight: 600; opacity: .9; }

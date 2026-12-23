@@ -44,7 +44,8 @@
     const c = C(id); if (!c.name) return '';
     if (!E.isLover(id)) {
       const st = S.standing[id]; const past = S.lab ? '' : pastOf(S, id);
-      const man = E.menIn(S).includes(id) ? `\n  Part of it tonight: he knows about ${E.name(S.partners[id].of)} and Yash, has accepted it, and wants to be here. He watches or joins with her, as she decides; never with Yash. He is sober and says yes on the page.` : '';
+      const man = E.menIn(S).includes(id) ? `\n  Part of it tonight: he knows about ${E.name(S.partners[id].of)} and Yash, has accepted it, and wants to be here. He watches or joins with her, as she decides; never with Yash. He is sober and says yes on the page.`
+        : S.lab && (S.labSetup.cast || []).includes(id) ? '\n  Opening only: here for the start of the scene, then gone before anything intimate. Never sees, hears or notices any of it.' : '';
       return `- ${c.name} (${c.age}): ${c.card}${st != null && !S.lab ? ` Toward Yash: ${E.standingName(st).toLowerCase()}.` : ''}\n${E.voiceFor(S, id, pages)}${man}${past ? '\n' + past : ''}`;
     }
     const r = S.rel[id]; const lines = [`- ${c.name}, ${c.age}.${S.lab || r.met ? '' : ' They are meeting for the first time.'}`];
