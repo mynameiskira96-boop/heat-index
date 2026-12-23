@@ -179,7 +179,7 @@ HI.storylets.push(
     beats: [
       'Haruka\'s office at the Foundation, the door shut, real tea instead of the good china. She asks him for one honest conversation.',
       'She tells him her marriage was a merger: her father\'s London hotels for a Tachibana name. She says it lightly; her hands are not light.',
-      'He answers with something honest of his own: that he is scared he is only here because of his grandfather. She laughs, surprised, and tells him he is the only person in this building who does not want anything from her.'],
+      'He answers with something honest of his own: that he is scared he got the Fellowship by luck and will be found out. She laughs, surprised, and tells him he is the only person in this building who does not want anything from her.'],
     fx: [['fact', 'haruka', 'Haruka told Yash her marriage to Hiroshi was a business merger.']] },
   { id: 'haruka-inlove', kind: 'stage', act: 1, step: ['haruka', 'heart', 3], title: 'London', place: 'hotel', mood: 'night', who: ['haruka'], lead: 'haruka', heatCap: 2,
     teaser: 'Haruka shows him a folder she keeps in the hotel safe.',

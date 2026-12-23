@@ -61,7 +61,7 @@ test('the ledger refuses bad events and rewinds to the last choice', () => {
   const S = E.newGame('r'); meet(S, 'airi');
   assert.throws(() => E.push(S, { t: 'meter', who: 'ren', m: 'heart', n: 5 })); assert.throws(() => E.push(S, { t: 'meter', who: 'airi', m: 'love', n: 5 })); assert.throws(() => E.push(S, { t: 'nope' }));
   open(S, ['airi']); E.commitTurn(S, { heat: 0, options: [{ tag: 'care', text: 'x' }], notes: [] });
-  const before = E.clone(S.rel); E.commitPick(S, { tag: 'care', text: 'x' }); assert.ok(S.rel.airi.heart > before.airi.heart);
+  const before = structuredClone(S.rel); E.commitPick(S, { tag: 'care', text: 'x' }); assert.ok(S.rel.airi.heart > before.airi.heart);
   const R = E.rewind(S); assert.deepEqual(R.rel, before); assert.ok(R.scene);
   const R2 = E.rewind(R); assert.equal(R2.scene, null);
 });
@@ -340,7 +340,7 @@ test('the harem: who is his, the household, and the night of all six only when e
 
 test('the harem effect moves every pair of the women who are his, and nobody else', () => {
   const S = E.newGame('hf'); meet(S, 'airi', 'mio', 'saki'); for (const id of ['airi', 'mio']) E.push(S, { t: 'stage', who: id, m: 'heart', to: 3 });
-  const before = E.clone(S.pairs); E.pushAll(S, [].concat(E.fxEvent(['harem', 1], S)));
+  const before = structuredClone(S.pairs); E.pushAll(S, [].concat(E.fxEvent(['harem', 1], S)));
   assert.equal(S.pairs['airi|mio'], before['airi|mio'] + 1); assert.equal(S.pairs['airi|saki'], before['airi|saki']);
 });
 
@@ -585,7 +585,7 @@ test('kinks: her own families from the first night, a kink night opens the next,
   const S = E.newGame('kink'); meet(S, 'mio'); E.push(S, { t: 'stage', who: 'mio', m: 'heat', to: 4 });
   assert.deepEqual(E.kinksOpen(S, 'mio'), HI.KINK_PROFILE.mio.open);
   const k1 = E.storylet('k-mio-1'); assert.equal(E.reqOK(S, k1), false, 'needs nights together first');
-  for (let i = 0; i < 2; i++) E.push(S, { t: 'night', who: 'mio', appetite: 'playful' });
+  for (let i = 0; i < 1; i++) E.push(S, { t: 'night', who: 'mio', appetite: 'playful' });
   E.push(S, { t: 'act', n: 2 }); assert.ok(E.reqOK(S, k1));
   E.openRow(S, { kind: 'story', sid: k1.id, who: k1.who, lead: 'mio', place: k1.place, title: k1.title }); E.closeScene(S);
   assert.ok(E.kinksOpen(S, 'mio').includes('G')); assert.equal(E.talkTop(S, 'mio'), Math.min(5, HI.voices.mio.talk[1] + 1));

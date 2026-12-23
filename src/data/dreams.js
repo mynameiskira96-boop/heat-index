@@ -13,7 +13,7 @@ HI.storylets.push(
     beats: [
       'The Pearl Center arcade meeting: every shopkeeper, Tora-san with his arms folded, Ume-san with her pins, Sumire in the front row. Mio stands on a crate to speak and forgets her speech.',
       'She tells them what the arcade is, instead: the place that raised her, the place where nobody is temporary. Half the room is in tears. Tora-san pretends it is the tofu.',
-      'Then the question is how they win.'],
+      'Then every shopkeeper turns to Mio and Yash: how do they actually win?'],
     choice: { q: 'How does the arcade win?', options: [
       { label: 'The vote already freed it', req: { ending: ['airi', 'break', 'kazuya'] }, fx: [['flag', 'arcade-saved'], ['heart', 'mio', 6], ['fact', 'mio', 'The arcade was freed by the vote; Mio cried on a crate.']] },
       { label: 'Haruka blocks it at the planning committee', req: { flags: ['haruka-lease'] }, fx: [['flag', 'arcade-saved'], ['heart', 'mio', 6], ['stance', 'haruka', 'mio', 1], ['fact', 'mio', 'Haruka blocked the hotel at the planning committee; the arcade stays.']] },
@@ -25,7 +25,7 @@ HI.storylets.push(
     beats: [
       'The national championship is in three weeks. The knee is holding, just. Coach Hamada lays out the scans on the bench and says it is her decision, which no coach has ever said to her before.',
       'Saki asks Yash not what she should do, but whether he will be at the finish line either way. Then she laughs at herself for asking.',
-      'She decides.'],
+      'She makes her decision, and tells Yash first.'],
     choice: { q: 'What does Saki decide?', options: [
       { label: 'Race it, with him at the finish', req: { flags: ['saki-scholarship'] }, fx: [['flag', 'saki-final'], ['heart', 'saki', 6], ['fact', 'saki', 'Saki ran the national final on her knee, with Yash at the finish.']] },
       { label: 'Race it anyway, sponsor be damned', req: { flags: ['saki-free'] }, fx: [['flag', 'saki-final'], ['heat', 'saki', 4], ['fact', 'saki', 'Saki ran the national final without a sponsor, free.']] },

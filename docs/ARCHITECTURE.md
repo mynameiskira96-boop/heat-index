@@ -22,7 +22,7 @@ There is no clock. `S.n` counts finished scenes; invitations expire and neglect 
 A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, lead, req, beats, heatCap, fx, step, choice, reveals`. The full key list is at the top of `src/data/story.js`.
 - **kind:** `main` and `finale` (the act's story), `stage` (her next step on one meter: `step: [who, 'heart'|'heat', stage]`), `rival` (trouble), `netori` (her secret with Yash behind her partner's back, needs her Heat), `harem` (two of them; group nights also need `req.stance` between the pair), `side` (the world: friends, rivals, family, funny and sad scenes, mostly heat 0), `fling` (a side woman's one-off night: offered before they meet, the scene is the meeting, its heat cap is not held to a ladder), `gift` (only asked after birthdays and gift festivals), `dream` (her own ambition in Act 5; earns a success flag), `fantasy` (her roleplay route).
 - **Content files, one kind each**, every file in act order: `story.js` (main, finale, the endings tables), `routes.js` (stage), `secrets.js` (netori and partner trouble), `harem.js` (two, three, four, five, six; talks and fights), `town.js` (side), `dreams.js` (dream).
-- **Content tables, generated into storylets** by `engine/expand.js`: `flings.js` (each side woman's night `f-`, second night `f2-`, trouble `ft-`), `fantasies.js` (each woman's three roleplay steps `r-<who>-1..3`), and the caught templates in `plays.js` (confront, expose, winback, witness, phone).
+- **Content tables, generated into storylets** by `engine/expand.js`: `flings.js` (each side woman's night `f-`, second night `f2-`, trouble `ft-`), `fantasies.js` (each woman's three roleplay steps `r-<who>-1..3`), `kinks.js` (her four kink nights `k-<who>-1..4`, kind `kink`, `req.nights`; each opens a palette family), `shared.js` (her partner, once he accepts, watches then joins `w-<who>-1..2`, kind `shared`, `men: true`), and the caught templates in `plays.js` (confront, expose, winback, witness, phone).
 - **req** keys beyond the basics: `harem` (at least n women are his), `household` (all six are his and every pair is at least Friendly), `ending` (the vote went one of these ways), `anyFlag`, `pstate`. Story-choice options take the same keys; every choice keeps at least one option with no req, so nobody is ever stuck (tested).
 - **fx** `['harem', n]`: every pair among the women who are his now moves n.
 - A written harem night (heat 3+) is offered only when `E.groupOK` holds for its women: the same gate as any group night.
@@ -48,7 +48,7 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 | --- | --- |
 | `data/voices.js` | How each person talks: level, everyday, nervous, angry, flirty, aroused, peak, after, and her sounds |
 | `engine/voice.js` | Picks the voice part for this moment from facts (heat now, last choice, her last mood) and sounds not used recently |
-| `engine/heat.js` | Heat memory from the ledger: nights together, scene shape, appetite (never her last), talk register, sound ladder, SFX palette, noticing rotation |
+| `engine/heat.js` | Heat memory from the ledger: nights together, scene shape, appetite (never her last), talk register and ceiling, her open kink families and tonight's menu, sound ladder, SFX palette, noticing rotation |
 | `engine/style.js` | Lints a parsed turn against `data/style.js` (AI tells, stock lines, coy words, reported speech, mark-heavy speakers); hits earn one redraft |
 | `engine/memory.js` | Keeps the writer's notes and promises (deduped, no numbers), who knows what, joins turn recaps into scene recaps, builds the story so far and how a choice landed, finds repeated phrases |
 | `data/plays.js` | The risqué play library (24 plays) and the caught-ladder templates |
@@ -57,7 +57,9 @@ A storylet is a scene as data: `id, kind, act, title, teaser, place, mood, who, 
 | `engine/world.js` | Which festivals, birthdays, anniversaries and dates are open; what they leave behind; the phone |
 | `data/games.js` | Tease games (start, texts, payoff) and the group-night modes |
 | `engine/games.js` | Which tease game is offered and running, its texts and phone risk, a denial game's hold on her heat; group nights for every pair and trio in a mode they have not played |
-| `engine/rules.js` | All arithmetic: meters, caps, nudges, suspicion, odds, stage moves |
+| `data/kinks.js` | The intimacy palette (families A–J), what each heroine opens, her kink nights, items for when her partner is there |
+| `data/labs.js`, `engine/labs.js` | Signature Lab presets; the catalogue of every ready-made Lab setup built from the data, and its filters |
+| `engine/rules.js` | All arithmetic: meters, caps, nudges, suspicion, odds, stage moves, which men may be part of a scene (`E.menIn`) |
 | `engine/director.js` | What is offered, opening and closing scenes, story choices, invitations |
 | `engine/safety.js` | Hard lines only |
 | `engine/writer.js` | Brief, format, parser, the turn pipeline |

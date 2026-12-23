@@ -113,7 +113,7 @@ HI.storylets.push(
     teaser: 'Raghav was thrown out of the Fellowship. He wants Yash to know why.',
     beats: [
       'Raghav\'s room, chess mid-game, chai from the pressure cooker. He tells Yash he lost the Fellowship last year for opening a file he was not meant to see.',
-      'He says it was a 1979 partnership paper from Jaipur with Seiji\'s name on it, and the day after he opened it Genda and Ono both watched him leave. He will not say whose other name was on it.',
+      'He says it was an old partnership paper from India, signed by two men, and the day after he opened it Genda and Ono both watched him leave. He will not say whose names were on it.',
       'He tells Yash to keep his eyes open and his door locked, and checkmates him in two moves.'],
     fx: [['standing', 'raghav', 8], ['flag', 'raghav-file'], ['fact', 'yash', 'Raghav lost the Fellowship for opening an old file from India; he will not say what was in it.']] },
   { id: 'a1-ren', kind: 'main', act: 1, title: 'Ren\'s Offer', place: 'maru', mood: 'day', req: { done: ['a1-holdouts'] }, who: ['ren'], lead: 'ren', heatCap: 0,
@@ -146,7 +146,7 @@ HI.storylets.push(
     beats: [
       'Eleven voice notes from Mummy: is he eating, is it cold, who are these Tachibana people, is he eating.',
       'Then Papa calls, which he never does. The Verma Haveli is behind on its loans again; he says it like a joke and it is not one.',
-      'Dadi takes the phone last. She asks only whether the old man, Seiji, has spoken to him about his grandfather yet. When he says no, she says "then he is still a coward" and hangs up.'],
+      'Dadi takes the phone last. She asks only whether the old man, Seiji, has spoken to him yet. When he says not really, she says "he will", and hangs up before he can ask about what.'],
     fx: [['flag', 'haveli-debt'], ['fact', 'yash', 'The family hotel in Jaipur is behind on its loans; Dadi asked if Seiji had spoken to him yet.']] },
   /* ======================= ACT 2: HEAT WAVE ======================= */
   { id: 'a2-villa', kind: 'main', act: 2, auto: true, title: 'The Villa', place: 'kamakura', mood: 'summer', who: ['seiji', 'haruka', 'akari', 'airi', 'kaede', 'mio', 'saki', 'daichi', 'hiroshi'], lead: 'haruka', heatCap: 1,

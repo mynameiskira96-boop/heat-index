@@ -40,8 +40,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--hot); box-shado
 .pips { display: inline-flex; gap: 3px; vertical-align: middle; } .pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .pips i.on { background: var(--hot); box-shadow: 0 0 6px var(--glow); }
 .bar { height: 6px; background: #2a1f28; border-radius: 3px; overflow: hidden; margin: 6px 0 2px; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #b3245a, var(--hot)); }
 .meter p { margin: 6px 0 0; } .meter.heat .bar i { background: linear-gradient(90deg, #c2305f, #ff8a3d); } .meter.heart .bar i { background: linear-gradient(90deg, #8a3a8f, var(--hot)); }
-.toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -20px); opacity: 0; transition: .3s; z-index: 20; background: #2a1420f2; backdrop-filter: blur(10px); border: 1px solid var(--hot); border-radius: 999px; padding: 9px 18px; font-size: 14px; max-width: 92vw; text-align: center; box-shadow: var(--shadow); }
+.toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; transition: .3s; z-index: 20; background: #2a1420f2; backdrop-filter: blur(10px); border: 1px solid var(--hot); border-radius: 999px; padding: 9px 18px; font-size: 14px; max-width: 92vw; text-align: center; box-shadow: var(--shadow); }
 .toast.on { transform: translate(-50%, 0); opacity: 1; }
+.toast.high { bottom: auto; top: calc(64px + env(safe-area-inset-top)); }
 .tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(5, 1fr); background: #0b070cee; backdrop-filter: blur(12px); border-top: 1px solid var(--line2); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); z-index: 5; }
 .tabs button { background: none; border: 0; color: var(--dim); padding: 10px 2px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
 .tabs button.on { color: var(--hot2); }

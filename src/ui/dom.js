@@ -8,6 +8,6 @@ HI.UI = HI.UI || {};
     return el;
   };
   U.mount = (el) => { const app = document.getElementById('app'); app.replaceChildren(el); return el; };
-  U.toast = function (text, ms) { if (!text) return; document.querySelectorAll('.toast').forEach((x) => x.remove()); const t = U.h('div.toast', {}, text); document.body.append(t); requestAnimationFrame(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, ms || 2600); };
+  U.toast = function (text, ms) { if (!text) return; document.querySelectorAll('.toast').forEach((x) => x.remove()); const t = U.h('div.toast' + (document.querySelector('.screen.scene') ? '.high' : ''), {}, text); /* in a scene the bottom holds the options */ document.body.append(t); requestAnimationFrame(() => t.classList.add('on')); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, ms || 2600); };
   U.color = (id) => (HI.cast[id] && HI.cast[id].color) || '#999';
 })(HI.UI);

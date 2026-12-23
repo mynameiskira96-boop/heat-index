@@ -87,7 +87,7 @@
 
   /* with him there: her partner, once he has accepted it, watches and then joins (src/data/shared.js) */
   for (const id in HI.sharedNights) { const sh = HI.sharedNights[id]; sh.steps.forEach((st, i) => out.push({ id: `w-${id}-${i + 1}`, kind: 'shared', act: 3, title: st.title, teaser: st.teaser, place: st.place, mood: 'night', men: true,
-    req: Object.assign({ heat: { [id]: 4 }, nights: { [id]: 3 }, pstate: { [sh.partner]: ['accepts'] } }, i ? { done: [`w-${id}-${i}`] } : {}), who: [id, sh.partner], lead: id, heatCap: 4, beats: st.beats,
+    req: Object.assign({ heat: { [id]: 4 }, nights: { [id]: 2 }, pstate: { [sh.partner]: ['accepts'] } }, i ? { done: [`w-${id}-${i}`] } : {}), who: [id, sh.partner], lead: id, heatCap: 4, beats: st.beats,
     fx: [['heat', id, 5, st.title], ['fact', id, `${st.title}: ${E.name(sh.partner)} ${i ? 'joined them, as she decided' : 'watched, as she allowed'}.`], ['fact', sh.partner, `${st.title}: he ${i ? 'joined Airi and Yash'.replace('Airi', E.name(id)) : 'watched ' + E.name(id) + ' with Yash'}, because he asked to.`]] })); }
 
   HI.storylets.push(...out);

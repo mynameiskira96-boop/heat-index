@@ -58,7 +58,9 @@
                 r.estranged ? h('p.risk', {}, 'Keeping her distance') : null,
                 P ? h('p.risk', {}, `${HI.cast[p].short} ${HI.PSTATES[P.state]} · suspicion ${P.suspicion} · his face ${P.face}`) : null],
               w && (r.heartStage >= 1 || r.heatStage >= 1) ? h('p.want', {}, 'Wants: ', w.title) : null,
-              c.fear ? h('p.fine', {}, 'Her fear: ' + c.fear.text) : null)); }),
+              c.goal ? h('p.fine', {}, 'What she wants for herself: ' + c.goal) : null,
+              c.fear ? h('p.fine', {}, 'Her fear: ' + c.fear.text) : null,
+              S.lab ? null : (() => { const k = E.affairs(S).filter((x) => x !== id && E.knows(S, id, x)); return k.length ? h('p.fine', {}, 'She knows about you and ' + k.map(E.name).join(', ')) : null; })())); }),
         others.length && !S.lab ? h('section.web', {}, h('h3', {}, 'Everyone else'), others.map((id) => h('p', {}, h('b', {}, E.name(id)), ' ', E.standingName(S.standing[id]), h('small', {}, ` (${S.standing[id]})`)))) : null,
         met.length > 1 ? h('section.web', {}, h('h3', {}, 'Between them'), Object.keys(S.pairs).filter((k) => k.split('|').every((id) => S.rel[id] && S.rel[id].met)).map((k) => h('p', {}, h('b', {}, k.split('|').map(E.name).join(' & ')), ' ', HI.STANCES[S.pairs[k] + 1], h('small', {}, ' ', HI.pairs[k].heart)))) : null,
         tabs('people'));
@@ -94,6 +96,7 @@
       const S = U.app.S; const facts = S.facts.slice().reverse();
       return h('div.screen.journal', {}, h('h2', {}, 'Journal'), h('p.fine', {}, HI.ACTS[S.act].title),
         E.threads(S).length ? h('ul.threads', {}, E.threads(S).map((t) => h('li', {}, t))) : null,
+        S.promises.some((v) => v.open) ? h('section', {}, h('h3', {}, 'Promises he has not kept yet'), h('ul.threads', {}, S.promises.filter((v) => v.open).map((v) => h('li', {}, h('b', { style: { color: U.color(v.who) } }, E.name(v.who)), ' ', v.text)))) : null,
         facts.map((f) => h('p.fact', {}, h('b', { style: { color: U.color(f.who) } }, E.name(f.who)), ' ', f.text)), tabs('journal'));
     },
     menu() {

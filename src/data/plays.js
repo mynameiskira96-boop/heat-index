@@ -121,7 +121,7 @@ HI.caught = {
   confront: {
     title: '{partner} Wants Answers', place: 'partner', mood: 'night', suspicion: 70,
     teaser: '{partner} has added it up. He wants to talk to Yash.',
-    beats: ['{partner} asks Yash to meet him, alone. He has receipts, times, a smell on {her}\'s coat; he lays them out one by one.', 'He asks Yash, straight, whether he is sleeping with {her}.', 'He waits for the answer.'],
+    beats: ['{partner} asks Yash to meet him, alone. He has receipts, times, a smell on {her}\'s coat; he lays them out one by one.', 'He asks Yash, straight, whether he is sleeping with {her}.', 'He waits, and it is clear he will not leave without an answer.'],
     options: [
       { label: 'Lie to his face', fx: [['suspicion', -25], ['standing', -5]] },
       { label: 'Turn it on him: his own secrets', fx: [['suspicion', -10], ['face', -20], ['standing', -20]] },

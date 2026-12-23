@@ -230,7 +230,7 @@ HI.storylets.push(
   { id: 's-raghav-cleared', kind: 'side', act: 4, title: 'Raghav\'s Name', place: 'res-305', mood: 'night', req: { any: ['raghav-route-a', 'raghav-route-b'] }, who: ['raghav', 'priya'], lead: 'raghav', heatCap: 0,
     teaser: 'A letter has come for Raghav from the Fellowship board.',
     beats: [
-      'A letter from the Fellowship board: Raghav\'s dismissal is withdrawn, with a formal apology, his Fellowship restored. Someone put Raghav\'s 1979 file in front of the right person.',
+      'A letter from the Fellowship board: Raghav\'s dismissal is withdrawn, with a formal apology, his Fellowship restored. Someone put Raghav\'s old file in front of the right person.',
       'Raghav reads it three times and says nothing at all, which from Raghav is a speech. Priya reads it aloud in English, Malayalam and Hindi.',
       'He sets up the chessboard and, for the first time all year, lets Yash win. Or says he did.'],
     fx: [['flag', 'raghav-cleared'], ['standing', 'raghav', 15], ['fact', 'yash', 'Raghav\'s Fellowship was restored with an apology.']] },

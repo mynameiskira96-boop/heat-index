@@ -3,7 +3,6 @@ HI.E = HI.E || {};
 (function (E) {
   E.SCHEMA = 7;
   E.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  E.clone = (o) => JSON.parse(JSON.stringify(o));
   /* a stable 32-bit hash and a seeded generator: the same save and the same moment always roll the same number */
   E.hash = (s) => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   E.roll = (seed, salt) => { let t = (E.hash(seed + ':' + salt) + 0x6d2b79f5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
